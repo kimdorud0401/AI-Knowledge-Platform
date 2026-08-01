@@ -1,0 +1,572 @@
+import { performance } from 'node:perf_hooks';
+import { getDb } from './db.js';
+import { AuthorizationService } from './authz.js';
+import { buildVector, cosine, ftsQuery, morphAnalyzer, ngramAnalyzer, normalizeText } from './analyzers.js';
+import { id, nowIso, sha256 } from './id.js';
+import type { AnswerResponse, EffectiveScope, EvidenceRef, QueryPlan, SearchResponse, SearchResult, StageTiming } from '../shared/types.js';
+
+interface SearchOptions {
+  limit?: number;
+  type?: string;
+  collectionId?: string;
+  projectId?: string;
+  securityLabel?: string;
+  language?: string;
+  offset?: number;
+  locale?: string;
+  noCache?: boolean;
+  diagnostics?: boolean;
+}
+
+interface FragmentRow {
+  id: string;
+  tenant_id: string;
+  document_id: string;
+  collection_id: string;
+  project_id: string | null;
+  heading: string;
+  content: string;
+  location: string;
+  language: string;
+  security_label: string;
+  vector_json: string;
+  created_at: string;
+  title: string;
+  document_status: string;
+  document_updated_at: string;
+  evidence_id: string;
+  evidence_quote: string;
+  evidence_confidence: number;
+}
+
+interface RankedCandidate {
+  row: FragmentRow;
+  ranks: Map<string, number>;
+  score: number;
+}
+
+type RankedRoute = 'keyword' | 'ngram' | 'vector' | 'graph';
+
+interface DiagnosticMetadata {
+  type: SearchResult['type'];
+  collectionId?: string;
+  projectId?: string;
+  securityLabel?: string;
+  language?: string;
+}
+
+function metadataFilterHits(
+  filters: QueryPlan['filters'],
+  metadata: DiagnosticMetadata,
+): Record<string, boolean> {
+  return Object.fromEntries(Object.entries(filters).map(([name, expected]) => {
+    const values = Array.isArray(expected) ? expected : [expected];
+    if (name === 'type') {
+      const matched = values.some((value) => value === metadata.type
+        || (value === 'entity' && ['entity', 'person', 'project', 'process'].includes(metadata.type)));
+      return [name, matched];
+    }
+    const actual = metadata[name as keyof DiagnosticMetadata];
+    if (name === 'language') return [name, typeof actual === 'string' && values.some((value) => actual.startsWith(value))];
+    return [name, typeof actual === 'string' && values.includes(actual)];
+  }));
+}
+
+function searchResultDiagnostics(
+  ranks: Map<string, number>,
+  weights: Record<string, number>,
+  filters: QueryPlan['filters'],
+  metadata: DiagnosticMetadata,
+): NonNullable<SearchResult['diagnostics']> {
+  const rrfRankInputs = [...ranks.entries()].map(([route, rank]) => {
+    const weight = weights[route] || 1;
+    return { route: route as RankedRoute, rank, weight, contribution: weight / (60 + rank) };
+  });
+  const contribution = (route: RankedRoute): number => rrfRankInputs
+    .filter((input) => input.route === route)
+    .reduce((total, input) => total + input.contribution, 0);
+  return {
+    keywordScore: contribution('keyword') + contribution('ngram'),
+    vectorScore: contribution('vector'),
+    graphScore: contribution('graph'),
+    metadataFilterHits: metadataFilterHits(filters, metadata),
+    rrfRankInputs,
+    rrfFusedScore: rrfRankInputs.reduce((total, input) => total + input.contribution, 0),
+    appliedFilters: { ...filters },
+  };
+}
+
+function documentResourceFromEntity(row: Record<string, unknown>): { resourceId?: string; resourceType?: string } {
+  const evidenceDocumentId = row.source_document_id ? String(row.source_document_id) : undefined;
+  const externalDocumentId = String(row.type).toLocaleLowerCase() === 'document' && row.external_id
+    ? String(row.external_id)
+    : undefined;
+  const resourceId = evidenceDocumentId || externalDocumentId;
+  return resourceId ? { resourceId, resourceType: 'document' } : {};
+}
+
+function rerankCandidates(candidates: RankedCandidate[], query: string): RankedCandidate[] {
+  const terms = [...new Set(morphAnalyzer.analyze(query).filter((term) => term.length >= 2))];
+  return candidates.map((candidate) => {
+    const text = normalizeText(`${candidate.row.title} ${candidate.row.heading} ${candidate.row.content}`);
+    const coverage = terms.length ? terms.filter((term) => text.includes(normalizeText(term))).length / terms.length : 0;
+    const phrase = text.includes(normalizeText(query)) ? 1 : 0;
+    // Local cross-feature adapter. The registry exposes the same capability as
+    // a replaceable reranker endpoint without sending evidence off-node.
+    candidate.score = candidate.score * 0.72 + coverage * 0.018 + phrase * 0.008 + candidate.row.evidence_confidence * 0.002;
+    return candidate;
+  }).sort((left, right) => right.score - left.score);
+}
+
+const stageBudgets: Record<string, number> = {
+  authorization: 40,
+  query_understanding: 60,
+  retrieval: 700,
+  fusion: 120,
+  acl_postcheck: 120,
+  evidence_pack: 180,
+  answer: 480,
+  serialization: 300,
+};
+
+const cache = new Map<string, SearchResponse>();
+
+export function invalidateSearchCache(): void {
+  cache.clear();
+}
+
+const synonyms: Record<string, string[]> = {
+  pii: ['개인정보', 'privacy'],
+  개인정보: ['PII', 'privacy'],
+  장애: ['incident', '복구'],
+  incident: ['장애', '복구'],
+  paikp: ['Portable AI Knowledge Platform', '지식 플랫폼'],
+  보존: ['retention', '파기'],
+  atlas: ['아틀라스', '고객지원'],
+  context: ['Context Pack', '컨텍스트'],
+};
+
+function timing(stage: string, startedAt: number): StageTiming {
+  const elapsedMs = Number((performance.now() - startedAt).toFixed(2));
+  return { stage, elapsedMs, budgetMs: stageBudgets[stage], withinBudget: elapsedMs <= stageBudgets[stage] };
+}
+
+function detectLocale(query: string, requested?: string): string {
+  if (requested) return requested;
+  return /[가-힣]/.test(query) ? 'ko-KR' : 'en-US';
+}
+
+function detectIntent(query: string): QueryPlan['intent'] {
+  if (/비교|차이|공통|versus|\bvs\b|compare/i.test(query)) return 'compare';
+  if (/영향|impact|affected/i.test(query)) return 'impact';
+  if (/최근|변경|업데이트|recent|change/i.test(query)) return 'recent';
+  if (/어떻게|절차|방법|순서|how|process/i.test(query)) return 'how_to';
+  if (/관련|연결|탐색|relationship|related/i.test(query)) return 'explore';
+  return 'lookup';
+}
+
+export function buildQueryPlan(query: string, scope: EffectiveScope, options: SearchOptions = {}): QueryPlan {
+  const db = getDb();
+  const normalizedQuery = normalizeText(query);
+  const compact = normalizedQuery.replace(/\s+/g, '');
+  const aliasRows = db.prepare(`SELECT ea.entity_id, ea.alias, e.name, e.aliases_json, e.tenant_id, e.security_label, e.project_id, e.status,
+      e.type, e.external_id, ev.document_id AS source_document_id
+    FROM entity_aliases ea JOIN entities e ON e.id = ea.entity_id
+    LEFT JOIN evidence ev ON ev.id = e.evidence_id
+    WHERE ea.tenant_id = ? AND (? LIKE '%' || ea.normalized_alias || '%' OR ea.normalized_alias LIKE '%' || ? || '%')`)
+    .all(scope.tenantId, compact, compact) as Array<Record<string, unknown>>;
+  const visibleAliases = aliasRows.filter((row) => AuthorizationService.canRead(scope, {
+    tenantId: String(row.tenant_id), projectId: row.project_id ? String(row.project_id) : null,
+    securityLabel: String(row.security_label), status: String(row.status), ...documentResourceFromEntity(row),
+  }));
+  const expanded = new Set<string>(morphAnalyzer.analyze(query));
+  for (const token of [...expanded]) {
+    for (const synonym of synonyms[token] || []) expanded.add(synonym);
+  }
+  for (const row of visibleAliases) {
+    expanded.add(String(row.name));
+    const aliases = JSON.parse(String(row.aliases_json)) as string[];
+    aliases.slice(0, 3).forEach((alias) => expanded.add(alias));
+  }
+  const intent = detectIntent(query);
+  const routes: QueryPlan['routes'] = ['keyword', 'ngram', 'vector', 'metadata'];
+  if (visibleAliases.length > 0 || intent === 'impact' || intent === 'explore') routes.push('graph');
+  return {
+    intent,
+    locale: detectLocale(query, options.locale),
+    normalizedQuery,
+    expandedTerms: [...expanded].slice(0, 24),
+    entityIds: [...new Set(visibleAliases.map((row) => String(row.entity_id)))],
+    routes,
+    filters: Object.fromEntries(Object.entries({
+      collectionId: options.collectionId,
+      projectId: options.projectId,
+      type: options.type,
+      securityLabel: options.securityLabel,
+      language: options.language,
+    }).filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1].length > 0)),
+  };
+}
+
+function visibleFragmentRows(scope: EffectiveScope, options: SearchOptions, cap = 240, ids?: string[]): FragmentRow[] {
+  const params: Array<string | number | null> = [scope.tenantId];
+  const clauses = ['f.tenant_id = ?'];
+  if (scope.pushdown.collectionIds.length === 0) return [];
+  clauses.push(`f.collection_id IN (${scope.pushdown.collectionIds.map(() => '?').join(',')})`);
+  params.push(...scope.pushdown.collectionIds);
+  if (options.collectionId) { clauses.push('f.collection_id = ?'); params.push(options.collectionId); }
+  if (options.projectId) { clauses.push('f.project_id = ?'); params.push(options.projectId); }
+  if (options.securityLabel) { clauses.push('f.security_label = ?'); params.push(options.securityLabel); }
+  if (options.language) { clauses.push('f.language LIKE ?'); params.push(`${options.language}%`); }
+  clauses.push(`(NOT EXISTS (
+    SELECT 1 FROM connector_items ci
+    WHERE ci.tenant_id = f.tenant_id AND ci.document_id = f.document_id AND ci.permission_managed = 1
+  ) OR EXISTS (
+    SELECT 1 FROM resource_acl ra
+    WHERE ra.tenant_id = f.tenant_id AND ra.resource_type = 'document' AND ra.resource_id = f.document_id
+      AND ra.principal_id = ? AND ra.permission = 'read'
+  ))`);
+  params.push(scope.principalId);
+  if (ids) {
+    if (ids.length === 0) return [];
+    clauses.push(`f.id IN (${ids.map(() => '?').join(',')})`);
+    params.push(...ids);
+  }
+  const rows = getDb().prepare(`SELECT f.*, d.title, d.status AS document_status, d.updated_at AS document_updated_at,
+      e.id AS evidence_id, e.quote AS evidence_quote, e.confidence AS evidence_confidence
+    FROM fragments f JOIN documents d ON d.id = f.document_id
+    JOIN evidence e ON e.fragment_id = f.id
+    WHERE ${clauses.join(' AND ')} ORDER BY f.created_at DESC LIMIT ?`)
+    .all(...params, cap) as unknown as FragmentRow[];
+  return rows.filter((row) => AuthorizationService.canRead(scope, {
+    tenantId: row.tenant_id, collectionId: row.collection_id, projectId: row.project_id,
+    securityLabel: row.security_label, status: row.document_status,
+    resourceType: 'document', resourceId: row.document_id,
+  }));
+}
+
+function keywordRanks(table: 'fragment_fts_morph' | 'fragment_fts_ngram', query: string, scope: EffectiveScope): string[] {
+  if (!query || scope.pushdown.collectionIds.length === 0) return [];
+  try {
+    // Bound the posting-list window before sorting. A global ORDER BY bm25
+    // scores every hit and becomes the dominant cost for common terms at the
+    // one-million-fragment target. Coarse ACL predicates are pushed into FTS;
+    // document/project/status checks are repeated when rows are materialized.
+    const pushdown = AuthorizationService.sqlPushdown(scope);
+    const matches = getDb().prepare(`SELECT fragment_id, bm25(${table}) AS rank FROM ${table}
+      WHERE ${table} MATCH ? AND ${pushdown.clause} LIMIT 480`)
+      .all(query, ...(pushdown.params as Array<string | number | null>)) as Array<{ fragment_id: string; rank: number }>;
+    return matches.sort((left, right) => left.rank - right.rank).slice(0, 160).map((row) => row.fragment_id);
+  } catch {
+    return [];
+  }
+}
+
+function vectorRanks(query: string, rows: FragmentRow[]): string[] {
+  const vector = buildVector(query);
+  return rows
+    .map((row) => ({ id: row.id, score: cosine(vector, JSON.parse(row.vector_json) as number[]) }))
+    .filter((entry) => entry.score > 0.02)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 160)
+    .map((entry) => entry.id);
+}
+
+function graphRanks(plan: QueryPlan, rows: FragmentRow[], scope: EffectiveScope): string[] {
+  if (!plan.entityIds.length) return [];
+  const placeholders = plan.entityIds.map(() => '?').join(',');
+  const relations = getDb().prepare(`SELECT * FROM relations WHERE tenant_id = ? AND (source_id IN (${placeholders}) OR target_id IN (${placeholders}))`)
+    .all(scope.tenantId, ...plan.entityIds, ...plan.entityIds) as Array<Record<string, unknown>>;
+  const entityIds = new Set(plan.entityIds);
+  for (const relation of relations) {
+    if (AuthorizationService.canRead(scope, {
+      tenantId: String(relation.tenant_id), securityLabel: String(relation.security_label),
+    })) {
+      entityIds.add(String(relation.source_id));
+      entityIds.add(String(relation.target_id));
+    }
+  }
+  const entities = getDb().prepare(`SELECT evidence_id FROM entities WHERE id IN (${[...entityIds].map(() => '?').join(',')})`)
+    .all(...entityIds) as Array<{ evidence_id: string }>;
+  const evidenceIds = entities.map((entity) => entity.evidence_id).filter(Boolean);
+  if (!evidenceIds.length) return [];
+  const fragmentIds = getDb().prepare(`SELECT fragment_id FROM evidence WHERE id IN (${evidenceIds.map(() => '?').join(',')})`)
+    .all(...evidenceIds) as Array<{ fragment_id: string }>;
+  const visibleIds = new Set(rows.map((row) => row.id));
+  return fragmentIds.map((row) => row.fragment_id).filter((fragmentId) => visibleIds.has(fragmentId));
+}
+
+function snippet(content: string, terms: string[]): string {
+  const normalized = content.toLocaleLowerCase();
+  const positions = terms.map((term) => normalized.indexOf(term.toLocaleLowerCase())).filter((value) => value >= 0);
+  const at = positions.length ? Math.min(...positions) : 0;
+  const start = Math.max(0, at - 90);
+  const end = Math.min(content.length, start + 320);
+  return `${start > 0 ? '…' : ''}${content.slice(start, end).trim()}${end < content.length ? '…' : ''}`;
+}
+
+function evidenceFromRow(row: FragmentRow): EvidenceRef {
+  return {
+    evidenceId: row.evidence_id,
+    documentId: row.document_id,
+    documentTitle: row.title,
+    fragmentId: row.id,
+    quote: row.evidence_quote,
+    location: row.location,
+    resourceUri: `pkp://document/${row.document_id}/fragment/${row.id}`,
+    confidence: row.evidence_confidence,
+    securityLabel: row.security_label as EvidenceRef['securityLabel'],
+  };
+}
+
+function entityAndPageResults(query: string, plan: QueryPlan, scope: EffectiveScope, options: SearchOptions): SearchResult[] {
+  const normalized = normalizeText(query);
+  const like = `%${normalized.replace(/\s+/g, '%')}%`;
+  const results: SearchResult[] = [];
+  if (!options.type || ['entity', 'person', 'project', 'process'].includes(options.type)) {
+    const rows = getDb().prepare(`SELECT e.*, ev.document_id AS source_document_id FROM entities e
+      LEFT JOIN evidence ev ON ev.id = e.evidence_id
+      WHERE e.tenant_id = ? AND (lower(e.name) LIKE ? OR lower(e.aliases_json) LIKE ? OR lower(e.summary) LIKE ?) LIMIT 30`)
+      .all(scope.tenantId, like, like, like) as Array<Record<string, unknown>>;
+    for (const row of rows) {
+      if (!AuthorizationService.canRead(scope, {
+        tenantId: String(row.tenant_id), projectId: row.project_id ? String(row.project_id) : null,
+        securityLabel: String(row.security_label), status: String(row.status), ...documentResourceFromEntity(row),
+      })) continue;
+      const type = String(row.type).toLocaleLowerCase();
+      const resultType = ['person', 'project', 'process'].includes(type) ? type : 'entity';
+      if (options.type && options.type !== 'entity' && options.type !== resultType) continue;
+      results.push({
+        id: String(row.id), type: resultType as SearchResult['type'], title: String(row.name), snippet: String(row.summary),
+        score: 0.028, projectId: row.project_id ? String(row.project_id) : undefined,
+        securityLabel: String(row.security_label) as SearchResult['securityLabel'], updatedAt: String(row.updated_at), matchedBy: ['entity'],
+      });
+    }
+  }
+  if (!options.type || options.type === 'wiki' || options.type === 'faq') {
+    const rows = getDb().prepare(`SELECT * FROM materialized_pages WHERE tenant_id = ? AND status = 'published' AND (lower(title) LIKE ? OR lower(summary) LIKE ?) LIMIT 20`)
+      .all(scope.tenantId, like, like) as Array<Record<string, unknown>>;
+    for (const row of rows) {
+      if (!AuthorizationService.canRead(scope, { tenantId: String(row.tenant_id), securityLabel: String(row.security_label), status: String(row.status) })) continue;
+      if (options.type && options.type !== row.page_type) continue;
+      results.push({
+        id: String(row.id), type: String(row.page_type) as SearchResult['type'], title: String(row.title), snippet: String(row.summary),
+        score: 0.026, securityLabel: String(row.security_label) as SearchResult['securityLabel'], updatedAt: String(row.updated_at), matchedBy: ['materialized'],
+      });
+    }
+  }
+  for (const entityId of plan.entityIds) {
+    if (!results.some((result) => result.id === entityId)) {
+      const row = getDb().prepare(`SELECT e.*, ev.document_id AS source_document_id FROM entities e
+        LEFT JOIN evidence ev ON ev.id = e.evidence_id WHERE e.id = ?`).get(entityId) as Record<string, unknown> | undefined;
+      if (row && AuthorizationService.canRead(scope, {
+        tenantId: String(row.tenant_id), projectId: row.project_id ? String(row.project_id) : null,
+        securityLabel: String(row.security_label), status: String(row.status), ...documentResourceFromEntity(row),
+      })) results.unshift({
+        id: String(row.id), type: ['person', 'project', 'process'].includes(String(row.type).toLocaleLowerCase()) ? String(row.type).toLocaleLowerCase() as SearchResult['type'] : 'entity',
+        title: String(row.name), snippet: String(row.summary), score: 0.032, projectId: row.project_id ? String(row.project_id) : undefined,
+        securityLabel: String(row.security_label) as SearchResult['securityLabel'], updatedAt: String(row.updated_at), matchedBy: ['alias', 'graph'],
+      });
+    }
+  }
+  return results;
+}
+
+export function searchKnowledge(query: string, scope: EffectiveScope, options: SearchOptions = {}): SearchResponse {
+  const correlationId = id('trc');
+  const stages: StageTiming[] = [];
+  let started = performance.now();
+  stages.push(timing('authorization', started));
+  started = performance.now();
+  const plan = buildQueryPlan(query, scope, options);
+  stages.push(timing('query_understanding', started));
+  const knowledgeVersion = (getDb().prepare('SELECT max(updated_at) AS value FROM documents WHERE tenant_id = ?').get(scope.tenantId) as { value?: string }).value || 'empty';
+  const connectorAclVersion = getDb().prepare(`SELECT
+      (SELECT count(*) FROM connector_items WHERE tenant_id = ? AND permission_managed = 1) AS managed_count,
+      (SELECT max(updated_at) FROM connector_items WHERE tenant_id = ? AND permission_managed = 1) AS managed_updated_at,
+      (SELECT count(*) FROM resource_acl WHERE tenant_id = ? AND principal_id = ? AND permission = 'read') AS acl_count,
+      (SELECT max(updated_at) FROM resource_acl WHERE tenant_id = ? AND principal_id = ? AND permission = 'read') AS acl_updated_at`)
+    .get(scope.tenantId, scope.tenantId, scope.tenantId, scope.principalId, scope.tenantId, scope.principalId);
+  const cacheKey = sha256(JSON.stringify({ query: plan.normalizedQuery, filters: plan.filters, fingerprint: scope.aclFingerprint, knowledgeVersion, connectorAclVersion, limit: options.limit, offset: options.offset, diagnostics: Boolean(options.diagnostics) }));
+  if (!options.noCache && cache.has(cacheKey)) {
+    const cached = structuredClone(cache.get(cacheKey)!);
+    cached.cache = 'hit';
+    cached.correlationId = correlationId;
+    return cached;
+  }
+
+  started = performance.now();
+  const recentRows = visibleFragmentRows(scope, options);
+  const morphTokens = morphAnalyzer.analyze(plan.expandedTerms.join(' '));
+  const ngramTokens = ngramAnalyzer.analyze(query);
+  const keywordList = keywordRanks('fragment_fts_morph', ftsQuery(morphTokens), scope);
+  const sparseUnknownLatin = /^[a-z0-9._-]+$/i.test(plan.normalizedQuery)
+    && morphAnalyzer.analyze(query).length <= 2
+    && keywordList.length === 0
+    && plan.entityIds.length === 0;
+  const ngramList = sparseUnknownLatin ? [] : keywordRanks('fragment_fts_ngram', ftsQuery(ngramTokens.slice(0, 14)), scope);
+  const matchedIds = [...new Set([...keywordList, ...ngramList])];
+  const matchedRows = visibleFragmentRows(scope, options, Math.max(1, matchedIds.length), matchedIds);
+  const rows = [...new Map([...recentRows, ...matchedRows].map((row) => [row.id, row])).values()];
+  const rowById = new Map(rows.map((row) => [row.id, row]));
+  const rankedLists = new Map<string, string[]>([
+    ['keyword', keywordList],
+    ['ngram', ngramList],
+    ['vector', sparseUnknownLatin ? [] : vectorRanks(plan.expandedTerms.join(' '), recentRows)],
+    ['graph', graphRanks(plan, rows, scope)],
+  ]);
+  stages.push(timing('retrieval', started));
+
+  started = performance.now();
+  const weights: Record<string, number> = plan.intent === 'lookup'
+    ? { keyword: 1.25, ngram: 0.8, vector: 0.85, graph: 0.45 }
+    : plan.intent === 'impact' || plan.intent === 'explore'
+      ? { keyword: 0.75, ngram: 0.55, vector: 0.8, graph: 1.4 }
+      : { keyword: 0.9, ngram: 0.65, vector: 1.05, graph: 0.75 };
+  const candidates = new Map<string, RankedCandidate>();
+  for (const [route, ids] of rankedLists) {
+    ids.forEach((fragmentId, rank) => {
+      const row = rowById.get(fragmentId);
+      if (!row) return;
+      const candidate = candidates.get(fragmentId) || { row, ranks: new Map<string, number>(), score: 0 };
+      candidate.ranks.set(route, rank + 1);
+      candidate.score += (weights[route] || 1) / (60 + rank + 1);
+      candidates.set(fragmentId, candidate);
+    });
+  }
+  const ranked = rerankCandidates([...candidates.values()], query);
+  stages.push(timing('fusion', started));
+
+  started = performance.now();
+  const visible = ranked.filter((candidate) => AuthorizationService.canRead(scope, {
+    tenantId: candidate.row.tenant_id, collectionId: candidate.row.collection_id, projectId: candidate.row.project_id,
+    securityLabel: candidate.row.security_label, status: candidate.row.document_status,
+    resourceType: 'document', resourceId: candidate.row.document_id,
+  }));
+  stages.push(timing('acl_postcheck', started));
+
+  started = performance.now();
+  const fragmentResults: SearchResult[] = visible.map(({ row, score, ranks }) => ({
+    id: row.id,
+    type: 'fragment',
+    title: row.title,
+    snippet: snippet(row.content, plan.expandedTerms),
+    score: Number(score.toFixed(5)),
+    documentId: row.document_id,
+    collectionId: row.collection_id,
+    projectId: row.project_id || undefined,
+    securityLabel: row.security_label as SearchResult['securityLabel'],
+    updatedAt: row.document_updated_at,
+    evidence: evidenceFromRow(row),
+    matchedBy: [...ranks.keys()],
+    ...(options.diagnostics ? { diagnostics: searchResultDiagnostics(ranks, weights, plan.filters, {
+      type: 'fragment', collectionId: row.collection_id, projectId: row.project_id || undefined,
+      securityLabel: row.security_label, language: row.language,
+    }) } : {}),
+  }));
+  const extras = entityAndPageResults(query, plan, scope, options).map((result) => options.diagnostics ? {
+    ...result,
+    diagnostics: searchResultDiagnostics(new Map(), weights, plan.filters, {
+      type: result.type, collectionId: result.collectionId, projectId: result.projectId,
+      securityLabel: result.securityLabel,
+    }),
+  } : result);
+  const all = [...fragmentResults, ...extras].sort((a, b) => b.score - a.score);
+  const offset = Math.max(0, options.offset || 0);
+  const limit = Math.min(Math.max(1, options.limit || 20), 100);
+  const results = all.slice(offset, offset + limit);
+  stages.push(timing('evidence_pack', started));
+  const response: SearchResponse = {
+    query, total: all.length, results, plan, stages, correlationId,
+    truncated: all.length > offset + results.length,
+    cursor: all.length > offset + results.length ? Buffer.from(JSON.stringify({ offset: offset + results.length })).toString('base64url') : undefined,
+    cache: 'miss',
+  };
+  cache.set(cacheKey, structuredClone(response));
+  while (cache.size > 200) cache.delete(cache.keys().next().value!);
+  return response;
+}
+
+function selectSentences(content: string, terms: string[], limit = 2): string[] {
+  const sentences = content.split(/(?<=[.!?。])\s+/u).map((value) => value.trim()).filter((value) => value.length > 20);
+  const scored = sentences.map((sentence) => ({
+    sentence,
+    score: terms.reduce((total, term) => total + (sentence.toLocaleLowerCase().includes(term.toLocaleLowerCase()) ? 1 : 0), 0),
+  })).sort((a, b) => b.score - a.score);
+  return (scored.length ? scored : [{ sentence: content, score: 0 }]).slice(0, limit).map((item) => item.sentence.slice(0, 420));
+}
+
+export function answerQuestion(query: string, scope: EffectiveScope, options: SearchOptions = {}): AnswerResponse {
+  const search = searchKnowledge(query, scope, { ...options, limit: 8 });
+  const stopWords = new Set(['어떻게', '무엇', '무엇인가요', '되나요', '알려줘', '알려주세요', '대한', '관련', 'please', 'what', 'how', 'does', 'about']);
+  const directTerms = normalizeText(query).split(/\s+/)
+    .map((term) => term.replace(/(은|는|이|가|을|를|의|에|와|과|도|만|인가요|나요)$/u, ''))
+    .filter((term) => term.length >= 2 && !stopWords.has(term));
+  const requiredMatches = directTerms.length <= 2 ? 1 : Math.max(2, Math.ceil(directTerms.length * 0.6));
+  const candidateEvidenceResults = search.results
+    .filter((result) => result.evidence)
+    .filter((result) => result.matchedBy.includes('keyword') || result.matchedBy.includes('graph') || result.matchedBy.length >= 2);
+  const evidenceResults = search.plan.intent === 'compare'
+    ? [...new Map(candidateEvidenceResults
+      .filter((result) => directTerms.some((term) => normalizeText(result.evidence!.quote).includes(term)))
+      .map((result) => [result.documentId, result])).values()].slice(0, 4)
+    : candidateEvidenceResults
+      .filter((result) => directTerms.filter((term) => normalizeText(result.evidence!.quote).includes(term)).length >= requiredMatches)
+      .slice(0, 4);
+  const started = performance.now();
+  if (evidenceResults.length === 0 || (evidenceResults[0]?.score || 0) < 0.008) {
+    const gapId = id('gap');
+    getDb().prepare(`INSERT INTO knowledge_gaps
+      (id, tenant_id, principal_id, question, missing, suggested_sources_json, created_at)
+      VALUES (?, ?, ?, ?, '답변을 뒷받침할 승인된 Evidence', ?, ?)`)
+      .run(gapId, scope.tenantId, scope.principalId, query, JSON.stringify(['질의를 더 구체적으로 바꾸기', '관련 Collection 선택하기', '문서 Owner에게 질문 전달하기']), nowIso());
+    return {
+      answerStatus: 'insufficient',
+      summary: '현재 접근 가능한 지식에서는 이 질문을 뒷받침할 근거를 찾지 못했습니다.',
+      sentences: [], evidence: [], related: search.results.slice(0, 4), plan: search.plan,
+      stages: [...search.stages, timing('answer', started)], correlationId: search.correlationId,
+      gap: { gapId, question: query, suggestions: ['질의를 더 구체적으로 바꾸기', '관련 Collection 선택하기', '문서 Owner에게 질문 전달하기'] },
+    };
+  }
+  const evidence = evidenceResults.map((result) => result.evidence!);
+  const seen = new Set<string>();
+  const sentences = evidenceResults
+    .flatMap((result) => selectSentences(result.evidence!.quote, directTerms, 2).map((text) => ({
+      text,
+      evidenceIds: [result.evidence!.evidenceId],
+    })))
+    .filter((sentence) => {
+      const key = normalizeText(sentence.text).slice(0, 80);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 3);
+  const status = sentences.length >= 2 ? 'supported' : 'partial';
+  const prefix = search.plan.locale.startsWith('ko')
+    ? status === 'supported' ? '접근 가능한 근거를 종합하면 다음과 같습니다.' : '확인된 범위에서 답변할 수 있는 내용입니다.'
+    : status === 'supported' ? 'The available evidence supports the following.' : 'This is what the available evidence supports.';
+  const comparisonSources = search.plan.intent === 'compare'
+    ? [...new Map(evidenceResults.map((result) => [result.documentId, result])).values()].slice(0, 2)
+    : [];
+  const comparison = comparisonSources.length === 2 ? {
+    subjects: comparisonSources.map((result) => result.title),
+    common: directTerms.filter((term) => comparisonSources.every((result) => normalizeText(result.evidence!.quote).includes(term))).slice(0, 3)
+      .map((term) => ({ text: `두 대상 모두 '${term}' 관련 근거를 포함합니다.`, evidenceIds: comparisonSources.map((result) => result.evidence!.evidenceId) })),
+    differences: comparisonSources.map((result) => ({
+      subject: result.title,
+      points: selectSentences(result.evidence!.quote, directTerms, 2).map((text) => ({ text, evidenceIds: [result.evidence!.evidenceId] })),
+    })),
+  } : undefined;
+  return {
+    answerStatus: status,
+    summary: prefix,
+    sentences,
+    evidence,
+    related: search.results.filter((result) => !result.evidence).slice(0, 5),
+    plan: search.plan,
+    stages: [...search.stages, timing('answer', started)],
+    correlationId: search.correlationId,
+    comparison,
+  };
+}

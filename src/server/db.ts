@@ -1,0 +1,1622 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { config } from './config.js';
+import { sha256 } from './id.js';
+
+let database: DatabaseSync | undefined;
+
+const schema = `
+PRAGMA journal_mode = WAL;
+PRAGMA foreign_keys = ON;
+PRAGMA synchronous = NORMAL;
+PRAGMA busy_timeout = 5000;
+
+CREATE TABLE IF NOT EXISTS tenants (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  settings_json TEXT NOT NULL DEFAULT '{}',
+  encryption_key_ref TEXT NOT NULL DEFAULT 'local:default',
+  key_version INTEGER NOT NULL DEFAULT 1 CHECK (key_version > 0),
+  quota_profile_json TEXT NOT NULL DEFAULT '{"name":"default"}',
+  feature_flags_json TEXT NOT NULL DEFAULT '{}',
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'deleted')),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT '',
+  deleted_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS collections (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  color TEXT NOT NULL DEFAULT '#3558F0',
+  document_count INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL,
+  UNIQUE(tenant_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS collection_policies (
+  tenant_id TEXT NOT NULL,
+  collection_id TEXT NOT NULL,
+  domain TEXT NOT NULL DEFAULT '',
+  project_id TEXT,
+  source_json TEXT NOT NULL DEFAULT '{}',
+  processing_policy_json TEXT NOT NULL DEFAULT '{}',
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY(tenant_id, collection_id)
+);
+
+CREATE TABLE IF NOT EXISTS model_registry (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  endpoint TEXT NOT NULL,
+  credential_ref TEXT,
+  credential_key_version INTEGER,
+  capabilities_json TEXT NOT NULL,
+  cost_json TEXT NOT NULL DEFAULT '{}',
+  data_policy TEXT NOT NULL,
+  health TEXT NOT NULL DEFAULT 'unknown',
+  status TEXT NOT NULL DEFAULT 'active',
+  content_sha256 TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL,
+  UNIQUE(tenant_id, name, kind)
+);
+
+CREATE TABLE IF NOT EXISTS prompts (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version > 0),
+  body TEXT NOT NULL,
+  variables_json TEXT NOT NULL DEFAULT '[]',
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'approved', 'retired')),
+  evaluation_json TEXT NOT NULL DEFAULT '{}',
+  author_id TEXT NOT NULL,
+  approval_id TEXT,
+  approved_by TEXT,
+  content_sha256 TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  approved_at TEXT,
+  UNIQUE(tenant_id, name, version)
+);
+
+CREATE TABLE IF NOT EXISTS supply_chain_attestations (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  attestation_type TEXT NOT NULL CHECK (attestation_type IN ('sbom-lite')),
+  source_path TEXT NOT NULL,
+  content_json TEXT NOT NULL,
+  content_sha256 TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(tenant_id, attestation_type)
+);
+
+CREATE TABLE IF NOT EXISTS tool_schema_registry (
+  tenant_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  version TEXT NOT NULL,
+  schema_json TEXT NOT NULL,
+  content_sha256 TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY(tenant_id, name, version)
+);
+
+CREATE TABLE IF NOT EXISTS feature_flags (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  environment TEXT NOT NULL DEFAULT '*',
+  profile TEXT NOT NULL DEFAULT '*',
+  name TEXT NOT NULL,
+  enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+  percentage INTEGER CHECK (percentage IS NULL OR (percentage >= 0 AND percentage <= 100)),
+  stage TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(tenant_id, environment, profile, name)
+);
+
+CREATE TABLE IF NOT EXISTS agent_registry (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  agent_type TEXT NOT NULL,
+  profile TEXT NOT NULL,
+  credential_ref TEXT NOT NULL,
+  credential_key_version INTEGER,
+  status TEXT NOT NULL DEFAULT 'active',
+  enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+  default_scope_json TEXT NOT NULL,
+  callback_metadata_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(tenant_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS documents (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  collection_id TEXT NOT NULL,
+  project_id TEXT,
+  title TEXT NOT NULL,
+  source_type TEXT NOT NULL,
+  mime_type TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'published',
+  security_label TEXT NOT NULL DEFAULT 'internal',
+  author TEXT NOT NULL DEFAULT '',
+  language TEXT NOT NULL DEFAULT 'ko',
+  content_hash TEXT NOT NULL,
+  current_version INTEGER NOT NULL DEFAULT 1,
+  summary TEXT NOT NULL DEFAULT '',
+  sensitivity_summary TEXT NOT NULL DEFAULT '{}',
+  retention_until TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(tenant_id, content_hash)
+);
+
+CREATE TABLE IF NOT EXISTS document_versions (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  document_id TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  content_hash TEXT NOT NULL,
+  object_path TEXT NOT NULL,
+  parser_id TEXT NOT NULL,
+  parser_version TEXT NOT NULL DEFAULT '1.0.0',
+  normalized_content TEXT NOT NULL,
+  ocr_confidence REAL,
+  ocr_regions TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL,
+  UNIQUE(document_id, version)
+);
+
+CREATE TABLE IF NOT EXISTS fragments (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  document_id TEXT NOT NULL,
+  version_id TEXT NOT NULL,
+  collection_id TEXT NOT NULL,
+  project_id TEXT,
+  ordinal INTEGER NOT NULL,
+  heading TEXT NOT NULL DEFAULT '',
+  content TEXT NOT NULL,
+  token_count INTEGER NOT NULL,
+  location TEXT NOT NULL,
+  language TEXT NOT NULL,
+  security_label TEXT NOT NULL,
+  analyzer_id TEXT NOT NULL,
+  analyzer_version TEXT NOT NULL,
+  vector_json TEXT NOT NULL,
+  embedding_version TEXT NOT NULL DEFAULT 'builtin-hash-192@1.0.0',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sensitivity_findings (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  document_id TEXT NOT NULL,
+  fragment_id TEXT NOT NULL,
+  category TEXT NOT NULL CHECK (category IN ('pii', 'secret', 'regulated')),
+  pattern_name TEXT NOT NULL,
+  masked_sample TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS fragment_fts_morph USING fts5(
+  fragment_id UNINDEXED,
+  tenant_id UNINDEXED,
+  collection_id UNINDEXED,
+  security_label UNINDEXED,
+  title,
+  heading,
+  analyzed
+);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS fragment_fts_ngram USING fts5(
+  fragment_id UNINDEXED,
+  tenant_id UNINDEXED,
+  collection_id UNINDEXED,
+  security_label UNINDEXED,
+  title,
+  ngrams
+);
+
+CREATE TABLE IF NOT EXISTS evidence (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  document_id TEXT NOT NULL,
+  fragment_id TEXT NOT NULL,
+  quote TEXT NOT NULL,
+  location TEXT NOT NULL,
+  confidence REAL NOT NULL,
+  source_authority TEXT NOT NULL DEFAULT 'internal',
+  security_label TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS entities (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  type TEXT NOT NULL,
+  name TEXT NOT NULL,
+  aliases_json TEXT NOT NULL DEFAULT '[]',
+  external_id TEXT,
+  status TEXT NOT NULL DEFAULT 'published',
+  summary TEXT NOT NULL DEFAULT '',
+  project_id TEXT,
+  security_label TEXT NOT NULL DEFAULT 'internal',
+  evidence_id TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS entity_aliases (
+  tenant_id TEXT NOT NULL,
+  entity_id TEXT NOT NULL,
+  alias TEXT NOT NULL,
+  normalized_alias TEXT NOT NULL,
+  UNIQUE(tenant_id, normalized_alias, entity_id)
+);
+
+CREATE TABLE IF NOT EXISTS relations (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  source_id TEXT NOT NULL,
+  target_id TEXT NOT NULL,
+  type TEXT NOT NULL,
+  label TEXT NOT NULL,
+  confidence REAL NOT NULL,
+  status TEXT NOT NULL,
+  valid_from TEXT,
+  valid_to TEXT,
+  observed_at TEXT,
+  superseded INTEGER NOT NULL DEFAULT 0 CHECK (superseded IN (0, 1)),
+  superseded_at TEXT,
+  superseded_by TEXT,
+  extractor_version TEXT NOT NULL,
+  evidence_id TEXT,
+  security_label TEXT NOT NULL DEFAULT 'internal',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS statements (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  subject_id TEXT,
+  predicate TEXT NOT NULL,
+  object_text TEXT NOT NULL,
+  knowledge_type TEXT NOT NULL,
+  knowledge_status TEXT NOT NULL DEFAULT 'candidate'
+    CHECK (knowledge_status IN ('candidate', 'validated', 'approved', 'published', 'deprecated', 'rejected')),
+  confidence REAL NOT NULL,
+  evidence_ids_json TEXT NOT NULL,
+  source_run_id TEXT,
+  artifact_ids_json TEXT NOT NULL DEFAULT '[]',
+  conflict_id TEXT,
+  security_label TEXT NOT NULL,
+  deprecation_reason TEXT,
+  valid_from TEXT,
+  valid_to TEXT,
+  observed_at TEXT,
+  superseded INTEGER NOT NULL DEFAULT 0 CHECK (superseded IN (0, 1)),
+  superseded_at TEXT,
+  superseded_by TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS ontology_extensions (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  scope_type TEXT NOT NULL CHECK (scope_type IN ('tenant', 'package')),
+  package_id TEXT,
+  description TEXT NOT NULL DEFAULT '',
+  classes_json TEXT NOT NULL DEFAULT '[]',
+  properties_json TEXT NOT NULL DEFAULT '[]',
+  relation_types_json TEXT NOT NULL DEFAULT '[]',
+  constraints_json TEXT NOT NULL DEFAULT '[]',
+  tool_aliases_json TEXT NOT NULL DEFAULT '{}',
+  change_kind TEXT NOT NULL CHECK (change_kind IN ('addition', 'removal', 'description', 'narrowing', 'rollback')),
+  risk_classification TEXT NOT NULL CHECK (risk_classification IN ('additive', 'destructive', 'description-only')),
+  status TEXT NOT NULL CHECK (status IN ('pending_review', 'applied', 'rejected')),
+  approval_id TEXT,
+  target_extension_id TEXT,
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  applied_at TEXT,
+  CHECK ((scope_type = 'tenant' AND package_id IS NULL) OR (scope_type = 'package' AND package_id IS NOT NULL))
+);
+
+CREATE TABLE IF NOT EXISTS knowledge_packages (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  scope_type TEXT NOT NULL CHECK (scope_type IN ('tenant', 'collection')),
+  collection_id TEXT,
+  package_version TEXT NOT NULL,
+  ontology_version TEXT NOT NULL,
+  compatibility_grade TEXT NOT NULL CHECK (compatibility_grade IN ('major', 'minor', 'patch')),
+  object_store_name TEXT NOT NULL,
+  object_key TEXT NOT NULL,
+  manifest_json TEXT NOT NULL,
+  content_sha256 TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL CHECK (size_bytes >= 0),
+  status TEXT NOT NULL DEFAULT 'exported' CHECK (status IN ('exported', 'corrupt')),
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  verified_at TEXT,
+  UNIQUE(tenant_id, object_store_name, object_key),
+  CHECK ((scope_type = 'tenant' AND collection_id IS NULL)
+    OR (scope_type = 'collection' AND collection_id IS NOT NULL))
+);
+
+CREATE TABLE IF NOT EXISTS knowledge_package_migrations (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  package_id TEXT NOT NULL,
+  source_tenant_id TEXT NOT NULL,
+  source_ontology_version TEXT NOT NULL,
+  target_ontology_version TEXT NOT NULL,
+  merge_strategy TEXT CHECK (merge_strategy IS NULL OR merge_strategy IN ('skip', 'overwrite')),
+  status TEXT NOT NULL CHECK (status IN ('pending_approval', 'completed', 'rejected', 'failed')),
+  conflicts_json TEXT NOT NULL DEFAULT '[]',
+  approval_id TEXT,
+  package_sha256 TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL CHECK (size_bytes >= 0),
+  staged_object_store_name TEXT,
+  staged_object_key TEXT,
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  applied_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS ontology_versions (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  version TEXT NOT NULL,
+  compatibility_grade TEXT NOT NULL CHECK (compatibility_grade IN ('major', 'minor', 'patch')),
+  change_kind TEXT NOT NULL,
+  changelog_json TEXT NOT NULL,
+  state_json TEXT NOT NULL,
+  source_extension_id TEXT,
+  rollback_from_version TEXT,
+  rollback_to_version TEXT,
+  is_current INTEGER NOT NULL DEFAULT 0 CHECK (is_current IN (0, 1)),
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE(tenant_id, version)
+);
+
+CREATE TABLE IF NOT EXISTS conflicts (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  statement_ids_json TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open',
+  summary TEXT NOT NULL,
+  resolution_hint TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS materialized_pages (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  page_type TEXT NOT NULL,
+  slug TEXT NOT NULL,
+  title TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  body_json TEXT NOT NULL,
+  evidence_ids_json TEXT NOT NULL,
+  generator_version TEXT NOT NULL,
+  source_snapshot TEXT NOT NULL,
+  stale INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'draft',
+  security_label TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(tenant_id, page_type, slug)
+);
+
+CREATE TABLE IF NOT EXISTS approvals (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  request_type TEXT NOT NULL CHECK (request_type IN ('tool_call', 'manual', 'page_publish')),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'expired', 'executed')),
+  risk_level TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  action_json TEXT NOT NULL,
+  diff_json TEXT NOT NULL DEFAULT 'null',
+  preview_json TEXT NOT NULL DEFAULT 'null',
+  binding_hash TEXT NOT NULL DEFAULT '',
+  renotify_count INTEGER NOT NULL DEFAULT 0 CHECK (renotify_count >= 0),
+  last_notified_at TEXT,
+  requested_by TEXT NOT NULL,
+  requester_type TEXT NOT NULL CHECK (requester_type IN ('user', 'agent')),
+  decided_by TEXT,
+  decision_reason TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  decided_at TEXT,
+  executed_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS workflows (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  version TEXT NOT NULL,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL,
+  risk TEXT NOT NULL,
+  definition_json TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'published',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS secrets (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  reference_name TEXT NOT NULL,
+  encrypted_value TEXT NOT NULL,
+  key_version INTEGER NOT NULL CHECK (key_version > 0),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(tenant_id, reference_name)
+);
+
+CREATE TABLE IF NOT EXISTS workflow_plans (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  workflow_id TEXT NOT NULL,
+  workflow_version TEXT NOT NULL,
+  inputs_json TEXT NOT NULL DEFAULT '{}',
+  plan_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS workflow_runs (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  workflow_id TEXT NOT NULL,
+  workflow_version TEXT NOT NULL,
+  plan_id TEXT,
+  status TEXT NOT NULL DEFAULT 'planned'
+    CHECK (status IN ('planned', 'running', 'verifying', 'completed', 'failed', 'compensated')),
+  inputs_json TEXT NOT NULL DEFAULT '{}',
+  step_state_json TEXT NOT NULL DEFAULT '[]',
+  outputs_json TEXT NOT NULL DEFAULT '{}',
+  verification_json TEXT NOT NULL DEFAULT '{}',
+  artifact_hash TEXT NOT NULL DEFAULT '',
+  evidence_refs_json TEXT NOT NULL DEFAULT '[]',
+  current_step_id TEXT,
+  error TEXT,
+  recovery_json TEXT NOT NULL DEFAULT '{}',
+  escalation_approval_id TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  started_at TEXT,
+  verified_at TEXT,
+  completed_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS workflow_snapshots (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  run_id TEXT NOT NULL,
+  step_id TEXT NOT NULL,
+  workspace_path TEXT NOT NULL,
+  existed INTEGER NOT NULL CHECK (existed IN (0, 1)),
+  content BLOB,
+  content_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE(tenant_id, run_id, workspace_path)
+);
+
+CREATE TABLE IF NOT EXISTS deployments (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  workflow_id TEXT NOT NULL,
+  workflow_version TEXT NOT NULL,
+  run_id TEXT,
+  approval_id TEXT NOT NULL UNIQUE,
+  requested_by TEXT NOT NULL,
+  approved_by TEXT,
+  environment TEXT NOT NULL,
+  artifact_hash TEXT NOT NULL,
+  rollback_plan_json TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'approval_required'
+    CHECK (status IN ('approval_required', 'running', 'verifying', 'completed', 'failed', 'compensated')),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deployed_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS previews (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  run_id TEXT NOT NULL,
+  step_id TEXT NOT NULL,
+  approval_id TEXT,
+  target TEXT NOT NULL,
+  before_hash TEXT NOT NULL,
+  after_hash TEXT NOT NULL,
+  diff_text TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS workflow_artifacts (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  run_id TEXT NOT NULL,
+  step_id TEXT NOT NULL,
+  preview_id TEXT,
+  workspace_path TEXT NOT NULL,
+  content_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS workflow_handoffs (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  run_id TEXT NOT NULL,
+  handoff_json TEXT NOT NULL,
+  evidence_refs_json TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS jobs (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  job_type TEXT NOT NULL,
+  lane TEXT NOT NULL DEFAULT 'interactive' CHECK (lane IN ('interactive', 'batch')),
+  resource_id TEXT,
+  status TEXT NOT NULL,
+  stage TEXT NOT NULL,
+  progress REAL NOT NULL DEFAULT 0,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  checkpoint_json TEXT NOT NULL DEFAULT '{}',
+  error TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS connectors (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  connector_type TEXT NOT NULL,
+  config_json TEXT NOT NULL DEFAULT '{}',
+  credential_ref TEXT,
+  credential_key_version INTEGER,
+  schedule_expression TEXT,
+  enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+  quarantined INTEGER NOT NULL DEFAULT 0 CHECK (quarantined IN (0, 1)),
+  quarantine_reason TEXT,
+  quarantined_at TEXT,
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS connector_state (
+  tenant_id TEXT NOT NULL,
+  connector_id TEXT NOT NULL,
+  cursor TEXT,
+  last_sync_at TEXT,
+  last_job_id TEXT,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY(tenant_id, connector_id)
+);
+
+CREATE TABLE IF NOT EXISTS connector_items (
+  tenant_id TEXT NOT NULL,
+  connector_id TEXT NOT NULL,
+  source_item_id TEXT NOT NULL,
+  document_id TEXT NOT NULL,
+  source_revision TEXT,
+  permission_managed INTEGER NOT NULL DEFAULT 0 CHECK (permission_managed IN (0, 1)),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY(tenant_id, connector_id, source_item_id)
+);
+
+CREATE TABLE IF NOT EXISTS connector_principal_map (
+  tenant_id TEXT NOT NULL,
+  connector_id TEXT NOT NULL,
+  source_account TEXT NOT NULL,
+  principal_id TEXT NOT NULL,
+  managed_by_connector INTEGER NOT NULL DEFAULT 0 CHECK (managed_by_connector IN (0, 1)),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY(tenant_id, connector_id, source_account)
+);
+
+CREATE TABLE IF NOT EXISTS resource_acl (
+  tenant_id TEXT NOT NULL,
+  resource_type TEXT NOT NULL,
+  resource_id TEXT NOT NULL,
+  principal_id TEXT NOT NULL,
+  source_account TEXT NOT NULL,
+  connector_id TEXT NOT NULL,
+  permission TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY(tenant_id, resource_type, resource_id, connector_id, source_account, permission)
+);
+
+CREATE TABLE IF NOT EXISTS feedback (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  principal_id TEXT NOT NULL,
+  target_type TEXT NOT NULL CHECK (target_type IN ('answer', 'evidence', 'entity', 'relation')),
+  target_id TEXT NOT NULL,
+  category TEXT NOT NULL CHECK (category IN ('wrong-answer', 'wrong-evidence', 'wrong-entity', 'wrong-relation', 'outdated')),
+  comment TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'triaged', 'resolved')),
+  correction_statement_id TEXT,
+  security_label TEXT NOT NULL DEFAULT 'internal',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS datasets (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version > 0),
+  dataset_type TEXT NOT NULL CHECK (dataset_type IN ('golden', 'red-team')),
+  owner TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'active', 'retired')),
+  approval_id TEXT,
+  approval_history_ref TEXT,
+  requirement_ids_json TEXT NOT NULL DEFAULT '[]',
+  test_ids_json TEXT NOT NULL DEFAULT '[]',
+  content_json TEXT NOT NULL DEFAULT '[]',
+  diff_summary_json TEXT NOT NULL DEFAULT '{}',
+  privacy_review TEXT NOT NULL DEFAULT '',
+  created_by TEXT NOT NULL,
+  approved_by TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  activated_at TEXT,
+  UNIQUE(tenant_id, name, version)
+);
+
+CREATE TABLE IF NOT EXISTS eval_samples (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  correlation_id TEXT NOT NULL,
+  principal_hash TEXT NOT NULL,
+  question TEXT NOT NULL,
+  answer_json TEXT NOT NULL,
+  evidence_ids_json TEXT NOT NULL DEFAULT '[]',
+  query_language TEXT NOT NULL,
+  query_type TEXT NOT NULL,
+  stratum TEXT NOT NULL,
+  answer_status TEXT NOT NULL,
+  restricted_evidence INTEGER NOT NULL DEFAULT 0 CHECK (restricted_evidence IN (0, 1)),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'reviewed')),
+  verdict TEXT,
+  review_notes TEXT,
+  reviewer_hash TEXT,
+  reviewed_at TEXT,
+  created_at TEXT NOT NULL,
+  UNIQUE(tenant_id, correlation_id)
+);
+
+CREATE TABLE IF NOT EXISTS experiments (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  config_parameter TEXT NOT NULL,
+  arm_a_value_json TEXT NOT NULL,
+  arm_b_value_json TEXT NOT NULL,
+  traffic_percentage REAL NOT NULL CHECK (traffic_percentage >= 0 AND traffic_percentage <= 100),
+  arm_b_percentage REAL NOT NULL DEFAULT 50 CHECK (arm_b_percentage >= 0 AND arm_b_percentage <= 100),
+  guardrail_latency_ms REAL NOT NULL CHECK (guardrail_latency_ms > 0),
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'running', 'stopped')),
+  stopped_reason TEXT,
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  started_at TEXT,
+  stopped_at TEXT,
+  UNIQUE(tenant_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS experiment_exposures (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  experiment_id TEXT NOT NULL,
+  correlation_id TEXT NOT NULL,
+  principal_hash TEXT NOT NULL,
+  query_hash TEXT NOT NULL,
+  arm TEXT NOT NULL CHECK (arm IN ('A', 'B')),
+  parameter_value_json TEXT NOT NULL,
+  outcome_metric REAL NOT NULL,
+  acl_leak_indicator INTEGER NOT NULL DEFAULT 0 CHECK (acl_leak_indicator >= 0),
+  stage_latency_ms REAL NOT NULL DEFAULT 0 CHECK (stage_latency_ms >= 0),
+  created_at TEXT NOT NULL,
+  UNIQUE(experiment_id, correlation_id)
+);
+
+CREATE TABLE IF NOT EXISTS experiment_guardrail_breaches (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  experiment_id TEXT NOT NULL,
+  exposure_id TEXT,
+  guardrail TEXT NOT NULL CHECK (guardrail IN ('acl_leak', 'stage_latency')),
+  observed_value REAL NOT NULL,
+  threshold_value REAL,
+  reason TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS judges (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  rubric_version TEXT NOT NULL,
+  model_version TEXT NOT NULL,
+  excluded_from_gates INTEGER NOT NULL DEFAULT 0 CHECK (excluded_from_gates IN (0, 1)),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(tenant_id, name, rubric_version, model_version)
+);
+
+CREATE TABLE IF NOT EXISTS judge_calibration_runs (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  judge_id TEXT NOT NULL,
+  rubric_version TEXT NOT NULL,
+  model_version TEXT NOT NULL,
+  sample_count INTEGER NOT NULL CHECK (sample_count > 0),
+  agreement_count INTEGER NOT NULL CHECK (agreement_count >= 0),
+  agreement_rate REAL NOT NULL CHECK (agreement_rate >= 0 AND agreement_rate <= 1),
+  threshold REAL NOT NULL CHECK (threshold >= 0 AND threshold <= 1),
+  human_labels_json TEXT NOT NULL,
+  judge_labels_json TEXT NOT NULL,
+  calibrated_by TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS dataset_candidates (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  dataset_name TEXT NOT NULL,
+  dataset_id TEXT,
+  feedback_id TEXT NOT NULL,
+  attached_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE(tenant_id, dataset_name, feedback_id)
+);
+
+CREATE TABLE IF NOT EXISTS subscriptions (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  principal_id TEXT NOT NULL,
+  target_type TEXT NOT NULL CHECK (target_type IN ('document', 'entity', 'topic')),
+  target_id TEXT,
+  keyword TEXT,
+  normalized_keyword TEXT,
+  created_at TEXT NOT NULL,
+  CHECK (
+    (target_type IN ('document', 'entity') AND target_id IS NOT NULL AND keyword IS NULL AND normalized_keyword IS NULL)
+    OR (target_type = 'topic' AND target_id IS NULL AND keyword IS NOT NULL AND normalized_keyword IS NOT NULL)
+  )
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  principal_id TEXT NOT NULL,
+  subscription_id TEXT NOT NULL,
+  change_type TEXT NOT NULL,
+  target_type TEXT NOT NULL,
+  target_id TEXT NOT NULL,
+  reference_type TEXT NOT NULL,
+  reference_id TEXT NOT NULL,
+  reference_link TEXT NOT NULL,
+  payload_json TEXT NOT NULL DEFAULT '{}',
+  read_at TEXT,
+  created_at TEXT NOT NULL,
+  UNIQUE(subscription_id, change_type, reference_type, reference_id)
+);
+
+CREATE TABLE IF NOT EXISTS outbox (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  event_type TEXT NOT NULL,
+  aggregate_id TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  published_at TEXT,
+  attempt_count INTEGER NOT NULL DEFAULT 0 CHECK (attempt_count >= 0),
+  last_attempt_at TEXT,
+  last_error TEXT,
+  created_at TEXT NOT NULL,
+  UNIQUE(tenant_id, event_type, aggregate_id, created_at)
+);
+
+CREATE TABLE IF NOT EXISTS webhooks (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  endpoint_url TEXT NOT NULL,
+  secret_ref TEXT NOT NULL,
+  secret_key_version INTEGER,
+  event_types_json TEXT NOT NULL DEFAULT '[]',
+  enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS webhook_deliveries (
+  webhook_id TEXT NOT NULL,
+  outbox_id TEXT NOT NULL,
+  attempt_count INTEGER NOT NULL DEFAULT 0 CHECK (attempt_count >= 0),
+  last_attempt_at TEXT,
+  delivered_at TEXT,
+  last_error TEXT,
+  response_status INTEGER,
+  PRIMARY KEY(webhook_id, outbox_id)
+);
+
+CREATE TABLE IF NOT EXISTS audit_log (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT,
+  id TEXT UNIQUE NOT NULL,
+  tenant_id TEXT NOT NULL,
+  principal_id TEXT NOT NULL,
+  action TEXT NOT NULL,
+  resource_type TEXT,
+  resource_id TEXT,
+  decision TEXT NOT NULL,
+  policy_id TEXT NOT NULL,
+  policy_version TEXT NOT NULL,
+  correlation_id TEXT NOT NULL,
+  details_json TEXT NOT NULL DEFAULT '{}',
+  previous_hash TEXT NOT NULL,
+  entry_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS revoked_credentials (
+  tenant_id TEXT NOT NULL,
+  credential_ref TEXT NOT NULL,
+  credential_key_version INTEGER,
+  resource_type TEXT NOT NULL CHECK (resource_type IN ('model', 'connector')),
+  resource_id TEXT,
+  reason TEXT NOT NULL,
+  revoked_by TEXT NOT NULL,
+  revoked_at TEXT NOT NULL,
+  PRIMARY KEY(tenant_id, credential_ref)
+);
+
+CREATE TABLE IF NOT EXISTS legal_holds (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  target_type TEXT NOT NULL CHECK (target_type IN ('document', 'conversation', 'audit_range')),
+  target_id TEXT,
+  range_start TEXT,
+  range_end TEXT,
+  reason TEXT NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  released_by TEXT,
+  released_at TEXT,
+  CHECK (
+    (target_type IN ('document', 'conversation') AND target_id IS NOT NULL AND range_start IS NULL AND range_end IS NULL)
+    OR (target_type = 'audit_range' AND target_id IS NULL AND range_start IS NOT NULL AND range_end IS NOT NULL)
+  )
+);
+
+CREATE TABLE IF NOT EXISTS audit_retention_checkpoints (
+  tenant_id TEXT PRIMARY KEY,
+  last_deleted_seq INTEGER NOT NULL,
+  last_deleted_hash TEXT NOT NULL,
+  deleted_count INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS incident_evidence_bundles (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  incident_id TEXT NOT NULL,
+  reason TEXT NOT NULL DEFAULT '',
+  audit_ids_json TEXT NOT NULL,
+  audit_entries_json TEXT NOT NULL,
+  previous_hash TEXT NOT NULL,
+  bundle_hash TEXT NOT NULL,
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TRIGGER IF NOT EXISTS trg_incident_evidence_bundles_immutable_update
+BEFORE UPDATE ON incident_evidence_bundles
+BEGIN
+  SELECT RAISE(ABORT, 'incident evidence bundles are immutable');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_incident_evidence_bundles_immutable_delete
+BEFORE DELETE ON incident_evidence_bundles
+BEGIN
+  SELECT RAISE(ABORT, 'incident evidence bundles are immutable');
+END;
+
+CREATE TABLE IF NOT EXISTS knowledge_gaps (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  principal_id TEXT NOT NULL,
+  question TEXT NOT NULL,
+  missing TEXT NOT NULL,
+  suggested_sources_json TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  principal_id TEXT NOT NULL,
+  objective TEXT NOT NULL,
+  scope_json TEXT NOT NULL,
+  profile TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active',
+  context_pack_count INTEGER NOT NULL DEFAULT 0,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  cancelled_at TEXT,
+  cancelled_by TEXT
+);
+
+CREATE TABLE IF NOT EXISTS session_messages (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  session_id TEXT NOT NULL,
+  principal_id TEXT NOT NULL,
+  role TEXT NOT NULL,
+  content TEXT NOT NULL,
+  evidence_ids_json TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS context_packs (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  session_id TEXT,
+  principal_id TEXT NOT NULL,
+  acl_fingerprint TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS agent_runs (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  principal_id TEXT NOT NULL,
+  session_id TEXT,
+  objective TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'running' CHECK (status IN ('running', 'completed')),
+  summary TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  completed_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS tasks (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  principal_id TEXT,
+  session_id TEXT,
+  run_id TEXT,
+  tool TEXT NOT NULL,
+  args_json TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'queued'
+    CHECK (status IN ('queued', 'running', 'succeeded', 'failed', 'cancelled')),
+  progress INTEGER NOT NULL DEFAULT 0 CHECK (progress >= 0 AND progress <= 100),
+  result_json TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS tool_calls (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  session_id TEXT,
+  run_id TEXT,
+  principal_id TEXT NOT NULL,
+  tool_name TEXT NOT NULL,
+  status TEXT NOT NULL,
+  arguments_hash TEXT NOT NULL,
+  policy_decision TEXT NOT NULL,
+  risk_level TEXT,
+  profile TEXT,
+  result_json TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS idempotency_keys (
+  tenant_id TEXT NOT NULL,
+  principal_id TEXT NOT NULL,
+  key TEXT NOT NULL,
+  request_hash TEXT NOT NULL,
+  response_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY(tenant_id, principal_id, key)
+);
+
+CREATE TABLE IF NOT EXISTS metrics (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tenant_id TEXT NOT NULL,
+  metric_name TEXT NOT NULL,
+  metric_value REAL NOT NULL,
+  labels_json TEXT NOT NULL DEFAULT '{}',
+  recorded_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS quota_limits (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  dimension TEXT NOT NULL CHECK (dimension IN ('principal', 'tenant', 'tool', 'model', 'connector', 'storage')),
+  dimension_id TEXT NOT NULL,
+  metric TEXT NOT NULL CHECK (metric IN ('calls', 'bytes')),
+  limit_value INTEGER NOT NULL CHECK (limit_value >= 0),
+  window_seconds INTEGER CHECK (window_seconds IS NULL OR window_seconds > 0),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(tenant_id, dimension, dimension_id, metric)
+);
+
+CREATE TABLE IF NOT EXISTS usage_counters (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  dimension TEXT NOT NULL CHECK (dimension IN ('principal', 'tenant', 'tool', 'model', 'connector')),
+  dimension_id TEXT NOT NULL,
+  window_start TEXT NOT NULL,
+  window_seconds INTEGER NOT NULL CHECK (window_seconds > 0),
+  call_count INTEGER NOT NULL DEFAULT 0 CHECK (call_count >= 0),
+  updated_at TEXT NOT NULL,
+  UNIQUE(tenant_id, dimension, dimension_id, window_start, window_seconds)
+);
+
+CREATE TABLE IF NOT EXISTS usage_events (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  principal_id TEXT NOT NULL,
+  tool_name TEXT,
+  operation_type TEXT NOT NULL CHECK (operation_type IN ('model', 'embedding', 'rerank', 'connector')),
+  model_id TEXT,
+  connector_id TEXT,
+  characters INTEGER NOT NULL DEFAULT 0 CHECK (characters >= 0),
+  tokens INTEGER NOT NULL DEFAULT 0 CHECK (tokens >= 0),
+  calls INTEGER NOT NULL DEFAULT 1 CHECK (calls >= 0),
+  bytes INTEGER NOT NULL DEFAULT 0 CHECK (bytes >= 0),
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS budgets (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  model_id TEXT,
+  metric TEXT NOT NULL CHECK (metric IN ('tokens', 'calls')),
+  limit_value INTEGER NOT NULL CHECK (limit_value >= 0),
+  period_seconds INTEGER NOT NULL CHECK (period_seconds > 0),
+  window_start TEXT NOT NULL,
+  notified_window_start TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS storage_reservations (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  bytes INTEGER NOT NULL CHECK (bytes >= 0),
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_documents_scope ON documents(tenant_id, collection_id, security_label, status);
+CREATE INDEX IF NOT EXISTS idx_fragments_scope ON fragments(tenant_id, collection_id, security_label);
+CREATE INDEX IF NOT EXISTS idx_fragments_scope_recent ON fragments(tenant_id, collection_id, security_label, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_sensitivity_findings_document ON sensitivity_findings(tenant_id, document_id);
+CREATE INDEX IF NOT EXISTS idx_sensitivity_findings_fragment ON sensitivity_findings(fragment_id);
+CREATE INDEX IF NOT EXISTS idx_entities_scope ON entities(tenant_id, type, security_label);
+CREATE INDEX IF NOT EXISTS idx_relations_source ON relations(tenant_id, source_id);
+CREATE INDEX IF NOT EXISTS idx_relations_target ON relations(tenant_id, target_id);
+CREATE INDEX IF NOT EXISTS idx_ontology_extensions_tenant_status ON ontology_extensions(tenant_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_ontology_extensions_package ON ontology_extensions(tenant_id, package_id, status);
+CREATE INDEX IF NOT EXISTS idx_ontology_versions_tenant_created ON ontology_versions(tenant_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_knowledge_packages_tenant_created ON knowledge_packages(tenant_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_package_migrations_tenant_created ON knowledge_package_migrations(tenant_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_package_migrations_approval ON knowledge_package_migrations(tenant_id, approval_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_ontology_versions_current ON ontology_versions(tenant_id) WHERE is_current = 1;
+CREATE INDEX IF NOT EXISTS idx_audit_tenant_seq ON audit_log(tenant_id, seq DESC);
+CREATE INDEX IF NOT EXISTS idx_revoked_credentials_resource ON revoked_credentials(tenant_id, resource_type, resource_id);
+CREATE INDEX IF NOT EXISTS idx_incident_evidence_tenant_created ON incident_evidence_bundles(tenant_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_incident_evidence_incident ON incident_evidence_bundles(tenant_id, incident_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_jobs_tenant_created ON jobs(tenant_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_connectors_tenant_type ON connectors(tenant_id, connector_type, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_connectors_tenant_enabled ON connectors(tenant_id, enabled, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_connector_state_last_job ON connector_state(tenant_id, last_job_id);
+CREATE INDEX IF NOT EXISTS idx_connector_items_document ON connector_items(tenant_id, document_id);
+CREATE INDEX IF NOT EXISTS idx_connector_items_connector_updated ON connector_items(tenant_id, connector_id, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_connector_principal_map_principal ON connector_principal_map(tenant_id, connector_id, principal_id);
+CREATE INDEX IF NOT EXISTS idx_resource_acl_resource ON resource_acl(tenant_id, resource_type, resource_id);
+CREATE INDEX IF NOT EXISTS idx_resource_acl_principal ON resource_acl(tenant_id, principal_id, resource_type, resource_id);
+CREATE INDEX IF NOT EXISTS idx_resource_acl_connector ON resource_acl(tenant_id, connector_id, resource_type, resource_id);
+CREATE INDEX IF NOT EXISTS idx_feedback_tenant_status ON feedback(tenant_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_feedback_principal_created ON feedback(tenant_id, principal_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_subscriptions_principal_target ON subscriptions(
+  tenant_id, principal_id, target_type, COALESCE(target_id, ''), COALESCE(normalized_keyword, '')
+);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_target ON subscriptions(tenant_id, target_type, target_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_principal_created ON notifications(tenant_id, principal_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_notifications_subscription ON notifications(subscription_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_session_messages ON session_messages(tenant_id, session_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_tool_calls_running ON tool_calls(tenant_id, session_id, status);
+CREATE INDEX IF NOT EXISTS idx_tasks_tenant_status ON tasks(tenant_id, status, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_tasks_tenant_run ON tasks(tenant_id, run_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_agent_runs_tenant_principal ON agent_runs(tenant_id, principal_id, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_approvals_tenant_status ON approvals(tenant_id, status, expires_at, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_prompts_tenant_name_version ON prompts(tenant_id, name, version DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_prompts_one_approved ON prompts(tenant_id, name) WHERE status = 'approved';
+CREATE INDEX IF NOT EXISTS idx_supply_chain_attestations_tenant ON supply_chain_attestations(tenant_id, attestation_type);
+CREATE INDEX IF NOT EXISTS idx_tool_schema_registry_tenant ON tool_schema_registry(tenant_id, name);
+CREATE INDEX IF NOT EXISTS idx_feature_flags_lookup ON feature_flags(tenant_id, name, environment, profile);
+CREATE INDEX IF NOT EXISTS idx_datasets_tenant_name_version ON datasets(tenant_id, name, version DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_datasets_one_active ON datasets(tenant_id, name) WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS idx_dataset_candidates_name ON dataset_candidates(tenant_id, dataset_name, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_eval_samples_queue ON eval_samples(tenant_id, status, restricted_evidence, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_eval_samples_stratum ON eval_samples(tenant_id, stratum, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_experiments_tenant_status ON experiments(tenant_id, status, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_experiment_exposures_arm ON experiment_exposures(tenant_id, experiment_id, arm, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_experiment_guardrail_breaches ON experiment_guardrail_breaches(tenant_id, experiment_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_judges_tenant_versions ON judges(tenant_id, rubric_version, model_version);
+CREATE INDEX IF NOT EXISTS idx_judge_calibration_runs ON judge_calibration_runs(tenant_id, judge_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_outbox_delivery ON outbox(tenant_id, published_at, created_at);
+CREATE INDEX IF NOT EXISTS idx_webhooks_tenant_enabled ON webhooks(tenant_id, enabled, created_at);
+CREATE INDEX IF NOT EXISTS idx_webhook_deliveries_pending ON webhook_deliveries(webhook_id, delivered_at, last_attempt_at);
+CREATE INDEX IF NOT EXISTS idx_workflows_tenant_status ON workflows(tenant_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_secrets_reference ON secrets(reference_name, tenant_id);
+CREATE INDEX IF NOT EXISTS idx_workflow_plans_tenant_workflow ON workflow_plans(tenant_id, workflow_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_workflow_runs_tenant_status ON workflow_runs(tenant_id, status, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_workflow_runs_tenant_workflow ON workflow_runs(tenant_id, workflow_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_workflow_snapshots_tenant_run ON workflow_snapshots(tenant_id, run_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_deployments_tenant_status ON deployments(tenant_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_previews_tenant_run ON previews(tenant_id, run_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_previews_tenant_approval ON previews(tenant_id, approval_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_workflow_artifacts_tenant_run ON workflow_artifacts(tenant_id, run_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_workflow_handoffs_tenant_run ON workflow_handoffs(tenant_id, run_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_quota_limits_lookup ON quota_limits(tenant_id, dimension, dimension_id, metric);
+CREATE INDEX IF NOT EXISTS idx_usage_counters_window ON usage_counters(tenant_id, dimension, dimension_id, window_start);
+CREATE INDEX IF NOT EXISTS idx_usage_events_tenant_created ON usage_events(tenant_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_usage_events_model_created ON usage_events(tenant_id, model_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_budgets_unique_scope ON budgets(tenant_id, COALESCE(model_id, ''), metric);
+CREATE INDEX IF NOT EXISTS idx_storage_reservations_tenant_expiry ON storage_reservations(tenant_id, expires_at);
+CREATE INDEX IF NOT EXISTS idx_legal_holds_active_target ON legal_holds(tenant_id, active, target_type, target_id);
+CREATE INDEX IF NOT EXISTS idx_legal_holds_active_range ON legal_holds(tenant_id, active, target_type, range_start, range_end);
+`;
+
+function migrateWorkflowRunsForRecovery(db: DatabaseSync): void {
+  const table = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'workflow_runs'")
+    .get() as { sql?: string } | undefined;
+  if (table?.sql && !table.sql.includes("'compensated'")) {
+    db.exec(`
+      BEGIN IMMEDIATE;
+      DROP TABLE IF EXISTS workflow_runs_recovery_migration;
+      CREATE TABLE workflow_runs_recovery_migration (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL,
+        workflow_id TEXT NOT NULL,
+        workflow_version TEXT NOT NULL,
+        plan_id TEXT,
+        status TEXT NOT NULL DEFAULT 'planned'
+          CHECK (status IN ('planned', 'running', 'verifying', 'completed', 'failed', 'compensated')),
+        inputs_json TEXT NOT NULL DEFAULT '{}',
+        step_state_json TEXT NOT NULL DEFAULT '[]',
+        outputs_json TEXT NOT NULL DEFAULT '{}',
+        verification_json TEXT NOT NULL DEFAULT '{}',
+        artifact_hash TEXT NOT NULL DEFAULT '',
+        evidence_refs_json TEXT NOT NULL DEFAULT '[]',
+        current_step_id TEXT,
+        error TEXT,
+        recovery_json TEXT NOT NULL DEFAULT '{}',
+        escalation_approval_id TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        started_at TEXT,
+        verified_at TEXT,
+        completed_at TEXT
+      );
+      INSERT INTO workflow_runs_recovery_migration
+        (id, tenant_id, workflow_id, workflow_version, plan_id, status, inputs_json, step_state_json,
+         outputs_json, verification_json, artifact_hash, evidence_refs_json, current_step_id, error,
+         created_at, updated_at, started_at, verified_at, completed_at)
+      SELECT id, tenant_id, workflow_id, workflow_version, plan_id, status, inputs_json, step_state_json,
+        outputs_json, verification_json, artifact_hash, evidence_refs_json, current_step_id, error,
+        created_at, updated_at, started_at, verified_at, completed_at
+      FROM workflow_runs;
+      DROP TABLE workflow_runs;
+      ALTER TABLE workflow_runs_recovery_migration RENAME TO workflow_runs;
+      COMMIT;
+    `);
+  }
+  const columns = new Set((db.prepare('PRAGMA table_info(workflow_runs)').all() as Array<{ name: string }>)
+    .map((column) => column.name));
+  if (!columns.has('recovery_json')) {
+    db.exec("ALTER TABLE workflow_runs ADD COLUMN recovery_json TEXT NOT NULL DEFAULT '{}'");
+  }
+  if (!columns.has('escalation_approval_id')) {
+    db.exec('ALTER TABLE workflow_runs ADD COLUMN escalation_approval_id TEXT');
+  }
+  db.exec('CREATE INDEX IF NOT EXISTS idx_workflow_runs_tenant_status ON workflow_runs(tenant_id, status, updated_at DESC)');
+  db.exec('CREATE INDEX IF NOT EXISTS idx_workflow_runs_tenant_workflow ON workflow_runs(tenant_id, workflow_id, created_at DESC)');
+}
+
+function applyDefensiveMigrations(db: DatabaseSync): void {
+  migrateWorkflowRunsForRecovery(db);
+  const ontologyExtensionColumns = new Set((db.prepare('PRAGMA table_info(ontology_extensions)').all() as Array<{ name: string }>).map((column) => column.name));
+  if (!ontologyExtensionColumns.has('tool_aliases_json')) {
+    db.exec("ALTER TABLE ontology_extensions ADD COLUMN tool_aliases_json TEXT NOT NULL DEFAULT '{}'");
+  }
+  const tenantColumns = new Set((db.prepare('PRAGMA table_info(tenants)').all() as Array<{ name: string }>).map((column) => column.name));
+  if (!tenantColumns.has('settings_json')) {
+    db.exec("ALTER TABLE tenants ADD COLUMN settings_json TEXT NOT NULL DEFAULT '{}'");
+  }
+  if (!tenantColumns.has('encryption_key_ref')) {
+    db.exec("ALTER TABLE tenants ADD COLUMN encryption_key_ref TEXT NOT NULL DEFAULT 'local:default'");
+  }
+  if (!tenantColumns.has('key_version')) {
+    db.exec('ALTER TABLE tenants ADD COLUMN key_version INTEGER NOT NULL DEFAULT 1 CHECK (key_version > 0)');
+  }
+  if (!tenantColumns.has('quota_profile_json')) {
+    db.exec("ALTER TABLE tenants ADD COLUMN quota_profile_json TEXT NOT NULL DEFAULT '{\"name\":\"default\"}'");
+  }
+  if (!tenantColumns.has('feature_flags_json')) {
+    db.exec("ALTER TABLE tenants ADD COLUMN feature_flags_json TEXT NOT NULL DEFAULT '{}'");
+  }
+  if (!tenantColumns.has('status')) {
+    db.exec("ALTER TABLE tenants ADD COLUMN status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'deleted'))");
+  }
+  if (!tenantColumns.has('updated_at')) {
+    db.exec("ALTER TABLE tenants ADD COLUMN updated_at TEXT NOT NULL DEFAULT ''");
+  }
+  if (!tenantColumns.has('deleted_at')) {
+    db.exec('ALTER TABLE tenants ADD COLUMN deleted_at TEXT');
+  }
+  db.exec("UPDATE tenants SET updated_at = created_at WHERE updated_at = ''");
+
+  const modelColumns = new Set((db.prepare('PRAGMA table_info(model_registry)').all() as Array<{ name: string }>).map((column) => column.name));
+  if (!modelColumns.has('credential_ref')) {
+    db.exec('ALTER TABLE model_registry ADD COLUMN credential_ref TEXT');
+  }
+  if (!modelColumns.has('credential_key_version')) {
+    db.exec('ALTER TABLE model_registry ADD COLUMN credential_key_version INTEGER');
+  }
+  if (!modelColumns.has('content_sha256')) {
+    db.exec("ALTER TABLE model_registry ADD COLUMN content_sha256 TEXT NOT NULL DEFAULT ''");
+  }
+
+  const promptColumns = new Set((db.prepare('PRAGMA table_info(prompts)').all() as Array<{ name: string }>).map((column) => column.name));
+  if (!promptColumns.has('content_sha256')) {
+    db.exec("ALTER TABLE prompts ADD COLUMN content_sha256 TEXT NOT NULL DEFAULT ''");
+  }
+  db.exec(`CREATE TRIGGER IF NOT EXISTS trg_model_registry_content_sha256
+    AFTER INSERT ON model_registry WHEN NEW.content_sha256 = ''
+    BEGIN
+      UPDATE model_registry SET content_sha256 = supply_chain_sha256(
+        NEW.name, NEW.kind, NEW.endpoint, NEW.capabilities_json, NEW.cost_json, NEW.data_policy
+      ) WHERE id = NEW.id;
+    END`);
+  db.exec(`CREATE TRIGGER IF NOT EXISTS trg_prompts_content_sha256
+    AFTER INSERT ON prompts WHEN NEW.content_sha256 = ''
+    BEGIN
+      UPDATE prompts SET content_sha256 = supply_chain_sha256(
+        NEW.name, NEW.version, NEW.body, NEW.variables_json, NEW.evaluation_json
+      ) WHERE id = NEW.id;
+    END`);
+  db.exec(`UPDATE model_registry SET content_sha256 = supply_chain_sha256(
+      name, kind, endpoint, capabilities_json, cost_json, data_policy
+    ) WHERE content_sha256 = ''`);
+  db.exec(`UPDATE prompts SET content_sha256 = supply_chain_sha256(
+      name, version, body, variables_json, evaluation_json
+    ) WHERE content_sha256 = ''`);
+  db.exec(`CREATE TRIGGER IF NOT EXISTS trg_model_registry_content_sha256_immutable
+    BEFORE UPDATE OF content_sha256 ON model_registry
+    WHEN OLD.content_sha256 <> '' AND NEW.content_sha256 <> OLD.content_sha256
+    BEGIN SELECT RAISE(ABORT, 'model_registry content_sha256 is immutable'); END`);
+  db.exec(`CREATE TRIGGER IF NOT EXISTS trg_prompts_content_sha256_immutable
+    BEFORE UPDATE OF content_sha256 ON prompts
+    WHEN OLD.content_sha256 <> '' AND NEW.content_sha256 <> OLD.content_sha256
+    BEGIN SELECT RAISE(ABORT, 'prompts content_sha256 is immutable'); END`);
+  db.exec(`CREATE TRIGGER IF NOT EXISTS trg_tool_schema_content_sha256
+    AFTER INSERT ON tool_schema_registry WHEN NEW.content_sha256 = ''
+    BEGIN
+      UPDATE tool_schema_registry SET content_sha256 = supply_chain_sha256(NEW.name, NEW.version, NEW.schema_json)
+      WHERE tenant_id = NEW.tenant_id AND name = NEW.name AND version = NEW.version;
+    END`);
+  db.exec(`CREATE TRIGGER IF NOT EXISTS trg_tool_schema_content_sha256_immutable
+    BEFORE UPDATE OF content_sha256 ON tool_schema_registry
+    WHEN OLD.content_sha256 <> '' AND NEW.content_sha256 <> OLD.content_sha256
+    BEGIN SELECT RAISE(ABORT, 'tool schema content_sha256 is immutable'); END`);
+  db.exec(`CREATE TRIGGER IF NOT EXISTS trg_sbom_attestation_immutable
+    BEFORE UPDATE OF source_path, content_json, content_sha256 ON supply_chain_attestations
+    BEGIN SELECT RAISE(ABORT, 'supply-chain attestations are immutable'); END`);
+
+  const agentColumns = new Set((db.prepare('PRAGMA table_info(agent_registry)').all() as Array<{ name: string }>).map((column) => column.name));
+  if (!agentColumns.has('enabled')) {
+    db.exec('ALTER TABLE agent_registry ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1))');
+  }
+  if (!agentColumns.has('credential_key_version')) {
+    db.exec('ALTER TABLE agent_registry ADD COLUMN credential_key_version INTEGER');
+  }
+
+  const outboxColumns = new Set((db.prepare('PRAGMA table_info(outbox)').all() as Array<{ name: string }>).map((column) => column.name));
+  if (!outboxColumns.has('attempt_count')) {
+    db.exec('ALTER TABLE outbox ADD COLUMN attempt_count INTEGER NOT NULL DEFAULT 0 CHECK (attempt_count >= 0)');
+  }
+  if (!outboxColumns.has('last_attempt_at')) {
+    db.exec('ALTER TABLE outbox ADD COLUMN last_attempt_at TEXT');
+  }
+  if (!outboxColumns.has('last_error')) {
+    db.exec('ALTER TABLE outbox ADD COLUMN last_error TEXT');
+  }
+
+  const feedbackColumns = new Set((db.prepare('PRAGMA table_info(feedback)').all() as Array<{ name: string }>).map((column) => column.name));
+  if (!feedbackColumns.has('security_label')) {
+    db.exec("ALTER TABLE feedback ADD COLUMN security_label TEXT NOT NULL DEFAULT 'internal'");
+  }
+
+  const documentColumns = new Set((db.prepare('PRAGMA table_info(documents)').all() as Array<{ name: string }>).map((column) => column.name));
+  if (!documentColumns.has('sensitivity_summary')) {
+    db.exec("ALTER TABLE documents ADD COLUMN sensitivity_summary TEXT NOT NULL DEFAULT '{}'");
+  }
+  if (!documentColumns.has('retention_until')) {
+    db.exec('ALTER TABLE documents ADD COLUMN retention_until TEXT');
+  }
+  db.exec('CREATE INDEX IF NOT EXISTS idx_documents_retention ON documents(tenant_id, status, retention_until)');
+
+  const versionColumns = new Set((db.prepare('PRAGMA table_info(document_versions)').all() as Array<{ name: string }>).map((column) => column.name));
+  if (!versionColumns.has('parser_version')) {
+    db.exec("ALTER TABLE document_versions ADD COLUMN parser_version TEXT NOT NULL DEFAULT '1.0.0'");
+  }
+  if (!versionColumns.has('ocr_confidence')) {
+    db.exec('ALTER TABLE document_versions ADD COLUMN ocr_confidence REAL');
+  }
+  if (!versionColumns.has('ocr_regions')) {
+    db.exec("ALTER TABLE document_versions ADD COLUMN ocr_regions TEXT NOT NULL DEFAULT '[]'");
+  }
+
+  const fragmentColumns = new Set((db.prepare('PRAGMA table_info(fragments)').all() as Array<{ name: string }>).map((column) => column.name));
+  if (!fragmentColumns.has('embedding_version')) {
+    db.exec("ALTER TABLE fragments ADD COLUMN embedding_version TEXT NOT NULL DEFAULT 'builtin-hash-192@1.0.0'");
+  }
+
+  const relationColumns = new Set((db.prepare('PRAGMA table_info(relations)').all() as Array<{ name: string }>).map((column) => column.name));
+  if (!relationColumns.has('valid_from')) {
+    db.exec('ALTER TABLE relations ADD COLUMN valid_from TEXT');
+  }
+  if (!relationColumns.has('valid_to')) {
+    db.exec('ALTER TABLE relations ADD COLUMN valid_to TEXT');
+  }
+  if (!relationColumns.has('observed_at')) {
+    db.exec('ALTER TABLE relations ADD COLUMN observed_at TEXT');
+  }
+  if (!relationColumns.has('superseded')) {
+    db.exec('ALTER TABLE relations ADD COLUMN superseded INTEGER NOT NULL DEFAULT 0 CHECK (superseded IN (0, 1))');
+  }
+  if (!relationColumns.has('superseded_at')) {
+    db.exec('ALTER TABLE relations ADD COLUMN superseded_at TEXT');
+  }
+  if (!relationColumns.has('superseded_by')) {
+    db.exec('ALTER TABLE relations ADD COLUMN superseded_by TEXT');
+  }
+  db.exec('UPDATE relations SET observed_at = created_at WHERE observed_at IS NULL');
+  db.exec(`CREATE TRIGGER IF NOT EXISTS trg_relations_default_observed_at
+    AFTER INSERT ON relations WHEN NEW.observed_at IS NULL
+    BEGIN UPDATE relations SET observed_at = NEW.created_at WHERE id = NEW.id; END`);
+  db.exec('CREATE INDEX IF NOT EXISTS idx_relations_temporal ON relations(tenant_id, source_id, target_id, valid_from, valid_to, superseded)');
+
+  const statementColumns = new Set((db.prepare('PRAGMA table_info(statements)').all() as Array<{ name: string }>).map((column) => column.name));
+  if (!statementColumns.has('knowledge_status')) {
+    db.exec(`ALTER TABLE statements ADD COLUMN knowledge_status TEXT NOT NULL DEFAULT 'candidate'
+      CHECK (knowledge_status IN ('candidate', 'validated', 'approved', 'published', 'deprecated', 'rejected'))`);
+  }
+  if (!statementColumns.has('source_run_id')) {
+    db.exec('ALTER TABLE statements ADD COLUMN source_run_id TEXT');
+  }
+  if (!statementColumns.has('artifact_ids_json')) {
+    db.exec("ALTER TABLE statements ADD COLUMN artifact_ids_json TEXT NOT NULL DEFAULT '[]'");
+  }
+  if (!statementColumns.has('deprecation_reason')) {
+    db.exec('ALTER TABLE statements ADD COLUMN deprecation_reason TEXT');
+  }
+  if (!statementColumns.has('valid_from')) {
+    db.exec('ALTER TABLE statements ADD COLUMN valid_from TEXT');
+  }
+  if (!statementColumns.has('valid_to')) {
+    db.exec('ALTER TABLE statements ADD COLUMN valid_to TEXT');
+  }
+  if (!statementColumns.has('observed_at')) {
+    db.exec('ALTER TABLE statements ADD COLUMN observed_at TEXT');
+  }
+  if (!statementColumns.has('superseded')) {
+    db.exec('ALTER TABLE statements ADD COLUMN superseded INTEGER NOT NULL DEFAULT 0 CHECK (superseded IN (0, 1))');
+  }
+  if (!statementColumns.has('superseded_at')) {
+    db.exec('ALTER TABLE statements ADD COLUMN superseded_at TEXT');
+  }
+  if (!statementColumns.has('superseded_by')) {
+    db.exec('ALTER TABLE statements ADD COLUMN superseded_by TEXT');
+  }
+  db.exec('UPDATE statements SET observed_at = created_at WHERE observed_at IS NULL');
+  db.exec(`CREATE TRIGGER IF NOT EXISTS trg_statements_default_observed_at
+    AFTER INSERT ON statements WHEN NEW.observed_at IS NULL
+    BEGIN UPDATE statements SET observed_at = NEW.created_at WHERE id = NEW.id; END`);
+  db.exec('CREATE INDEX IF NOT EXISTS idx_statements_temporal ON statements(tenant_id, subject_id, predicate, valid_from, valid_to, superseded)');
+
+  const approvalColumns = new Set((db.prepare('PRAGMA table_info(approvals)').all() as Array<{ name: string }>).map((column) => column.name));
+  if (!approvalColumns.has('binding_hash')) {
+    db.exec("ALTER TABLE approvals ADD COLUMN binding_hash TEXT NOT NULL DEFAULT ''");
+  }
+  if (!approvalColumns.has('renotify_count')) {
+    db.exec('ALTER TABLE approvals ADD COLUMN renotify_count INTEGER NOT NULL DEFAULT 0 CHECK (renotify_count >= 0)');
+  }
+  if (!approvalColumns.has('last_notified_at')) {
+    db.exec('ALTER TABLE approvals ADD COLUMN last_notified_at TEXT');
+  }
+
+  const toolCallColumns = new Set((db.prepare('PRAGMA table_info(tool_calls)').all() as Array<{ name: string }>).map((column) => column.name));
+  if (!toolCallColumns.has('run_id')) {
+    db.exec('ALTER TABLE tool_calls ADD COLUMN run_id TEXT');
+  }
+  if (!toolCallColumns.has('risk_level')) {
+    db.exec('ALTER TABLE tool_calls ADD COLUMN risk_level TEXT');
+  }
+  if (!toolCallColumns.has('profile')) {
+    db.exec('ALTER TABLE tool_calls ADD COLUMN profile TEXT');
+  }
+  db.exec('CREATE INDEX IF NOT EXISTS idx_tool_calls_tenant_run ON tool_calls(tenant_id, run_id, created_at DESC)');
+
+  const sessionColumns = new Set((db.prepare('PRAGMA table_info(sessions)').all() as Array<{ name: string }>).map((column) => column.name));
+  if (!sessionColumns.has('cancelled_at')) {
+    db.exec('ALTER TABLE sessions ADD COLUMN cancelled_at TEXT');
+  }
+  if (!sessionColumns.has('cancelled_by')) {
+    db.exec('ALTER TABLE sessions ADD COLUMN cancelled_by TEXT');
+  }
+
+  const connectorColumns = new Set((db.prepare('PRAGMA table_info(connectors)').all() as Array<{ name: string }>).map((column) => column.name));
+  if (!connectorColumns.has('quarantined')) {
+    db.exec('ALTER TABLE connectors ADD COLUMN quarantined INTEGER NOT NULL DEFAULT 0 CHECK (quarantined IN (0, 1))');
+  }
+  if (!connectorColumns.has('quarantine_reason')) {
+    db.exec('ALTER TABLE connectors ADD COLUMN quarantine_reason TEXT');
+  }
+  if (!connectorColumns.has('quarantined_at')) {
+    db.exec('ALTER TABLE connectors ADD COLUMN quarantined_at TEXT');
+  }
+  if (!connectorColumns.has('credential_key_version')) {
+    db.exec('ALTER TABLE connectors ADD COLUMN credential_key_version INTEGER');
+  }
+
+  const webhookColumns = new Set((db.prepare('PRAGMA table_info(webhooks)').all() as Array<{ name: string }>).map((column) => column.name));
+  if (!webhookColumns.has('secret_key_version')) {
+    db.exec('ALTER TABLE webhooks ADD COLUMN secret_key_version INTEGER');
+  }
+
+  const revokedCredentialColumns = new Set((db.prepare('PRAGMA table_info(revoked_credentials)').all() as Array<{ name: string }>).map((column) => column.name));
+  if (!revokedCredentialColumns.has('credential_key_version')) {
+    db.exec('ALTER TABLE revoked_credentials ADD COLUMN credential_key_version INTEGER');
+  }
+
+  const connectorPrincipalColumns = new Set((db.prepare('PRAGMA table_info(connector_principal_map)').all() as Array<{ name: string }>).map((column) => column.name));
+  if (!connectorPrincipalColumns.has('managed_by_connector')) {
+    db.exec('ALTER TABLE connector_principal_map ADD COLUMN managed_by_connector INTEGER NOT NULL DEFAULT 0 CHECK (managed_by_connector IN (0, 1))');
+  }
+
+  const jobColumns = new Set((db.prepare('PRAGMA table_info(jobs)').all() as Array<{ name: string }>).map((column) => column.name));
+  if (!jobColumns.has('lane')) {
+    db.exec("ALTER TABLE jobs ADD COLUMN lane TEXT NOT NULL DEFAULT 'interactive' CHECK (lane IN ('interactive', 'batch'))");
+  }
+  db.exec(`UPDATE jobs SET lane = 'batch' WHERE lane = 'interactive' AND (
+    lower(replace(job_type, '-', '_')) LIKE 'llm%'
+    OR lower(replace(job_type, '-', '_')) LIKE 'graph_rebuild%'
+    OR lower(replace(job_type, '-', '_')) LIKE 'bulk_ingest%'
+    OR (lower(job_type) = 'ingest' AND json_valid(checkpoint_json) = 1
+      AND COALESCE(json_extract(checkpoint_json, '$.input.bulk'), 0) = 1)
+  )`);
+  db.exec(`CREATE TRIGGER IF NOT EXISTS trg_jobs_force_batch_lane
+    AFTER INSERT ON jobs
+    WHEN NEW.lane = 'interactive' AND (
+      lower(replace(NEW.job_type, '-', '_')) LIKE 'llm%'
+      OR lower(replace(NEW.job_type, '-', '_')) LIKE 'graph_rebuild%'
+      OR lower(replace(NEW.job_type, '-', '_')) LIKE 'bulk_ingest%'
+      OR (lower(NEW.job_type) = 'ingest' AND json_valid(NEW.checkpoint_json) = 1
+        AND COALESCE(json_extract(NEW.checkpoint_json, '$.input.bulk'), 0) = 1)
+    )
+    BEGIN UPDATE jobs SET lane = 'batch' WHERE id = NEW.id; END`);
+  // This index must be created after the defensive ALTER so existing databases can still open.
+  db.exec('CREATE INDEX IF NOT EXISTS idx_jobs_lane_status_created ON jobs(lane, status, created_at, id)');
+  // Connector syncs run in this process and cannot survive a process restart.
+  // Any row still marked running when the database is opened is therefore an
+  // abandoned lease, regardless of how recently the previous process exited.
+  db.exec(`UPDATE jobs SET status = 'failed', stage = 'dead_letter',
+      error = COALESCE(error, 'abandoned connector sync lease recovered'), updated_at = datetime('now')
+    WHERE job_type = 'connector_sync' AND status = 'running'`);
+  db.exec(`WITH duplicate_connector_syncs AS (
+      SELECT id, row_number() OVER (PARTITION BY tenant_id, resource_id ORDER BY updated_at DESC, id DESC) AS ordinal
+      FROM jobs WHERE job_type = 'connector_sync' AND status = 'running'
+    )
+    UPDATE jobs SET status = 'failed', stage = 'dead_letter', error = 'duplicate connector sync lease recovered'
+    WHERE id IN (SELECT id FROM duplicate_connector_syncs WHERE ordinal > 1)`);
+  db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_jobs_connector_sync_running
+    ON jobs(tenant_id, resource_id) WHERE job_type = 'connector_sync' AND status = 'running'`);
+}
+
+export function getDb(): DatabaseSync {
+  if (!database) {
+    fs.mkdirSync(config.dataDir, { recursive: true });
+    fs.mkdirSync(config.objectStorePath, { recursive: true });
+    fs.mkdirSync(config.backupPath, { recursive: true });
+    database = new DatabaseSync(config.databasePath);
+    database.function('supply_chain_sha256', { deterministic: true, varargs: true }, (...parts) => sha256(JSON.stringify(parts)));
+    database.exec(schema);
+    applyDefensiveMigrations(database);
+  }
+  return database;
+}
+
+export function closeDb(): void {
+  database?.close();
+  database = undefined;
+}
+
+export function resetDbForTests(databasePath: string): void {
+  closeDb();
+  for (const suffix of ['', '-wal', '-shm']) {
+    const target = `${databasePath}${suffix}`;
+    if (fs.existsSync(target)) fs.rmSync(target);
+  }
+}
+
+let transactionDepth = 0;
+let savepointSequence = 0;
+
+export function transaction<T>(fn: (db: DatabaseSync) => T): T {
+  const db = getDb();
+  const outermost = transactionDepth === 0;
+  const savepoint = `paikp_nested_${savepointSequence += 1}`;
+  db.exec(outermost ? 'BEGIN IMMEDIATE' : `SAVEPOINT ${savepoint}`);
+  transactionDepth += 1;
+  try {
+    const result = fn(db);
+    db.exec(outermost ? 'COMMIT' : `RELEASE SAVEPOINT ${savepoint}`);
+    return result;
+  } catch (error) {
+    if (outermost) db.exec('ROLLBACK');
+    else {
+      db.exec(`ROLLBACK TO SAVEPOINT ${savepoint}`);
+      db.exec(`RELEASE SAVEPOINT ${savepoint}`);
+    }
+    throw error;
+  } finally {
+    transactionDepth -= 1;
+  }
+}
+
+export function databaseSizeBytes(): number {
+  return fs.existsSync(config.databasePath) ? fs.statSync(config.databasePath).size : 0;
+}
+
+export function relativeObjectPath(contentHash: string, extension: string): string {
+  return path.join(contentHash.slice(0, 2), `${contentHash}${extension}`);
+}

@@ -1,0 +1,23 @@
+FROM node:24-bookworm-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY tsconfig*.json vite.config.ts vitest.config.ts ./
+COPY src ./src
+COPY spec ./spec
+RUN npm run build && npm prune --omit=dev
+
+FROM node:24-bookworm-slim AS runtime
+ENV NODE_ENV=production PAIKP_PORT=4310 PAIKP_DATA_DIR=/var/lib/paikp PAIKP_OFFLINE=true PAIKP_AUTH_MODE=oidc
+WORKDIR /app
+COPY --from=build /app/package.json /app/package-lock.json ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/dist-server ./dist-server
+COPY --from=build /app/spec ./spec
+EXPOSE 4310
+VOLUME ["/var/lib/paikp"]
+RUN mkdir -p /var/lib/paikp && chown node:node /var/lib/paikp
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 CMD node -e "fetch('http://127.0.0.1:4310/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+USER node
+CMD ["node", "dist-server/server/index.js"]

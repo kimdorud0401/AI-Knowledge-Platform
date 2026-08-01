@@ -1,0 +1,47 @@
+name: PAIKP contract and security gates
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 18 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Type, contract, ACL and integration tests
+        run: npm run check
+      - name: Production build
+        run: npm run build
+      - name: Core domain coverage gate
+        run: npm run coverage
+      - name: Dependency vulnerability gate
+        run: npm audit --audit-level=high
+
+  capacity:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: One-million-fragment and graph capacity gate
+        run: npm run benchmark:full
+      - name: Ingest throughput gate
+        run: npm run benchmark:ingest

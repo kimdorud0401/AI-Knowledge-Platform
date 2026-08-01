@@ -1,0 +1,49 @@
+import type { Request } from 'express';
+import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
+import { config } from './config.js';
+import { principalFromRequest } from './authz.js';
+import type { Principal, SecurityLabel } from '../shared/types.js';
+
+let jwks: ReturnType<typeof createRemoteJWKSet> | undefined;
+
+function stringArray(claim: unknown): string[] {
+  if (Array.isArray(claim)) return claim.map(String);
+  if (typeof claim === 'string') return claim.split(/[ ,]/).filter(Boolean);
+  return [];
+}
+
+function principalFromClaims(payload: JWTPayload): Principal {
+  const tenantId = String(payload.tenant_id || payload.tid || '');
+  const principalId = String(payload.sub || '');
+  if (!tenantId || !principalId) throw new AuthenticationError('TOKEN_CLAIMS_INVALID', 'Token에 tenant_id와 sub claim이 필요합니다.');
+  const clearance = String(payload.clearance || 'internal') as SecurityLabel;
+  return {
+    tenantId,
+    principalId,
+    displayName: String(payload.name || payload.preferred_username || principalId),
+    roles: stringArray(payload.roles),
+    collectionIds: stringArray(payload.collection_ids),
+    projectIds: stringArray(payload.project_ids),
+    clearance: ['public', 'internal', 'confidential', 'restricted'].includes(clearance) ? clearance : 'internal',
+    locale: String(payload.locale || 'ko-KR'),
+  };
+}
+
+export async function authenticate(req: Request): Promise<Principal> {
+  if (config.authMode === 'demo') return principalFromRequest(req);
+  if (config.authMode !== 'oidc') throw new AuthenticationError('AUTH_MODE_INVALID', '지원하지 않는 인증 모드입니다.');
+  const authorization = req.header('authorization');
+  if (!authorization?.startsWith('Bearer ')) throw new AuthenticationError('AUTHENTICATION_REQUIRED', 'Bearer access token이 필요합니다.');
+  if (!config.oidcIssuer || !config.oidcJwksUri) throw new AuthenticationError('OIDC_NOT_CONFIGURED', 'OIDC issuer와 JWKS URI를 설정하세요.');
+  jwks ||= createRemoteJWKSet(new URL(config.oidcJwksUri));
+  try {
+    const verified = await jwtVerify(authorization.slice(7), jwks, { issuer: config.oidcIssuer, audience: config.oidcAudience });
+    return principalFromClaims(verified.payload);
+  } catch {
+    throw new AuthenticationError('TOKEN_INVALID', 'Access token 검증에 실패했습니다.');
+  }
+}
+
+export class AuthenticationError extends Error {
+  constructor(public readonly code: string, message: string) { super(message); }
+}

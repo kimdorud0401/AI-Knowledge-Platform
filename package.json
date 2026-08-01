@@ -1,0 +1,60 @@
+{
+  "name": "paikp",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Portable AI Knowledge Platform — evidence-first enterprise knowledge engine",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,magenta \"tsx watch src/server/index.ts\" \"vite\"",
+    "dev:api": "tsx watch src/server/index.ts",
+    "build": "tsc -b && vite build",
+    "start": "node dist-server/server/index.js",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "test:watch": "vitest",
+    "check": "tsc -b && vitest run",
+    "eval": "tsx eval/run-evaluation.ts",
+    "benchmark": "node scripts/performance-spike.mjs --rows=100000 --concurrency=25",
+    "benchmark:full": "node scripts/performance-spike.mjs --rows=1000000 --concurrency=50",
+    "benchmark:ingest": "tsx scripts/ingest-spike.ts",
+    "bundle:offline": "node scripts/offline-bundle.mjs create",
+    "bundle:verify": "node scripts/offline-bundle.mjs verify",
+    "seed": "tsx src/server/seed.ts",
+    "clean:data": "tsx scripts/reset-data.ts"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "^5.0.0",
+    "ajv": "^8.17.1",
+    "cheerio": "^1.1.0",
+    "express": "^5.1.0",
+    "jose": "^6.0.12",
+    "jszip": "^3.10.1",
+    "lucide-react": "^0.468.0",
+    "mammoth": "^1.9.0",
+    "multer": "^2.0.1",
+    "pdf-parse": "^1.1.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@apidevtools/swagger-parser": "^12.1.0",
+    "@types/express": "^5.0.3",
+    "@types/multer": "^1.4.12",
+    "@types/node": "^24.0.0",
+    "@types/pdf-parse": "^1.1.5",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "@types/supertest": "^6.0.3",
+    "@vitest/coverage-v8": "^3.2.7",
+    "concurrently": "^9.2.0",
+    "jsdom": "^26.1.0",
+    "supertest": "^7.1.1",
+    "tsx": "^4.20.3",
+    "typescript": "^5.8.3",
+    "vite": "^7.0.4",
+    "vitest": "^3.2.7"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

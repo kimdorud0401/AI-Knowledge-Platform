@@ -1,0 +1,165 @@
+﻿id,area,title,statement,priority,phase,component,verification,test_id,design_doc
+BR-001,Business,독립 지식 검색,시스템은 Agent 연결 여부와 무관하게 임직원에게 완전한 지식 검색·질의응답 서비스를 제공해야 한다.,Must,MVP,Product,사용자 시나리오 및 수용시험,T-BR-001,01
+BR-002,Business,문서에서 지식 시스템 생성,"지원 문서를 수집하면 Ontology, Knowledge Graph, Wiki, FAQ, RAG 인덱스와 Agent용 Tool을 생성할 수 있어야 한다.",Must,MVP→Target,Product,End-to-end 데모,T-BR-002,01
+BR-003,Business,근거 중심 신뢰성,모든 핵심 답변과 구조화 지식은 원본 Evidence 및 위치로 추적 가능해야 한다.,Must,MVP,Product,근거 추적 시험,T-BR-003,01
+BR-004,Business,연결 지식 탐색,질문에서 관련 문서·사람·프로젝트·시스템·Process·Workflow로 확장 탐색할 수 있어야 한다.,Must,MVP,Product,Graph 탐색 시나리오,T-BR-004,01
+BR-005,Business,Agent 지식 공급,"Codex, Hermes 및 외부 Agent가 동일한 Knowledge Engine을 MCP 또는 API로 사용할 수 있어야 한다.",Must,MVP,Product,MCP 상호운용 시험,T-BR-005,01
+BR-006,Business,안전한 실행 확장,검색 결과를 Agent의 문서 생성·코드 변경·Workflow 실행으로 확장하되 Policy와 승인을 통과해야 한다.,Must,Growth,Product,승인·실행 통합시험,T-BR-006,01
+BR-007,Business,Portable 배포,단일 노드와 폐쇄망에서 외부 관리형 서비스 없이 실행·백업·이전할 수 있어야 한다.,Must,MVP,Product,오프라인 설치시험,T-BR-007,01
+BR-008,Business,Enterprise 확장,동일 도메인 모델을 유지한 채 HA·다중 Tenant·대규모 데이터 저장소로 확장할 수 있어야 한다.,Should,Enterprise,Product,확장 아키텍처 검토,T-BR-008,01
+BR-009,Business,지식 생명주기,지식의 제안·검증·승인·게시·폐기·재생성 전체 생명주기를 관리해야 한다.,Must,Growth,Product,상태전이 시험,T-BR-009,01
+BR-010,Business,Vendor 독립성,"모델, Vector DB, Graph DB, Object Store, Agent Runtime을 Adapter로 교체할 수 있어야 한다.",Should,Target,Product,Adapter 교체시험,T-BR-010,01
+BR-011,Business,검색에서 실행까지,제품 경험은 Find–Understand–Act–Govern의 연속 흐름을 제공해야 한다.,Must,Growth,Product,통합 UX 수용시험,T-BR-011,01
+BR-012,Business,지식 패키지 이동성,Ontology·Graph·인덱스·파생물·정책 메타데이터를 검증 가능한 Knowledge Package로 Export/Import해야 한다.,Should,Enterprise,Product,패키지 왕복시험,T-BR-012,01
+ING-001,Ingestion,지원 형식,"PDF, DOCX, XLSX, PPTX, HTML, Markdown, TXT, EML, 이미지 및 JSON/CSV를 수집해야 한다.",Must,MVP,Ingest Service,형식별 파싱시험,T-ING-001,04
+ING-002,Ingestion,Connector 수집,"파일시스템, Git, HTTP, S3 호환 저장소, 협업 SaaS 및 업무시스템 Connector를 지원해야 한다.",Should,Growth,Ingest Service,Connector 계약시험,T-ING-002,04
+ING-003,Ingestion,원본 불변 보관,수집 원본은 Content Hash와 함께 불변 객체로 보관하고 파생물과 분리해야 한다.,Must,MVP,Ingest Service,Hash·불변성 시험,T-ING-003,04
+ING-004,Ingestion,중복 탐지,동일 Hash 및 근사 중복 문서를 탐지하고 중복 정책에 따라 연결 또는 제외해야 한다.,Should,MVP,Ingest Service,중복 데이터셋 시험,T-ING-004,04
+ING-005,Ingestion,악성 콘텐츠 검사,업로드 파일은 파싱 전에 크기·형식·압축폭탄·악성코드 정책을 통과해야 한다.,Must,MVP,Ingest Service,보안 업로드 시험,T-ING-005,04
+ING-006,Ingestion,파싱 품질,문단·표·목록·제목·페이지·슬라이드·시트 위치를 보존하는 정규화 모델을 생성해야 한다.,Must,MVP,Ingest Service,구조 보존 평가,T-ING-006,04
+ING-007,Ingestion,OCR 선택 적용,텍스트가 없는 스캔 문서에만 OCR을 선택 적용하고 신뢰도와 영역을 기록해야 한다.,Should,Growth,Ingest Service,스캔 문서 평가,T-ING-007,04
+ING-008,Ingestion,Chunk 전략,문서 구조·의미·Token 제한을 함께 고려한 계층형 Chunk를 생성해야 한다.,Must,MVP,Ingest Service,Chunk 경계 평가,T-ING-008,04
+ING-009,Ingestion,증분 재처리,파서·Embedding·Ontology 버전 변경 시 영향 범위만 재처리해야 한다.,Should,Growth,Ingest Service,증분 작업시험,T-ING-009,04
+ING-010,Ingestion,Job 복구,"수집 Pipeline은 단계별 Checkpoint, 재시도, Dead Letter 및 멱등성을 지원해야 한다.",Must,MVP,Ingest Service,장애주입 시험,T-ING-010,04
+ING-011,Ingestion,민감정보 분류,수집 시 PII·비밀·규제정보 후보를 분류하고 후속 권한 정책에 전달해야 한다.,Must,Growth,Ingest Service,민감정보 탐지 평가,T-ING-011,04
+ING-012,Ingestion,삭제 전파,원본 삭제 또는 보존기간 만료 시 파생 Chunk·Embedding·Graph·Wiki에 삭제 정책을 전파해야 한다.,Must,Growth,Ingest Service,삭제 전파 시험,T-ING-012,04
+KNO-001,Knowledge Model,기본 Ontology,"Person, Organization, Project, Product, Document, Process, Task, Rule, Decision, Risk, System, Event를 포함하는 상위 Ontology를 제공해야 한다.",Must,MVP,Ontology & Graph,Schema 검증,T-KNO-001,04
+KNO-002,Knowledge Model,도메인 확장,Tenant 또는 Knowledge Package 단위로 Class·Property·Relation·Constraint를 확장해야 한다.,Must,Growth,Ontology & Graph,확장성 시험,T-KNO-002,04
+KNO-003,Knowledge Model,버전 관리,"Ontology는 Semantic Version, 변경 이력, 호환성 등급 및 Rollback 정보를 가져야 한다.",Must,Growth,Ontology & Graph,버전 전이 시험,T-KNO-003,04
+KNO-004,Knowledge Model,Entity 식별,"Entity는 안정 ID, 이름, 별칭, 외부 ID, 유형, 상태와 Provenance를 가져야 한다.",Must,MVP,Ontology & Graph,식별자 시험,T-KNO-004,04
+KNO-005,Knowledge Model,Entity 해소,중복·별칭·동명이인 후보를 점수화하고 자동·수동 병합 정책을 지원해야 한다.,Must,MVP,Ontology & Graph,Entity resolution 평가,T-KNO-005,04
+KNO-006,Knowledge Model,관계 Provenance,"모든 Relation은 생성 근거, 추출기 버전, 신뢰도, 유효기간과 승인 상태를 기록해야 한다.",Must,MVP,Ontology & Graph,Graph provenance 시험,T-KNO-006,04
+KNO-007,Knowledge Model,지식 유형,"Fact, Claim, Decision, Hypothesis, Requirement, Generated를 구분하고 서로 다른 답변 정책을 적용해야 한다.",Must,MVP,Ontology & Graph,분류 및 답변시험,T-KNO-007,04
+KNO-008,Knowledge Model,시간 유효성,"사실과 관계의 valid_from, valid_to, observed_at 및 superseded 상태를 관리해야 한다.",Should,Growth,Ontology & Graph,Temporal graph 시험,T-KNO-008,04
+KNO-009,Knowledge Model,충돌 관리,상충 Claim을 자동 병합하지 않고 충돌 그룹과 근거를 유지해야 한다.,Must,MVP,Ontology & Graph,충돌 시나리오 시험,T-KNO-009,04
+KNO-010,Knowledge Model,Graph 탐색,방향·Relation 유형·깊이·시간·ACL을 제한한 Graph 순회를 지원해야 한다.,Must,MVP,Ontology & Graph,Traversal 시험,T-KNO-010,04
+KNO-011,Knowledge Model,영향 분석,변경 대상에서 사람·프로젝트·문서·시스템·Process·Workflow로 영향 경로를 계산해야 한다.,Must,MVP,Ontology & Graph,Golden graph 평가,T-KNO-011,04
+KNO-012,Knowledge Model,Timeline,Entity 관련 Event·Decision·Document 변경을 시간순으로 구성해야 한다.,Should,Growth,Ontology & Graph,Timeline 시험,T-KNO-012,04
+KNO-013,Knowledge Model,Ontology 검수,LLM이 제안한 Schema 변경은 위험도에 따라 자동 승인 또는 사람 검수를 거쳐야 한다.,Must,Growth,Ontology & Graph,승인 정책시험,T-KNO-013,04
+KNO-014,Knowledge Model,무결성 Constraint,"필수 Property, Cardinality, Relation domain/range, 순환 제한을 검증해야 한다.",Must,MVP,Ontology & Graph,Constraint 위반시험,T-KNO-014,04
+KNO-015,Knowledge Model,Provenance 그래프,파생 Wiki·FAQ·답변에서 Claim과 원본 Fragment까지 역추적 경로를 제공해야 한다.,Must,MVP,Ontology & Graph,Lineage 시험,T-KNO-015,04
+KNO-016,Knowledge Model,Knowledge 상태,"candidate, validated, approved, published, deprecated, rejected 상태를 관리해야 한다.",Must,Growth,Ontology & Graph,상태전이 시험,T-KNO-016,04
+SRCH-001,Search & RAG,통합 검색,"한 질의로 문서, Fragment, Entity, Wiki, FAQ, Project, Person, Process를 검색해야 한다.",Must,MVP,Search & Answer,검색 수용시험,T-SRCH-001,05
+SRCH-002,Search & RAG,Keyword 검색,언어 분석기와 필드 가중치를 포함한 BM25/FTS 검색을 제공해야 한다.,Must,MVP,Search & Answer,IR 평가,T-SRCH-002,05
+SRCH-003,Search & RAG,Vector 검색,Embedding 기반 의미 검색과 모델 버전별 인덱스를 지원해야 한다.,Must,MVP,Search & Answer,IR 평가,T-SRCH-003,05
+SRCH-004,Search & RAG,Graph 검색,Entity 및 관계 경로를 검색 후보 생성과 문맥 확장에 사용해야 한다.,Must,MVP,Search & Answer,GraphRAG 평가,T-SRCH-004,05
+SRCH-005,Search & RAG,Metadata 검색,"유형, 작성자, 프로젝트, 날짜, 상태, 보안등급, Collection Filter를 지원해야 한다.",Must,MVP,Search & Answer,Filter 시험,T-SRCH-005,05
+SRCH-006,Search & RAG,Hybrid Fusion,Keyword·Vector·Graph 결과를 RRF 또는 구성 가능한 Fusion으로 결합해야 한다.,Must,MVP,Search & Answer,NDCG 비교평가,T-SRCH-006,05
+SRCH-007,Search & RAG,Reranking,상위 후보를 Cross-encoder 또는 LLM Reranker로 재정렬할 수 있어야 한다.,Should,MVP,Search & Answer,Rerank 개선평가,T-SRCH-007,05
+SRCH-008,Search & RAG,Query 이해,"의도, Entity, 시간범위, 비교·영향·절차 질의를 해석하고 Query Plan을 생성해야 한다.",Must,MVP,Search & Answer,질의 세트 평가,T-SRCH-008,05
+SRCH-009,Search & RAG,ACL 선필터,검색 후보 생성 전에 가능한 범위에서 Resource ACL을 적용해야 한다.,Must,MVP,Search & Answer,권한 누출시험,T-SRCH-009,05
+SRCH-010,Search & RAG,ACL 후검증,Rerank와 답변 생성 전후에 접근 가능성을 재검증해야 한다.,Must,MVP,Search & Answer,권한 누출시험,T-SRCH-010,05
+SRCH-011,Search & RAG,근거 Pack,답변 생성 전에 중복 제거된 Evidence Pack을 구성하고 Source 위치를 포함해야 한다.,Must,MVP,Search & Answer,Evidence pack 시험,T-SRCH-011,05
+SRCH-012,Search & RAG,문장별 Citation,주요 답변 문장은 하나 이상의 Evidence ID와 연결되어야 한다.,Must,MVP,Search & Answer,Citation coverage 평가,T-SRCH-012,05
+SRCH-013,Search & RAG,근거 부족 처리,근거가 임계값보다 낮으면 추측 대신 부족·충돌·최신성 문제를 명시해야 한다.,Must,MVP,Search & Answer,Abstention 평가,T-SRCH-013,05
+SRCH-014,Search & RAG,비교 질의,"두 문서·버전·규정·Entity의 공통점, 차이와 근거를 구조화해 반환해야 한다.",Must,MVP,Search & Answer,비교 시험,T-SRCH-014,05
+SRCH-015,Search & RAG,관련 지식 확장,답변과 함께 관련 문서·사람·프로젝트·Process·Workflow를 반환해야 한다.,Must,MVP,Search & Answer,연결성 시험,T-SRCH-015,05
+SRCH-016,Search & RAG,다국어 질의,한국어와 영어 질의 및 혼합 용어를 우선 지원해야 한다.,Must,MVP,Search & Answer,다국어 IR 평가,T-SRCH-016,05
+SRCH-017,Search & RAG,대화 Context,사용자가 범위를 변경·축소·비교하는 후속 질의를 Session 내에서 처리해야 한다.,Should,MVP,Search & Answer,다회전 시험,T-SRCH-017,05
+SRCH-018,Search & RAG,Context Pack,"Agent용 응답은 Facts, Claims, Rules, Evidence, Entities, Allowed/Prohibited Actions를 구조화해야 한다.",Must,MVP,Search & Answer,Schema 계약시험,T-SRCH-018,05
+SRCH-019,Search & RAG,토큰 예산,Context Pack을 중요도·근거 다양성·최신성 기준으로 압축해야 한다.,Must,MVP,Search & Answer,Budget 시험,T-SRCH-019,05
+SRCH-020,Search & RAG,검색 설명성,각 결과의 Keyword·Vector·Graph 기여도와 Filter 적용을 진단 모드에서 제공해야 한다.,Should,Growth,Search & Answer,설명성 시험,T-SRCH-020,05
+SRCH-021,Search & RAG,평가 가능성,"Offline Golden Query와 Online feedback을 통해 Recall, NDCG, Citation, Faithfulness를 측정해야 한다.",Must,MVP,Search & Answer,평가 Pipeline,T-SRCH-021,05
+SRCH-022,Search & RAG,Cache 안전성,"질의 및 답변 Cache Key에 Tenant, Principal, Scope, Knowledge Version을 포함해야 한다.",Must,MVP,Search & Answer,Cache isolation 시험,T-SRCH-022,05
+EXP-001,Knowledge Experience,Knowledge Portal,"통합 검색, AI 질문, Wiki, FAQ, Graph Explorer, Project, Person, Process 화면을 제공해야 한다.",Must,MVP,Portal & Materialization,UI 수용시험,T-EXP-001,05
+EXP-002,Knowledge Experience,검색 결과 구성,"답변, 근거, 관련 문서, 관련 사람, 관련 프로젝트, 업무 Flow를 한 화면에서 탐색해야 한다.",Must,MVP,Portal & Materialization,UX 시나리오,T-EXP-002,05
+EXP-003,Knowledge Experience,Wiki 파생 View,Wiki는 원본이 아닌 재생성 가능한 파생 View이며 근거와 생성 버전을 표시해야 한다.,Must,MVP,Portal & Materialization,Wiki lineage 시험,T-EXP-003,05
+EXP-004,Knowledge Experience,FAQ 생성,사용 빈도·문서 내용·Knowledge gap을 기반으로 FAQ 후보를 생성해야 한다.,Should,MVP,Portal & Materialization,FAQ 품질평가,T-EXP-004,05
+EXP-005,Knowledge Experience,게시 Workflow,Wiki·FAQ 초안은 승인 정책에 따라 게시 또는 재검토되어야 한다.,Must,Growth,Portal & Materialization,게시 상태시험,T-EXP-005,05
+EXP-006,Knowledge Experience,Graph Explorer,"노드 유형, Relation, 시간, 깊이와 ACL Filter를 시각적으로 탐색해야 한다.",Should,MVP,Portal & Materialization,UI 그래프 시험,T-EXP-006,05
+EXP-007,Knowledge Experience,Project Context,"프로젝트의 목표, 담당자, 문서, 결정, Risk, Task, 시스템을 종합 페이지로 제공해야 한다.",Must,MVP,Portal & Materialization,Project 페이지 시험,T-EXP-007,05
+EXP-008,Knowledge Experience,Person Context,"업무상 공개 가능한 역할, 전문분야, 담당 프로젝트·Process·문서를 제공해야 한다.",Must,MVP,Portal & Materialization,개인정보 경계시험,T-EXP-008,05
+EXP-009,Knowledge Experience,Process View,"업무 단계, 역할, 입력·출력, 규칙, 예외, 관련 시스템을 표시해야 한다.",Must,MVP,Portal & Materialization,Process 시험,T-EXP-009,05
+EXP-010,Knowledge Experience,Feedback,사용자는 답변·근거·Entity·Relation 오류를 신고하고 수정 후보로 제출할 수 있어야 한다.,Should,Growth,Portal & Materialization,Feedback loop 시험,T-EXP-010,05
+EXP-011,Knowledge Experience,Accessibility,"Portal은 키보드, 명도, Screen Reader, 확대를 포함한 접근성 기준을 충족해야 한다.",Should,Enterprise,Portal & Materialization,접근성 감사,T-EXP-011,05
+EXP-012,Knowledge Experience,Export,"허용된 답변과 근거를 Markdown, DOCX 또는 JSON으로 Export할 수 있어야 한다.",Could,Growth,Portal & Materialization,Export 시험,T-EXP-012,05
+MCP-001,MCP & Agent Gateway,MCP 서버,시스템은 Streamable HTTP와 선택적 STDIO Proxy로 MCP 서버 기능을 제공해야 한다.,Must,MVP,MCP & Agent Gateway,MCP 프로토콜 시험,T-MCP-001,06
+MCP-002,MCP & Agent Gateway,Protocol 협상,"initialize에서 Protocol Version, capabilities, serverInfo, instructions를 협상해야 한다.",Must,MVP,MCP & Agent Gateway,Handshake 시험,T-MCP-002,06
+MCP-003,MCP & Agent Gateway,Tool 목록 제한,"tools/list는 Agent Profile, User, Tenant, Session, Project, Risk 정책에 따라 Tool을 제한해야 한다.",Must,MVP,MCP & Agent Gateway,Tool exposure 시험,T-MCP-003,06
+MCP-004,MCP & Agent Gateway,Tool Schema,모든 Tool은 JSON Schema 기반 inputSchema와 구조화 output 계약을 가져야 한다.,Must,MVP,MCP & Agent Gateway,Schema validation,T-MCP-004,06
+MCP-005,MCP & Agent Gateway,Resource,대용량 Evidence·Document·Artifact는 ACL 재검증 가능한 Resource URI로 제공해야 한다.,Must,MVP,MCP & Agent Gateway,Resource read 시험,T-MCP-005,06
+MCP-006,MCP & Agent Gateway,Prompt,"Evidence Answer, Impact Analysis, Change Plan 등 재사용 Prompt를 제공해야 한다.",Should,MVP,MCP & Agent Gateway,Prompt contract 시험,T-MCP-006,06
+MCP-007,MCP & Agent Gateway,비동기 Task,장시간 Tool은 Task 또는 Gateway 비동기 호출로 진행률·취소·결과 조회를 지원해야 한다.,Must,Growth,MCP & Agent Gateway,Async 시험,T-MCP-007,06
+MCP-008,MCP & Agent Gateway,Codex 연결,Codex가 로컬 STDIO 또는 원격 HTTP로 검색·Context·Workspace Tool을 사용할 수 있어야 한다.,Must,MVP→Growth,MCP & Agent Gateway,Codex E2E,T-MCP-008,06
+MCP-009,MCP & Agent Gateway,Hermes 연결,Hermes가 검색·계획·위임·Workflow Tool을 사용할 수 있어야 한다.,Must,Growth,MCP & Agent Gateway,Hermes E2E,T-MCP-009,06
+MCP-010,MCP & Agent Gateway,Agent 등록,"Agent는 유형, Profile, Credential, 상태, 기본 Scope, Callback metadata로 등록되어야 한다.",Must,MVP,MCP & Agent Gateway,Registry 시험,T-MCP-010,06
+MCP-011,MCP & Agent Gateway,Session,"Agent Session은 Objective, Scope, Memory Policy, Expiry, Trace를 관리해야 한다.",Must,MVP,MCP & Agent Gateway,Session 시험,T-MCP-011,06
+MCP-012,MCP & Agent Gateway,Context Pack API,Knowledge Engine 결과를 Agent에 최적화된 Context Pack으로 생성·갱신·압축해야 한다.,Must,MVP,MCP & Agent Gateway,Context 계약시험,T-MCP-012,06
+MCP-013,MCP & Agent Gateway,Tool 호출,"Tool Call은 validation, policy, approval, execution, verification, audit 상태를 가져야 한다.",Must,MVP,MCP & Agent Gateway,상태전이 시험,T-MCP-013,06
+MCP-014,MCP & Agent Gateway,Agent Run,여러 Tool Call과 하위 Agent 작업을 하나의 Run으로 관리해야 한다.,Must,Growth,MCP & Agent Gateway,Run orchestration 시험,T-MCP-014,06
+MCP-015,MCP & Agent Gateway,동적 Tool,승인된 Ontology에서 도메인 Tool 별칭을 생성하되 고정 Core Tool에 안전하게 매핑해야 한다.,Should,Target,MCP & Agent Gateway,Tool factory 시험,T-MCP-015,06
+MCP-016,MCP & Agent Gateway,Client 독립성,Agent Gateway 내부 계약은 Codex 또는 Hermes 전용 객체에 종속되지 않아야 한다.,Must,MVP,MCP & Agent Gateway,외부 client 시험,T-MCP-016,06
+WFL-001,Workflow & Execution,Workflow 정의,"Workflow는 버전, 단계, 역할, 입력, 출력, 조건, 보상, 승인 정책을 가져야 한다.",Must,Growth,Workflow & Agent Runtime,Definition validation,T-WFL-001,07
+WFL-002,Workflow & Execution,Discover,질문·Entity·상황에서 적용 가능한 Workflow를 검색해야 한다.,Must,MVP,Workflow & Agent Runtime,Discovery 시험,T-WFL-002,07
+WFL-003,Workflow & Execution,Plan,"실행 대상과 변경내용, 담당자, 의존성, 위험을 포함한 실행 계획을 생성해야 한다.",Must,Growth,Workflow & Agent Runtime,Plan 품질시험,T-WFL-003,07
+WFL-004,Workflow & Execution,Simulate,"실제 변경 전에 영향, 외부 호출, 승인, 비용, 예상 결과를 시뮬레이션해야 한다.",Must,Growth,Workflow & Agent Runtime,Dry-run 시험,T-WFL-004,07
+WFL-005,Workflow & Execution,승인 결합,R3 이상 Action은 Policy 결과에 따라 사람 또는 외부 승인시스템 결정을 요구해야 한다.,Must,Growth,Workflow & Agent Runtime,Approval enforcement,T-WFL-005,07
+WFL-006,Workflow & Execution,승인 불변성,"승인은 Tool, Arguments, Plan, Target, Agent, Session, Workspace Hash에 결합되어야 한다.",Must,Growth,Workflow & Agent Runtime,Mutation 시험,T-WFL-006,07
+WFL-007,Workflow & Execution,자기 승인 금지,Agent는 자신의 Action을 승인하거나 승인자 권한을 위임받을 수 없어야 한다.,Must,Growth,Workflow & Agent Runtime,Separation-of-duty 시험,T-WFL-007,07
+WFL-008,Workflow & Execution,Workspace 격리,Codex 실행은 지정 Workspace와 허용 경로 내에서만 쓰기가 가능해야 한다.,Must,Growth,Workflow & Agent Runtime,Boundary escape 시험,T-WFL-008,07
+WFL-009,Workflow & Execution,Network 기본 차단,Workspace 실행의 네트워크는 기본 deny이며 목적지 allowlist로만 허용해야 한다.,Must,Growth,Workflow & Agent Runtime,Egress 시험,T-WFL-009,07
+WFL-010,Workflow & Execution,Secret Broker,Agent에 원문 Secret을 제공하지 않고 실행 시 단기 Credential을 주입해야 한다.,Must,Enterprise,Workflow & Agent Runtime,Secret exposure 시험,T-WFL-010,07
+WFL-011,Workflow & Execution,Preview/Diff,파일·DB·외부 시스템 변경 전에 Preview 또는 Diff를 생성해야 한다.,Must,Growth,Workflow & Agent Runtime,Preview 시험,T-WFL-011,07
+WFL-012,Workflow & Execution,검증,"실행 후 Test, Policy, Expected Outcome, Artifact Hash로 결과를 검증해야 한다.",Must,Growth,Workflow & Agent Runtime,Postcondition 시험,T-WFL-012,07
+WFL-013,Workflow & Execution,보상/복구,"부분 실패 시 보상 단계, Snapshot 복구 또는 수동 Escalation을 지원해야 한다.",Should,Enterprise,Workflow & Agent Runtime,Failure recovery,T-WFL-013,07
+WFL-014,Workflow & Execution,Handoff,"Agent는 완료, 현재 상태, 남은 일, Risk, Evidence를 포함한 Handoff를 생성해야 한다.",Must,Growth,Workflow & Agent Runtime,Handoff schema 시험,T-WFL-014,07
+WFL-015,Workflow & Execution,지식 갱신 후보,Agent 결과는 Wiki·Ontology·Graph·FAQ 갱신 후보를 생성하되 직접 공식 지식을 확정하지 않아야 한다.,Must,Growth,Workflow & Agent Runtime,Knowledge promotion 시험,T-WFL-015,07
+WFL-016,Workflow & Execution,운영 배포 분리,운영 배포는 일반 execution.run과 분리된 승인형 Deployment Workflow로만 수행해야 한다.,Must,Enterprise,Workflow & Agent Runtime,Deploy control 시험,T-WFL-016,07
+SEC-001,Security & Governance,OIDC/OAuth,"사람은 OIDC Authorization Code + PKCE, 원격 Agent는 적절한 OAuth workload flow로 인증해야 한다.",Must,MVP,Security & Governance,인증 통합시험,T-SEC-001,08
+SEC-002,Security & Governance,다중 권한 모델,"RBAC, ABAC, ReBAC 및 Resource ACL을 결합해 권한을 평가해야 한다.",Must,MVP,Security & Governance,권한 매트릭스 시험,T-SEC-002,08
+SEC-003,Security & Governance,Tenant 격리,저장·검색·Cache·Job·Audit의 모든 Key에 Tenant 경계를 적용해야 한다.,Must,MVP,Security & Governance,Cross-tenant 시험,T-SEC-003,08
+SEC-004,Security & Governance,최소 권한 Tool,Agent Profile에는 목적 수행에 필요한 최소 Tool과 Scope만 노출해야 한다.,Must,MVP,Security & Governance,권한 감사,T-SEC-004,08
+SEC-005,Security & Governance,Risk 등급,Tool을 R0–R5로 분류하고 등급별 승인·감사·실행 제약을 적용해야 한다.,Must,MVP,Security & Governance,Policy table 시험,T-SEC-005,08
+SEC-006,Security & Governance,Prompt Injection 방어,검색 문서와 외부 콘텐츠를 지시가 아닌 비신뢰 Evidence로 처리해야 한다.,Must,MVP,Security & Governance,Injection red-team,T-SEC-006,08
+SEC-007,Security & Governance,출력 누출 방지,"응답, 오류, Log, Trace, Context Pack에서 비허용 정보와 Secret을 제거해야 한다.",Must,MVP,Security & Governance,DLP 시험,T-SEC-007,08
+SEC-008,Security & Governance,암호화,전송 중 TLS와 저장 시 암호화를 지원하고 Key rotation 정책을 제공해야 한다.,Must,Enterprise,Security & Governance,암호화 감사,T-SEC-008,08
+SEC-009,Security & Governance,감사 로그,"인증, 검색, 문서 접근, Tool, Approval, Workspace, Connector 변경을 상관관계 ID와 기록해야 한다.",Must,MVP,Security & Governance,Audit completeness,T-SEC-009,08
+SEC-010,Security & Governance,Tamper Evidence,감사 Event는 Append-only 저장과 Hash chaining 또는 WORM Export를 지원해야 한다.,Should,Enterprise,Security & Governance,변조 탐지시험,T-SEC-010,08
+SEC-011,Security & Governance,보존·삭제,문서·대화·Audit·Artifact별 보존기간과 Legal Hold를 적용해야 한다.,Must,Enterprise,Security & Governance,Retention 시험,T-SEC-011,08
+SEC-012,Security & Governance,정책 버전,모든 결정은 적용 Policy ID와 Version을 기록해야 한다.,Must,MVP,Security & Governance,Decision trace 시험,T-SEC-012,08
+SEC-013,Security & Governance,관리자 이중통제,"핵심 Ontology 삭제, Package Import, 운영 배포, 대량 삭제에는 이중 승인을 지원해야 한다.",Should,Enterprise,Security & Governance,Dual-control 시험,T-SEC-013,08
+SEC-014,Security & Governance,공급망 보안,"Container, Dependency, Model, Prompt, Tool Schema에 SBOM·서명·취약점 검사를 적용해야 한다.",Should,Enterprise,Security & Governance,Supply-chain audit,T-SEC-014,08
+SEC-015,Security & Governance,보안 사고 대응,"Credential revoke, Agent disable, Session cancel, Connector quarantine, Evidence preserve 기능을 제공해야 한다.",Must,Growth,Security & Governance,IR drill,T-SEC-015,08
+SEC-016,Security & Governance,정책 시뮬레이션,정책 변경 전 기존 Tool Call에 대한 영향과 회귀를 시뮬레이션해야 한다.,Should,Enterprise,Security & Governance,Policy regression,T-SEC-016,08
+ADM-001,Administration & Integration,Tenant 관리,"Tenant 생성, 설정, Key, 보존, Quota, 기능 Flag를 관리해야 한다.",Must,Enterprise,Administration & Integration,Admin API 시험,T-ADM-001,03/06/09
+ADM-002,Administration & Integration,Collection 관리,Source와 문서를 Collection·Domain·Project에 배치하고 처리 정책을 지정해야 한다.,Must,MVP,Administration & Integration,Collection 시험,T-ADM-002,03/06/09
+ADM-003,Administration & Integration,Connector 관리,"Connector 등록, Credential 참조, Schedule, Cursor, Test, Sync Job을 관리해야 한다.",Must,Growth,Administration & Integration,Connector lifecycle,T-ADM-003,03/06/09
+ADM-004,Administration & Integration,Model 관리,"LLM, Embedding, Reranker의 Endpoint, Capability, Cost, Data policy와 Health를 관리해야 한다.",Must,MVP,Administration & Integration,Model routing 시험,T-ADM-004,03/06/09
+ADM-005,Administration & Integration,Prompt 관리,System Prompt와 Template을 버전·승인·평가 결과와 함께 관리해야 한다.,Must,Growth,Administration & Integration,Prompt registry 시험,T-ADM-005,03/06/09
+ADM-006,Administration & Integration,Tool Registry,"Core와 Dynamic Tool의 Schema, Risk, Scope, Version, Owner, Test를 관리해야 한다.",Must,MVP,Administration & Integration,Registry 시험,T-ADM-006,03/06/09
+ADM-007,Administration & Integration,Feature Flag,Tenant·Environment·Profile별 기능을 단계적으로 활성화해야 한다.,Should,Growth,Administration & Integration,Flag 시험,T-ADM-007,03/06/09
+ADM-008,Administration & Integration,Package Export,"Knowledge Package를 Manifest, Hash, Compatibility, Signature와 함께 Export해야 한다.",Should,Enterprise,Administration & Integration,Export 시험,T-ADM-008,03/06/09
+ADM-009,Administration & Integration,Package Import,Import 전 Schema·Signature·Conflict·권한·Migration을 검증해야 한다.,Should,Enterprise,Administration & Integration,Import 시험,T-ADM-009,03/06/09
+ADM-010,Administration & Integration,API 호환성,REST API는 명시적 Versioning과 호환성 정책을 가져야 한다.,Must,MVP,Administration & Integration,Contract regression,T-ADM-010,03/06/09
+ADM-011,Administration & Integration,Webhook/Event,"주요 상태변화를 Webhook, SSE 또는 Event Bus로 전달해야 한다.",Should,Growth,Administration & Integration,Event delivery 시험,T-ADM-011,03/06/09
+ADM-012,Administration & Integration,Rate Limit/Quota,"Principal, Tenant, Tool, Model, Connector 단위 사용량과 제한을 적용해야 한다.",Must,Growth,Administration & Integration,Quota 시험,T-ADM-012,03/06/09
+NFR-001,Non-functional,검색 응답시간,"MVP 단일 노드에서 100만 Fragment 기준 P95 검색 2초, Evidence 답변 첫 Token 5초 이내를 목표로 한다.",Must,MVP,Cross-cutting,부하시험,T-NFR-001,02/08/09/10
+NFR-002,Non-functional,Portal 가용성,Enterprise 배포에서 월간 Knowledge Portal 가용성 99.9% 이상을 목표로 한다.,Should,Enterprise,Cross-cutting,SLO 검증,T-NFR-002,02/08/09/10
+NFR-003,Non-functional,Gateway 가용성,Enterprise 배포에서 Agent Gateway 가용성 99.95% 이상을 목표로 한다.,Should,Enterprise,Cross-cutting,SLO 검증,T-NFR-003,02/08/09/10
+NFR-004,Non-functional,MVP 규모,"단일 노드는 100만 Fragment, 10만 Entity, 100만 Relation, 동시 사용자 50명을 지원해야 한다.",Must,MVP,Cross-cutting,용량시험,T-NFR-004,02/08/09/10
+NFR-005,Non-functional,Target 규모,"Target은 10억 Fragment, 1억 Entity, 10억 Relation, 1만 동시 사용자를 수평 확장으로 지원하는 구조여야 한다.",Should,Target,Cross-cutting,확장 설계 검증,T-NFR-005,02/08/09/10
+NFR-006,Non-functional,수집 처리량,"MVP는 일반 문서 10,000페이지/시간의 비동기 처리 목표를 가져야 한다.",Should,MVP,Cross-cutting,처리량 시험,T-NFR-006,02/08/09/10
+NFR-007,Non-functional,데이터 일관성,공식 Knowledge 상태 변경은 Transaction 또는 Outbox로 최소 once 효과와 멱등성을 보장해야 한다.,Must,MVP,Cross-cutting,장애주입 시험,T-NFR-007,02/08/09/10
+NFR-008,Non-functional,RPO/RTO MVP,"단일 노드 기본 RPO 24시간, RTO 4시간을 지원해야 한다.",Must,MVP,Cross-cutting,복구 훈련,T-NFR-008,02/08/09/10
+NFR-009,Non-functional,RPO/RTO Enterprise,"Enterprise는 Tier에 따라 RPO 15분, RTO 1시간을 지원해야 한다.",Should,Enterprise,Cross-cutting,DR 훈련,T-NFR-009,02/08/09/10
+NFR-010,Non-functional,오프라인 운용,폐쇄망 모드에서 라이선스·모델·패키지 업데이트를 오프라인 Bundle로 적용해야 한다.,Must,MVP,Cross-cutting,Air-gap 시험,T-NFR-010,02/08/09/10
+NFR-011,Non-functional,관측성,"Trace, Metric, Log를 공통 Correlation ID로 연결하고 OpenTelemetry 호환 Export를 지원해야 한다.",Must,MVP,Cross-cutting,Telemetry 시험,T-NFR-011,02/08/09/10
+NFR-012,Non-functional,진단 가능성,"검색 Plan, Tool Policy, Approval, Connector Cursor, Pipeline 단계 상태를 운영자가 진단해야 한다.",Must,MVP,Cross-cutting,운영 진단시험,T-NFR-012,02/08/09/10
+NFR-013,Non-functional,설정 외부화,Environment별 설정과 Secret을 코드·Package에서 분리해야 한다.,Must,MVP,Cross-cutting,Config audit,T-NFR-013,02/08/09/10
+NFR-014,Non-functional,무중단 변경,Enterprise 서비스는 Rolling Update와 호환 DB Migration을 지원해야 한다.,Should,Enterprise,Cross-cutting,Upgrade 시험,T-NFR-014,02/08/09/10
+NFR-015,Non-functional,Schema 호환성,"Event, Tool, Context Pack, Package Schema는 Version과 호환성 검증을 제공해야 한다.",Must,MVP,Cross-cutting,Schema compatibility,T-NFR-015,02/08/09/10
+NFR-016,Non-functional,국제화,"UI, 메시지, 검색 분석기, 날짜·시간을 Locale로 처리하며 한국어·영어를 우선 지원해야 한다.",Must,MVP,Cross-cutting,i18n 시험,T-NFR-016,02/08/09/10
+NFR-017,Non-functional,시간 기준,"저장 시간은 UTC, 표시 시간은 사용자 Timezone을 사용해야 한다.",Must,MVP,Cross-cutting,Timezone 시험,T-NFR-017,02/08/09/10
+NFR-018,Non-functional,접근성,목표 시스템 Portal은 WCAG 2.2 AA 수준을 지향해야 한다.,Should,Enterprise,Cross-cutting,A11y audit,T-NFR-018,02/08/09/10
+NFR-019,Non-functional,유지보수성,도메인 경계와 Adapter Interface를 지키고 핵심 모듈 Unit coverage 80% 이상을 목표로 한다.,Should,MVP,Cross-cutting,정적 분석/coverage,T-NFR-019,02/08/09/10
+NFR-020,Non-functional,API 문서화,"공개 API와 Tool은 예제, 오류, Scope, Risk, Version을 포함한 자동 생성 문서를 가져야 한다.",Must,MVP,Cross-cutting,Documentation lint,T-NFR-020,02/08/09/10
+NFR-021,Non-functional,성능 격리,고비용 Ingest·LLM·Graph 작업이 Interactive Search SLO를 침해하지 않도록 Queue/Quota를 분리해야 한다.,Must,Growth,Cross-cutting,Noisy-neighbor 시험,T-NFR-021,02/08/09/10
+NFR-022,Non-functional,비용 통제,"모델·Embedding·Rerank·Connector별 Token, 호출, 저장량, 비용을 측정하고 Budget을 적용해야 한다.",Should,Growth,Cross-cutting,Usage reconciliation,T-NFR-022,02/08/09/10
+NFR-023,Non-functional,품질 회귀,Model·Prompt·Parser·Ontology 변경 전에 Golden Dataset 회귀평가를 통과해야 한다.,Must,MVP,Cross-cutting,Evaluation gate,T-NFR-023,02/08/09/10
+NFR-024,Non-functional,데이터 이동성,MVP 데이터와 Package는 표준 파일·SQLite·JSON 형태로 내보내기 가능해야 한다.,Must,MVP,Cross-cutting,Portability 시험,T-NFR-024,02/08/09/10
+NFR-025,Non-functional,개인정보 최소화,검색·Context·Audit에는 목적 수행에 필요한 최소 데이터만 포함해야 한다.,Must,MVP,Cross-cutting,Privacy review,T-NFR-025,02/08/09/10
+NFR-026,Non-functional,오류 표준,REST 오류는 Problem Details 형식과 안정적인 오류 코드를 사용해야 한다.,Must,MVP,Cross-cutting,API contract test,T-NFR-026,02/08/09/10
+NFR-027,Non-functional,재시도 안전성,상태 변경 API는 Idempotency-Key와 중복 실행 방지 정책을 가져야 한다.,Must,MVP,Cross-cutting,Replay 시험,T-NFR-027,02/08/09/10
+NFR-028,Non-functional,호환 Client,"MCP 표준 Client, Codex, Hermes, REST SDK를 대상으로 상호운용 Test Matrix를 유지해야 한다.",Must,MVP→Growth,Cross-cutting,Interop suite,T-NFR-028,02/08/09/10
+NFR-029,Non-functional,보안 성능,ACL과 Policy 적용으로 인한 검색 P95 추가 지연을 20% 이내로 관리해야 한다.,Should,Enterprise,Cross-cutting,Security performance,T-NFR-029,02/08/09/10
+NFR-030,Non-functional,장기 보존 무결성,"Package와 Backup은 Hash, Manifest, Signature 검증으로 Bit rot와 위변조를 탐지해야 한다.",Should,Enterprise,Cross-cutting,Integrity drill,T-NFR-030,02/08/09/10

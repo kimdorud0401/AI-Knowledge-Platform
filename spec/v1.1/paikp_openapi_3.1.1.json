@@ -1,0 +1,171 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Portable AI Knowledge Platform API",
+    "version": "1.1.0",
+    "description": "Evidence-first search, graph, ingestion, Context Pack and portable operations API. Errors use RFC 9457 Problem Details."
+  },
+  "servers": [{ "url": "/api/v1" }],
+  "security": [{ "oidc": [] }],
+  "tags": [
+    { "name": "Knowledge" }, { "name": "Documents" }, { "name": "Graph" },
+    { "name": "Agent" }, { "name": "Operations" }
+  ],
+  "paths": {
+    "/health": {
+      "get": { "tags": ["Operations"], "operationId": "getHealth", "summary": "노드와 감사 체인 상태", "responses": { "200": { "description": "Healthy or degraded node", "content": { "application/json": { "schema": { "type": "object" } } } } } }
+    },
+    "/overview": {
+      "get": { "tags": ["Knowledge"], "operationId": "getOverview", "summary": "현재 Scope의 지식 현황", "responses": { "200": { "description": "ACL 후검증된 개수와 최근 항목" } } }
+    },
+    "/search": {
+      "get": {
+        "tags": ["Knowledge"], "operationId": "searchKnowledge", "summary": "Keyword·Vector·Graph·Metadata 통합 검색",
+        "parameters": [
+          { "name": "q", "in": "query", "required": true, "schema": { "type": "string", "minLength": 1 } },
+          { "name": "type", "in": "query", "schema": { "type": "string", "enum": ["fragment", "entity", "wiki", "faq", "project", "person", "process"] } },
+          { "name": "collection", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } },
+          { "name": "cursor", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "ACL 선·후검증된 검색 결과", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/searchResponse" } } } }, "400": { "$ref": "#/components/responses/problemResponse" } }
+      }
+    },
+    "/ask": {
+      "post": {
+        "tags": ["Knowledge"], "operationId": "askKnowledge", "summary": "문장별 Citation이 포함된 근거 답변",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["question"], "properties": { "question": { "type": "string" }, "locale": { "type": "string" }, "collection_id": { "type": "string" }, "session_id": { "type": "string" } } } } } },
+        "responses": { "200": { "description": "supported/partial/insufficient/conflicting/stale 답변", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/answerResponse" } } } } }
+      }
+    },
+    "/documents": {
+      "get": { "tags": ["Documents"], "operationId": "listDocuments", "summary": "접근 가능한 문서 목록", "responses": { "200": { "description": "Filtered documents" } } },
+      "post": {
+        "tags": ["Documents"], "operationId": "ingestDocument", "summary": "파일 보안 검사·불변 저장·색인",
+        "requestBody": { "required": true, "content": { "multipart/form-data": { "schema": { "type": "object", "required": ["file", "collection_id"], "properties": { "file": { "type": "string", "contentMediaType": "application/octet-stream" }, "collection_id": { "type": "string" }, "project_id": { "type": "string" }, "security_label": { "$ref": "#/components/schemas/securityLabel" } } } } } },
+        "responses": { "201": { "description": "Indexed" }, "200": { "description": "Idempotent duplicate" }, "413": { "$ref": "#/components/responses/problemResponse" }, "415": { "$ref": "#/components/responses/problemResponse" } }
+      }
+    },
+    "/documents/{documentId}": {
+      "get": { "tags": ["Documents"], "operationId": "getDocument", "summary": "문서, 버전, Fragment 조회", "parameters": [{ "$ref": "#/components/parameters/documentId" }], "responses": { "200": { "description": "Document detail" }, "404": { "$ref": "#/components/responses/problemResponse" } } }
+    },
+    "/documents/bulk": {
+      "post": { "tags": ["Documents"], "operationId": "bulkIngestDocuments", "summary": "최대 100개 문서의 재개 가능한 대량 수집", "responses": { "202": { "description": "Per-file ingest results" } } }
+    },
+    "/collections": {
+      "get": { "tags": ["Operations"], "operationId": "listCollections", "summary": "현재 Scope의 Collection과 처리 정책", "responses": { "200": { "description": "Visible collections" } } },
+      "post": { "tags": ["Operations"], "operationId": "createCollection", "summary": "Collection·Domain·Project·Source·처리 정책 등록", "parameters": [{ "$ref": "#/components/parameters/idempotencyKey" }], "responses": { "201": { "description": "Collection created" }, "403": { "$ref": "#/components/responses/problemResponse" } } }
+    },
+    "/entities": {
+      "get": { "tags": ["Graph"], "operationId": "listEntities", "summary": "Ontology Entity 목록", "responses": { "200": { "description": "Visible entities" } } }
+    },
+    "/entities/resolve": {
+      "get": { "tags": ["Graph"], "operationId": "resolveEntity", "summary": "이름·별칭 후보 점수와 자동/수동 병합 정책", "parameters": [{ "name": "q", "in": "query", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Scored entity candidates" } } }
+    },
+    "/entities/merge": {
+      "post": { "tags": ["Graph"], "operationId": "mergeEntities", "summary": "Curator 검토를 거친 Entity 수동 병합", "parameters": [{ "$ref": "#/components/parameters/idempotencyKey" }], "responses": { "200": { "description": "Merged into canonical entity" }, "404": { "$ref": "#/components/responses/problemResponse" } } }
+    },
+    "/entities/{entityId}": {
+      "get": { "tags": ["Graph"], "operationId": "getEntity", "summary": "Entity와 1-hop Context", "parameters": [{ "$ref": "#/components/parameters/entityId" }], "responses": { "200": { "description": "Entity context" }, "404": { "$ref": "#/components/responses/problemResponse" } } }
+    },
+    "/graph": {
+      "get": { "tags": ["Graph"], "operationId": "traverseGraph", "summary": "방향·관계 유형·깊이·시간·ACL 제한 Graph 순회", "parameters": [{ "name": "root", "in": "query", "schema": { "type": "string" } }, { "name": "depth", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 5 } }, { "name": "direction", "in": "query", "schema": { "type": "string", "enum": ["in", "out", "both"] } }, { "name": "relation_types", "in": "query", "schema": { "type": "string" } }, { "name": "as_of", "in": "query", "schema": { "type": "string", "format": "date-time" } }], "responses": { "200": { "description": "Visible graph" } } }
+    },
+    "/impact/{entityId}": {
+      "get": { "tags": ["Graph"], "operationId": "analyzeImpact", "summary": "변경 영향 경로", "parameters": [{ "$ref": "#/components/parameters/entityId" }], "responses": { "200": { "description": "Impact paths" }, "404": { "$ref": "#/components/responses/problemResponse" } } }
+    },
+    "/pages": {
+      "get": { "tags": ["Knowledge"], "operationId": "listMaterializedPages", "summary": "Wiki·FAQ 파생 View", "responses": { "200": { "description": "Visible published pages" } } }
+    },
+    "/jobs": {
+      "get": { "tags": ["Operations"], "operationId": "listJobs", "summary": "수집 Job·Checkpoint·오류", "responses": { "200": { "description": "Jobs" } } }
+    },
+    "/jobs/{jobId}/retry": {
+      "post": { "tags": ["Operations"], "operationId": "retryIngestJob", "summary": "불변 원본과 Checkpoint에서 실패 수집 Job 재시도", "parameters": [{ "name": "jobId", "in": "path", "required": true, "schema": { "type": "string" } }, { "$ref": "#/components/parameters/idempotencyKey" }], "responses": { "202": { "description": "Retry accepted" }, "409": { "$ref": "#/components/responses/problemResponse" } } }
+    },
+    "/gaps": {
+      "get": { "tags": ["Knowledge"], "operationId": "listKnowledgeGaps", "summary": "근거 부족 질문과 대안 행동", "responses": { "200": { "description": "Knowledge gaps" } } }
+    },
+    "/conflicts": {
+      "get": { "tags": ["Graph"], "operationId": "listConflicts", "summary": "자동 병합되지 않은 상충 Claim 그룹", "responses": { "200": { "description": "Visible conflict groups and evidence-backed statements" } } }
+    },
+    "/sessions": {
+      "post": { "tags": ["Agent"], "operationId": "createAgentSession", "summary": "수명·Scope가 제한된 Agent Session 생성", "parameters": [{ "$ref": "#/components/parameters/idempotencyKey" }], "responses": { "201": { "description": "Session created" }, "409": { "$ref": "#/components/responses/problemResponse" } } }
+    },
+    "/context-packs": {
+      "post": { "tags": ["Agent"], "operationId": "buildContextPack", "summary": "Context Pack 1.1.0 생성", "parameters": [{ "$ref": "#/components/parameters/idempotencyKey" }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["objective"], "properties": { "objective": { "type": "string" }, "query": { "type": "string" }, "session_id": { "type": "string" }, "token_budget": { "type": "integer", "minimum": 400, "maximum": 16000 } } } } } }, "responses": { "201": { "description": "Schema-valid, ACL-bound Context Pack" } } }
+    },
+    "/context-packs/{contextPackId}": {
+      "get": { "tags": ["Agent"], "operationId": "getContextPack", "summary": "Fingerprint 재검증 후 Pack 조회", "parameters": [{ "name": "contextPackId", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Context Pack" }, "404": { "$ref": "#/components/responses/problemResponse" } } }
+    },
+    "/tools": {
+      "get": { "tags": ["Agent"], "operationId": "listVisibleTools", "summary": "Profile·Scope·Risk 교집합 Tool 목록", "responses": { "200": { "description": "Visible MCP tools" } } }
+    },
+    "/models": {
+      "get": { "tags": ["Operations"], "operationId": "listModels", "summary": "LLM·Embedding·Reranker capability와 health", "responses": { "200": { "description": "Model registry" } } },
+      "post": { "tags": ["Operations"], "operationId": "registerModel", "summary": "Model endpoint와 data policy 등록", "parameters": [{ "$ref": "#/components/parameters/idempotencyKey" }], "responses": { "201": { "description": "Model registered" } } }
+    },
+    "/quotas": {
+      "get": { "tags": ["Operations"], "operationId": "listQuotas", "summary": "Inspect effective rate and storage quotas", "responses": { "200": { "description": "Effective quota defaults, overrides, and counters" }, "403": { "$ref": "#/components/responses/problemResponse" } } },
+      "put": { "tags": ["Operations"], "operationId": "setQuotas", "summary": "Set tenant-scoped rate or storage quota overrides", "parameters": [{ "$ref": "#/components/parameters/idempotencyKey" }], "responses": { "200": { "description": "Quota overrides updated" }, "400": { "$ref": "#/components/responses/problemResponse" }, "403": { "$ref": "#/components/responses/problemResponse" } } }
+    },
+    "/usage": {
+      "get": { "tags": ["Operations"], "operationId": "getUsage", "summary": "Aggregate model and connector usage by dimension", "parameters": [{ "name": "period", "in": "query", "schema": { "type": "string", "examples": ["1h", "24h", "7d", "30d"] } }, { "name": "group_by", "in": "query", "schema": { "type": "string", "enum": ["operation", "model", "connector", "tool", "principal"] } }], "responses": { "200": { "description": "Period totals and grouped usage" }, "400": { "$ref": "#/components/responses/problemResponse" } } }
+    },
+    "/budgets": {
+      "put": { "tags": ["Operations"], "operationId": "setBudgets", "summary": "Set tenant or model token and call budgets", "parameters": [{ "$ref": "#/components/parameters/idempotencyKey" }], "responses": { "200": { "description": "Budget updated" }, "400": { "$ref": "#/components/responses/problemResponse" }, "403": { "$ref": "#/components/responses/problemResponse" } } }
+    },
+    "/agents": {
+      "get": { "tags": ["Agent"], "operationId": "listAgents", "summary": "Agent Profile·Scope·Callback registry", "responses": { "200": { "description": "Agent registry" } } },
+      "post": { "tags": ["Agent"], "operationId": "registerAgent", "summary": "Credential reference를 사용하는 Agent 등록", "parameters": [{ "$ref": "#/components/parameters/idempotencyKey" }], "responses": { "201": { "description": "Agent registered" } } }
+    },
+    "/resources/read": {
+      "get": { "tags": ["Agent"], "operationId": "readResource", "summary": "pkp:// Resource ACL 재검증 조회", "parameters": [{ "name": "uri", "in": "query", "required": true, "schema": { "type": "string", "pattern": "^pkp://" } }], "responses": { "200": { "description": "Resource" }, "404": { "$ref": "#/components/responses/problemResponse" } } }
+    },
+    "/audit": {
+      "get": { "tags": ["Operations"], "operationId": "searchAudit", "summary": "Hash-chain 감사 로그", "responses": { "200": { "description": "Audit entries and integrity status" } } }
+    },
+    "/backups": {
+      "get": { "tags": ["Operations"], "operationId": "listBackups", "summary": "백업 Manifest 목록", "responses": { "200": { "description": "Backups" } } },
+      "post": { "tags": ["Operations"], "operationId": "createBackup", "summary": "SQLite snapshot·Object manifest·restore smoke", "parameters": [{ "$ref": "#/components/parameters/idempotencyKey" }], "responses": { "201": { "description": "Verified backup" } } }
+    },
+    "/packages": {
+      "get": { "tags": ["Operations"], "operationId": "listKnowledgePackages", "summary": "List tenant knowledge-package exports", "responses": { "200": { "description": "Knowledge packages" }, "403": { "$ref": "#/components/responses/problemResponse" } } }
+    },
+    "/packages/export": {
+      "post": { "tags": ["Operations"], "operationId": "exportKnowledgePackage", "summary": "Export a signed tenant or collection Knowledge Package", "parameters": [{ "$ref": "#/components/parameters/idempotencyKey" }], "requestBody": { "content": { "application/json": { "schema": { "type": "object", "properties": { "scope_type": { "type": "string", "enum": ["tenant", "collection"] }, "collection_id": { "type": "string" } } } } } }, "responses": { "201": { "description": "Signed Knowledge Package export" }, "400": { "$ref": "#/components/responses/problemResponse" }, "403": { "$ref": "#/components/responses/problemResponse" } } }
+    },
+    "/packages/import": {
+      "post": { "tags": ["Operations"], "operationId": "importKnowledgePackage", "summary": "Validate and import a signed Knowledge Package", "parameters": [{ "$ref": "#/components/parameters/idempotencyKey" }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "package": { "type": "object" }, "package_id": { "type": "string" }, "merge_strategy": { "type": "string", "enum": ["skip", "overwrite"] } } } } } }, "responses": { "201": { "description": "Package imported" }, "202": { "description": "Dual-control approval required" }, "400": { "$ref": "#/components/responses/problemResponse" }, "403": { "$ref": "#/components/responses/problemResponse" }, "409": { "$ref": "#/components/responses/problemResponse" } } }
+    },
+    "/integrity/verify": {
+      "post": { "tags": ["Operations"], "operationId": "verifyStoredArtifacts", "summary": "Recompute package and backup manifest hashes", "parameters": [{ "$ref": "#/components/parameters/idempotencyKey" }], "responses": { "200": { "description": "Stored-artifact integrity findings" }, "403": { "$ref": "#/components/responses/problemResponse" } } }
+    },
+    "/telemetry": {
+      "get": { "tags": ["Operations"], "operationId": "getTelemetry", "summary": "단계 예산과 KPI 산식·분자·분모·측정값", "responses": { "200": { "description": "Operational telemetry" } } }
+    },
+    "/telemetry/export": {
+      "get": { "tags": ["Operations"], "operationId": "exportOtlpJson", "summary": "OpenTelemetry OTLP JSON 형태 Trace·Metric·Log Export", "responses": { "200": { "description": "OTLP JSON resourceSpans, resourceMetrics and resourceLogs" } } }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "oidc": { "type": "openIdConnect", "openIdConnectUrl": "https://id.example.com/.well-known/openid-configuration" },
+      "workloadOAuth": { "type": "oauth2", "flows": { "clientCredentials": { "tokenUrl": "https://id.example.com/oauth/token", "scopes": { "knowledge.read": "Read knowledge", "agent.context": "Build Context Packs" } } } }
+    },
+    "parameters": {
+      "idempotencyKey": { "name": "Idempotency-Key", "in": "header", "required": true, "schema": { "type": "string", "minLength": 8, "maxLength": 160 } },
+      "documentId": { "name": "documentId", "in": "path", "required": true, "schema": { "type": "string" } },
+      "entityId": { "name": "entityId", "in": "path", "required": true, "schema": { "type": "string" } }
+    },
+    "responses": {
+      "problemResponse": { "description": "RFC 9457 Problem Details", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/problem" } } } }
+    },
+    "schemas": {
+      "securityLabel": { "type": "string", "enum": ["public", "internal", "confidential", "restricted"] },
+      "problem": { "type": "object", "required": ["type", "title", "status", "code", "detail"], "properties": { "type": { "type": "string", "format": "uri" }, "title": { "type": "string" }, "status": { "type": "integer" }, "code": { "type": "string" }, "detail": { "type": "string" }, "correlation_id": { "type": "string" } } },
+      "searchResponse": { "type": "object", "required": ["query", "total", "results", "plan", "stages", "correlationId"], "properties": { "query": { "type": "string" }, "total": { "type": "integer" }, "results": { "type": "array", "items": { "type": "object" } }, "plan": { "type": "object" }, "stages": { "type": "array", "items": { "type": "object" } }, "correlationId": { "type": "string" }, "truncated": { "type": "boolean" }, "cursor": { "type": "string" } } },
+      "answerResponse": { "type": "object", "required": ["answerStatus", "summary", "sentences", "evidence", "plan", "stages", "correlationId"], "properties": { "answerStatus": { "type": "string", "enum": ["supported", "partial", "insufficient", "conflicting", "stale"] }, "summary": { "type": "string" }, "sentences": { "type": "array", "items": { "type": "object", "required": ["text", "evidenceIds"] } }, "evidence": { "type": "array", "items": { "type": "object" } }, "comparison": { "type": "object", "properties": { "subjects": { "type": "array", "items": { "type": "string" } }, "common": { "type": "array" }, "differences": { "type": "array" } } }, "plan": { "type": "object" }, "stages": { "type": "array" }, "correlationId": { "type": "string" } } }
+    }
+  }
+}

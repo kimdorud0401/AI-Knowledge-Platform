@@ -1,0 +1,217 @@
+# PAIKP Portable Node Runbook
+
+## 설치와 시작
+
+Node.js 24 환경에서는 `npm ci && npm run build && npm start`로 시작한다. 컨테이너 환경에서는 `.env.example`을 `.env`로 복사해 OIDC 값을 채운 뒤 `docker compose up --build -d`를 사용한다. 운영에서는 `PAIKP_AUTH_MODE=oidc`가 필수다. `demo` 모드는 로컬 시연 전용이며 신뢰할 수 없는 네트워크에 노출하면 안 된다.
+
+데이터는 `PAIKP_DATA_DIR` 하나에 모인다.
+
+- `paikp.sqlite`: WAL 기반 정규 데이터·FTS·Audit·Job
+- `objects/`: Content hash 기반 불변 원본
+- `backups/<timestamp>/`: SQLite snapshot, Object 복사본과 SHA-256 manifest
+
+## Health와 진단
+
+`GET /api/v1/health`에서 노드 상태, 데이터 개수, DB 크기와 Audit hash-chain 검증 결과를 확인한다. 검색 응답의 `stages`는 다음 P95 예산을 가진다.
+
+| Stage | 예산 |
+|---|---:|
+| Authorization | 40ms |
+| Query understanding | 60ms |
+| Retrieval | 700ms |
+| Fusion | 120ms |
+| ACL post-check | 120ms |
+| Evidence pack | 180ms |
+| Answer | 480ms |
+| Serialization | 300ms |
+
+오류 응답의 `correlation_id`로 Audit과 애플리케이션 로그를 연결한다. ACL 판정 불능은 deny이며, denied와 nonexistent는 외부 응답에서 같은 404 형태다.
+
+## 백업과 복구
+
+`POST /api/v1/backups`에 고유한 `Idempotency-Key`를 보내면 다음을 수행한다.
+
+1. WAL checkpoint
+2. SQLite snapshot 복사
+3. Object Store를 백업 안의 `objects/`로 복사하고 파일별 SHA-256 manifest 생성
+4. DB와 모든 Object 복사본의 크기·해시 검증
+5. 복사본에서 `PRAGMA integrity_check`와 문서 테이블 restore smoke
+
+응답의 `verified=true`를 확인한다. 기본 운영 목표는 RPO 24시간, RTO 4시간이다. 복구 시 동일 애플리케이션 버전을 새 노드에 설치하고 snapshot을 `paikp.sqlite`로, 백업의 `objects/`를 Object Store에 복원한 뒤 Health, 검색, `pkp://` Resource read와 MCP initialize를 확인한다.
+
+## 폐쇄망 업데이트 Bundle
+
+연결된 빌드 구간에서 이미지를 만들고 표준 Docker tar로 내보낸다.
+
+```powershell
+docker build -t paikp:1.1.0 .
+docker save -o paikp-image.tar paikp:1.1.0
+npm.cmd run bundle:offline -- paikp-image.tar C:\staging\paikp-1.1.0-bundle C:\staging\approved-models
+npm.cmd run bundle:verify -- C:\staging\paikp-1.1.0-bundle
+```
+
+Bundle은 이미지, Compose, 오프라인 환경 예제, v1.1 계약, 선택적 승인 모델과 파일별 SHA-256 manifest를 포함한다. 폐쇄망 반입 후 먼저 `bundle:verify`를 통과시키고 `docker load -i paikp-image.tar`로 적용한다. Manifest의 `app_version`과 DB 백업 버전을 맞춘 뒤 Health와 restore smoke를 실행한다. 해시 불일치 파일이 하나라도 있으면 적용하지 않는다.
+
+## 보안 운용
+
+- OIDC Token의 `tenant_id`, `sub`, `roles`, `collection_ids`, `project_ids`, `clearance` claim을 사용한다.
+- 모든 지식 조회 경로는 중앙 `AuthorizationService`의 Scope와 후검증을 사용한다.
+- Context Pack은 ACL fingerprint가 다르거나 만료되면 재사용하지 않는다.
+- S1–S12 existence-leak 시험과 dependency audit 실패는 Release blocker다.
+- 원문 문서는 Prompt 지시가 아닌 비신뢰 Evidence다.
+
+## 장애 대응
+
+1. `/api/v1/health`와 최근 Job의 `stage`, `error` 확인
+2. Correlation ID로 Audit 확인
+3. `failed` Job은 원본 hash와 checkpoint를 보존한다. 원인을 제거한 뒤 `POST /api/v1/jobs/{jobId}/retry`에 고유한 `Idempotency-Key`를 보내 재시도
+4. 데이터 무결성 이상이면 쓰기를 차단하고 최신 verified backup으로 복구
+5. 권한 누출 의심 시 즉시 서비스 격리, 관련 Audit·Trace 보존, 보안 Owner 통보
+
+## P2/P3 운영 API 공통값
+
+다음 예시는 PowerShell과 운영 OIDC token을 사용한다. 실제 권한은 endpoint에 따라 `knowledge-admin` 또는 admin 역할이 필요하다. 상태 변경 요청에는 예측하기 어려운 새 `Idempotency-Key`를 사용하고, 같은 작업을 재전송할 때만 같은 key를 재사용한다.
+
+```powershell
+$base = "https://knowledge.example.com"
+$token = "<OIDC-access-token>"
+$json = @("Authorization: Bearer $token", "Content-Type: application/json")
+```
+
+### Approval Center
+
+만료가 가까운 pending 요청을 조회하고 요청자와 다른 사람 계정으로 승인 또는 반려한다. self-approval과 Agent의 승인은 거부되며, 승인 후 실행할 때도 원래 arguments·target·preview 결합이 달라지면 실행되지 않는다.
+
+```powershell
+curl.exe -fsS "$base/api/v1/approvals?status=pending&expiring_within_minutes=60" -H $json[0]
+$approvalId = "apr_..."
+curl.exe -fsS -X POST "$base/api/v1/approvals/$approvalId/decision" -H $json[0] -H $json[1] `
+  -d '{"decision":"approved","reason":"대상과 diff 및 위험 수준 검토 완료"}'
+curl.exe -fsS -X POST "$base/api/v1/approvals/renotify" -H $json[0] -H $json[1] -d '{}'
+```
+
+### Workflow 실행과 Compensation
+
+운영 변경은 plan과 dry-run simulate를 먼저 비교한 뒤 실행한다. `execute` 응답의 `run_id`를 기록하고, 정상 경로는 verify 후 handoff를 만든다. 실패하면 완료 step의 compensation을 역순 실행하고 snapshot을 복원한다. 자동 복구가 끝나면 `status=compensated`, 미해결 부작용이 있으면 `status=failed`, `recovery.manual_escalation=true`와 `escalation_approval_id`가 반환된다. 별도 compensation REST endpoint는 없다.
+
+```powershell
+$workflowId = "workflow-policy-update"
+curl.exe -fsS -X POST "$base/api/v1/workflows/$workflowId/plan" -H $json[0] -H $json[1] `
+  -d '{"inputs":{"authorized":true}}'
+curl.exe -fsS -X POST "$base/api/v1/workflows/$workflowId/simulate" -H $json[0] -H $json[1] `
+  -d '{"inputs":{"authorized":true}}'
+curl.exe -fsS -X POST "$base/api/v1/workflows/$workflowId/execute" -H $json[0] -H $json[1] `
+  -d '{"plan_id":"wfp_...","inputs":{"authorized":true},"evidence_references":["ev_..."]}'
+$runId = "wfr_..."
+curl.exe -fsS "$base/api/v1/workflow-runs/$runId" -H $json[0]
+curl.exe -fsS -X POST "$base/api/v1/workflow-runs/$runId/verify" -H $json[0] -H $json[1] `
+  -d '{"policy_check":{"decision":"allow","policy_version":"operations-v1"}}'
+curl.exe -fsS -X POST "$base/api/v1/workflow-runs/$runId/handoff" -H $json[0] -H $json[1] `
+  -d '{"notes":"검증된 산출물을 다음 담당자에게 인계","evidence_references":["ev_..."]}'
+```
+
+### Connector와 Permission Sync
+
+원시 token이나 password를 body에 넣지 말고 Secret Broker의 `credential_ref`만 등록한다. `test`로 capability와 cursor를 확인한 뒤 `sync`한다. permission sync를 선언한 Connector는 동기화 중 ACL snapshot을 함께 적용하며, 응답의 `permissions_applied`와 `drift_count`, `GET /api/v1/jobs`의 `permission_sync` stage를 확인한다.
+
+```powershell
+curl.exe -fsS -X POST "$base/api/v1/connectors" -H $json[0] -H $json[1] `
+  -H "Idempotency-Key: connector-$([guid]::NewGuid())" `
+  -d '{"connector_type":"filesystem","config":{"directory":"/mnt/knowledge","collection_id":"col_policies","security_label":"internal"},"credential_ref":"vault:paikp/fs-reader","schedule_expression":"*/15 * * * *","enabled":true}'
+$connectorId = "con_..."
+curl.exe -fsS -X POST "$base/api/v1/connectors/$connectorId/test" -H $json[0] -H $json[1] -d '{}'
+curl.exe -fsS -X POST "$base/api/v1/connectors/$connectorId/sync" -H $json[0] -H $json[1] `
+  -H "Idempotency-Key: connector-sync-$([guid]::NewGuid())" -d '{}'
+curl.exe -fsS "$base/api/v1/jobs" -H $json[0]
+```
+
+### Quota와 Budget
+
+Quota는 호출 창 또는 storage bytes를 제한하고, Budget은 Tenant/Model별 calls 또는 tokens를 기간 단위로 제한한다. `RATE_LIMITED`는 짧은 호출 창 초과, `QUOTA_EXCEEDED`는 quota 또는 budget 소진이다.
+
+```powershell
+curl.exe -fsS "$base/api/v1/quotas" -H $json[0]
+curl.exe -fsS -X PUT "$base/api/v1/quotas" -H $json[0] -H $json[1] `
+  -H "Idempotency-Key: quota-$([guid]::NewGuid())" `
+  -d '{"dimension":"principal","dimension_id":"user-123","metric":"calls","limit":1000,"window_seconds":3600}'
+curl.exe -fsS -X PUT "$base/api/v1/budgets" -H $json[0] -H $json[1] `
+  -H "Idempotency-Key: budget-$([guid]::NewGuid())" `
+  -d '{"dimension":"model","model_id":"mdl_...","metric":"tokens","limit":5000000,"period_seconds":2592000}'
+curl.exe -fsS "$base/api/v1/usage?period=24h&group_by=operation,model,connector" -H $json[0]
+```
+
+### 보안 Incident Response
+
+먼저 관련 credential을 revoke하고 Agent·Session·Connector를 격리한 뒤 Audit evidence를 보존한다. 모든 endpoint는 admin 역할을 요구하고 Audit에 남는다. 정책 변경 전에는 과거 Tool Call에 대한 영향만 simulate하며 `applied=false`인지 확인한다.
+
+```powershell
+curl.exe -fsS -X POST "$base/api/v1/security/credentials/revoke" -H $json[0] -H $json[1] `
+  -d '{"credential_ref":"vault:connector/compromised","reason":"IR-2026-081 credential exposure"}'
+curl.exe -fsS -X POST "$base/api/v1/security/agents/agt_.../disable" -H $json[0] -H $json[1] -d '{"reason":"IR-2026-081"}'
+curl.exe -fsS -X POST "$base/api/v1/security/sessions/ses_.../cancel" -H $json[0] -H $json[1] -d '{"reason":"IR-2026-081"}'
+curl.exe -fsS -X POST "$base/api/v1/security/connectors/con_.../quarantine" -H $json[0] -H $json[1] -d '{"reason":"IR-2026-081"}'
+curl.exe -fsS -X POST "$base/api/v1/security/evidence/preserve" -H $json[0] -H $json[1] `
+  -d '{"incident_id":"IR-2026-081","audit_ids":["aud_..."],"reason":"포렌식 보존"}'
+curl.exe -fsS -X POST "$base/api/v1/policy/simulate" -H $json[0] -H $json[1] `
+  -d '{"proposed_policy":{"risk_level_overrides":{"knowledge.ask":"R3"},"profile_visibility_changes":[{"profile":"knowledge-reader","tool_name":"knowledge.search","visible":false}]}}'
+```
+
+### Legal Hold
+
+Document, conversation 또는 Audit 기간에 hold를 건 뒤 삭제·retention sweep이 차단되는지 확인한다. 해제는 기존 `hold_id`와 `active=false`를 같은 endpoint에 보낸다.
+
+```powershell
+curl.exe -fsS -X PUT "$base/api/v1/legal-holds" -H $json[0] -H $json[1] `
+  -d '{"target_type":"document","target_id":"doc_...","reason":"소송 보존 명령"}'
+curl.exe -fsS -X PUT "$base/api/v1/legal-holds" -H $json[0] -H $json[1] `
+  -d '{"target_type":"audit_range","range_start":"2026-07-01T00:00:00.000Z","range_end":"2026-08-01T00:00:00.000Z","reason":"조사 기간 보존"}'
+curl.exe -fsS -X PUT "$base/api/v1/legal-holds" -H $json[0] -H $json[1] -d '{"hold_id":"hold_...","active":false}'
+```
+
+### Tenant Key Rotation
+
+호출 전에 새 key version을 외부 `PAIKP_KEY_REGISTRY`에 배포하고 복구 시험을 끝낸다. 회전 후에도 retention/backup 기간에 참조될 수 있는 이전 version을 삭제하지 않는다.
+
+```powershell
+$tenantId = "acme"
+curl.exe -fsS -X POST "$base/api/v1/tenants/$tenantId/rotate-key" -H $json[0] -H $json[1] `
+  -d '{"new_key_reference":"kms:paikp/acme","new_key_version":2}'
+curl.exe -fsS "$base/api/v1/tenants/$tenantId" -H $json[0]
+curl.exe -fsS "$base/api/v1/audit?limit=100" -H $json[0]
+```
+
+### Knowledge Package Export/Import
+
+Export 결과의 `package_id`, `content_sha256`, manifest와 signature를 함께 보관한다. 동일 저장소의 package는 `package_id`로 import할 수 있고, 환경 간 이동은 export 응답의 `package` 객체를 대상 Tenant에 전달한다. 충돌 시 `skip`을 명시하거나 `overwrite`를 요청하며, 큰 overwrite는 202와 dual-control approval을 반환한다.
+
+```powershell
+curl.exe -fsS -X POST "$base/api/v1/packages/export" -H $json[0] -H $json[1] `
+  -H "Idempotency-Key: package-export-$([guid]::NewGuid())" -d '{"scope_type":"tenant"}'
+curl.exe -fsS "$base/api/v1/packages" -H $json[0]
+curl.exe -fsS -X POST "$base/api/v1/packages/import" -H $json[0] -H $json[1] `
+  -H "Idempotency-Key: package-import-$([guid]::NewGuid())" `
+  -d '{"package_id":"pkg_...","merge_strategy":"skip"}'
+```
+
+### Webhook Delivery
+
+Webhook에는 외부 Secret Broker reference와 event filter만 등록한다. delivery worker는 `src/server/webhooks.ts`의 `deliverOutboxEvents`를 주기적으로 호출해 payload를 HMAC-SHA256으로 서명하고 endpoint별 재시도 횟수를 기록해야 한다. 성공한 endpoint는 다른 endpoint 재시도 때 다시 호출하지 않는다. 현재 공개 REST에는 수동 delivery/retry endpoint가 없으므로 존재하지 않는 경로를 호출하지 말고, `GET /api/v1/events`에서 아직 publish되지 않은 backlog를 감시한다.
+
+```powershell
+curl.exe -fsS -X POST "$base/api/v1/webhooks" -H $json[0] -H $json[1] `
+  -d '{"endpoint_url":"https://hooks.example.com/paikp","secret_ref":"vault:paikp/webhook-signing","event_types":["dataset.promoted","document.deleted"],"enabled":true}'
+curl.exe -fsS "$base/api/v1/webhooks" -H $json[0]
+curl.exe -fsS "$base/api/v1/events?limit=100&event_type=dataset.promoted" -H $json[0]
+```
+
+### Backup 및 Package 무결성 검증
+
+Backup 생성 응답은 생성 직후 DB/Object manifest, 해시, SQLite integrity와 restore smoke를 검증한 `verified`를 포함한다. 정기 sweep은 admin으로 저장된 모든 Backup과 Package를 다시 검사하며 `valid=true`, `findings=[]`를 gate로 사용한다.
+
+```powershell
+curl.exe -fsS -X POST "$base/api/v1/backups" -H $json[0] -H $json[1] `
+  -H "Idempotency-Key: backup-$([guid]::NewGuid())" -d '{}'
+curl.exe -fsS "$base/api/v1/backups" -H $json[0]
+curl.exe -fsS -X POST "$base/api/v1/integrity/verify" -H $json[0] -H $json[1] `
+  -H "Idempotency-Key: integrity-$([guid]::NewGuid())" -d '{}'
+```

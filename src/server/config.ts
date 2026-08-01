@@ -1,0 +1,75 @@
+import path from 'node:path';
+
+const rootDir = process.cwd();
+const dataDir = path.resolve(rootDir, process.env.PAIKP_DATA_DIR || '.data');
+
+function integerSetting(name: string, fallback: number, minimum: number): number {
+  const raw = process.env[name];
+  if (raw == null || raw === '') return fallback;
+  const value = Number(raw);
+  return Number.isSafeInteger(value) && value >= minimum ? value : fallback;
+}
+
+function booleanSetting(name: string, fallback = false): boolean {
+  const raw = process.env[name];
+  if (raw == null || raw === '') return fallback;
+  return ['1', 'true', 'yes', 'on'].includes(raw.trim().toLocaleLowerCase());
+}
+
+function evaluationSampleRate(): number {
+  const rate = process.env.PAIKP_EVAL_SAMPLE_RATE;
+  const percent = process.env.PAIKP_EVAL_SAMPLE_RATE_PERCENT;
+  const raw = rate ?? percent;
+  if (raw == null || raw === '') return process.env.NODE_ENV === 'test' ? 1 : 0.1;
+  const value = Number(raw);
+  if (!Number.isFinite(value)) return process.env.NODE_ENV === 'test' ? 1 : 0.1;
+  const normalized = percent != null || value > 1 ? value / 100 : value;
+  return Math.min(1, Math.max(0, normalized));
+}
+
+export const config = {
+  rootDir,
+  dataDir,
+  databasePath: path.join(dataDir, 'paikp.sqlite'),
+  objectStorePath: path.join(dataDir, 'objects'),
+  backupPath: path.join(dataDir, 'backups'),
+  adapterNames: {
+    model: process.env.PAIKP_MODEL_ADAPTER || 'builtin',
+    vectorIndex: process.env.PAIKP_VECTOR_INDEX_ADAPTER || 'builtin',
+    graphStore: process.env.PAIKP_GRAPH_STORE_ADAPTER || 'builtin',
+    objectStore: process.env.PAIKP_OBJECT_STORE_ADAPTER || 'builtin',
+    agentRuntime: process.env.PAIKP_AGENT_RUNTIME_ADAPTER || 'builtin',
+  },
+  port: Number(process.env.PAIKP_PORT || 4310),
+  defaultTenant: process.env.PAIKP_DEFAULT_TENANT || 'acme',
+  maxUploadBytes: Number(process.env.PAIKP_MAX_UPLOAD_MB || 25) * 1024 * 1024,
+  offline: process.env.PAIKP_OFFLINE !== 'false',
+  seedDemo: process.env.PAIKP_SEED_DEMO !== 'false' && process.env.NODE_ENV !== 'production',
+  authMode: process.env.PAIKP_AUTH_MODE || 'demo',
+  httpsRedirect: booleanSetting('PAIKP_HTTPS_REDIRECT'),
+  encryptionMasterKey: process.env.PAIKP_MASTER_KEY
+    || (process.env.NODE_ENV === 'production' ? '' : 'paikp-development-key-change-before-production'),
+  encryptionKeyRegistry: process.env.PAIKP_KEY_REGISTRY || '{}',
+  oidcIssuer: process.env.PAIKP_OIDC_ISSUER || '',
+  oidcAudience: process.env.PAIKP_OIDC_AUDIENCE || 'paikp',
+  oidcJwksUri: process.env.PAIKP_OIDC_JWKS_URI || '',
+  quotaWindowSeconds: integerSetting('PAIKP_QUOTA_WINDOW_SECONDS', 60, 1),
+  principalCallLimit: integerSetting('PAIKP_PRINCIPAL_CALL_LIMIT', 10_000, 0),
+  tenantCallLimit: integerSetting('PAIKP_TENANT_CALL_LIMIT', 100_000, 0),
+  toolCallLimit: integerSetting('PAIKP_TOOL_CALL_LIMIT', 10_000, 0),
+  modelCallLimit: integerSetting('PAIKP_MODEL_CALL_LIMIT', 10_000, 0),
+  connectorCallLimit: integerSetting('PAIKP_CONNECTOR_CALL_LIMIT', 10_000, 0),
+  storageQuotaBytes: integerSetting('PAIKP_STORAGE_QUOTA_BYTES', 10 * 1024 * 1024 * 1024, 0),
+  budgetPeriodSeconds: integerSetting('PAIKP_BUDGET_PERIOD_SECONDS', 30 * 24 * 60 * 60, 1),
+  batchJobConcurrency: integerSetting('PAIKP_BATCH_JOB_CONCURRENCY', 2, 1),
+  bulkDeleteDualControlThreshold: integerSetting('PAIKP_BULK_DELETE_DUAL_CONTROL_THRESHOLD', 5, 1),
+  knowledgePackageImportDualControlBytes: integerSetting('PAIKP_PACKAGE_IMPORT_DUAL_CONTROL_BYTES', 1024 * 1024, 1),
+  documentRetentionDays: integerSetting('PAIKP_DOCUMENT_RETENTION_DAYS', 3_650, 0),
+  conversationRetentionDays: integerSetting('PAIKP_CONVERSATION_RETENTION_DAYS', 365, 0),
+  auditArtifactRetentionDays: integerSetting('PAIKP_AUDIT_RETENTION_DAYS', 2_555, 0),
+  evalSampleRate: evaluationSampleRate(),
+  contextSchemaPath: path.join(rootDir, 'spec', 'v1.1', 'context_pack.schema.json'),
+  workflowSchemaPath: path.join(rootDir, 'spec', 'v1.1', 'workflow_definition.schema.json'),
+  toolCatalogPath: path.join(rootDir, 'spec', 'v1.1', 'mcp_tool_catalog_84.json'),
+  openApiPath: path.join(rootDir, 'spec', 'v1.1', 'paikp_openapi_3.1.1.json'),
+};

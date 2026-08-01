@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.paikp.local/context-pack/1.1.0",
+  "title": "PAIKP Knowledge Context Pack",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "context_pack_id",
+    "tenant_id",
+    "objective",
+    "knowledge_snapshot",
+    "provenance",
+    "acl_fingerprint",
+    "facts",
+    "claims",
+    "entities",
+    "relationships",
+    "evidence",
+    "allowed_actions",
+    "prohibited_actions",
+    "token_budget",
+    "sections",
+    "created_at",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.1.0" },
+    "context_pack_id": { "type": "string" },
+    "tenant_id": { "type": "string" },
+    "session_id": { "type": ["string", "null"] },
+    "objective": { "type": "string" },
+    "query": { "type": ["string", "null"] },
+    "as_of": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "Temporal query 기준 시점. null이면 현재 시점 기준."
+    },
+    "locale": { "type": ["string", "null"], "description": "요청 locale. 번역 인용 표시(SRCH-024)의 기준." },
+    "knowledge_snapshot": { "type": "string" },
+    "acl_fingerprint": {
+      "type": "string",
+      "description": "생성 시점의 principal ACL fingerprint(CR-003 §2.3). fingerprint가 다른 주체가 이 Pack을 재사용할 수 없다."
+    },
+    "provenance": {
+      "type": "object",
+      "description": "Pack 재현성·평가·감사용 생성 이력 (NFR-023, SEC-009).",
+      "required": ["builder_version", "query_plan_id", "trace_id"],
+      "additionalProperties": false,
+      "properties": {
+        "builder_version": { "type": "string" },
+        "query_plan_id": { "type": "string" },
+        "trace_id": { "type": "string" },
+        "retrieval_model_versions": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "embedding/reranker/analyzer 등 구성요소 버전 맵"
+        },
+        "refreshed_from": { "type": ["string", "null"], "description": "refresh 시 원본 context_pack_id" }
+      }
+    },
+    "facts": { "type": "array", "items": { "$ref": "#/$defs/statement" } },
+    "claims": { "type": "array", "items": { "$ref": "#/$defs/statement" } },
+    "decisions": { "type": "array", "items": { "$ref": "#/$defs/statement" } },
+    "hypotheses": { "type": "array", "items": { "$ref": "#/$defs/statement" } },
+    "rules": { "type": "array", "items": { "$ref": "#/$defs/statement" } },
+    "entities": {
+      "type": "object",
+      "description": "Key는 Ontology Class 이름(예: Person, Project). 값은 해당 Class의 Entity 배열.",
+      "additionalProperties": { "type": "array", "items": { "$ref": "#/$defs/entity" } }
+    },
+    "relationships": { "type": "array", "items": { "$ref": "#/$defs/relation" } },
+    "workflows": { "type": "array", "items": { "$ref": "#/$defs/workflow_ref" } },
+    "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } },
+    "conflicts": { "type": "array", "items": { "$ref": "#/$defs/conflict" } },
+    "knowledge_gaps": { "type": "array", "items": { "$ref": "#/$defs/knowledge_gap" } },
+    "allowed_actions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/action_constraint" },
+      "description": "참고용 사전 판정. 최종 허용 여부는 실행 시 Policy가 재평가한다(DOC-07 §3.1)."
+    },
+    "prohibited_actions": { "type": "array", "items": { "$ref": "#/$defs/action_constraint" } },
+    "policy_context": {
+      "type": "object",
+      "required": ["policy_bundle_version"],
+      "additionalProperties": false,
+      "properties": {
+        "policy_bundle_version": { "type": "string" },
+        "risk_notes": { "type": "array", "items": { "type": "string" } },
+        "approval_hints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["tool_name", "expected_mode"],
+            "additionalProperties": false,
+            "properties": {
+              "tool_name": { "type": "string" },
+              "expected_mode": { "enum": ["none", "policy", "required", "dual"] }
+            }
+          }
+        }
+      }
+    },
+    "token_budget": {
+      "type": "object",
+      "required": ["requested", "used"],
+      "additionalProperties": false,
+      "properties": {
+        "requested": { "type": "integer" },
+        "used": { "type": "integer" },
+        "strategy": { "type": "string" }
+      }
+    },
+    "sections": {
+      "type": "object",
+      "description": "섹션별 잘림·연속 조회 계약(SRCH-025). Key는 최상위 배열 property 이름.",
+      "additionalProperties": { "$ref": "#/$defs/section_meta" }
+    },
+    "freshness": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "projection_lag_seconds": { "type": ["integer", "null"] },
+        "stale_sources": { "type": "array", "items": { "type": "string" } },
+        "warnings": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "expires_at": { "type": "string", "format": "date-time" }
+  },
+  "$defs": {
+    "statement": {
+      "type": "object",
+      "required": ["id", "statement", "knowledge_type", "knowledge_status", "confidence", "evidence_ids"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "statement": { "type": "string" },
+        "knowledge_type": { "enum": ["Fact", "Claim", "Decision", "Hypothesis", "Requirement", "Generated"] },
+        "knowledge_status": {
+          "enum": ["candidate", "validated", "approved", "published", "deprecated", "superseded"],
+          "description": "지식 lifecycle 상태(KNO-016). Agent는 candidate를 공식 지식으로 취급해서는 안 된다."
+        },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "source_authority": {
+          "type": ["string", "null"],
+          "description": "근거 Source의 권위 등급 식별자 (예: official_rule, system_record, meeting_note)"
+        },
+        "language": { "type": ["string", "null"] },
+        "valid_from": { "type": ["string", "null"], "format": "date-time" },
+        "valid_to": { "type": ["string", "null"], "format": "date-time" },
+        "attributed_to": { "type": ["string", "null"], "description": "Claim/Decision의 주체 entity_id" },
+        "conflict_id": { "type": ["string", "null"], "description": "미해결 충돌 그룹 참조" },
+        "evidence_ids": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+      }
+    },
+    "entity": {
+      "type": "object",
+      "required": ["entity_id", "type", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "entity_id": { "type": "string" },
+        "type": { "type": "string" },
+        "name": { "type": "string" },
+        "aliases": { "type": "array", "items": { "type": "string" } },
+        "attributes": { "type": "object", "additionalProperties": true },
+        "resource_uri": { "type": "string" }
+      }
+    },
+    "relation": {
+      "type": "object",
+      "required": ["relation_id", "from_entity_id", "type", "to_entity_id", "status", "evidence_ids"],
+      "additionalProperties": false,
+      "properties": {
+        "relation_id": { "type": "string" },
+        "from_entity_id": { "type": "string" },
+        "type": { "type": "string" },
+        "to_entity_id": { "type": "string" },
+        "status": {
+          "enum": ["approved", "candidate"],
+          "description": "확정 관계와 LLM 추정 관계의 구분(DOC-04 §5.3)"
+        },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "valid_from": { "type": ["string", "null"], "format": "date-time" },
+        "valid_to": { "type": ["string", "null"], "format": "date-time" },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["evidence_id", "resource_uri"],
+      "additionalProperties": false,
+      "properties": {
+        "evidence_id": { "type": "string" },
+        "document_id": { "type": "string" },
+        "document_title": { "type": "string" },
+        "fragment_id": { "type": "string" },
+        "locator": { "type": "object", "additionalProperties": true },
+        "quote": { "type": "string" },
+        "quote_language": { "type": ["string", "null"] },
+        "translated": {
+          "type": "boolean",
+          "default": false,
+          "description": "quote가 원문에서 번역된 경우 true(SRCH-024). 원문은 resource_uri로 확인."
+        },
+        "source_authority": { "type": ["string", "null"] },
+        "effective_date": { "type": ["string", "null"], "format": "date" },
+        "superseded": { "type": "boolean", "default": false },
+        "confidence": { "type": "number" },
+        "security_label": { "type": "string" },
+        "resource_uri": { "type": "string" }
+      }
+    },
+    "conflict": {
+      "type": "object",
+      "required": ["conflict_id", "statement_ids", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "conflict_id": { "type": "string" },
+        "statement_ids": { "type": "array", "minItems": 2, "items": { "type": "string" } },
+        "status": { "enum": ["unresolved", "resolution_pending", "resolved_superseded"] },
+        "summary": { "type": "string" },
+        "resolution_hint": { "type": ["string", "null"], "description": "authority/recency 기반 권고. 확정 판단 아님." }
+      }
+    },
+    "knowledge_gap": {
+      "type": "object",
+      "required": ["gap_id", "question"],
+      "additionalProperties": false,
+      "properties": {
+        "gap_id": { "type": "string" },
+        "question": { "type": "string" },
+        "missing": { "type": "string", "description": "부족한 것: 문서, 최신 버전, 권한, 승인 등" },
+        "suggested_owner_entity_ids": { "type": "array", "items": { "type": "string" } },
+        "suggested_sources": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "workflow_ref": {
+      "type": "object",
+      "required": ["workflow_id", "version", "title", "risk"],
+      "additionalProperties": false,
+      "properties": {
+        "workflow_id": { "type": "string" },
+        "version": { "type": "string" },
+        "title": { "type": "string" },
+        "risk": { "enum": ["R0", "R1", "R2", "R3", "R4", "R5"] },
+        "applicability": { "type": ["string", "null"], "description": "이 목표에 적용 가능한 이유 요약" },
+        "resource_uri": { "type": "string" }
+      }
+    },
+    "action_constraint": {
+      "type": "object",
+      "required": ["tool_name"],
+      "additionalProperties": false,
+      "properties": {
+        "tool_name": { "type": "string" },
+        "scope_limit": { "type": ["string", "null"], "description": "허용/금지 범위 (예: 'repository/services/quality/** 한정')" },
+        "reason": { "type": ["string", "null"] },
+        "policy_ref": { "type": ["string", "null"], "description": "판정 근거 Policy ID/version" }
+      }
+    },
+    "section_meta": {
+      "type": "object",
+      "required": ["total_available", "included", "truncated"],
+      "additionalProperties": false,
+      "properties": {
+        "total_available": { "type": "integer", "description": "권한·필터 적용 후 존재하는 항목 수" },
+        "included": { "type": "integer" },
+        "truncated": { "type": "boolean" },
+        "truncation_basis": {
+          "type": ["string", "null"],
+          "enum": ["relevance", "diversity", "token_budget", "recency", null]
+        },
+        "continuation": {
+          "type": ["string", "null"],
+          "description": "잘린 나머지를 조회할 cursor 또는 Resource URI(SRCH-025)"
+        },
+        "estimated_tokens": { "type": ["integer", "null"] }
+      }
+    }
+  }
+}

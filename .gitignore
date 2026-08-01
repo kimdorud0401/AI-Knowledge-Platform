@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-server/
+.data/
+coverage/
+*.tsbuildinfo
+.playwright-cli/
+output/playwright/
+*.log
+.env
+.env.*
+!.env.example
+AI-Knowlege-Platform-claude-ai-knowledge-platform-design-xfx0qd.zip
+AI-Knowlege-Platform-claude-ai-knowledge-platform-design-xfx0qd/

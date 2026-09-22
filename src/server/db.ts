@@ -26,6 +26,35 @@ CREATE TABLE IF NOT EXISTS tenants (
   deleted_at TEXT
 );
 
+CREATE TABLE IF NOT EXISTS local_users (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  username TEXT NOT NULL COLLATE NOCASE,
+  email TEXT NOT NULL COLLATE NOCASE,
+  display_name TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  roles_json TEXT NOT NULL DEFAULT '["employee"]',
+  collection_ids_json TEXT NOT NULL DEFAULT '[]',
+  clearance TEXT NOT NULL DEFAULT 'internal' CHECK (clearance IN ('public', 'internal', 'confidential', 'restricted')),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'active', 'disabled')),
+  must_change_password INTEGER NOT NULL DEFAULT 0 CHECK (must_change_password IN (0, 1)),
+  failed_login_count INTEGER NOT NULL DEFAULT 0 CHECK (failed_login_count >= 0),
+  locked_until TEXT,
+  last_login_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE (tenant_id, username),
+  UNIQUE (tenant_id, email)
+);
+
+CREATE TABLE IF NOT EXISTS local_auth_sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES local_users(id) ON DELETE CASCADE,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  last_seen_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS collections (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,
@@ -1181,6 +1210,8 @@ CREATE INDEX IF NOT EXISTS idx_prompts_tenant_name_version ON prompts(tenant_id,
 CREATE UNIQUE INDEX IF NOT EXISTS idx_prompts_one_approved ON prompts(tenant_id, name) WHERE status = 'approved';
 CREATE INDEX IF NOT EXISTS idx_supply_chain_attestations_tenant ON supply_chain_attestations(tenant_id, attestation_type);
 CREATE INDEX IF NOT EXISTS idx_tool_schema_registry_tenant ON tool_schema_registry(tenant_id, name);
+CREATE INDEX IF NOT EXISTS idx_local_users_tenant_status ON local_users(tenant_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_local_auth_sessions_user_expiry ON local_auth_sessions(user_id, expires_at);
 CREATE INDEX IF NOT EXISTS idx_feature_flags_lookup ON feature_flags(tenant_id, name, environment, profile);
 CREATE INDEX IF NOT EXISTS idx_datasets_tenant_name_version ON datasets(tenant_id, name, version DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_datasets_one_active ON datasets(tenant_id, name) WHERE status = 'active';

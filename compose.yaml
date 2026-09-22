@@ -10,6 +10,10 @@ services:
     environment:
       PAIKP_DATA_DIR: /var/lib/paikp
       PAIKP_OFFLINE: "true"
+      PAIKP_AUTH_MODE: "${PAIKP_AUTH_MODE:-oidc}"
+      PAIKP_PUBLIC_ORIGIN: "${PAIKP_PUBLIC_ORIGIN:-}"
+      PAIKP_LOCAL_SIGNUP_ENABLED: "${PAIKP_LOCAL_SIGNUP_ENABLED:-true}"
+      PAIKP_BOOTSTRAP_ADMIN_EMAIL: "${PAIKP_BOOTSTRAP_ADMIN_EMAIL:-}"
       # Change to true only after the proxy forwards X-Forwarded-Proto=https.
       PAIKP_HTTPS_REDIRECT: "${PAIKP_HTTPS_REDIRECT:-false}"
       # PAIKP_MASTER_KEY and PAIKP_KEY_REGISTRY are intentionally not given

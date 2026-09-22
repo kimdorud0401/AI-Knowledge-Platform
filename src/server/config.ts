@@ -49,6 +49,9 @@ export const config = {
   offline: process.env.PAIKP_OFFLINE !== 'false',
   seedDemo: process.env.PAIKP_SEED_DEMO !== 'false' && process.env.NODE_ENV !== 'production',
   authMode: process.env.PAIKP_AUTH_MODE || 'demo',
+  publicOrigin: process.env.PAIKP_PUBLIC_ORIGIN || process.env.PAIKP_OIDC_REDIRECT_URI || '',
+  localSignupEnabled: booleanSetting('PAIKP_LOCAL_SIGNUP_ENABLED', true),
+  bootstrapAdminEmail: (process.env.PAIKP_BOOTSTRAP_ADMIN_EMAIL || 'admin@graph.cratos112.com').trim().toLocaleLowerCase(),
   httpsRedirect: booleanSetting('PAIKP_HTTPS_REDIRECT'),
   encryptionMasterKey: process.env.PAIKP_MASTER_KEY
     || (process.env.NODE_ENV === 'production' ? '' : 'paikp-development-key-change-before-production'),

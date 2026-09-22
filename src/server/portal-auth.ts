@@ -2,17 +2,24 @@ import { randomBytes, createHash } from 'node:crypto';
 import type { Express, Request, Response } from 'express';
 import { config } from './config.js';
 import { authenticate, AuthenticationError } from './authn.js';
+import {
+  changeOwnLocalPassword, createLocalSession, deleteLocalSession, getLocalUserIdentity,
+  listLocalUsers, registerLocalUser, resetLocalUserPassword, updateLocalUser, verifyLocalLogin,
+} from './local-auth.js';
 
 type Login = { state: string; verifier: string; expires: number };
 type Session = { access: string; refresh?: string; expires: number; deadline: number; refreshing?: Promise<void> };
 const random = () => randomBytes(32).toString('base64url');
 function cookie(req: Request, name: string): string { return req.headers.cookie?.split(';').map((s) => s.trim()).find((s) => s.startsWith(`${name}=`))?.slice(name.length + 1) || ''; }
-function secure(): boolean { return config.oidcRedirectUri.startsWith('https:'); }
-function setCookie(res: Response, name: string, value: string, maxAge: number) {
-  res.cookie(name, value, { httpOnly: true, secure: secure(), sameSite: 'lax', path: '/', maxAge });
+function secure(): boolean { return (config.publicOrigin || config.oidcRedirectUri).startsWith('https:'); }
+function setCookie(res: Response, name: string, value: string, maxAge: number, sameSite: 'lax' | 'strict' = 'lax') {
+  res.cookie(name, value, { httpOnly: true, secure: secure(), sameSite, path: '/', maxAge });
 }
 function sameOrigin(req: Request): boolean {
-  try { return req.get('origin') === new URL(config.oidcRedirectUri).origin; } catch { return false; }
+  try {
+    const expected = config.publicOrigin || config.oidcRedirectUri || `${req.protocol}://${req.get('host')}`;
+    return req.get('origin') === new URL(expected).origin;
+  } catch { return false; }
 }
 function configured(): boolean {
   try {
@@ -37,14 +44,110 @@ export function registerPortalAuth(app: Express): void {
   // Tokens remain server-side. Sessions are bounded and expire on restart.
   const logins = new Map<string, Login>();
   const sessions = new Map<string, Session>();
+  const attempts = new Map<string, { count: number; resetAt: number }>();
+  const localCookie = (res: Response, token: string, maxAge = 12 * 60 * 60_000) =>
+    setCookie(res, 'paikp_session', token, maxAge, 'strict');
+  const allowAttempt = (req: Request, lane: 'login' | 'signup'): boolean => {
+    const now = Date.now();
+    const key = `${lane}:${req.ip || req.socket.remoteAddress || 'unknown'}`;
+    if (attempts.size >= 10_000) {
+      for (const [storedKey, value] of attempts) if (value.resetAt <= now) attempts.delete(storedKey);
+      if (attempts.size >= 10_000 && !attempts.has(key)) return false;
+    }
+    const limit = lane === 'login' ? 30 : 8;
+    const duration = lane === 'login' ? 15 * 60_000 : 60 * 60_000;
+    const previous = attempts.get(key);
+    if (!previous || previous.resetAt <= now) {
+      attempts.set(key, { count: 1, resetAt: now + duration });
+      return true;
+    }
+    if (previous.count >= limit) return false;
+    previous.count += 1;
+    return true;
+  };
+  const adminPrincipal = async (req: Request, res: Response) => {
+    const principal = await authenticate(req);
+    const identity = getLocalUserIdentity(principal.principalId);
+    if (!principal.roles.includes('admin')) {
+      res.status(403).json({ code: 'ADMIN_REQUIRED', detail: '사용자 관리 권한이 필요합니다.' });
+      return null;
+    }
+    if (identity?.must_change_password) {
+      res.status(403).json({ code: 'PASSWORD_CHANGE_REQUIRED', detail: '계속 사용하려면 먼저 비밀번호를 변경하세요.' });
+      return null;
+    }
+    return principal;
+  };
   app.use((req, res, next) => {
-    if (req.path.startsWith('/auth/')) res.setHeader('Cache-Control', 'no-store');
+    if (req.path.startsWith('/auth/') || req.path.startsWith('/api/v1/admin/users')) res.setHeader('Cache-Control', 'no-store');
     const now = Date.now();
     for (const [key, item] of logins) if (item.expires <= now) logins.delete(key);
     for (const [key, item] of sessions) if (item.deadline <= now) sessions.delete(key);
     next();
   });
-  app.get('/auth/config', (_req, res) => res.json({ mode: config.authMode, configured: configured(), offline: config.offline }));
+  app.get('/auth/config', (_req, res) => res.json({ mode: config.authMode, configured: config.authMode === 'local' || configured(), offline: config.offline,
+    registration_open: config.authMode === 'local' && config.localSignupEnabled }));
+  app.post('/auth/local/register', async (req, res) => {
+    if (config.authMode !== 'local') { res.status(404).json({ detail: '요청한 경로를 찾을 수 없습니다.' }); return; }
+    if (!sameOrigin(req)) { res.status(403).json({ detail: '동일한 사이트에서 가입하세요.' }); return; }
+    if (!config.localSignupEnabled) { res.status(403).json({ detail: '현재 신규 가입이 닫혀 있습니다.' }); return; }
+    if (!allowAttempt(req, 'signup')) { res.status(429).json({ detail: '가입 요청이 많습니다. 잠시 후 다시 시도하세요.' }); return; }
+    try {
+      await registerLocalUser({ email: req.body?.email, displayName: req.body?.display_name, password: req.body?.password });
+      res.status(202).json({ detail: '가입 요청을 접수했습니다. 계정은 관리자가 승인한 뒤 사용할 수 있습니다.' });
+    } catch (error) { res.status(400).json({ detail: error instanceof Error ? error.message : '가입 요청을 처리하지 못했습니다.' }); }
+  });
+  app.post('/auth/local/login', async (req, res) => {
+    if (config.authMode !== 'local') { res.status(404).json({ detail: '요청한 경로를 찾을 수 없습니다.' }); return; }
+    if (!sameOrigin(req)) { res.status(403).json({ detail: '동일한 사이트에서 로그인하세요.' }); return; }
+    if (!allowAttempt(req, 'login')) { res.status(429).json({ detail: '로그인 시도가 많습니다. 잠시 후 다시 시도하세요.' }); return; }
+    try {
+      const user = await verifyLocalLogin(req.body?.identifier, req.body?.password);
+      if (!user) { res.status(401).json({ detail: '계정을 확인할 수 없거나 로그인할 수 없습니다.' }); return; }
+      const session = createLocalSession(user.id);
+      localCookie(res, session.token, Math.max(0, Date.parse(session.expiresAt) - Date.now()));
+      res.json({ detail: '로그인했습니다.' });
+    } catch { res.status(401).json({ detail: '계정을 확인할 수 없거나 로그인할 수 없습니다.' }); }
+  });
+  app.post('/auth/change-password', async (req, res) => {
+    if (config.authMode !== 'local') { res.status(404).json({ detail: '요청한 경로를 찾을 수 없습니다.' }); return; }
+    if (!sameOrigin(req)) { res.status(403).json({ detail: '동일한 사이트에서 요청하세요.' }); return; }
+    try {
+      const principal = await authenticate(req);
+      const token = await changeOwnLocalPassword(principal.principalId, req.body?.current_password, req.body?.new_password);
+      localCookie(res, token);
+      res.json({ detail: '비밀번호를 변경했습니다.' });
+    } catch (error) {
+      const message = error instanceof AuthenticationError ? error.message : error instanceof Error ? error.message : '비밀번호를 변경하지 못했습니다.';
+      res.status(error instanceof AuthenticationError ? 401 : 400).json({ detail: message });
+    }
+  });
+  app.get('/api/v1/admin/users', async (req, res) => {
+    if (config.authMode !== 'local') { res.status(404).json({ detail: '요청한 경로를 찾을 수 없습니다.' }); return; }
+    try {
+      const principal = await adminPrincipal(req, res);
+      if (principal) res.json({ users: listLocalUsers(principal.tenantId) });
+    } catch (error) { res.status(error instanceof AuthenticationError ? 401 : 500).json({ detail: error instanceof Error ? error.message : '사용자 목록을 불러오지 못했습니다.' }); }
+  });
+  app.patch('/api/v1/admin/users/:id', async (req, res) => {
+    if (config.authMode !== 'local') { res.status(404).json({ detail: '요청한 경로를 찾을 수 없습니다.' }); return; }
+    if (!sameOrigin(req)) { res.status(403).json({ detail: '동일한 사이트에서 요청하세요.' }); return; }
+    try {
+      const principal = await adminPrincipal(req, res);
+      if (!principal) return;
+      res.json(updateLocalUser({ tenantId: principal.tenantId, actorId: principal.principalId, userId: req.params.id, patch: req.body || {} }));
+    } catch (error) { res.status(error instanceof AuthenticationError ? 401 : 400).json({ detail: error instanceof Error ? error.message : '사용자를 수정하지 못했습니다.' }); }
+  });
+  app.post('/api/v1/admin/users/:id/password', async (req, res) => {
+    if (config.authMode !== 'local') { res.status(404).json({ detail: '요청한 경로를 찾을 수 없습니다.' }); return; }
+    if (!sameOrigin(req)) { res.status(403).json({ detail: '동일한 사이트에서 요청하세요.' }); return; }
+    try {
+      const principal = await adminPrincipal(req, res);
+      if (!principal) return;
+      await resetLocalUserPassword({ tenantId: principal.tenantId, actorId: principal.principalId, userId: req.params.id, password: req.body?.password });
+      res.status(204).end();
+    } catch (error) { res.status(error instanceof AuthenticationError ? 401 : 400).json({ detail: error instanceof Error ? error.message : '비밀번호를 초기화하지 못했습니다.' }); }
+  });
   app.get('/auth/login', (_req, res) => {
     if (config.authMode !== 'oidc' || !configured()) { res.status(503).json({ detail: '관리자가 OIDC 로그인 설정을 완료해야 합니다.' }); return; }
     if (logins.size >= 10000) { res.status(429).json({ detail: '로그인 요청이 많습니다. 잠시 후 다시 시도하세요.' }); return; }
@@ -77,6 +180,7 @@ export function registerPortalAuth(app: Express): void {
   });
   app.post('/auth/logout', (req, res) => {
     if (!sameOrigin(req)) { res.status(403).json({ detail: '동일한 사이트에서 로그아웃하세요.' }); return; }
+    if (config.authMode === 'local') deleteLocalSession(cookie(req, 'paikp_session'));
     sessions.delete(cookie(req, 'paikp_session')); setCookie(res, 'paikp_session', '', 0); res.status(204).end();
   });
   app.use(async (req, res, next) => {

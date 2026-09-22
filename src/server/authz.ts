@@ -33,11 +33,14 @@ export function principalFromRequest(req: Request): Principal {
 
 export class AuthorizationService {
   static resolveScope(principal: Principal): EffectiveScope {
+    const collections = principal.collectionIds.includes('*') && principal.roles.includes('admin')
+      ? (getDb().prepare('SELECT id FROM collections WHERE tenant_id = ? ORDER BY id').all(principal.tenantId) as Array<{ id: string }>).map((row) => row.id)
+      : principal.collectionIds.filter((id) => id !== '*');
     const normalized = {
       tenantId: principal.tenantId,
       principalId: principal.principalId,
       roles: [...principal.roles].sort(),
-      collections: [...principal.collectionIds].sort(),
+      collections: [...collections].sort(),
       projects: [...principal.projectIds].sort(),
       clearance: principal.clearance,
       policyVersions: ['knowledge-access@1.1.0', 'existence-leak@1.0.0'],

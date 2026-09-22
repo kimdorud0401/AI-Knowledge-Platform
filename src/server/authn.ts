@@ -3,6 +3,7 @@ import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
 import { config } from './config.js';
 import { principalFromRequest } from './authz.js';
 import type { Principal, SecurityLabel } from '../shared/types.js';
+import { getLocalPrincipal } from './local-auth.js';
 
 const jwksSets = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 
@@ -31,6 +32,15 @@ function principalFromClaims(payload: JWTPayload): Principal {
 
 export async function authenticate(req: Request): Promise<Principal> {
   if (config.authMode === 'demo') return principalFromRequest(req);
+  if (config.authMode === 'local') {
+    const rawToken = req.headers.cookie?.split(';').map((part) => part.trim())
+      .find((part) => part.startsWith('paikp_session='))?.slice('paikp_session='.length) || '';
+    let token = rawToken;
+    try { token = decodeURIComponent(rawToken); } catch { token = ''; }
+    const principal = getLocalPrincipal(token);
+    if (!principal) throw new AuthenticationError('AUTHENTICATION_REQUIRED', '이메일 계정으로 로그인하세요.');
+    return principal;
+  }
   if (config.authMode !== 'oidc') throw new AuthenticationError('AUTH_MODE_INVALID', '지원하지 않는 인증 모드입니다.');
   const authorization = req.header('authorization');
   if (!authorization?.startsWith('Bearer ')) throw new AuthenticationError('AUTHENTICATION_REQUIRED', 'Bearer access token이 필요합니다.');

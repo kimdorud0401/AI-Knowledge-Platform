@@ -9,6 +9,7 @@
     "dev:api": "tsx watch src/server/index.ts",
     "build": "tsc -b && vite build",
     "start": "node dist-server/server/index.js",
+    "auth:bootstrap-admin": "node dist-server/server/bootstrap-admin.js",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
     "test:watch": "vitest",

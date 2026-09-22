@@ -16,11 +16,11 @@ export default defineConfig({
     include: ['src/**/*.test.ts', 'eval/**/*.test.ts'],
     testTimeout: 15000,
     // Server suites intentionally share one SQLite database. Keep files
-    // sequential and recycle a sole fork between files so native connections
-    // are closed without allowing async connector cycles to overlap.
+    // sequential on a single worker so native connections remain isolated
+    // from concurrent connector cycles and test databases stay deterministic.
     fileParallelism: false,
-    pool: 'forks',
-    poolOptions: { forks: { minForks: 1, maxForks: 1 } },
+    pool: 'threads',
+    poolOptions: { threads: { minThreads: 1, maxThreads: 1 } },
     coverage: {
       provider: 'v8',
       include: [

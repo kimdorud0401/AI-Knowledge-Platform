@@ -2,7 +2,20 @@
 
 ## 설치와 시작
 
-Node.js 24 환경에서는 `npm ci && npm run build && npm start`로 시작한다. 컨테이너 환경에서는 `.env.example`을 `.env`로 복사해 OIDC 값을 채운 뒤 `docker compose up --build -d`를 사용한다. 운영에서는 `PAIKP_AUTH_MODE=oidc`가 필수다. `demo` 모드는 로컬 시연 전용이며 신뢰할 수 없는 네트워크에 노출하면 안 된다.
+Node.js 24 환경에서는 `npm ci && npm run build && npm start`로 시작한다. 컨테이너 환경에서는 `.env.example`을 `.env`로 복사해 설정한 뒤 `docker compose up --build -d`를 사용한다. `PAIKP_AUTH_MODE`는 `local`, `oidc`, `demo`를 지원한다. `demo` 모드는 로컬 시연 전용이며 신뢰할 수 없는 네트워크에 노출하면 안 된다.
+
+## 자체 이메일 계정
+
+자체 인증을 사용할 때 `PAIKP_AUTH_MODE=local`, `PAIKP_PUBLIC_ORIGIN=https://서비스-도메인`, `PAIKP_LOCAL_SIGNUP_ENABLED=true`를 설정한다. HTTPS는 TLS reverse proxy에서 종료하고 `PAIKP_PUBLIC_ORIGIN`은 브라우저가 접속하는 origin과 정확히 일치시킨다. 이메일 가입 요청은 `pending` 상태로 저장하며, 이 시스템은 확인 메일을 보내지 않는다. 관리자가 승인하고 계정에 Collection 접근 권한을 부여한 뒤 사용할 수 있다. 가입 화면과 로그인 API는 계정 존재 여부를 응답으로 구분하지 않는다.
+
+처음 한 번만 관리자 계정을 표준 입력으로 생성한다. 아래 입력 도구는 비밀번호를 화면에 표시하지 않으며 비밀번호는 명령 인수나 환경변수에 넣지 않는다.
+
+```bash
+python3 -c 'import getpass,json; print(json.dumps({"email":"admin@graph.cratos112.com","password":getpass.getpass("초기 관리자 비밀번호: ")}))' \
+  | docker compose run --rm -T paikp npm run auth:bootstrap-admin
+```
+
+관리자 로그인 이름은 `admin`이다. 초기 비밀번호는 첫 로그인에서 강제로 바꾸며, 새 비밀번호는 15~128자여야 한다. 로컬 실행은 파이프 끝을 `node dist-server/server/bootstrap-admin.js`로 지정한다. 비밀번호 변경·계정 승인·역할/Collection 설정은 웹의 `계정 설정`과 `사용자 관리` 메뉴에서 수행한다. 계정 잠금, 로그인 시도 제한, 세션 폐기와 관리자 변경 감사 기록은 로컬 DB에 보관한다.
 
 데이터는 `PAIKP_DATA_DIR` 하나에 모인다.
 

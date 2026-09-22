@@ -44,7 +44,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     headers,
   });
   if (response.status === 204) return undefined as T;
-  if (response.status === 401 && authMode === 'oidc') window.dispatchEvent(new Event('paikp-session-expired'));
+  if (response.status === 401 && (authMode === 'oidc' || authMode === 'local')) window.dispatchEvent(new Event('paikp-session-expired'));
   const payload = await response.json().catch(() => null) as Record<string, unknown> | null;
   if (!response.ok) throw new ApiError(String(payload?.detail || payload?.title || '요청을 처리하지 못했습니다. 잠시 후 다시 시도하세요.'), response.status, String(payload?.code || 'API_ERROR'));
   if (payload === null) throw new ApiError('서버 응답을 읽을 수 없습니다. 잠시 후 다시 시도하세요.', response.status, 'INVALID_RESPONSE');

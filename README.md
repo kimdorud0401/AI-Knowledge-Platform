@@ -11,9 +11,9 @@ npm.cmd run build
 npm.cmd start
 ```
 
-브라우저에서 `http://localhost:4310`을 연다. 최초 시작 시 한국어 정책·프로젝트·운영 문서가 들어 있는 시연 Dataset이 자동 생성된다. 기본은 폐쇄망·demo 인증 모드다. 실제 배포에서는 `.env.example`의 OIDC 설정을 채우고 `PAIKP_AUTH_MODE=oidc`를 사용한다.
+브라우저에서 `http://localhost:4310`을 연다. 최초 시작 시 한국어 정책·프로젝트·운영 문서가 들어 있는 시연 Dataset이 자동 생성된다. 기본은 폐쇄망·demo 인증 모드다. 운영 인증은 자체 이메일 계정(`PAIKP_AUTH_MODE=local`) 또는 OIDC(`PAIKP_AUTH_MODE=oidc`)를 사용할 수 있다. 외부에 노출하는 운영 환경에서 demo 인증을 사용하지 않는다.
 
-로컬 `npm start`는 `.env`를 자동으로 읽지 않는다. 파일 설정을 적용하려면 빌드 후 `node --env-file=.env dist-server/server/index.js`로 시작하거나 PowerShell의 `$env:PAIKP_PORT='4310'`처럼 환경변수를 주입한다. 포털은 OIDC 로그인·자동 갱신·로그아웃을 제공한다. 조직 인증 서버의 client·endpoint·redirect URI를 설정하는 방법은 [연결과 관리 기능 안내](docs/COMPLETION_2026-09-23.md)를 참고한다.
+로컬 `npm start`는 `.env`를 자동으로 읽지 않는다. 파일 설정을 적용하려면 빌드 후 `node --env-file=.env dist-server/server/index.js`로 시작하거나 PowerShell의 `$env:PAIKP_PORT='4310'`처럼 환경변수를 주입한다. 자체 이메일 계정의 가입·운영 및 관리자 초기화는 [운영 Runbook](docs/RUNBOOK.md#자체-이메일-계정)을 참고한다. 조직 인증 서버 연결은 [연결과 관리 기능 안내](docs/COMPLETION_2026-09-23.md)를 참고한다.
 
 테스트는 실행마다 별도의 임시 데이터 폴더를 사용하며 앱의 `PAIKP_DATA_DIR`에 쓰지 않는다. 시험 결과 DB를 특정 위치에 보관하려면 전용 빈 폴더를 `PAIKP_TEST_DATA_DIR`로 지정한다. `coverage`는 별도 커버리지 검사이고, `eval`·`seed`·벤치마크는 이 테스트 격리를 적용받지 않는다.
 

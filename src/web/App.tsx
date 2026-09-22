@@ -3,7 +3,7 @@ import type { PortalIdentity } from './Portal';
 import { ManagementView } from './views/management';
 import type { AccessProfile } from './api';
 import { api, getProfile, setProfile } from './api';
-import { Activity, Bell, BookOpen, Braces, Check, ChevronDown, FileArchive, Globe2, Home, KeyRound, Layers3, Network, Search, ShieldCheck, UserRound } from './components/icons';
+import { Activity, Bell, BookOpen, Braces, Check, ChevronDown, FileArchive, Globe2, Home, KeyRound, Layers3, Network, Search, ShieldCheck, UserRound, UsersRound } from './components/icons';
 import type { View } from './types';
 import { AgentView } from './views/agent';
 import { ApprovalsView } from './views/approvals';
@@ -13,6 +13,8 @@ import { HomeView } from './views/home';
 import { KnowledgeView } from './views/knowledge';
 import { OperationsView } from './views/operations';
 import { SearchView } from './views/search';
+import { UsersView } from './views/users';
+import { AccountView } from './views/account';
 
 const navItems: Array<{ id: View; label: string; icon: React.ElementType }> = [
   { id: 'home', label: '오늘의 지식', icon: Home },
@@ -24,6 +26,8 @@ const navItems: Array<{ id: View; label: string; icon: React.ElementType }> = [
   { id: 'agent', label: 'Agent Gateway', icon: Braces },
   { id: 'approvals', label: '승인', icon: ShieldCheck },
   { id: 'operations', label: '운영과 감사', icon: Activity },
+  { id: 'users', label: '사용자 관리', icon: UsersRound },
+  { id: 'account', label: '계정 설정', icon: KeyRound },
 ];
 
 function useHashView(): [View, (view: View) => void] {
@@ -77,7 +81,10 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
       </button>
       <nav aria-label="주요 메뉴">
         <span className="nav-eyebrow">Find · understand · govern</span>
-        {navItems.filter((item) => item.id !== 'management' || (identity ? identity.principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin'].includes(role)) : profile === 'reviewer')).map(({ id: itemId, label, icon: Icon }) => <button key={itemId} type="button" aria-current={view === itemId ? 'page' : undefined} className={view === itemId ? 'active' : ''} onClick={() => { navigate(itemId); setMobileNav(false); }}>
+        {navItems.filter((item) => item.id === 'management'
+          ? (identity ? identity.principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin'].includes(role)) : profile === 'reviewer')
+          : item.id === 'users' ? identity?.principal.roles.includes('admin') === true
+            : item.id === 'account' ? identity?.mode === 'local' : true).map(({ id: itemId, label, icon: Icon }) => <button key={itemId} type="button" aria-current={view === itemId ? 'page' : undefined} className={view === itemId ? 'active' : ''} onClick={() => { navigate(itemId); setMobileNav(false); }}>
           <Icon size={18} strokeWidth={1.8} /><span>{label}</span>{view === itemId && <i aria-hidden="true" />}
         </button>)}
       </nav>
@@ -98,7 +105,7 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
         <div className="top-actions">
           <span className="offline-pill"><Globe2 size={14} /> {identity?.offline === false ? '허용된 모델 연결' : '외부 전송 차단'}</span>
           <span className="notification-pill" aria-label={`알림 ${notificationCount}개`}><Bell size={14} /><span>알림</span><b>{notificationCount}</b></span>
-          <div className="profile-select">{identity?.mode === 'oidc' ? <><span>{identity.principal.displayName}</span><button onClick={async () => { await api('/auth/logout', { method: 'POST' }); location.reload(); }}>로그아웃</button></> : <>
+          <div className="profile-select">{identity && identity.mode !== 'demo' ? <><span>{identity.principal.email || identity.principal.displayName}</span><button type="button" onClick={async () => { await api('/auth/logout', { method: 'POST' }); location.reload(); }}>로그아웃</button></> : <>
             <button><span className="avatar">{profile === 'employee' ? '민' : '전'}</span><span className="profile-copy"><b>{profile === 'employee' ? '김민서' : '전략 검토자'}</b><small>{profile === 'employee' ? '표준 직원 권한' : '제한 자료 권한'}</small></span><ChevronDown size={14} /></button>
             <div className="profile-menu">
               <button onClick={() => switchProfile('employee')} className={profile === 'employee' ? 'selected' : ''}><UserRound size={16} /><span><b>김민서</b><small>공개 · 사내 · 기밀</small></span>{profile === 'employee' && <Check size={15} />}</button>
@@ -117,6 +124,8 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
         {view === 'agent' && <AgentView />}
         {view === 'approvals' && <ApprovalsView />}
         {view === 'operations' && <OperationsView />}
+        {view === 'users' && identity?.principal.roles.includes('admin') && <UsersView />}
+        {view === 'account' && identity?.mode === 'local' && <AccountView email={identity.account?.email} />}
       </main>
     </div>
     {mobileNav && <button className="backdrop" type="button" aria-label="메뉴 닫기" onClick={() => setMobileNav(false)} />}

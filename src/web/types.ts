@@ -1,4 +1,4 @@
-export type View = 'management' | 'home' | 'search' | 'documents' | 'graph' | 'knowledge' | 'agent' | 'approvals' | 'operations';
+export type View = 'management' | 'home' | 'search' | 'documents' | 'graph' | 'knowledge' | 'agent' | 'approvals' | 'operations' | 'users' | 'account';
 export type Json = Record<string, any>;
 
 export type Approval = {

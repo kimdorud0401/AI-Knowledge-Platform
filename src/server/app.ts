@@ -13,6 +13,7 @@ import { TenantCryptoError } from './crypto.js';
 import { getDb, databaseSizeBytes } from './db.js';
 import { principalFromRequest, AuthorizationService, indistinguishableNotFound } from './authz.js';
 import { authenticate, AuthenticationError } from './authn.js';
+import { getLocalUserIdentity } from './local-auth.js';
 import { appendAudit, verifyAuditChain, writeAuditExport } from './audit.js';
 import {
   deleteDocumentCascade, ingestDocument, reprocessDocuments, retryIngestJob, IngestError, type ReprocessScope,
@@ -446,6 +447,14 @@ export function createApp() {
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     try {
       const principal = await authenticate(req);
+      if (config.authMode === 'local' && (req.path.startsWith('/api/') || req.path === '/mcp')
+        && !['/api/v1/me'].includes(req.path)) {
+        const identity = getLocalUserIdentity(principal.principalId);
+        if (identity?.must_change_password) {
+          res.status(403).json({ code: 'PASSWORD_CHANGE_REQUIRED', detail: '계속 사용하려면 먼저 비밀번호를 변경하세요.' });
+          return;
+        }
+      }
       res.locals.context = { principal, scope: AuthorizationService.resolveScope(principal), correlationId: req.header('x-correlation-id') || id('trc') } satisfies RequestContext;
       res.setHeader('x-correlation-id', context(res).correlationId);
       next();
@@ -538,7 +547,8 @@ export function createApp() {
 
   app.get('/api/v1/me', (_req, res) => {
     const { principal, scope } = context(res);
-    res.json({ principal, scope });
+    const account = config.authMode === 'local' ? getLocalUserIdentity(principal.principalId) : null;
+    res.json({ principal, scope, mode: config.authMode, ...(account ? { account } : {}) });
   });
 
   app.post('/api/v1/tenants', (req, res, next) => {

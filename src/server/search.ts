@@ -3,9 +3,12 @@ import { getDb } from './db.js';
 import { AuthorizationService } from './authz.js';
 import { buildVector, cosine, ftsQuery, morphAnalyzer, ngramAnalyzer, normalizeText } from './analyzers.js';
 import { id, nowIso, sha256 } from './id.js';
+import { expandQueryWithOntology } from './ontology.js';
+import { entityVisible, materializedPageVisible, relationVisible } from './knowledge-visibility.js';
 import type { AnswerResponse, EffectiveScope, EvidenceRef, QueryPlan, SearchResponse, SearchResult, StageTiming } from '../shared/types.js';
 
 interface SearchOptions {
+  vectorIds?: string[];
   limit?: number;
   type?: string;
   collectionId?: string;
@@ -170,12 +173,12 @@ export function buildQueryPlan(query: string, scope: EffectiveScope, options: Se
   const normalizedQuery = normalizeText(query);
   const compact = normalizedQuery.replace(/\s+/g, '');
   const aliasRows = db.prepare(`SELECT ea.entity_id, ea.alias, e.name, e.aliases_json, e.tenant_id, e.security_label, e.project_id, e.status,
-      e.type, e.external_id, ev.document_id AS source_document_id
+      e.type, e.external_id, e.evidence_id, ev.document_id AS source_document_id
     FROM entity_aliases ea JOIN entities e ON e.id = ea.entity_id
     LEFT JOIN evidence ev ON ev.id = e.evidence_id
     WHERE ea.tenant_id = ? AND (? LIKE '%' || ea.normalized_alias || '%' OR ea.normalized_alias LIKE '%' || ? || '%')`)
     .all(scope.tenantId, compact, compact) as Array<Record<string, unknown>>;
-  const visibleAliases = aliasRows.filter((row) => AuthorizationService.canRead(scope, {
+  const visibleAliases = aliasRows.filter((row) => entityVisible(scope, row) && AuthorizationService.canRead(scope, {
     tenantId: String(row.tenant_id), projectId: row.project_id ? String(row.project_id) : null,
     securityLabel: String(row.security_label), status: String(row.status), ...documentResourceFromEntity(row),
   }));
@@ -188,15 +191,28 @@ export function buildQueryPlan(query: string, scope: EffectiveScope, options: Se
     const aliases = JSON.parse(String(row.aliases_json)) as string[];
     aliases.slice(0, 3).forEach((alias) => expanded.add(alias));
   }
+  const ontology = expandQueryWithOntology(scope.tenantId, query);
+  ontology.terms.forEach((term) => expanded.add(term));
+  const ontologyEntityRows = ontology.classNames.length
+    ? db.prepare(`SELECT e.*, ev.document_id AS source_document_id FROM entities e
+        LEFT JOIN evidence ev ON ev.id = e.evidence_id
+        WHERE e.tenant_id = ? AND e.type IN (${ontology.classNames.map(() => '?').join(',')})`)
+      .all(scope.tenantId, ...ontology.classNames) as Array<Record<string, unknown>>
+    : [];
+  const ontologyEntityIds = ontologyEntityRows.filter((row) => entityVisible(scope, row) && AuthorizationService.canRead(scope, {
+    tenantId: String(row.tenant_id), projectId: row.project_id ? String(row.project_id) : null,
+    securityLabel: String(row.security_label), status: String(row.status), ...documentResourceFromEntity(row),
+  })).map((row) => String(row.id));
   const intent = detectIntent(query);
   const routes: QueryPlan['routes'] = ['keyword', 'ngram', 'vector', 'metadata'];
-  if (visibleAliases.length > 0 || intent === 'impact' || intent === 'explore') routes.push('graph');
+  if (visibleAliases.length > 0 || ontologyEntityIds.length > 0 || ontology.relationTypes.length > 0
+    || intent === 'impact' || intent === 'explore') routes.push('graph');
   return {
     intent,
     locale: detectLocale(query, options.locale),
     normalizedQuery,
     expandedTerms: [...expanded].slice(0, 24),
-    entityIds: [...new Set(visibleAliases.map((row) => String(row.entity_id)))],
+    entityIds: [...new Set([...visibleAliases.map((row) => String(row.entity_id)), ...ontologyEntityIds])],
     routes,
     filters: Object.fromEntries(Object.entries({
       collectionId: options.collectionId,
@@ -205,10 +221,13 @@ export function buildQueryPlan(query: string, scope: EffectiveScope, options: Se
       securityLabel: options.securityLabel,
       language: options.language,
     }).filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1].length > 0)),
+    ontologyVersion: ontology.version,
+    ontologyMatches: ontology.matches,
+    ontologyRelationTypes: ontology.relationTypes,
   };
 }
 
-function visibleFragmentRows(scope: EffectiveScope, options: SearchOptions, cap = 240, ids?: string[]): FragmentRow[] {
+export function visibleFragmentRows(scope: EffectiveScope, options: SearchOptions, cap = 240, ids?: string[]): FragmentRow[] {
   const params: Array<string | number | null> = [scope.tenantId];
   const clauses = ['f.tenant_id = ?'];
   if (scope.pushdown.collectionIds.length === 0) return [];
@@ -273,15 +292,20 @@ function vectorRanks(query: string, rows: FragmentRow[]): string[] {
 }
 
 function graphRanks(plan: QueryPlan, rows: FragmentRow[], scope: EffectiveScope): string[] {
-  if (!plan.entityIds.length) return [];
-  const placeholders = plan.entityIds.map(() => '?').join(',');
-  const relations = getDb().prepare(`SELECT * FROM relations WHERE tenant_id = ? AND (source_id IN (${placeholders}) OR target_id IN (${placeholders}))`)
-    .all(scope.tenantId, ...plan.entityIds, ...plan.entityIds) as Array<Record<string, unknown>>;
+  const relationTypes = plan.ontologyRelationTypes || [];
+  if (!plan.entityIds.length && !relationTypes.length) return [];
+  const entityClause = plan.entityIds.length
+    ? `(source_id IN (${plan.entityIds.map(() => '?').join(',')}) OR target_id IN (${plan.entityIds.map(() => '?').join(',')}))`
+    : '';
+  const typeClause = relationTypes.length ? `type IN (${relationTypes.map(() => '?').join(',')})` : '';
+  const relations = getDb().prepare(`SELECT * FROM relations WHERE tenant_id = ? AND (${[entityClause, typeClause].filter(Boolean).join(' OR ')})`)
+    .all(scope.tenantId, ...plan.entityIds, ...plan.entityIds, ...relationTypes) as Array<Record<string, unknown>>;
   const entityIds = new Set(plan.entityIds);
   for (const relation of relations) {
-    if (AuthorizationService.canRead(scope, {
-      tenantId: String(relation.tenant_id), securityLabel: String(relation.security_label),
-    })) {
+    const validFrom = relation.valid_from ? Date.parse(String(relation.valid_from)) : Number.NEGATIVE_INFINITY;
+    const validTo = relation.valid_to ? Date.parse(String(relation.valid_to)) : Number.POSITIVE_INFINITY;
+    if (relationVisible(scope, relation) && Number(relation.superseded || 0) === 0
+      && Date.now() >= validFrom && Date.now() <= validTo) {
       entityIds.add(String(relation.source_id));
       entityIds.add(String(relation.target_id));
     }
@@ -329,7 +353,7 @@ function entityAndPageResults(query: string, plan: QueryPlan, scope: EffectiveSc
       WHERE e.tenant_id = ? AND (lower(e.name) LIKE ? OR lower(e.aliases_json) LIKE ? OR lower(e.summary) LIKE ?) LIMIT 30`)
       .all(scope.tenantId, like, like, like) as Array<Record<string, unknown>>;
     for (const row of rows) {
-      if (!AuthorizationService.canRead(scope, {
+      if (!entityVisible(scope, row) || !AuthorizationService.canRead(scope, {
         tenantId: String(row.tenant_id), projectId: row.project_id ? String(row.project_id) : null,
         securityLabel: String(row.security_label), status: String(row.status), ...documentResourceFromEntity(row),
       })) continue;
@@ -344,10 +368,10 @@ function entityAndPageResults(query: string, plan: QueryPlan, scope: EffectiveSc
     }
   }
   if (!options.type || options.type === 'wiki' || options.type === 'faq') {
-    const rows = getDb().prepare(`SELECT * FROM materialized_pages WHERE tenant_id = ? AND status = 'published' AND (lower(title) LIKE ? OR lower(summary) LIKE ?) LIMIT 20`)
+    const rows = getDb().prepare(`SELECT * FROM materialized_pages WHERE tenant_id = ? AND status = 'published' AND stale = 0 AND (lower(title) LIKE ? OR lower(summary) LIKE ?) LIMIT 20`)
       .all(scope.tenantId, like, like) as Array<Record<string, unknown>>;
     for (const row of rows) {
-      if (!AuthorizationService.canRead(scope, { tenantId: String(row.tenant_id), securityLabel: String(row.security_label), status: String(row.status) })) continue;
+      if (!materializedPageVisible(scope, row)) continue;
       if (options.type && options.type !== row.page_type) continue;
       results.push({
         id: String(row.id), type: String(row.page_type) as SearchResult['type'], title: String(row.title), snippet: String(row.summary),
@@ -359,7 +383,7 @@ function entityAndPageResults(query: string, plan: QueryPlan, scope: EffectiveSc
     if (!results.some((result) => result.id === entityId)) {
       const row = getDb().prepare(`SELECT e.*, ev.document_id AS source_document_id FROM entities e
         LEFT JOIN evidence ev ON ev.id = e.evidence_id WHERE e.id = ?`).get(entityId) as Record<string, unknown> | undefined;
-      if (row && AuthorizationService.canRead(scope, {
+      if (row && entityVisible(scope, row) && AuthorizationService.canRead(scope, {
         tenantId: String(row.tenant_id), projectId: row.project_id ? String(row.project_id) : null,
         securityLabel: String(row.security_label), status: String(row.status), ...documentResourceFromEntity(row),
       })) results.unshift({
@@ -381,18 +405,33 @@ export function searchKnowledge(query: string, scope: EffectiveScope, options: S
   const plan = buildQueryPlan(query, scope, options);
   stages.push(timing('query_understanding', started));
   const knowledgeVersion = (getDb().prepare('SELECT max(updated_at) AS value FROM documents WHERE tenant_id = ?').get(scope.tenantId) as { value?: string }).value || 'empty';
+  const pageVersion = sha256(JSON.stringify(getDb().prepare('SELECT id, status, stale, source_snapshot, updated_at FROM materialized_pages WHERE tenant_id = ? ORDER BY id').all(scope.tenantId)));
   const connectorAclVersion = getDb().prepare(`SELECT
       (SELECT count(*) FROM connector_items WHERE tenant_id = ? AND permission_managed = 1) AS managed_count,
       (SELECT max(updated_at) FROM connector_items WHERE tenant_id = ? AND permission_managed = 1) AS managed_updated_at,
       (SELECT count(*) FROM resource_acl WHERE tenant_id = ? AND principal_id = ? AND permission = 'read') AS acl_count,
       (SELECT max(updated_at) FROM resource_acl WHERE tenant_id = ? AND principal_id = ? AND permission = 'read') AS acl_updated_at`)
     .get(scope.tenantId, scope.tenantId, scope.tenantId, scope.principalId, scope.tenantId, scope.principalId);
-  const cacheKey = sha256(JSON.stringify({ query: plan.normalizedQuery, filters: plan.filters, fingerprint: scope.aclFingerprint, knowledgeVersion, connectorAclVersion, limit: options.limit, offset: options.offset, diagnostics: Boolean(options.diagnostics) }));
+  const cacheKey = sha256(JSON.stringify({ query: plan.normalizedQuery, locale: plan.locale, filters: plan.filters, fingerprint: scope.aclFingerprint, knowledgeVersion, pageVersion, ontologyVersion: plan.ontologyVersion, connectorAclVersion, limit: options.limit, offset: options.offset, diagnostics: Boolean(options.diagnostics) }));
   if (!options.noCache && cache.has(cacheKey)) {
     const cached = structuredClone(cache.get(cacheKey)!);
-    cached.cache = 'hit';
-    cached.correlationId = correlationId;
-    return cached;
+    const stillVisible = cached.results.every((result) => {
+      if (result.type === 'wiki' || result.type === 'faq') {
+        const row = getDb().prepare('SELECT * FROM materialized_pages WHERE tenant_id = ? AND id = ?')
+          .get(scope.tenantId, result.id) as Record<string, unknown> | undefined;
+        return row && materializedPageVisible(scope, row);
+      }
+      if (result.type === 'fragment' || result.type === 'document') return true;
+      const row = getDb().prepare('SELECT * FROM entities WHERE tenant_id = ? AND id = ?')
+        .get(scope.tenantId, result.id) as Record<string, unknown> | undefined;
+      return row && entityVisible(scope, row);
+    });
+    if (stillVisible) {
+      cached.cache = 'hit';
+      cached.correlationId = correlationId;
+      return cached;
+    }
+    cache.delete(cacheKey);
   }
 
   started = performance.now();
@@ -405,14 +444,14 @@ export function searchKnowledge(query: string, scope: EffectiveScope, options: S
     && keywordList.length === 0
     && plan.entityIds.length === 0;
   const ngramList = sparseUnknownLatin ? [] : keywordRanks('fragment_fts_ngram', ftsQuery(ngramTokens.slice(0, 14)), scope);
-  const matchedIds = [...new Set([...keywordList, ...ngramList])];
+  const matchedIds = [...new Set([...keywordList, ...ngramList, ...(options.vectorIds || [])])];
   const matchedRows = visibleFragmentRows(scope, options, Math.max(1, matchedIds.length), matchedIds);
   const rows = [...new Map([...recentRows, ...matchedRows].map((row) => [row.id, row])).values()];
   const rowById = new Map(rows.map((row) => [row.id, row]));
   const rankedLists = new Map<string, string[]>([
     ['keyword', keywordList],
     ['ngram', ngramList],
-    ['vector', sparseUnknownLatin ? [] : vectorRanks(plan.expandedTerms.join(' '), recentRows)],
+    ['vector', options.vectorIds ?? (sparseUnknownLatin ? [] : vectorRanks(plan.expandedTerms.join(' '), recentRows))],
     ['graph', graphRanks(plan, rows, scope)],
   ]);
   stages.push(timing('retrieval', started));
@@ -471,7 +510,12 @@ export function searchKnowledge(query: string, scope: EffectiveScope, options: S
       securityLabel: result.securityLabel,
     }),
   } : result);
-  const all = [...fragmentResults, ...extras].sort((a, b) => b.score - a.score);
+  // Apply the type contract to every retrieval route, including alias matches,
+  // before computing totals and pagination.
+  const all = [...fragmentResults, ...extras].filter((result) => !options.type
+    || result.type === options.type
+    || (options.type === 'entity' && ['entity', 'person', 'project', 'process'].includes(result.type)))
+    .sort((a, b) => b.score - a.score);
   const offset = Math.max(0, options.offset || 0);
   const limit = Math.min(Math.max(1, options.limit || 20), 100);
   const results = all.slice(offset, offset + limit);

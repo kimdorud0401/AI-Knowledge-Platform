@@ -1,0 +1,159 @@
+import type { Express } from 'express';
+import { context } from '../http/context.js';
+import { getDb, transaction } from '../db.js';
+import { id, nowIso, sha256 } from '../id.js';
+import { AuthorizationService } from '../authz.js';
+import { evidenceVisible, entityVisible } from '../knowledge-visibility.js';
+import { adapterRegistry } from '../adapters.js';
+import { createApproval } from '../approvals.js';
+import { assertOntologyRelation, getEffectiveOntology } from '../ontology.js';
+import { appendAudit } from '../audit.js';
+import { quotaService, resolveActiveModelId } from '../quota.js';
+import { assertModelCredentialsUsable } from '../security-ops.js';
+import { invalidateSearchCache } from '../search.js';
+import type { EffectiveScope } from '../../shared/types.js';
+
+type Row = Record<string, any>;
+const ranks: Record<string, number> = { public: 0, internal: 1, confidential: 2, restricted: 3 };
+function visible(scope: EffectiveScope, row: Row): boolean {
+  return AuthorizationService.canRead(scope, { tenantId: row.tenant_id, securityLabel: row.security_label })
+    && (JSON.parse(row.evidence_ids_json || '[]') as string[]).every((eid) => evidenceVisible(scope, eid));
+}
+function serialize(row: Row): Row {
+  return { ...row, body: JSON.parse(row.body_json), evidence_ids: JSON.parse(row.evidence_ids_json), revision: sha256(JSON.stringify(row)) };
+}
+function snapshot(scope: EffectiveScope, row: Row) {
+  getDb().prepare('INSERT INTO page_revisions VALUES (?, ?, ?, ?, ?, ?)').run(id('rev'), scope.tenantId, row.id, JSON.stringify(row), scope.principalId, nowIso());
+}
+export function registerKnowledgeManagement(app: Express): void {
+  app.get('/api/v1/graph/path', (req, res) => {
+    const { scope } = context(res);
+    const source = String(req.query.source || ''); const target = String(req.query.target || '');
+    const depth = Number(req.query.depth || 5);
+    if (!source || !target || !Number.isInteger(depth) || depth < 1 || depth > 64) { res.status(400).json({ detail: '시작·대상 항목과 1~64 사이 탐색 깊이가 필요합니다.' }); return; }
+    const path = adapterRegistry.resolve('graphStore').findPath(scope, source, target, depth);
+    res.json({ path, max_depth: depth, complete_within_depth: true });
+  });
+  app.get('/api/v1/ontology', (_req, res) => res.json(getEffectiveOntology(context(res).scope.tenantId)));
+  app.use(['/api/v1/page-management', '/api/v1/relation-management'], (_req, res, next) => {
+    if (!context(res).principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin'].includes(role))) {
+      res.status(403).json({ detail: '지식 검수자 또는 관리자 권한이 필요합니다.' }); return;
+    }
+    next();
+  });
+  app.get('/api/v1/page-management', (_req, res) => {
+    const { scope } = context(res);
+    const rows = getDb().prepare('SELECT * FROM materialized_pages WHERE tenant_id = ? ORDER BY updated_at DESC').all(scope.tenantId) as Row[];
+    res.json({ pages: rows.filter((row) => visible(scope, row)).map(serialize) });
+  });
+  app.post('/api/v1/page-management', async (req, res) => {
+    const { scope, correlationId } = context(res);
+    let { title, summary, sections, evidence_ids: evidenceIds } = req.body;
+    const pageType = req.body.page_type || 'wiki';
+    if (!['wiki', 'faq'].includes(pageType)) { res.status(400).json({ detail: 'Wiki 또는 FAQ 유형을 선택하세요.' }); return; }
+    if (req.body.topic) {
+      if (typeof req.body.topic !== 'string' || req.body.topic.length > 10000) { res.status(422).json({ detail: '주제는 10,000자 이내의 문자열이어야 합니다.' }); return; }
+      const modelIds = [resolveActiveModelId(scope.tenantId, 'llm'), resolveActiveModelId(scope.tenantId, 'embedding')];
+      assertModelCredentialsUsable(scope.tenantId, modelIds);
+      for (const modelId of modelIds) quotaService.enforceBudgets({ tenantId: scope.tenantId, modelId });
+      quotaService.checkAndIncrement({ tenantId: scope.tenantId, principalId: scope.principalId, tool: 'wiki.generate_draft', modelIds });
+      const answer = await adapterRegistry.resolve('model').answer(req.body.topic, scope);
+      const payload = JSON.stringify(answer);
+      modelIds.forEach((modelId, index) => quotaService.recordUsage({ tenantId: scope.tenantId, principalId: scope.principalId,
+        tool: 'wiki.generate_draft', operationType: index ? 'embedding' : 'model', modelId, calls: 1,
+        characters: req.body.topic.length + payload.length, tokens: Math.ceil((req.body.topic.length + payload.length) / 4), bytes: Buffer.byteLength(payload) }));
+      title = title || String(req.body.topic); summary = answer.summary;
+      sections = answer.sentences.map((s) => s.text); evidenceIds = answer.evidence.map((e) => e.evidenceId);
+    }
+    const value = validatePage(scope, { title, summary, sections, evidenceIds });
+    if (typeof value === 'string') { res.status(422).json({ detail: value }); return; }
+    const pageId = id('page'); const timestamp = nowIso();
+    getDb().prepare(`INSERT INTO materialized_pages (id, tenant_id, page_type, slug, title, summary, body_json, evidence_ids_json, generator_version, source_snapshot, stale, status, security_label, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'portal@1.2', ?, 0, 'draft', ?, ?, ?)`)
+      .run(pageId, scope.tenantId, pageType, pageId, value.title, value.summary, JSON.stringify({ sections: value.sections }), JSON.stringify(value.evidenceIds), sha256(JSON.stringify(value)), value.security, timestamp, timestamp);
+    const row = getDb().prepare('SELECT * FROM materialized_pages WHERE id = ?').get(pageId) as Row;
+    snapshot(scope, row);
+    appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'page.create', resourceType: 'page', resourceId: pageId, correlationId });
+    invalidateSearchCache(); res.status(201).json(serialize(row));
+  });
+  app.get('/api/v1/page-management/:id/revisions', (req, res) => {
+    const { scope } = context(res);
+    const row = getDb().prepare('SELECT * FROM materialized_pages WHERE tenant_id = ? AND id = ?').get(scope.tenantId, req.params.id) as Row | undefined;
+    if (!row || !visible(scope, row)) { res.status(404).json({ detail: '페이지를 찾을 수 없습니다.' }); return; }
+    const revisions = (getDb().prepare('SELECT * FROM page_revisions WHERE tenant_id = ? AND page_id = ? ORDER BY rowid DESC').all(scope.tenantId, row.id) as Row[])
+      .map((rev): Row => ({ ...rev, page: JSON.parse(rev.snapshot_json) })).filter((rev) => visible(scope, rev.page))
+      .map((rev) => ({ id: rev.id, created_at: rev.created_at, created_by: rev.created_by, page: serialize(rev.page) }));
+    res.json({ revisions });
+  });
+  app.patch('/api/v1/page-management/:id', (req, res) => {
+    const { scope, correlationId } = context(res);
+    const row = getDb().prepare('SELECT * FROM materialized_pages WHERE tenant_id = ? AND id = ?').get(scope.tenantId, req.params.id) as Row | undefined;
+    if (!row || !visible(scope, row)) { res.status(404).json({ detail: '페이지를 찾을 수 없습니다.' }); return; }
+    if (req.body.revision !== serialize(row).revision) { res.status(409).json({ detail: '다른 사용자가 변경했습니다. 새로고침 후 다시 편집하세요.' }); return; }
+    if (row.status === 'pending_approval') { res.status(409).json({ detail: '검토 중인 페이지는 편집할 수 없습니다. 승인 또는 반려 후 수정하세요.' }); return; }
+    const value = validatePage(scope, { title: req.body.title, summary: req.body.summary, sections: req.body.sections, evidenceIds: req.body.evidence_ids });
+    if (typeof value === 'string') { res.status(422).json({ detail: value }); return; }
+    const next = transaction((db) => {
+      snapshot(scope, row);
+      db.prepare("UPDATE materialized_pages SET title = ?, summary = ?, body_json = ?, evidence_ids_json = ?, security_label = ?, stale = 0, status = 'draft', source_snapshot = ?, updated_at = ? WHERE tenant_id = ? AND id = ?")
+        .run(value.title, value.summary, JSON.stringify({ sections: value.sections }), JSON.stringify(value.evidenceIds), value.security, sha256(JSON.stringify(value)), nowIso(), scope.tenantId, row.id);
+      const updated = db.prepare('SELECT * FROM materialized_pages WHERE id = ?').get(row.id) as Row;
+      snapshot(scope, updated); return updated;
+    });
+    appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'page.edit', resourceType: 'page', resourceId: row.id, correlationId });
+    invalidateSearchCache(); res.json(serialize(next));
+  });
+  app.post('/api/v1/page-management/:id/publish', (req, res) => {
+    const { scope, principal, correlationId } = context(res);
+    const row = getDb().prepare('SELECT * FROM materialized_pages WHERE tenant_id = ? AND id = ?').get(scope.tenantId, req.params.id) as Row | undefined;
+    if (!row || !visible(scope, row)) { res.status(404).json({ detail: '페이지를 찾을 수 없습니다.' }); return; }
+    if (req.body.revision !== serialize(row).revision) { res.status(409).json({ detail: '페이지가 변경되었습니다. 내용을 다시 검토하세요.' }); return; }
+    const approval = createApproval({ tenantId: scope.tenantId, requestedBy: principal, requestType: 'page_publish', riskLevel: 'R3',
+      summary: `${row.title} 게시 검토`, action: { pageId: row.id, pageType: row.page_type }, preview: serialize(row),
+      diff: { status: { from: row.status, to: 'published' } }, correlationId });
+    invalidateSearchCache(); res.status(202).json(approval);
+  });
+  app.get('/api/v1/relation-management', (_req, res) => {
+    const { scope } = context(res);
+    const entities = (getDb().prepare('SELECT * FROM entities WHERE tenant_id = ?').all(scope.tenantId) as Row[]).filter((r) => entityVisible(scope, r));
+    const ids = new Set(entities.map((e) => e.id));
+    const relations = (getDb().prepare('SELECT * FROM relations WHERE tenant_id = ? ORDER BY created_at DESC').all(scope.tenantId) as Row[])
+      .filter((r) => ids.has(r.source_id) && ids.has(r.target_id) && AuthorizationService.canRead(scope, { tenantId: scope.tenantId, securityLabel: r.security_label }) && (!r.evidence_id || evidenceVisible(scope, r.evidence_id)))
+      .map((r) => ({ ...r, revision: sha256(JSON.stringify(r)) }));
+    res.json({ entities, relations });
+  });
+  const writeRelation = (req: any, res: any) => {
+    const { scope, correlationId } = context(res);
+    const db = getDb();
+    const old = req.params.id ? db.prepare('SELECT * FROM relations WHERE tenant_id = ? AND id = ?').get(scope.tenantId, req.params.id) as Row | undefined : undefined;
+    if (req.params.id && (!old || ![old.source_id, old.target_id].every((eid) => {
+      const entity = db.prepare('SELECT * FROM entities WHERE tenant_id = ? AND id = ?').get(scope.tenantId, eid) as Row | undefined;
+      return entity && entityVisible(scope, entity);
+    }) || (old.evidence_id && !evidenceVisible(scope, old.evidence_id)) || !AuthorizationService.canRead(scope, { tenantId: scope.tenantId, securityLabel: old.security_label }))) { res.status(404).json({ detail: '관계를 찾을 수 없습니다.' }); return; }
+    if (old && req.body.revision !== sha256(JSON.stringify(old))) { res.status(409).json({ detail: '관계가 변경되었습니다. 새로고침 후 다시 시도하세요.' }); return; }
+    const value = { ...old, ...req.body, type: String(req.body.type || old?.type || '').toUpperCase() };
+    const endpoints = [value.source_id, value.target_id].map((eid) => db.prepare('SELECT * FROM entities WHERE tenant_id = ? AND id = ?').get(scope.tenantId, String(eid)) as Row | undefined);
+    if (!endpoints.every((row) => row && entityVisible(scope, row)) || !value.evidence_id || !evidenceVisible(scope, String(value.evidence_id))) { res.status(422).json({ detail: '접근 가능한 두 항목과 원문 근거를 선택하세요.' }); return; }
+    if (!['candidate', 'approved', 'deprecated'].includes(value.status || 'candidate') || !String(value.label || '').trim()) { res.status(422).json({ detail: '관계 이름과 유효한 상태가 필요합니다.' }); return; }
+    assertOntologyRelation(scope.tenantId, value);
+    const evidence = db.prepare('SELECT security_label FROM evidence WHERE tenant_id = ? AND id = ?').get(scope.tenantId, value.evidence_id) as Row;
+    const security = [...endpoints.map((e) => e!.security_label), evidence.security_label].sort((a, b) => ranks[b] - ranks[a])[0];
+    const relationId = old?.id || id('rel');
+    if (old) db.prepare('UPDATE relations SET source_id = ?, target_id = ?, type = ?, label = ?, evidence_id = ?, status = ?, security_label = ? WHERE tenant_id = ? AND id = ?')
+      .run(value.source_id, value.target_id, value.type, value.label, value.evidence_id, value.status || 'candidate', security, scope.tenantId, relationId);
+    else db.prepare("INSERT INTO relations (id, tenant_id, source_id, target_id, type, label, confidence, status, extractor_version, evidence_id, security_label, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?, 'manual@1.2', ?, ?, ?)")
+      .run(relationId, scope.tenantId, value.source_id, value.target_id, value.type, value.label, value.status || 'candidate', value.evidence_id, security, nowIso());
+    appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: old ? 'relation.edit' : 'relation.create', resourceType: 'relation', resourceId: relationId, correlationId, details: { before: old || null, after: value } });
+    invalidateSearchCache(); res.status(old ? 200 : 201).json({ id: relationId });
+  };
+  app.post('/api/v1/relation-management', writeRelation);
+  app.patch('/api/v1/relation-management/:id', writeRelation);
+}
+function validatePage(scope: EffectiveScope, input: Row): Row | string {
+  if (typeof input.title !== 'string' || !input.title.trim() || input.title.length > 300 || typeof input.summary !== 'string' || input.summary.length > 10000
+    || !Array.isArray(input.sections) || !input.sections.length || input.sections.length > 100 || input.sections.some((s: unknown) => typeof s !== 'string' || !s.trim() || s.length > 20000)) return '제목·요약·본문을 입력하세요. 제목은 300자, 본문은 단락당 20,000자까지 가능합니다.';
+  if (!Array.isArray(input.evidenceIds) || !input.evidenceIds.length || input.evidenceIds.length > 100 || input.evidenceIds.some((eid: unknown) => typeof eid !== 'string' || !evidenceVisible(scope, eid))) return '현재 접근 가능한 원문 근거를 하나 이상 연결하세요.';
+  const evidenceIds = [...new Set<string>(input.evidenceIds)];
+  const labels = evidenceIds.map((eid) => (getDb().prepare('SELECT security_label FROM evidence WHERE tenant_id = ? AND id = ?').get(scope.tenantId, eid) as Row).security_label as string);
+  return { title: input.title.trim(), summary: input.summary.trim(), sections: input.sections, evidenceIds, security: labels.sort((a, b) => ranks[b] - ranks[a])[0] };
+}

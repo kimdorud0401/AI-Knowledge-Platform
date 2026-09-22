@@ -1,0 +1,13 @@
+export type View = 'management' | 'home' | 'search' | 'documents' | 'graph' | 'knowledge' | 'agent' | 'approvals' | 'operations';
+export type Json = Record<string, any>;
+
+export type Approval = {
+  id: string;
+  summary: string;
+  risk_level: string;
+  requested_by: string;
+  expires_at: string;
+  diff?: unknown;
+  preview?: unknown;
+  request_type?: string;
+};

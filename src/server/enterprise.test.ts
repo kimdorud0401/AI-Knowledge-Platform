@@ -288,8 +288,12 @@ describe('Enterprise foundation requirements', () => {
       associatedData: tenantId,
     })).toBe(secret);
     await request(app).get('/api/v1/models').set(tenantHeaders).expect(200)
-      .expect(({ body }) => expect((body.models as JsonRecord[]).find((model) => model.id === modelId))
-        .toMatchObject({ credential_ref: secret, credential_key_version: 2 }));
+      .expect(({ body }) => {
+        const model = (body.models as JsonRecord[]).find((item) => item.id === modelId);
+        expect(model).toMatchObject({ credential_configured: true });
+        expect(model).not.toHaveProperty('credential_ref');
+        expect(model).not.toHaveProperty('credential_key_version');
+      });
   });
 
   it('SEC-011 enforces document, conversation, and audit legal holds throughout retention until release', async () => {

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from './config.js';
+import { httpModelAdapter, httpVectorIndexAdapter } from './providers.js';
 import { analyzeImpact, findPath, getGraph } from './graph.js';
 import { answerQuestion, searchKnowledge } from './search.js';
 import type {
@@ -29,6 +30,7 @@ export interface SearchAdapterOptions {
 
 export interface GraphAdapterOptions {
   rootId?: string;
+  rootIds?: string[];
   depth?: number;
   relationTypes?: string[];
   nodeTypes?: string[];
@@ -47,11 +49,11 @@ export type ImpactAnalysis = ReturnType<typeof analyzeImpact>;
 export type GraphPath = ReturnType<typeof findPath>;
 
 export interface ModelAdapter {
-  answer(query: string, scope: EffectiveScope, options?: SearchAdapterOptions): AnswerResponse;
+  answer(query: string, scope: EffectiveScope, options?: SearchAdapterOptions): AnswerResponse | Promise<AnswerResponse>;
 }
 
 export interface VectorIndexAdapter {
-  search(query: string, scope: EffectiveScope, options?: SearchAdapterOptions): SearchResponse;
+  search(query: string, scope: EffectiveScope, options?: SearchAdapterOptions): SearchResponse | Promise<SearchResponse>;
 }
 
 export interface GraphStoreAdapter {
@@ -292,6 +294,8 @@ export const builtinAgentRuntimeAdapter: AgentRuntimeAdapter = {
 };
 
 adapterRegistry.register('model', 'builtin', builtinModelAdapter);
+adapterRegistry.register('model', 'http', httpModelAdapter);
+adapterRegistry.register('vectorIndex', 'http', httpVectorIndexAdapter);
 adapterRegistry.register('vectorIndex', 'builtin', builtinVectorIndexAdapter);
 adapterRegistry.register('graphStore', 'builtin', builtinGraphStoreAdapter);
 adapterRegistry.register('objectStore', 'builtin', builtinObjectStoreAdapter);

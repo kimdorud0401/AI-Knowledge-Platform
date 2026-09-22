@@ -85,6 +85,9 @@ export interface QueryPlan {
   entityIds: string[];
   routes: Array<'keyword' | 'ngram' | 'vector' | 'graph' | 'metadata'>;
   filters: Record<string, string | string[]>;
+  ontologyVersion?: string;
+  ontologyMatches?: Array<{ kind: 'class' | 'property' | 'relation' | 'constraint'; name: string }>;
+  ontologyRelationTypes?: string[];
 }
 
 export interface SearchResponse {

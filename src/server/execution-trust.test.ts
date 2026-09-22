@@ -138,8 +138,12 @@ describe('Execution trust requirements', () => {
 
     const model = getDb().prepare(`SELECT id, endpoint, content_sha256 FROM model_registry
       WHERE tenant_id = ? ORDER BY id LIMIT 1`).get('acme') as JsonRecord;
+    // This suite must also pass on a fresh database or when run on its own.
+    const createdPrompt = await request(app).post('/api/v1/prompts')
+      .set(principal(`supplychain-prompt-${randomUUID()}`, 'employee,knowledge-admin'))
+      .send({ name: `supplychain-${randomUUID()}`, body: 'Use {{evidence}}.', variables: ['evidence'] }).expect(201);
     const prompt = getDb().prepare(`SELECT content_sha256 FROM prompts
-      WHERE tenant_id = ? ORDER BY id LIMIT 1`).get('acme') as JsonRecord;
+      WHERE tenant_id = ? AND id = ?`).get('acme', createdPrompt.body.id) as JsonRecord;
     const tool = getDb().prepare(`SELECT content_sha256 FROM tool_schema_registry
       WHERE tenant_id = ? ORDER BY name LIMIT 1`).get('acme') as JsonRecord;
     expect(model.content_sha256).toMatch(/^[a-f0-9]{64}$/);

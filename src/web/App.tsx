@@ -1,0 +1,124 @@
+import React, { useEffect, useState } from 'react';
+import type { PortalIdentity } from './Portal';
+import { ManagementView } from './views/management';
+import type { AccessProfile } from './api';
+import { api, getProfile, setProfile } from './api';
+import { Activity, Bell, BookOpen, Braces, Check, ChevronDown, FileArchive, Globe2, Home, KeyRound, Layers3, Network, Search, ShieldCheck, UserRound } from './components/icons';
+import type { View } from './types';
+import { AgentView } from './views/agent';
+import { ApprovalsView } from './views/approvals';
+import { DocumentsView } from './views/documents';
+import { GraphView } from './views/graph';
+import { HomeView } from './views/home';
+import { KnowledgeView } from './views/knowledge';
+import { OperationsView } from './views/operations';
+import { SearchView } from './views/search';
+
+const navItems: Array<{ id: View; label: string; icon: React.ElementType }> = [
+  { id: 'home', label: '오늘의 지식', icon: Home },
+  { id: 'search', label: '검색과 질문', icon: Search },
+  { id: 'documents', label: '문서 수집', icon: FileArchive },
+  { id: 'graph', label: '연결 지식', icon: Network },
+  { id: 'knowledge', label: 'Wiki와 맥락', icon: BookOpen },
+  { id: 'management', label: '지식 관리', icon: Layers3 },
+  { id: 'agent', label: 'Agent Gateway', icon: Braces },
+  { id: 'approvals', label: '승인', icon: ShieldCheck },
+  { id: 'operations', label: '운영과 감사', icon: Activity },
+];
+
+function useHashView(): [View, (view: View) => void] {
+  const read = () => {
+    const value = location.hash.replace('#/', '') as View;
+    return navItems.some((item) => item.id === value) ? value : 'home';
+  };
+  const [view, setViewState] = useState<View>(read);
+  useEffect(() => {
+    const onHash = () => setViewState(read());
+    addEventListener('hashchange', onHash);
+    return () => removeEventListener('hashchange', onHash);
+  }, []);
+  return [view, (next) => { location.hash = `/${next}`; }];
+}
+
+export function App({ identity }: { identity?: PortalIdentity } = {}) {
+  const [view, navigate] = useHashView();
+  const [profile, setProfileState] = useState<AccessProfile>(getProfile());
+  const [globalQuery, setGlobalQuery] = useState('');
+  const [searchSeed, setSearchSeed] = useState('');
+  const [mobileNav, setMobileNav] = useState(false);
+  const [notificationCount, setNotificationCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    api<{ total: number }>('/api/v1/notifications')
+      .then((data) => { if (active) setNotificationCount(Number(data.total || 0)); })
+      .catch(() => { if (active) setNotificationCount(0); });
+    return () => { active = false; };
+  }, [profile]);
+
+  const switchProfile = (value: AccessProfile) => {
+    setProfile(value);
+    setProfileState(value);
+    location.reload();
+  };
+  const goSearch = (query: string) => {
+    if (!query.trim()) return;
+    setSearchSeed(query.trim());
+    setGlobalQuery('');
+    navigate('search');
+  };
+
+  return <div className="app-shell">
+    <a className="skip-link" href="#main-content">본문으로 건너뛰기</a>
+    <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
+      <button className="brand" type="button" aria-label="오늘의 지식으로 이동" onClick={() => navigate('home')}>
+        <div className="brand-mark" aria-hidden="true"><span /><span /><span /></div>
+        <div><strong>PAIKP</strong><small>Evidence knowledge</small></div>
+      </button>
+      <nav aria-label="주요 메뉴">
+        <span className="nav-eyebrow">Find · understand · govern</span>
+        {navItems.filter((item) => item.id !== 'management' || (identity ? identity.principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin'].includes(role)) : profile === 'reviewer')).map(({ id: itemId, label, icon: Icon }) => <button key={itemId} type="button" aria-current={view === itemId ? 'page' : undefined} className={view === itemId ? 'active' : ''} onClick={() => { navigate(itemId); setMobileNav(false); }}>
+          <Icon size={18} strokeWidth={1.8} /><span>{label}</span>{view === itemId && <i aria-hidden="true" />}
+        </button>)}
+      </nav>
+      <div className="sidebar-foot">
+        <div className="node-status"><span className="pulse-dot" aria-hidden="true" /><div><strong>Portable node</strong><small>{identity?.offline === false ? '모델 연결 허용 모드' : '폐쇄망 모드'}</small></div></div>
+        <div className="policy-stamp"><ShieldCheck size={16} /><span>Policy bundle <b>2026.07.1</b></span></div>
+      </div>
+    </aside>
+
+    <div className="workspace">
+      <header className="topbar">
+        <button className="mobile-menu" type="button" aria-label={mobileNav ? '메뉴 닫기' : '메뉴 열기'} aria-expanded={mobileNav} onClick={() => setMobileNav(!mobileNav)}><Layers3 size={20} /></button>
+        <div className="global-search">
+          <Search size={17} />
+          <input value={globalQuery} onChange={(event) => setGlobalQuery(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && goSearch(globalQuery)} placeholder="규정, 결정, 프로젝트, 사람을 검색하세요" aria-label="전체 검색" />
+          <kbd>↵</kbd>
+        </div>
+        <div className="top-actions">
+          <span className="offline-pill"><Globe2 size={14} /> {identity?.offline === false ? '허용된 모델 연결' : '외부 전송 차단'}</span>
+          <span className="notification-pill" aria-label={`알림 ${notificationCount}개`}><Bell size={14} /><span>알림</span><b>{notificationCount}</b></span>
+          <div className="profile-select">{identity?.mode === 'oidc' ? <><span>{identity.principal.displayName}</span><button onClick={async () => { await api('/auth/logout', { method: 'POST' }); location.reload(); }}>로그아웃</button></> : <>
+            <button><span className="avatar">{profile === 'employee' ? '민' : '전'}</span><span className="profile-copy"><b>{profile === 'employee' ? '김민서' : '전략 검토자'}</b><small>{profile === 'employee' ? '표준 직원 권한' : '제한 자료 권한'}</small></span><ChevronDown size={14} /></button>
+            <div className="profile-menu">
+              <button onClick={() => switchProfile('employee')} className={profile === 'employee' ? 'selected' : ''}><UserRound size={16} /><span><b>김민서</b><small>공개 · 사내 · 기밀</small></span>{profile === 'employee' && <Check size={15} />}</button>
+              <button onClick={() => switchProfile('reviewer')} className={profile === 'reviewer' ? 'selected' : ''}><KeyRound size={16} /><span><b>전략 검토자</b><small>제한 자료 포함</small></span>{profile === 'reviewer' && <Check size={15} />}</button>
+            </div>
+          </>}</div>
+        </div>
+      </header>
+      <main id="main-content" tabIndex={-1}>
+        {view === 'home' && <HomeView navigate={navigate} onSearch={goSearch} profile={profile} />}
+        {view === 'search' && <SearchView seed={searchSeed} onSeedConsumed={() => setSearchSeed('')} />}
+        {view === 'documents' && <DocumentsView />}
+        {view === 'graph' && <GraphView />}
+        {view === 'knowledge' && <KnowledgeView />}
+        {view === 'management' && <ManagementView />}
+        {view === 'agent' && <AgentView />}
+        {view === 'approvals' && <ApprovalsView />}
+        {view === 'operations' && <OperationsView />}
+      </main>
+    </div>
+    {mobileNav && <button className="backdrop" type="button" aria-label="메뉴 닫기" onClick={() => setMobileNav(false)} />}
+  </div>;
+}

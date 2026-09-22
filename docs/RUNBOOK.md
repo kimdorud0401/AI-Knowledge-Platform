@@ -6,6 +6,10 @@ Node.js 24 환경에서는 `npm ci && npm run build && npm start`로 시작한�
 
 데이터는 `PAIKP_DATA_DIR` 하나에 모인다.
 
+로컬 Node 서버는 `.env`를 자동 로드하지 않는다. `.env`를 사용할 때는 빌드 후 `node --env-file=.env dist-server/server/index.js`로 실행한다. Docker Compose의 환경변수 주입과 구분한다. 포털 OIDC 로그인·갱신·로그아웃과 HTTP 모델 어댑터 설정은 [연결과 관리 기능 안내](COMPLETION_2026-09-23.md)를 따른다.
+
+`npm run check`, `npm test`, `npm run coverage`는 실행마다 별도 임시 DB를 사용한다. `PAIKP_TEST_DATA_DIR`를 지정하면 그 폴더를 시험용으로 재사용하므로 실사용 저장소를 지정하지 않는다. `eval`, `seed`, 벤치마크는 별도로 `PAIKP_DATA_DIR`를 지정해야 한다.
+
 - `paikp.sqlite`: WAL 기반 정규 데이터·FTS·Audit·Job
 - `objects/`: Content hash 기반 불변 원본
 - `backups/<timestamp>/`: SQLite snapshot, Object 복사본과 SHA-256 manifest

@@ -2,6 +2,7 @@ import { getDb, transaction } from './db.js';
 import { AuthorizationService } from './authz.js';
 import { id, nowIso } from './id.js';
 import { emitSubscriptionNotifications } from './subscriptions.js';
+import { assertOntologyStatement } from './ontology.js';
 import type { EffectiveScope, SecurityLabel } from '../shared/types.js';
 
 export interface StatementInput {
@@ -37,6 +38,15 @@ function normalizedClaim(value: string): string {
 
 /** Records a claim and preserves contradictory values as an explicit conflict group. */
 export function recordStatement(input: StatementInput): { statementId: string; conflictId?: string } {
+  assertOntologyStatement(input.tenantId, {
+    subject_id: input.subjectId,
+    predicate: input.predicate,
+    object_text: input.objectText,
+    knowledge_type: input.knowledgeType,
+    evidence_ids: input.evidenceIds,
+    source_run_id: input.sourceRunId,
+    artifact_ids: input.artifactIds || [],
+  });
   const statementId = id('stm');
   const createdAt = nowIso();
   const normalizeTime = (value: string): string => new Date(Date.parse(value)).toISOString();

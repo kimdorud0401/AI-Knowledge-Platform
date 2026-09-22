@@ -1,7 +1,17 @@
 import { defineConfig } from 'vitest/config';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+// One fresh database per invocation, shared by the sequential test workers.
+// Deliberately ignore the application PAIKP_DATA_DIR to protect local user data.
+const testDataDir = process.env.PAIKP_TEST_DATA_DIR
+  ? path.resolve(process.env.PAIKP_TEST_DATA_DIR)
+  : mkdtempSync(path.join(tmpdir(), 'paikp-tests-'));
 
 export default defineConfig({
   test: {
+    env: { PAIKP_DATA_DIR: testDataDir, PAIKP_AUTH_MODE: 'demo', PAIKP_SEED_DEMO: 'true' },
     environment: 'node',
     include: ['src/**/*.test.ts', 'eval/**/*.test.ts'],
     testTimeout: 15000,

@@ -1,6 +1,7 @@
 import { appendAudit } from './audit.js';
 import { getDb, transaction } from './db.js';
 import { id, nowIso, sha256 } from './id.js';
+import { materializedPageEvidenceAvailable } from './knowledge-visibility.js';
 import type { Principal } from '../shared/types.js';
 
 type JsonRecord = Record<string, unknown>;
@@ -253,15 +254,18 @@ function pageBinding(action: JsonRecord): { pageId: string; pageType?: string } 
 function preparePageForApproval(tenantId: string, action: JsonRecord, updatedAt: string): void {
   const binding = pageBinding(action);
   if (!binding) throw new ApprovalError(400, 'PAGE_BINDING_REQUIRED', 'Page publish approvals require a pageId binding.');
-  const page = getDb().prepare('SELECT page_type, status FROM materialized_pages WHERE tenant_id = ? AND id = ?')
-    .get(tenantId, binding.pageId) as { page_type: string; status: string } | undefined;
+  const page = getDb().prepare('SELECT * FROM materialized_pages WHERE tenant_id = ? AND id = ?')
+    .get(tenantId, binding.pageId) as JsonRecord | undefined;
   if (!page) throw new ApprovalError(404, 'PAGE_NOT_FOUND', 'The materialized page was not found.');
-  const pageType = page.page_type.toLocaleLowerCase();
+  const pageType = String(page.page_type).toLocaleLowerCase();
   if (!['wiki', 'faq'].includes(pageType) || (binding.pageType && binding.pageType !== pageType)) {
     throw new ApprovalError(409, 'PAGE_BINDING_MISMATCH', 'The approval is not bound to the requested Wiki or FAQ page.');
   }
-  if (!['draft', 'rework'].includes(page.status)) {
+  if (!['draft', 'rework'].includes(String(page.status))) {
     throw new ApprovalError(409, 'PAGE_NOT_DRAFT', 'Only a draft or rework page can be submitted for approval.');
+  }
+  if (!materializedPageEvidenceAvailable(tenantId, page)) {
+    throw new ApprovalError(409, 'PAGE_EVIDENCE_UNAVAILABLE', 'The page evidence is missing, stale, or no longer published.');
   }
   getDb().prepare("UPDATE materialized_pages SET status = 'pending_approval', updated_at = ? WHERE tenant_id = ? AND id = ?")
     .run(updatedAt, tenantId, binding.pageId);
@@ -273,6 +277,11 @@ function applyPageOutcome(row: ApprovalRow, outcome: 'approved' | 'rejected' | '
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
   const binding = pageBinding(parsed as JsonRecord);
   if (!binding) return;
+  const page = getDb().prepare('SELECT * FROM materialized_pages WHERE tenant_id = ? AND id = ?')
+    .get(row.tenant_id, binding.pageId) as JsonRecord | undefined;
+  if (outcome === 'approved' && (!page || !materializedPageEvidenceAvailable(row.tenant_id, page))) {
+    throw new ApprovalError(409, 'PAGE_EVIDENCE_UNAVAILABLE', 'The page evidence changed or became unavailable during review.');
+  }
   const pageStatus = outcome === 'approved' ? 'published' : 'rework';
   getDb().prepare("UPDATE materialized_pages SET status = ?, updated_at = ? WHERE tenant_id = ? AND id = ? AND status = 'pending_approval'")
     .run(pageStatus, updatedAt, row.tenant_id, binding.pageId);

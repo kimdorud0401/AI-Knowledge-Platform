@@ -254,7 +254,7 @@ describe('GRO-03 Approval Center', () => {
     const approver = principal(approverId, 'employee');
 
     const approvedDraft = await callTool(requester, 'wiki.generate_draft', {
-      objective: `Approval Center approved Wiki ${crypto.randomUUID()}`,
+      objective: 'Atlas 프로젝트 주요 위험',
     });
     expect(approvedDraft.status).toBe('succeeded');
     expect(approvedDraft.data).toMatchObject({ page_id: expect.stringMatching(/^page_/), status: 'draft' });
@@ -271,7 +271,7 @@ describe('GRO-03 Approval Center', () => {
     expect((getDb().prepare('SELECT status FROM materialized_pages WHERE id = ?').get(approvedPageId) as JsonRecord).status).toBe('published');
 
     const rejectedDraft = await callTool(requester, 'wiki.generate_draft', {
-      objective: `Approval Center rejected Wiki ${crypto.randomUUID()}`,
+      objective: 'Atlas 프로젝트 주요 위험',
     });
     const rejectedPageId = String(rejectedDraft.data.page_id);
     expect((getDb().prepare('SELECT status FROM materialized_pages WHERE id = ?').get(rejectedPageId) as JsonRecord).status).toBe('draft');

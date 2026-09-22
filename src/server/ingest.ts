@@ -16,7 +16,10 @@ import {
   getActiveLegalHold, recordLegalHoldBlock, sweepAuditArtifactRetention,
   sweepConversationRetention, tenantRetentionPolicy,
 } from './enterprise.js';
-import type { SecurityLabel } from '../shared/types.js';
+import { AuthorizationService } from './authz.js';
+import { assertOntologyEntity } from './ontology.js';
+import { indexDocumentLinks } from './document-links.js';
+import type { EffectiveScope, SecurityLabel } from '../shared/types.js';
 
 export const CURRENT_PARSER_VERSION = '1.0.0';
 export const CURRENT_EMBEDDING_VERSION = 'builtin-hash-192@1.0.0';
@@ -36,6 +39,8 @@ export interface IngestInput {
   bulk?: boolean;
   /** Internal: the caller already owns the batch semaphore for this cycle. */
   batchLeaseHeld?: boolean;
+  accessScope?: EffectiveScope;
+  allowRestore?: boolean;
 }
 
 export interface IngestResult {
@@ -330,9 +335,19 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
   await assertSafeArchive(input.filename, input.buffer);
   const db = getDb();
   const contentHash = sha256(input.buffer);
-  const duplicate = db.prepare('SELECT id, current_version FROM documents WHERE tenant_id = ? AND content_hash = ?')
-    .get(input.tenantId, contentHash) as { id: string; current_version: number } | undefined;
-  if (duplicate) {
+  type Existing = { id: string; current_version: number; status: string; collection_id: string; project_id: string | null; security_label: SecurityLabel };
+  const findExisting = () => db.prepare('SELECT * FROM documents WHERE tenant_id = ? AND content_hash = ?').get(input.tenantId, contentHash) as Existing | undefined;
+  const assertExistingAccess = (row: Existing | undefined) => {
+    if (!row) return;
+    if (input.accessScope && !AuthorizationService.canRead(input.accessScope, {
+      tenantId: input.tenantId, collectionId: row.collection_id, projectId: row.project_id,
+      securityLabel: row.security_label, resourceId: row.id, resourceType: 'document',
+    })) throw new IngestError('RESOURCE_NOT_FOUND', '요청한 리소스를 찾을 수 없습니다.', 404);
+    if (row.status === 'deleted' && input.allowRestore === false) throw new IngestError('CURATOR_REQUIRED', '삭제 문서 복원은 지식 관리자만 할 수 있습니다.', 403);
+  };
+  const duplicate = findExisting();
+  assertExistingAccess(duplicate);
+  if (duplicate && duplicate.status !== 'deleted') {
     const version = db.prepare('SELECT id FROM document_versions WHERE document_id = ? AND version = ?').get(duplicate.id, duplicate.current_version) as { id: string };
     const count = db.prepare('SELECT count(*) AS count FROM fragments WHERE document_id = ?').get(duplicate.id) as { count: number };
     return { documentId: duplicate.id, versionId: version.id, jobId: '', status: 'duplicate', fragmentCount: count.count, contentHash };
@@ -364,11 +379,24 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
     const chunks = chunkDocument(parsed.text);
     const chunkFindings = chunks.map((chunk) => detectSensitivityFindings(chunk.content));
     const allFindings = chunkFindings.flat();
-    const documentId = id('doc');
+    // Recheck after parsing awaits: another upload may already have published these bytes.
+    const existing = findExisting();
+    assertExistingAccess(existing);
+    if (existing && existing.status !== 'deleted') {
+      const version = db.prepare('SELECT id FROM document_versions WHERE document_id = ? AND version = ?').get(existing.id, existing.current_version) as { id: string };
+      const count = db.prepare('SELECT count(*) AS count FROM fragments WHERE document_id = ?').get(existing.id) as { count: number };
+      db.prepare("UPDATE jobs SET resource_id = ?, status = 'completed', stage = 'duplicate', progress = 1, updated_at = ? WHERE id = ?").run(existing.id, nowIso(), jobId);
+      return { documentId: existing.id, versionId: version.id, jobId, status: 'duplicate', fragmentCount: count.count, contentHash };
+    }
+    if (existing) input = { ...input, collectionId: existing.collection_id, projectId: existing.project_id || undefined };
+    const documentId = existing?.id || id('doc');
+    const versionNumber = (existing?.current_version || 0) + 1;
     const versionId = id('ver');
-    const securityLabel: SecurityLabel = allFindings.some((finding) => finding.category === 'secret')
+    let securityLabel: SecurityLabel = allFindings.some((finding) => finding.category === 'secret')
       ? 'restricted'
       : input.securityLabel || 'internal';
+    const labels: SecurityLabel[] = ['public', 'internal', 'confidential', 'restricted'];
+    if (existing && labels.indexOf(existing.security_label) > labels.indexOf(securityLabel)) securityLabel = existing.security_label;
     const language = input.language || parsed.language;
 
     transaction((tx) => {
@@ -378,15 +406,18 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
       tx.prepare(`INSERT INTO documents
         (id, tenant_id, collection_id, project_id, title, source_type, mime_type, status, security_label, author,
          language, content_hash, current_version, summary, sensitivity_summary, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, 'upload', ?, 'published', ?, ?, ?, ?, 1, ?, ?, ?, ?)`) 
+        VALUES (?, ?, ?, ?, ?, 'upload', ?, 'published', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET status = 'published', current_version = excluded.current_version,
+          security_label = excluded.security_label, title = excluded.title, summary = excluded.summary,
+          sensitivity_summary = excluded.sensitivity_summary, updated_at = excluded.updated_at`)
         .run(documentId, input.tenantId, input.collectionId, input.projectId || null, input.title, input.mimeType,
-          securityLabel, input.author || input.principalId, language, contentHash, summaryOf(parsed.text),
+          securityLabel, input.author || input.principalId, language, contentHash, versionNumber, summaryOf(parsed.text),
           JSON.stringify(sensitivitySummary(allFindings)), createdAt, createdAt);
       tx.prepare(`INSERT INTO document_versions
         (id, tenant_id, document_id, version, content_hash, object_path, parser_id, parser_version,
          normalized_content, ocr_confidence, ocr_regions, created_at)
-        VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)`) 
-        .run(versionId, input.tenantId, documentId, contentHash, objectPath, parsed.parserId, CURRENT_PARSER_VERSION,
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(versionId, input.tenantId, documentId, versionNumber, contentHash, objectPath, parsed.parserId, CURRENT_PARSER_VERSION,
           parsed.text, parsed.ocrConfidence, JSON.stringify(parsed.ocrRegions), createdAt);
 
       for (const [chunkIndex, chunk] of chunks.entries()) {
@@ -422,11 +453,22 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
       }
 
       const documentEntityId = stableId('ent', `${input.tenantId}:Document:${documentId}`);
+      assertOntologyEntity(input.tenantId, {
+        type: 'Document', name: input.title,
+        properties: { document_id: documentId, collection_id: input.collectionId, project_id: input.projectId || null },
+      });
       tx.prepare(`INSERT INTO entities
         (id, tenant_id, type, name, aliases_json, external_id, status, summary, project_id, security_label, evidence_id, created_at, updated_at)
-        VALUES (?, ?, 'Document', ?, '[]', ?, 'published', ?, ?, ?, (SELECT id FROM evidence WHERE document_id = ? LIMIT 1), ?, ?)`)
+        VALUES (?, ?, 'Document', ?, '[]', ?, 'published', ?, ?, ?, (SELECT id FROM evidence WHERE document_id = ? LIMIT 1), ?, ?)
+        ON CONFLICT(id) DO UPDATE SET status = 'published', name = excluded.name, summary = excluded.summary,
+          security_label = excluded.security_label, evidence_id = excluded.evidence_id, updated_at = excluded.updated_at`)
         .run(documentEntityId, input.tenantId, input.title, documentId, summaryOf(parsed.text), input.projectId || null,
           securityLabel, documentId, createdAt, createdAt);
+      for (const alias of new Set([input.title, input.filename])) {
+        tx.prepare('INSERT OR IGNORE INTO entity_aliases (tenant_id, entity_id, alias, normalized_alias) VALUES (?, ?, ?, ?)')
+          .run(input.tenantId, documentEntityId, alias, alias.normalize('NFKC').toLocaleLowerCase().replace(/\s+/g, ''));
+      }
+      indexDocumentLinks(tx, input.tenantId, documentId, createdAt);
       tx.prepare(`INSERT INTO outbox (id, tenant_id, event_type, aggregate_id, payload_json, created_at)
         VALUES (?, ?, 'document.indexed', ?, ?, ?)`) 
         .run(id('evt'), input.tenantId, documentId, JSON.stringify({ versionId, fragmentCount: chunks.length }), createdAt);
@@ -439,7 +481,7 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
         referenceId: versionId,
         referenceLink: `pkp://document/${documentId}`,
         topicText: `${input.title} ${parsed.text}`,
-        details: { version: 1 },
+        details: { version: versionNumber },
       });
       tx.prepare(`UPDATE collections SET document_count = (
         SELECT count(*) FROM documents WHERE collection_id = ? AND tenant_id = ? AND status <> 'deleted'), updated_at = ? WHERE id = ?`)
@@ -447,6 +489,7 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
       tx.prepare("UPDATE jobs SET resource_id = ?, status = 'completed', stage = 'published', progress = 1, checkpoint_json = ?, updated_at = ? WHERE id = ?")
         .run(documentId, JSON.stringify({ documentId, versionId, fragmentCount: chunks.length }), nowIso(), jobId);
     });
+    invalidateSearchCache();
     return { documentId, versionId, jobId, status: 'indexed', fragmentCount: chunks.length, contentHash };
   } catch (error) {
     db.prepare("UPDATE jobs SET status = 'failed', stage = 'dead_letter', error = ?, updated_at = ? WHERE id = ?")
@@ -553,6 +596,21 @@ export function deleteDocumentCascade(input: DeleteDocumentCascadeInput): Delete
     const evidenceRows = tx.prepare('SELECT id FROM evidence WHERE tenant_id = ? AND document_id = ?')
       .all(input.tenantId, input.documentId) as Array<{ id: string }>;
     const deletedEvidenceIds = new Set(evidenceRows.map((row) => row.id));
+    const affectedIds = new Set<string>([input.documentId, ...deletedEvidenceIds]);
+    const entities = tx.prepare("SELECT id FROM entities WHERE tenant_id = ? AND type = 'Document' AND external_id = ?").all(input.tenantId, input.documentId) as Array<{ id: string }>;
+    entities.forEach((entity) => affectedIds.add(entity.id));
+    const relations = tx.prepare('SELECT id, source_id, target_id, evidence_id FROM relations WHERE tenant_id = ?').all(input.tenantId) as Array<{ id: string; source_id: string; target_id: string; evidence_id: string }>;
+    for (const relation of relations) if (affectedIds.has(relation.source_id) || affectedIds.has(relation.target_id) || affectedIds.has(relation.evidence_id)) affectedIds.add(relation.id);
+    const referencesDeletedSource = (value: unknown): boolean => {
+      if (typeof value === 'string') return affectedIds.has(value) || value === `pkp://document/${input.documentId}` || value.startsWith(`pkp://document/${input.documentId}/`);
+      if (Array.isArray(value)) return value.some(referencesDeletedSource);
+      return Boolean(value && typeof value === 'object' && Object.values(value).some(referencesDeletedSource));
+    };
+    const packs = tx.prepare('SELECT id, payload_json FROM context_packs WHERE tenant_id = ?').all(input.tenantId) as Array<{ id: string; payload_json: string }>;
+    for (const pack of packs) {
+      if (referencesDeletedSource(JSON.parse(pack.payload_json))) tx.prepare('UPDATE context_packs SET expires_at = ? WHERE tenant_id = ? AND id = ?').run('1970-01-01T00:00:00.000Z', input.tenantId, pack.id);
+    }
+
 
     let statementsDeprecated = 0;
     let statementsUpdated = 0;
@@ -587,9 +645,13 @@ export function deleteDocumentCascade(input: DeleteDocumentCascadeInput): Delete
       }
     }
 
-    const relationsDeprecated = Number(tx.prepare(`UPDATE relations SET status = 'deprecated', evidence_id = NULL
-      WHERE tenant_id = ? AND evidence_id IN (SELECT id FROM evidence WHERE tenant_id = ? AND document_id = ?)`)
-      .run(input.tenantId, input.tenantId, input.documentId).changes);
+    const relationsDeprecated = Number(tx.prepare(`UPDATE relations SET status = 'deprecated',
+      evidence_id = CASE WHEN evidence_id IN (SELECT id FROM evidence WHERE tenant_id = ? AND document_id = ?) THEN NULL ELSE evidence_id END
+      WHERE tenant_id = ? AND (evidence_id IN (SELECT id FROM evidence WHERE tenant_id = ? AND document_id = ?)
+        OR source_id IN (SELECT id FROM entities WHERE tenant_id = ? AND type = 'Document' AND external_id = ?)
+        OR target_id IN (SELECT id FROM entities WHERE tenant_id = ? AND type = 'Document' AND external_id = ?))`)
+      .run(input.tenantId, input.documentId, input.tenantId, input.tenantId, input.documentId,
+        input.tenantId, input.documentId, input.tenantId, input.documentId).changes);
     tx.prepare(`UPDATE entities SET evidence_id = NULL, updated_at = ?
       WHERE tenant_id = ? AND evidence_id IN (SELECT id FROM evidence WHERE tenant_id = ? AND document_id = ?)`)
       .run(deletedAt, input.tenantId, input.tenantId, input.documentId);

@@ -4,7 +4,7 @@ import { config } from './config.js';
 import { principalFromRequest } from './authz.js';
 import type { Principal, SecurityLabel } from '../shared/types.js';
 
-let jwks: ReturnType<typeof createRemoteJWKSet> | undefined;
+const jwksSets = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 
 function stringArray(claim: unknown): string[] {
   if (Array.isArray(claim)) return claim.map(String);
@@ -35,7 +35,8 @@ export async function authenticate(req: Request): Promise<Principal> {
   const authorization = req.header('authorization');
   if (!authorization?.startsWith('Bearer ')) throw new AuthenticationError('AUTHENTICATION_REQUIRED', 'Bearer access token이 필요합니다.');
   if (!config.oidcIssuer || !config.oidcJwksUri) throw new AuthenticationError('OIDC_NOT_CONFIGURED', 'OIDC issuer와 JWKS URI를 설정하세요.');
-  jwks ||= createRemoteJWKSet(new URL(config.oidcJwksUri));
+  let jwks = jwksSets.get(config.oidcJwksUri);
+  if (!jwks) { jwks = createRemoteJWKSet(new URL(config.oidcJwksUri)); jwksSets.set(config.oidcJwksUri, jwks); }
   try {
     const verified = await jwtVerify(authorization.slice(7), jwks, { issuer: config.oidcIssuer, audience: config.oidcAudience });
     return principalFromClaims(verified.payload);

@@ -1,3 +1,8 @@
+import { ProviderError } from './providers.js';
+import { registerKnowledgeManagement } from './routes/knowledge-management.js';
+import { registerPortalAuth } from './portal-auth.js';
+import { context, featureFlagScope, problem, type RequestContext } from './http/context.js';
+import { registerMcpRoutes } from './routes/mcp.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
@@ -15,11 +20,12 @@ import {
 import { listStatements } from './knowledge.js';
 import { getEntityTimeline } from './timeline.js';
 import {
-  finalizeOntologyApproval, listOntologyExtensions, OntologyError, proposeOntologyExtension, rollbackOntology,
+  assertOntologyRelation, finalizeOntologyApproval, listOntologyExtensions, OntologyError,
+  proposeOntologyExtension, proposeOntologyRollback,
 } from './ontology.js';
-import { buildContextPack, getContextPack, validateContextPack } from './context-pack.js';
+import { ContextPackError, buildContextPackAsync, getContextPack, validateContextPack } from './context-pack.js';
 import { createBackup, listBackups, verifyStoredArtifacts } from './backup.js';
-import { canUseAgentProfile, getToolCatalog, readResource, resolveToolInvocation, ToolError } from './mcp.js';
+import { canUseAgentProfile, getToolCatalog, readResource, ToolError } from './mcp.js';
 import { adapterRegistry } from './adapters.js';
 import {
   exportKnowledgePackage, finalizePackageImportApproval, importKnowledgePackage,
@@ -51,7 +57,7 @@ import {
   listDatasetVersions, listPromptVersions, registerDatasetVersion,
 } from './admin.js';
 import {
-  isEnabled, MCP_SYSTEM_HEALTH_FLAG, SEARCH_DIAGNOSTICS_FLAG, type FlagScope,
+  isEnabled, MCP_SYSTEM_HEALTH_FLAG, SEARCH_DIAGNOSTICS_FLAG,
 } from './flags.js';
 import {
   createTenant, decryptTenantSecret, encryptedSecretMetadata, encryptTenantSecret, EnterpriseError,
@@ -73,20 +79,12 @@ import {
   verifySupplyChain,
 } from './supplychain.js';
 import type { AnswerResponse, EffectiveScope, Principal, SecurityLabel } from '../shared/types.js';
+import { entityVisible, evidenceVisible, materializedPageVisible } from './knowledge-visibility.js';
 
 type JsonRecord = Record<string, unknown>;
 
-interface RequestContext {
-  principal: Principal;
-  scope: EffectiveScope;
-  correlationId: string;
-}
-
-function context(res: Response): RequestContext {
-  return res.locals.context as RequestContext;
-}
-
 function resourceVisible(scope: EffectiveScope, row: JsonRecord): boolean {
+  if (row.aliases_json !== undefined) return entityVisible(scope, row);
   const documentId = row.document_id
     ? String(row.document_id)
     : row.source_type !== undefined && row.id
@@ -160,10 +158,6 @@ function parseCursor(value: unknown): number {
   try { return Number((JSON.parse(Buffer.from(String(value), 'base64url').toString('utf8')) as { offset: number }).offset) || 0; } catch { return 0; }
 }
 
-function problem(status: number, code: string, title: string, detail: string, correlationId?: string): JsonRecord {
-  return { type: `https://errors.paikp.local/${code.toLocaleLowerCase().replaceAll('_', '-')}`, title, status, code, detail, correlation_id: correlationId };
-}
-
 function storedJson(value: unknown, fallback: unknown): unknown {
   try { return JSON.parse(String(value)) as unknown; } catch { return fallback; }
 }
@@ -172,16 +166,6 @@ function stringList(value: unknown): string[] {
   if (Array.isArray(value)) return [...new Set(value.map((item) => String(item).trim()).filter(Boolean))];
   if (typeof value === 'string') return [...new Set(value.split(',').map((item) => item.trim()).filter(Boolean))];
   return [];
-}
-
-function featureFlagScope(req: Request, res: Response): FlagScope {
-  const { scope } = context(res);
-  return {
-    tenantId: scope.tenantId,
-    environment: req.header('x-environment') || process.env.PAIKP_ENVIRONMENT || process.env.NODE_ENV || 'development',
-    profile: req.header('x-feature-profile') || 'default',
-    principalId: scope.principalId,
-  };
 }
 
 function usageUnits(...values: unknown[]): { characters: number; tokens: number; bytes: number } {
@@ -323,7 +307,7 @@ interface AskPipelineInput {
 }
 
 /** Shared ask execution keeps exports on the same quota, ACL, evidence, and audit path as interactive answers. */
-function executeAskPipeline(input: AskPipelineInput, beforeAnswer?: () => void): AnswerResponse {
+async function executeAskPipeline(input: AskPipelineInput, beforeAnswer?: () => void): Promise<AnswerResponse> {
   const llmModelId = resolveActiveModelId(input.scope.tenantId, 'llm');
   const embeddingModelId = resolveActiveModelId(input.scope.tenantId, 'embedding');
   const rerankerModelId = resolveActiveModelId(input.scope.tenantId, 'reranker');
@@ -338,7 +322,7 @@ function executeAskPipeline(input: AskPipelineInput, beforeAnswer?: () => void):
     modelIds,
   });
   beforeAnswer?.();
-  const answer = adapterRegistry.resolve('model').answer(input.resolvedQuestion, input.scope, {
+  const answer = await adapterRegistry.resolve('model').answer(input.resolvedQuestion, input.scope, {
     locale: input.locale || input.principal.locale,
     collectionId: input.collectionId,
   });
@@ -433,6 +417,7 @@ async function answerAsDocx(question: string, answer: AnswerResponse): Promise<B
 
 export function createApp() {
   const app = express();
+  const inFlightWrites = new Set<string>();
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: config.maxUploadBytes, files: 100 } });
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -449,6 +434,12 @@ export function createApp() {
   });
   app.use(express.json({ limit: config.maxUploadBytes }));
   app.get('/healthz', (_req, res) => res.json({ status: 'healthy', version: '1.1.0', checked_at: nowIso() }));
+  registerPortalAuth(app);
+  const publicWebDist = path.join(config.rootDir, 'dist', 'web');
+  if (fs.existsSync(publicWebDist)) {
+    app.use(express.static(publicWebDist));
+    app.get('/', (_req, res) => res.sendFile(path.join(publicWebDist, 'index.html')));
+  }
   app.use(async (req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'same-origin');
@@ -492,6 +483,8 @@ export function createApp() {
     ]);
     const routeKey = `${req.method} ${req.path}`;
     if (!protectedPaths.has(routeKey)
+      && !(['POST', 'PATCH'].includes(req.method) && /^\/api\/v1\/(?:page-management|relation-management)(?:\/|$)/u.test(req.path))
+      && !/^PATCH \/api\/v1\/models\/[^/]+$/.test(routeKey)
       && !/^POST \/api\/v1\/jobs\/[^/]+\/retry$/.test(routeKey)
       && !/^POST \/api\/v1\/connectors\/[^/]+\/sync$/.test(routeKey)) { next(); return; }
     const key = req.header('idempotency-key');
@@ -513,6 +506,12 @@ export function createApp() {
       res.status(replay.status).json(replay.body);
       return;
     }
+    const pendingKey = JSON.stringify([scope.tenantId, scope.principalId, key]);
+    if (inFlightWrites.has(pendingKey)) {
+      res.status(409).json(problem(409, 'REQUEST_IN_PROGRESS', 'Request in progress', '같은 요청이 처리 중입니다. 완료 후 같은 키로 다시 확인하세요.', correlationId)); return;
+    }
+    inFlightWrites.add(pendingKey);
+    res.once('finish', () => inFlightWrites.delete(pendingKey));
     const originalJson = res.json.bind(res);
     res.json = ((body: unknown) => {
       if (res.statusCode < 500) {
@@ -520,6 +519,7 @@ export function createApp() {
           (tenant_id, principal_id, key, request_hash, response_json, created_at) VALUES (?, ?, ?, ?, ?, ?)`)
           .run(scope.tenantId, scope.principalId, key, requestHash, JSON.stringify({ status: res.statusCode, body }), nowIso());
       }
+      inFlightWrites.delete(pendingKey);
       return originalJson(body);
     }) as Response['json'];
     next();
@@ -803,7 +803,8 @@ export function createApp() {
   app.get('/api/v1/models', (_req, res) => {
     const { scope } = context(res);
     const models = (getDb().prepare('SELECT * FROM model_registry WHERE tenant_id = ? ORDER BY kind, name').all(scope.tenantId) as JsonRecord[]).map((row) => ({
-      ...row, credential_ref: row.credential_ref == null ? null : decryptTenantSecret(scope.tenantId, String(row.credential_ref)),
+      ...row, credential_ref: undefined, credential_key_version: undefined,
+      credential_configured: row.credential_ref != null,
       capabilities: JSON.parse(String(row.capabilities_json)), cost: JSON.parse(String(row.cost_json)),
       capabilities_json: undefined, cost_json: undefined,
     }));
@@ -814,6 +815,16 @@ export function createApp() {
     const { scope, principal, correlationId } = context(res);
     if (!principal.roles.includes('knowledge-admin')) { res.status(403).json(problem(403, 'ADMIN_REQUIRED', 'Administrator role required', 'Model 변경에는 knowledge-admin 역할이 필요합니다.', correlationId)); return; }
     const modelId = String(req.body.id || id('mdl'));
+    const name = String(req.body.name || '').trim();
+    const kind = String(req.body.kind || '').trim();
+    const endpoint = String(req.body.endpoint || '').trim();
+    const dataPolicy = String(req.body.data_policy || 'local-only').trim();
+    const health = String(req.body.health || 'unknown').trim();
+    const status = String(req.body.status || 'active').trim();
+    if (!name || !endpoint) { res.status(400).json(problem(400, 'MODEL_FIELDS_REQUIRED', 'Model fields required', 'name과 endpoint가 필요합니다.', correlationId)); return; }
+    if (!['llm', 'embedding', 'reranker'].includes(kind)) { res.status(400).json(problem(400, 'MODEL_KIND_INVALID', 'Invalid model kind', 'kind는 llm, embedding, reranker 중 하나여야 합니다.', correlationId)); return; }
+    if (!['healthy', 'degraded', 'unhealthy', 'unknown'].includes(health)) { res.status(400).json(problem(400, 'MODEL_HEALTH_INVALID', 'Invalid model health', '지원하지 않는 health 값입니다.', correlationId)); return; }
+    if (!['active', 'disabled'].includes(status)) { res.status(400).json(problem(400, 'MODEL_STATUS_INVALID', 'Invalid model status', 'status는 active 또는 disabled여야 합니다.', correlationId)); return; }
     const updatedAt = nowIso();
     const protectedCredential = req.body.credential_ref
       ? encryptTenantSecret(scope.tenantId, String(req.body.credential_ref))
@@ -822,13 +833,34 @@ export function createApp() {
       (id, tenant_id, name, kind, endpoint, credential_ref, credential_key_version,
        capabilities_json, cost_json, data_policy, health, status, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(modelId, scope.tenantId, String(req.body.name), String(req.body.kind), String(req.body.endpoint),
+      .run(modelId, scope.tenantId, name, kind, endpoint,
         protectedCredential?.ciphertext || null, protectedCredential?.keyVersion || null, JSON.stringify(req.body.capabilities || []),
-        JSON.stringify(req.body.cost || {}), String(req.body.data_policy || 'local-only'), String(req.body.health || 'unknown'), String(req.body.status || 'active'), updatedAt);
+        JSON.stringify(req.body.cost || {}), dataPolicy, health, status, updatedAt);
     const registered = getDb().prepare('SELECT content_sha256 FROM model_registry WHERE tenant_id = ? AND id = ?')
       .get(scope.tenantId, modelId) as { content_sha256: string };
-    appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'model.register', resourceType: 'model', resourceId: modelId, correlationId, details: { kind: req.body.kind, dataPolicy: req.body.data_policy || 'local-only' } });
-    res.status(201).json({ id: modelId, health: req.body.health || 'unknown', content_sha256: registered.content_sha256, updated_at: updatedAt });
+    appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'model.register', resourceType: 'model', resourceId: modelId, correlationId, details: { kind, dataPolicy } });
+    res.status(201).json({ id: modelId, health, status, credential_configured: Boolean(protectedCredential), content_sha256: registered.content_sha256, updated_at: updatedAt });
+  });
+  app.get('/api/v1/me', (_req, res) => res.json({ principal: context(res).principal, mode: config.authMode }));
+
+  app.patch('/api/v1/models/:id', (req, res) => {
+    const { scope, principal, correlationId } = context(res);
+    if (!principal.roles.includes('knowledge-admin')) { res.status(403).json(problem(403, 'ADMIN_REQUIRED', 'Administrator role required', 'Model 상태 변경에는 knowledge-admin 역할이 필요합니다.', correlationId)); return; }
+    const current = getDb().prepare('SELECT * FROM model_registry WHERE tenant_id = ? AND id = ?')
+      .get(scope.tenantId, req.params.id) as JsonRecord | undefined;
+    if (!current) { const notFound = indistinguishableNotFound(); res.status(notFound.status).json(notFound.body); return; }
+    const health = req.body.health == null ? String(current.health) : String(req.body.health).trim();
+    const status = req.body.status == null ? String(current.status) : String(req.body.status).trim();
+    if (!['healthy', 'degraded', 'unhealthy', 'unknown'].includes(health)) { res.status(400).json(problem(400, 'MODEL_HEALTH_INVALID', 'Invalid model health', '지원하지 않는 health 값입니다.', correlationId)); return; }
+    if (!['active', 'disabled'].includes(status)) { res.status(400).json(problem(400, 'MODEL_STATUS_INVALID', 'Invalid model status', 'status는 active 또는 disabled여야 합니다.', correlationId)); return; }
+    if (req.body.health == null && req.body.status == null) { res.status(400).json(problem(400, 'MODEL_UPDATE_REQUIRED', 'Model update required', 'health 또는 status가 필요합니다.', correlationId)); return; }
+    const updatedAt = nowIso();
+    getDb().prepare('UPDATE model_registry SET health = ?, status = ?, updated_at = ? WHERE tenant_id = ? AND id = ?')
+      .run(health, status, updatedAt, scope.tenantId, req.params.id);
+    appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'model.status.update',
+      resourceType: 'model', resourceId: req.params.id, correlationId,
+      details: { previous_health: current.health, health, previous_status: current.status, status } });
+    res.json({ id: req.params.id, health, status, updated_at: updatedAt });
   });
 
   app.get('/api/v1/prompts', (req, res) => {
@@ -1300,7 +1332,7 @@ export function createApp() {
     res.json({ total: budgets.length, budgets });
   });
 
-  app.get('/api/v1/search', (req, res) => {
+  app.get('/api/v1/search', async (req, res) => {
     const { scope, principal, correlationId } = context(res);
     const query = String(req.query.q || '').trim();
     if (!query) { res.status(400).json(problem(400, 'QUERY_REQUIRED', 'Query required', '검색어를 입력하세요.', correlationId)); return; }
@@ -1349,7 +1381,7 @@ export function createApp() {
     assertModelCredentialsUsable(scope.tenantId, [embeddingModelId, rerankerModelId].filter((value): value is string => Boolean(value)));
     quotaService.enforceBudgets({ tenantId: scope.tenantId, modelId: embeddingModelId });
     quotaService.enforceBudgets({ tenantId: scope.tenantId, modelId: rerankerModelId });
-    const response = adapterRegistry.resolve('vectorIndex').search(query, scope, {
+    const response = await adapterRegistry.resolve('vectorIndex').search(query, scope, {
       limit: Number(req.query.limit || 20), offset: parseCursor(req.query.cursor), type: req.query.type ? String(req.query.type) : undefined,
       collectionId: req.query.collection ? String(req.query.collection) : undefined,
       projectId: req.query.project ? String(req.query.project) : undefined,
@@ -1374,7 +1406,7 @@ export function createApp() {
     res.json(response);
   });
 
-  app.post('/api/v1/ask', (req, res) => {
+  app.post('/api/v1/ask', async (req, res) => {
     const { scope, principal } = context(res);
     const question = String(req.body.question || '').trim();
     if (!question) { res.status(400).json(problem(400, 'QUESTION_REQUIRED', 'Question required', '질문을 입력하세요.')); return; }
@@ -1390,7 +1422,7 @@ export function createApp() {
         resolvedQuestion = `${previous.content}\n후속 질문: ${question}`;
       }
     }
-    const answer = executeAskPipeline({
+    const answer = await executeAskPipeline({
       scope,
       principal,
       question,
@@ -1435,7 +1467,7 @@ export function createApp() {
         ));
         return;
       }
-      const answer = executeAskPipeline({
+      const answer = await executeAskPipeline({
         scope,
         principal,
         question,
@@ -2111,17 +2143,21 @@ export function createApp() {
       FROM sensitivity_findings WHERE tenant_id = ? AND document_id = ? ORDER BY created_at, id`)
       .all(scope.tenantId, String(row.id));
     appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'document.read', resourceType: 'document', resourceId: String(row.id), correlationId, details: { versionCount: (versions as unknown[]).length } });
-    res.json({ ...row, versions, fragments, sensitivity_findings: sensitivityFindings, resource_uri: `pkp://document/${row.id}` });
+    res.json({ ...row, can_delete: hasCuratorRole(context(res).principal), versions, fragments, sensitivity_findings: sensitivityFindings, resource_uri: `pkp://document/${row.id}` });
   });
 
   app.delete('/api/v1/documents/:id', (req, res, next) => {
     try {
-      const { scope, correlationId } = context(res);
+      const { scope, principal, correlationId } = context(res);
       const row = getDb().prepare('SELECT * FROM documents WHERE id = ? AND tenant_id = ?')
         .get(req.params.id, scope.tenantId) as JsonRecord | undefined;
       if (!row || !resourceVisible(scope, row)) {
         const notFound = indistinguishableNotFound();
         res.status(notFound.status).json(notFound.body);
+        return;
+      }
+      if (!hasCuratorRole(principal)) {
+        res.status(403).json(problem(403, 'CURATOR_REQUIRED', 'Curator role required', '문서 삭제는 지식 관리자만 할 수 있습니다.', correlationId));
         return;
       }
       const result = deleteDocumentCascade({
@@ -2176,7 +2212,7 @@ export function createApp() {
       const reservationId = quotaService.reserveStorage(scope.tenantId, req.file.size);
       try {
         const result = await ingestDocument({
-          tenantId: scope.tenantId, principalId: scope.principalId, title: String(req.body.title || req.file.originalname),
+          tenantId: scope.tenantId, principalId: scope.principalId, accessScope: scope, allowRestore: hasCuratorRole(principal), title: String(req.body.title || req.file.originalname),
           filename: req.file.originalname, mimeType: req.file.mimetype, buffer: req.file.buffer,
           collectionId: String(req.body.collection_id || principal.collectionIds[0] || 'col_uploads'),
           projectId: req.body.project_id ? String(req.body.project_id) : undefined,
@@ -2200,7 +2236,7 @@ export function createApp() {
         const results: JsonRecord[] = [];
         for (const [index, file] of files.entries()) {
           try {
-            const value = await ingestDocument({ tenantId: scope.tenantId, principalId: scope.principalId, title: file.originalname, filename: file.originalname, mimeType: file.mimetype, buffer: file.buffer, collectionId: String(req.body.collection_id || principal.collectionIds[0]), securityLabel: req.body.security_label || 'internal', bulk: true });
+            const value = await ingestDocument({ tenantId: scope.tenantId, principalId: scope.principalId, accessScope: scope, allowRestore: hasCuratorRole(principal), title: file.originalname, filename: file.originalname, mimeType: file.mimetype, buffer: file.buffer, collectionId: String(req.body.collection_id || principal.collectionIds[0]), securityLabel: req.body.security_label || 'internal', bulk: true });
             results.push({ filename: file.originalname, ...value });
           } catch (error) { results.push({ filename: file.originalname, status: 'failed', error: error instanceof Error ? error.message : String(error) }); }
           if ((index + 1) % 10 === 0) await new Promise<void>((resolve) => setImmediate(resolve));
@@ -2249,8 +2285,15 @@ export function createApp() {
         ));
         return;
       }
+      const approvalId = String(req.body.approval_id || '').trim();
+      if (approvalId) {
+        const result = finalizeOntologyApproval(scope.tenantId, approvalId, principal.principalId, correlationId);
+        if (!result) throw new OntologyError(404, 'ONTOLOGY_APPROVAL_NOT_FOUND', 'The approval is not bound to an ontology change.');
+        res.json(result);
+        return;
+      }
       const targetVersion = String(req.body.target_version || req.body.version || '').trim();
-      res.status(201).json(rollbackOntology(scope.tenantId, targetVersion, principal.principalId, correlationId));
+      res.status(202).json(proposeOntologyRollback(scope.tenantId, targetVersion, principal, correlationId));
     } catch (error) { next(error); }
   });
 
@@ -2298,6 +2341,9 @@ export function createApp() {
         .run(scope.tenantId, canonicalId, alias, alias.normalize('NFKC').toLocaleLowerCase().replace(/\s+/g, ''));
       getDb().prepare('UPDATE relations SET source_id = ? WHERE tenant_id = ? AND source_id = ?').run(canonicalId, scope.tenantId, duplicateId);
       getDb().prepare('UPDATE relations SET target_id = ? WHERE tenant_id = ? AND target_id = ?').run(canonicalId, scope.tenantId, duplicateId);
+      const affectedRelations = getDb().prepare('SELECT * FROM relations WHERE tenant_id = ? AND (source_id = ? OR target_id = ?)')
+        .all(scope.tenantId, canonicalId, canonicalId) as JsonRecord[];
+      for (const relation of affectedRelations) assertOntologyRelation(scope.tenantId, relation);
       getDb().prepare('UPDATE statements SET subject_id = ? WHERE tenant_id = ? AND subject_id = ?').run(canonicalId, scope.tenantId, duplicateId);
       getDb().prepare("UPDATE entities SET status = 'superseded', updated_at = ? WHERE id = ?").run(nowIso(), duplicateId);
       getDb().exec('COMMIT');
@@ -2412,10 +2458,23 @@ export function createApp() {
     res.json(impact);
   });
 
+  app.get('/api/v1/evidence/:id', (req, res) => {
+    const { scope } = context(res);
+    const row = getDb().prepare(`SELECT e.*, d.title AS document_title FROM evidence e
+      JOIN documents d ON d.id = e.document_id AND d.tenant_id = e.tenant_id
+      WHERE e.tenant_id = ? AND e.id = ?`).get(scope.tenantId, req.params.id) as JsonRecord | undefined;
+    if (!row || !evidenceVisible(scope, String(row.id))) {
+      const notFound = indistinguishableNotFound(); res.status(notFound.status).json(notFound.body); return;
+    }
+    res.json(row);
+  });
+
+  registerKnowledgeManagement(app);
+
   app.get('/api/v1/pages', (req, res) => {
     const { scope } = context(res);
     const rows = getDb().prepare("SELECT * FROM materialized_pages WHERE tenant_id = ? AND status IN ('published','approved') ORDER BY updated_at DESC").all(scope.tenantId) as JsonRecord[];
-    const pages = rows.filter((row) => resourceVisible(scope, row))
+    const pages = rows.filter((row) => materializedPageVisible(scope, row))
       .filter((row) => !req.query.type || row.page_type === req.query.type)
       .map((row) => ({ ...row, body: JSON.parse(String(row.body_json)), evidence_ids: JSON.parse(String(row.evidence_ids_json)) }));
     res.json({ total: pages.length, pages });
@@ -2713,7 +2772,7 @@ export function createApp() {
     res.status(201).json({ session_id: sessionId, status: 'active', expires_at: expiresAt, limits: { context_packs: 10, concurrent_tool_calls: 4 } });
   });
 
-  app.post('/api/v1/context-packs', (req, res, next) => {
+  app.post('/api/v1/context-packs', async (req, res, next) => {
     try {
       const { scope, principal } = context(res);
       if (req.body.session_id) {
@@ -2731,7 +2790,7 @@ export function createApp() {
       for (const modelId of [llmModelId, embeddingModelId, rerankerModelId]) {
         quotaService.enforceBudgets({ tenantId: scope.tenantId, modelId });
       }
-      const pack = buildContextPack(scope, { objective: String(req.body.objective || req.body.query || ''), query: req.body.query, sessionId: req.body.session_id, locale: req.body.locale || principal.locale, tokenBudget: Number(req.body.token_budget || 2400) });
+      const pack = await buildContextPackAsync(scope, { objective: String(req.body.objective || req.body.query || ''), query: req.body.query, sessionId: req.body.session_id, locale: req.body.locale || principal.locale, tokenBudget: Number(req.body.token_budget || 2400) });
       const usage = usageUnits(usageQuery, pack);
       quotaService.recordUsage({ tenantId: scope.tenantId, principalId: scope.principalId, tool: 'agent.build_context_pack', operationType: 'model', modelId: llmModelId, calls: 1, characters: usage.characters, tokens: usage.tokens, bytes: usage.bytes });
       quotaService.recordUsage({ tenantId: scope.tenantId, principalId: scope.principalId, tool: 'agent.build_context_pack', operationType: 'embedding', modelId: embeddingModelId, calls: 1, characters: usage.characters, tokens: usage.tokens, bytes: usage.bytes });
@@ -2878,104 +2937,7 @@ export function createApp() {
     res.json({ total: tools.length, tools });
   });
 
-  app.post('/mcp', async (req, res) => {
-    const { principal, scope, correlationId } = context(res);
-    const body = (req.body || {}) as JsonRecord;
-    const params = body.params && typeof body.params === 'object' && !Array.isArray(body.params)
-      ? body.params as JsonRecord
-      : {};
-    const requestedToolName = String(params.name || '');
-    const requestedToolArguments = params.arguments && typeof params.arguments === 'object' && !Array.isArray(params.arguments)
-      ? params.arguments as JsonRecord : {};
-    const requestedSessionId = requestedToolArguments.session_id == null ? null : String(requestedToolArguments.session_id);
-    let resolvedInvocation: ReturnType<typeof resolveToolInvocation> = null;
-    if (String(body.method || '') === 'tools/call') {
-      try {
-        resolvedInvocation = resolveToolInvocation(
-          principal, requestedToolName, requestedToolArguments, requestedSessionId,
-        );
-      } catch {
-        // The MCP runtime owns session/profile errors and returns them inside the
-        // JSON-RPC envelope; app-level policy preflight must not change HTTP transport semantics.
-      }
-    }
-    const governedToolName = resolvedInvocation?.coreToolName || requestedToolName;
-    const governedToolArguments = resolvedInvocation?.arguments || requestedToolArguments;
-    if (String(body.method || '') === 'tools/call' && governedToolName === 'workflow.start') {
-      const toolArguments = governedToolArguments;
-      const workflow = getWorkflowDefinition(scope.tenantId, String(toolArguments.workflow_id || ''));
-      if (workflow && String(workflow.workflow_type ?? workflow.type ?? '').toLocaleLowerCase() === 'deployment') {
-        appendAudit({
-          tenantId: scope.tenantId,
-          principalId: scope.principalId,
-          action: 'deployment.channel.denied',
-          resourceType: 'workflow',
-          resourceId: String(workflow.id),
-          decision: 'deny',
-          correlationId,
-          details: { code: 'DEPLOYMENT_CHANNEL_REQUIRED', channel: 'mcp.workflow.start' },
-        });
-        const denied = problem(409, 'DEPLOYMENT_CHANNEL_REQUIRED', 'Deployment channel required',
-          'Deployment workflows can only be executed through POST /api/v1/deployments.', correlationId);
-        res.json({
-          jsonrpc: '2.0',
-          id: body.id ?? null,
-          error: { code: -32009, message: String(denied.detail), data: denied },
-        });
-        return;
-      }
-    }
-    const systemHealthEnabled = isEnabled(MCP_SYSTEM_HEALTH_FLAG, featureFlagScope(req, res));
-    if (!systemHealthEnabled && String(body.method || '') === 'tools/call' && governedToolName === 'system.health') {
-      appendAudit({
-        tenantId: scope.tenantId,
-        principalId: scope.principalId,
-        action: 'feature_flag.enforce',
-        resourceType: 'feature_flag',
-        resourceId: MCP_SYSTEM_HEALTH_FLAG,
-        decision: 'deny',
-        correlationId,
-        details: { flag: MCP_SYSTEM_HEALTH_FLAG, operation: 'mcp.tool.system.health' },
-      });
-      const disabled = problem(
-        403, 'FEATURE_DISABLED', 'Feature disabled',
-        'The system.health MCP tool is disabled for this environment and profile.', correlationId,
-      );
-      res.json({
-        jsonrpc: '2.0',
-        id: body.id ?? null,
-        error: { code: -32001, message: String(disabled.detail), data: disabled },
-      });
-      return;
-    }
-    const response = await adapterRegistry.resolve('agentRuntime').handleMcp(body, principal, scope);
-    if (!systemHealthEnabled && String(body.method || '') === 'tools/list') {
-      const result = response.result;
-      if (result && typeof result === 'object' && !Array.isArray(result)) {
-        const tools = (result as JsonRecord).tools;
-        if (Array.isArray(tools)) {
-          const listSessionId = params.session_id == null ? null : String(params.session_id);
-          (result as JsonRecord).tools = tools.filter((tool) => !tool || typeof tool !== 'object'
-            || Array.isArray(tool) || resolveToolInvocation(
-              principal, String((tool as JsonRecord).name || ''), {}, listSessionId,
-            )?.coreToolName !== 'system.health');
-        }
-      }
-    }
-    const safeResponse = sanitizeToolCallResult(scope.tenantId, response);
-    if (String(body.method || '') === 'tools/call') {
-      const result = safeResponse.result && typeof safeResponse.result === 'object' && !Array.isArray(safeResponse.result)
-        ? safeResponse.result as JsonRecord : {};
-      const structured = result.structuredContent && typeof result.structuredContent === 'object'
-        && !Array.isArray(result.structuredContent) ? result.structuredContent as JsonRecord : {};
-      const invocationId = typeof structured.invocation_id === 'string' ? structured.invocation_id : '';
-      if (invocationId) {
-        getDb().prepare('UPDATE tool_calls SET result_json = ? WHERE tenant_id = ? AND id = ?')
-          .run(JSON.stringify(structured), scope.tenantId, invocationId);
-      }
-    }
-    res.json(safeResponse);
-  });
+  registerMcpRoutes(app);
 
   app.get('/api/v1/resources/read', (req, res) => {
     const { scope, correlationId } = context(res);
@@ -3078,6 +3040,8 @@ export function createApp() {
 
   app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     const correlationId = context(res)?.correlationId;
+    if (error instanceof ContextPackError) { res.status(error.status).json(problem(error.status, error.code, 'Session unavailable', error.message, correlationId)); return; }
+    if (error instanceof ProviderError) { res.status(error.status).json(problem(error.status, error.code, 'Model provider failed', error.message, correlationId)); return; }
     if (error instanceof AuthenticationError) { res.status(401).setHeader('WWW-Authenticate', 'Bearer').json(problem(401, error.code, 'Authentication failed', error.message, correlationId)); return; }
     if (error instanceof EvalOpsError) {
       res.status(error.status).type('application/problem+json').json(problem(

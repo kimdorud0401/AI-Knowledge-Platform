@@ -139,9 +139,15 @@ function insertPage(scope: IsolatedScope, pageType: 'wiki' | 'faq', evidenceIds:
 }
 
 function insertStatement(scope: IsolatedScope, evidenceIds: string[], label: string): string {
+  const subjectId = `subject_${scope.token}_${crypto.randomUUID()}`;
+  const createdAt = nowIso();
+  getDb().prepare(`INSERT INTO entities
+    (id, tenant_id, type, name, aliases_json, status, summary, security_label, created_at, updated_at)
+    VALUES (?, ?, 'Project', ?, '[]', 'published', '', 'internal', ?, ?)`)
+    .run(subjectId, scope.tenantId, label, createdAt, createdAt);
   return recordStatement({
     tenantId: scope.tenantId,
-    subjectId: `subject_${scope.token}_${crypto.randomUUID()}`,
+    subjectId,
     predicate: `lifecycle.${label}.${crypto.randomUUID()}`,
     objectText: `${label} lifecycle claim`,
     knowledgeType: 'Claim',

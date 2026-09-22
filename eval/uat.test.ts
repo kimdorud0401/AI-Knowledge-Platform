@@ -123,7 +123,7 @@ describe('MVP pilot UAT-01–08', () => {
     expect(collections.body.collections.every((item: { processing_policy: unknown }) => item.processing_policy)).toBe(true);
     expect(new Set(models.body.models.map((model: { kind: string }) => model.kind))).toEqual(new Set(['embedding', 'llm', 'reranker']));
     expect(agents.body.agents[0]).toMatchObject({ agent_type: 'mcp-client', profile: 'knowledge-reader' });
-    expect(tools.body.total).toBe(66); // 57 MVP + wiki.publish/faq.publish (GRO-03) + 7 task/run tools (MCP-007/MCP-014)
+    expect(tools.body.total).toBe(68); // 기존 도구 + 온톨로지 제안·시뮬레이션 도구
   });
 
   it('UAT-08 creates a restorable SQLite+Object backup and produces operational KPI telemetry', async () => {

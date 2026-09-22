@@ -112,7 +112,7 @@ function seedPortableKnowledge(): void {
   getDb().prepare(`INSERT OR IGNORE INTO relations
     (id, tenant_id, source_id, target_id, type, label, confidence, status, extractor_version,
      evidence_id, security_label, created_at)
-     VALUES (?, ?, ?, ?, 'OWNED_BY', 'owned by', 0.99, 'published', 'test@1', ?, 'internal', ?)`).run(
+     VALUES (?, ?, ?, ?, 'REFERENCES', 'references', 0.99, 'published', 'test@1', ?, 'internal', ?)`).run(
     `rel_portability_${suiteToken}`, tenantId, contractEntityId, otherEntityId, evidenceId, timestamp,
   );
   getDb().prepare(`INSERT OR IGNORE INTO statements
@@ -147,7 +147,10 @@ async function ensureExport(): Promise<JsonRecord> {
       .set('idempotency-key', idempotency('package-ontology-extension'))
       .send({
         scope_type: 'tenant', description: 'Portable contract clause class',
-        classes: [{ name: `PortableClause${suiteToken}`, description: 'Package export fixture' }],
+        classes: [
+          { name: 'Contract', description: 'A governed agreement between organizations.' },
+          { name: `PortableClause${suiteToken}`, description: 'Package export fixture' },
+        ],
         change_kind: 'addition',
       }).expect(201);
     ontologySeeded = true;

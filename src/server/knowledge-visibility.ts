@@ -1,0 +1,70 @@
+import { getDb } from './db.js';
+import { AuthorizationService } from './authz.js';
+import type { EffectiveScope } from '../shared/types.js';
+
+type Row = Record<string, unknown>;
+
+export function documentVisible(scope: EffectiveScope, documentId: string): boolean {
+  const row = getDb().prepare('SELECT * FROM documents WHERE tenant_id = ? AND id = ?').get(scope.tenantId, documentId) as Row | undefined;
+  return Boolean(row && AuthorizationService.canRead(scope, {
+    tenantId: String(row.tenant_id), collectionId: String(row.collection_id),
+    projectId: row.project_id ? String(row.project_id) : null,
+    securityLabel: String(row.security_label), status: String(row.status),
+    resourceId: documentId, resourceType: 'document',
+  }));
+}
+
+export function evidenceVisible(scope: EffectiveScope, evidenceId: string): boolean {
+  const row = getDb().prepare('SELECT document_id FROM evidence WHERE tenant_id = ? AND id = ?').get(scope.tenantId, evidenceId) as Row | undefined;
+  return Boolean(row && documentVisible(scope, String(row.document_id)));
+}
+
+function pageEvidenceIds(row: Row): string[] {
+  try {
+    const parsed = JSON.parse(String(row.evidence_ids_json || '[]')) as unknown;
+    return Array.isArray(parsed) ? [...new Set(parsed.map(String).filter(Boolean))] : [];
+  } catch {
+    return [];
+  }
+}
+
+export function materializedPageEvidenceAvailable(tenantId: string, row: Row): boolean {
+  if (String(row.tenant_id) !== tenantId || Number(row.stale || 0) !== 0) return false;
+  const evidenceIds = pageEvidenceIds(row);
+  if (!evidenceIds.length) return false;
+  const placeholders = evidenceIds.map(() => '?').join(',');
+  const available = getDb().prepare(`SELECT count(DISTINCT e.id) AS count
+    FROM evidence e
+    JOIN documents d ON d.id = e.document_id AND d.tenant_id = e.tenant_id
+    JOIN fragments f ON f.id = e.fragment_id AND f.tenant_id = e.tenant_id
+    WHERE e.tenant_id = ? AND e.id IN (${placeholders}) AND d.status IN ('published','approved','validated')`)
+    .get(tenantId, ...evidenceIds) as { count: number };
+  return Number(available.count) === evidenceIds.length;
+}
+
+export function materializedPageVisible(scope: EffectiveScope, row: Row): boolean {
+  if (!materializedPageEvidenceAvailable(scope.tenantId, row)) return false;
+  if (!AuthorizationService.canRead(scope, {
+    tenantId: String(row.tenant_id), securityLabel: String(row.security_label || 'internal'),
+    status: row.status ? String(row.status) : undefined,
+  })) return false;
+  return pageEvidenceIds(row).every((evidenceId) => evidenceVisible(scope, evidenceId));
+}
+
+export function entityVisible(scope: EffectiveScope, row: Row): boolean {
+  return AuthorizationService.canRead(scope, {
+    tenantId: String(row.tenant_id), projectId: row.project_id ? String(row.project_id) : null,
+    securityLabel: String(row.security_label), status: String(row.status),
+  }) && (row.type !== 'Document' || documentVisible(scope, String(row.external_id)))
+    && (!row.evidence_id || evidenceVisible(scope, String(row.evidence_id)));
+}
+
+export function relationVisible(scope: EffectiveScope, row: Row): boolean {
+  if (!['approved', 'published', 'validated'].includes(String(row.status))) return false;
+  if (!AuthorizationService.canRead(scope, { tenantId: String(row.tenant_id), securityLabel: String(row.security_label) })) return false;
+  if (row.evidence_id && !evidenceVisible(scope, String(row.evidence_id))) return false;
+  return [row.source_id, row.target_id].every((entityId) => {
+    const entity = getDb().prepare('SELECT * FROM entities WHERE tenant_id = ? AND id = ?').get(scope.tenantId, String(entityId)) as Row | undefined;
+    return Boolean(entity && entityVisible(scope, entity));
+  });
+}

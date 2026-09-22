@@ -12,6 +12,7 @@
     "test": "vitest run",
     "coverage": "vitest run --coverage",
     "test:watch": "vitest",
+    "verify:agent": "node scripts/verify-agent.mjs",
     "check": "tsc -b && vitest run",
     "eval": "tsx eval/run-evaluation.ts",
     "benchmark": "node scripts/performance-spike.mjs --rows=100000 --concurrency=25",

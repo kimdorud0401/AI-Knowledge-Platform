@@ -12,6 +12,760 @@
     { "name": "Agent" }, { "name": "Operations" }
   ],
   "paths": {
+"/me": {
+    "get": {
+      "tags": [
+        "Knowledge"
+      ],
+      "operationId": "getPortalIdentity",
+      "summary": "현재 인증 주체",
+      "parameters": [],
+      "responses": {
+        "200": {
+          "description": "현재 인증 주체",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Insufficient scope or role"
+        },
+        "409": {
+          "description": "Revision conflict or request in progress"
+        }
+      }
+    }
+  },
+  "/ontology": {
+    "get": {
+      "tags": [
+        "Knowledge"
+      ],
+      "operationId": "getEffectiveOntology",
+      "summary": "현재 유효 온톨로지",
+      "parameters": [],
+      "responses": {
+        "200": {
+          "description": "현재 유효 온톨로지",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Insufficient scope or role"
+        },
+        "409": {
+          "description": "Revision conflict or request in progress"
+        }
+      }
+    }
+  },
+  "/page-management": {
+    "get": {
+      "tags": [
+        "Knowledge"
+      ],
+      "operationId": "listManagedPages",
+      "summary": "검수 권한으로 페이지 조회",
+      "parameters": [],
+      "responses": {
+        "200": {
+          "description": "검수 권한으로 페이지 조회",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Insufficient scope or role"
+        },
+        "409": {
+          "description": "Revision conflict or request in progress"
+        }
+      }
+    },
+    "post": {
+      "tags": [
+        "Knowledge"
+      ],
+      "operationId": "createManagedPage",
+      "summary": "근거 기반 초안 생성",
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/idempotencyKey"
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "summary": {
+                  "type": "string",
+                  "maxLength": 10000
+                },
+                "sections": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 100,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 20000
+                  }
+                },
+                "evidence_ids": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 100,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "page_type": {
+                  "enum": [
+                    "wiki",
+                    "faq"
+                  ]
+                },
+                "topic": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "string"
+                }
+              },
+              "anyOf": [
+                {
+                  "required": [
+                    "topic"
+                  ]
+                },
+                {
+                  "required": [
+                    "title",
+                    "summary",
+                    "sections",
+                    "evidence_ids"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "근거 기반 초안 생성",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Insufficient scope or role"
+        },
+        "409": {
+          "description": "Revision conflict or request in progress"
+        }
+      }
+    }
+  },
+  "/page-management/{id}": {
+    "patch": {
+      "tags": [
+        "Knowledge"
+      ],
+      "operationId": "editManagedPage",
+      "summary": "버전에 결합된 초안 편집",
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "$ref": "#/components/parameters/idempotencyKey"
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "summary": {
+                  "type": "string",
+                  "maxLength": 10000
+                },
+                "sections": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 100,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 20000
+                  }
+                },
+                "evidence_ids": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 100,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "page_type": {
+                  "enum": [
+                    "wiki",
+                    "faq"
+                  ]
+                },
+                "topic": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "summary",
+                "sections",
+                "evidence_ids",
+                "revision"
+              ]
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "버전에 결합된 초안 편집",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Insufficient scope or role"
+        },
+        "409": {
+          "description": "Revision conflict or request in progress"
+        }
+      }
+    }
+  },
+  "/page-management/{id}/revisions": {
+    "get": {
+      "tags": [
+        "Knowledge"
+      ],
+      "operationId": "listPageRevisions",
+      "summary": "접근 가능한 페이지 버전 이력",
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "접근 가능한 페이지 버전 이력",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Insufficient scope or role"
+        },
+        "409": {
+          "description": "Revision conflict or request in progress"
+        }
+      }
+    }
+  },
+  "/page-management/{id}/publish": {
+    "post": {
+      "tags": [
+        "Knowledge"
+      ],
+      "operationId": "requestPagePublication",
+      "summary": "저장된 페이지의 게시 검토 요청",
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "$ref": "#/components/parameters/idempotencyKey"
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "revision"
+              ],
+              "properties": {
+                "revision": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "responses": {
+        "202": {
+          "description": "저장된 페이지의 게시 검토 요청",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Insufficient scope or role"
+        },
+        "409": {
+          "description": "Revision conflict or request in progress"
+        }
+      }
+    }
+  },
+  "/relation-management": {
+    "get": {
+      "tags": [
+        "Knowledge"
+      ],
+      "operationId": "listManagedRelations",
+      "summary": "검수 가능한 엔터티 및 관계",
+      "parameters": [],
+      "responses": {
+        "200": {
+          "description": "검수 가능한 엔터티 및 관계",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Insufficient scope or role"
+        },
+        "409": {
+          "description": "Revision conflict or request in progress"
+        }
+      }
+    },
+    "post": {
+      "tags": [
+        "Knowledge"
+      ],
+      "operationId": "createManagedRelation",
+      "summary": "온톨로지와 근거 검증 후 관계 생성",
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/idempotencyKey"
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "source_id": {
+                  "type": "string"
+                },
+                "target_id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "evidence_id": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "candidate",
+                    "approved",
+                    "deprecated"
+                  ]
+                },
+                "revision": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "source_id",
+                "target_id",
+                "type",
+                "label",
+                "evidence_id"
+              ]
+            }
+          }
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "온톨로지와 근거 검증 후 관계 생성",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Insufficient scope or role"
+        },
+        "409": {
+          "description": "Revision conflict or request in progress"
+        }
+      }
+    }
+  },
+  "/relation-management/{id}": {
+    "patch": {
+      "tags": [
+        "Knowledge"
+      ],
+      "operationId": "editManagedRelation",
+      "summary": "관계 수정 또는 사용 중단",
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "$ref": "#/components/parameters/idempotencyKey"
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "source_id": {
+                  "type": "string"
+                },
+                "target_id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "evidence_id": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "candidate",
+                    "approved",
+                    "deprecated"
+                  ]
+                },
+                "revision": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "revision"
+              ]
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "관계 수정 또는 사용 중단",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Insufficient scope or role"
+        },
+        "409": {
+          "description": "Revision conflict or request in progress"
+        }
+      }
+    }
+  },
+  "/graph/path": {
+    "get": {
+      "tags": [
+        "Knowledge"
+      ],
+      "operationId": "findFullGraphPath",
+      "summary": "표시 노드 제한 없는 최단 경로",
+      "parameters": [
+        {
+          "name": "source",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "target",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "depth",
+          "in": "query",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 64,
+            "default": 5
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "표시 노드 제한 없는 최단 경로",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Insufficient scope or role"
+        },
+        "409": {
+          "description": "Revision conflict or request in progress"
+        }
+      }
+    }
+  },
+  "/auth/config": {
+    "servers": [
+      {
+        "url": "/"
+      }
+    ],
+    "get": {
+      "operationId": "portalAuthConfig",
+      "summary": "공개 로그인 설정",
+      "security": [],
+      "responses": {
+        "200": {
+          "description": "공개 로그인 설정"
+        },
+        "400": {
+          "description": "Invalid state"
+        },
+        "401": {
+          "description": "Login failed"
+        },
+        "403": {
+          "description": "Origin mismatch"
+        }
+      }
+    }
+  },
+  "/auth/login": {
+    "servers": [
+      {
+        "url": "/"
+      }
+    ],
+    "get": {
+      "operationId": "portalAuthLogin",
+      "summary": "PKCE 로그인 시작",
+      "security": [],
+      "responses": {
+        "302": {
+          "description": "PKCE 로그인 시작"
+        },
+        "400": {
+          "description": "Invalid state"
+        },
+        "401": {
+          "description": "Login failed"
+        },
+        "403": {
+          "description": "Origin mismatch"
+        }
+      }
+    }
+  },
+  "/auth/callback": {
+    "servers": [
+      {
+        "url": "/"
+      }
+    ],
+    "get": {
+      "operationId": "portalAuthCallback",
+      "summary": "로그인 콜백",
+      "security": [],
+      "responses": {
+        "302": {
+          "description": "로그인 콜백"
+        },
+        "400": {
+          "description": "Invalid state"
+        },
+        "401": {
+          "description": "Login failed"
+        },
+        "403": {
+          "description": "Origin mismatch"
+        }
+      }
+    }
+  },
+  "/auth/logout": {
+    "servers": [
+      {
+        "url": "/"
+      }
+    ],
+    "post": {
+      "operationId": "portalAuthLogout",
+      "summary": "동일 origin의 포털 세션 종료",
+      "security": [],
+      "responses": {
+        "204": {
+          "description": "동일 origin의 포털 세션 종료"
+        },
+        "400": {
+          "description": "Invalid state"
+        },
+        "401": {
+          "description": "Login failed"
+        },
+        "403": {
+          "description": "Origin mismatch"
+        }
+      }
+    }
+  },
     "/health": {
       "get": { "tags": ["Operations"], "operationId": "getHealth", "summary": "노드와 감사 체인 상태", "responses": { "200": { "description": "Healthy or degraded node", "content": { "application/json": { "schema": { "type": "object" } } } } } }
     },

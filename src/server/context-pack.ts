@@ -2,10 +2,12 @@ import fs from 'node:fs';
 import { Ajv2020, type ErrorObject } from 'ajv/dist/2020.js';
 import { config } from './config.js';
 import { getDb } from './db.js';
+import { entityVisible as visibleEntity, evidenceVisible, relationVisible } from './knowledge-visibility.js';
 import { AuthorizationService } from './authz.js';
 import { adapterRegistry } from './adapters.js';
 import { id, nowIso, stableId } from './id.js';
-import type { EffectiveScope } from '../shared/types.js';
+import { answerQuestion } from './search.js';
+import type { AnswerResponse, EffectiveScope } from '../shared/types.js';
 
 const schema = JSON.parse(fs.readFileSync(config.contextSchemaPath, 'utf8')) as object;
 const ajv = new Ajv2020({ strict: false, validateFormats: false, allErrors: true });
@@ -22,13 +24,6 @@ interface BuildContextOptions {
 
 type JsonRecord = Record<string, unknown>;
 
-function visibleEntity(scope: EffectiveScope, row: JsonRecord): boolean {
-  return AuthorizationService.canRead(scope, {
-    tenantId: String(row.tenant_id), projectId: row.project_id ? String(row.project_id) : null,
-    securityLabel: String(row.security_label), status: String(row.status),
-  });
-}
-
 function sectionMeta(total: number, included: number, estimatedTokens: number, packId: string): JsonRecord {
   const truncated = included < total;
   return {
@@ -41,10 +36,20 @@ function sectionMeta(total: number, included: number, estimatedTokens: number, p
   };
 }
 
-export function buildContextPack(scope: EffectiveScope, options: BuildContextOptions): JsonRecord {
+export async function buildContextPackAsync(scope: EffectiveScope, options: BuildContextOptions): Promise<JsonRecord> {
+ const answer = await adapterRegistry.resolve('model').answer(options.query || options.objective, scope, { locale: options.locale });
+ if (options.sessionId) {
+   const session = getDb().prepare("SELECT context_pack_count FROM sessions WHERE id = ? AND tenant_id = ? AND principal_id = ? AND status = 'active' AND expires_at > ?")
+     .get(options.sessionId, scope.tenantId, scope.principalId, nowIso()) as { context_pack_count: number } | undefined;
+   if (!session || session.context_pack_count >= 10) throw new ContextPackError('세션이 만료되었거나 Context Pack 생성 한도에 도달했습니다.');
+ }
+ return buildContextPack(scope, options, answer);
+}
+export class ContextPackError extends Error { readonly status = 409; readonly code = 'SESSION_CONTEXT_UNAVAILABLE'; }
+export function buildContextPack(scope: EffectiveScope, options: BuildContextOptions, suppliedAnswer?: AnswerResponse): JsonRecord {
   const db = getDb();
   const tokenBudget = Math.min(Math.max(options.tokenBudget || 2400, 400), 16000);
-  const answer = adapterRegistry.resolve('model').answer(options.query || options.objective, scope, { locale: options.locale });
+  const answer = suppliedAnswer ?? answerQuestion(options.query || options.objective, scope, { locale: options.locale });
   const packId = id('ctx');
   const evidenceLimit = Math.max(1, Math.min(answer.evidence.length, Math.floor(tokenBudget / 450)));
   const answerEvidence = answer.evidence.slice(0, evidenceLimit);
@@ -54,7 +59,7 @@ export function buildContextPack(scope: EffectiveScope, options: BuildContextOpt
         SELECT 1 FROM json_each(statements.evidence_ids_json) WHERE value IN (${evidenceIds.map(() => '?').join(',')}))`)
       .all(scope.tenantId, ...evidenceIds) as JsonRecord[]
     : [];
-  const visibleStatements = statementRows.filter((row) => AuthorizationService.canRead(scope, {
+  const visibleStatements = statementRows.filter((row) => row.knowledge_status !== 'deprecated' && (JSON.parse(String(row.evidence_ids_json)) as string[]).every((id) => evidenceVisible(scope, id)) && AuthorizationService.canRead(scope, {
     tenantId: String(row.tenant_id), securityLabel: String(row.security_label),
   }));
   const entityIds = new Set(answer.plan.entityIds);
@@ -80,7 +85,7 @@ export function buildContextPack(scope: EffectiveScope, options: BuildContextOpt
       .all(scope.tenantId, ...includedEntityIds, ...includedEntityIds) as JsonRecord[]
     : [];
   const relationships = relationRows
-    .filter((row) => AuthorizationService.canRead(scope, { tenantId: String(row.tenant_id), securityLabel: String(row.security_label) }))
+    .filter((row) => relationVisible(scope, row) && !row.superseded && (!row.valid_to || Date.parse(String(row.valid_to)) >= Date.now()) && (!row.valid_from || Date.parse(String(row.valid_from)) <= Date.now()))
     .map((row) => ({
       relation_id: row.id, from_entity_id: row.source_id, type: row.type, to_entity_id: row.target_id,
       status: row.status, confidence: row.confidence, valid_from: row.valid_from, valid_to: row.valid_to,
@@ -206,7 +211,28 @@ export function buildContextPack(scope: EffectiveScope, options: BuildContextOpt
 export function getContextPack(scope: EffectiveScope, packId: string): JsonRecord | null {
   const row = getDb().prepare('SELECT * FROM context_packs WHERE id = ? AND tenant_id = ?').get(packId, scope.tenantId) as JsonRecord | undefined;
   if (!row || row.acl_fingerprint !== scope.aclFingerprint || new Date(String(row.expires_at)).getTime() < Date.now()) return null;
-  return JSON.parse(String(row.payload_json)) as JsonRecord;
+  const pack = JSON.parse(String(row.payload_json)) as JsonRecord;
+  const references: string[] = [];
+  function collect(value: unknown): void {
+    if (!value || typeof value !== 'object') return;
+    if (Array.isArray(value)) { value.forEach(collect); return; }
+    for (const [key, child] of Object.entries(value)) {
+      if (key === 'evidence_id' && typeof child === 'string') references.push(child);
+      else if (key === 'evidence_ids' && Array.isArray(child)) references.push(...child.map(String));
+      else collect(child);
+    }
+  }
+  collect(pack);
+  if (references.some((id) => !evidenceVisible(scope, id))) return null;
+  for (const entity of Object.values((pack.entities || {}) as Record<string, JsonRecord[]>).flat()) {
+    const current = getDb().prepare('SELECT * FROM entities WHERE tenant_id = ? AND id = ?').get(scope.tenantId, String(entity.entity_id)) as JsonRecord | undefined;
+    if (!current || !visibleEntity(scope, current)) return null;
+  }
+  for (const relation of (pack.relationships || []) as JsonRecord[]) {
+    const current = getDb().prepare('SELECT * FROM relations WHERE tenant_id = ? AND id = ?').get(scope.tenantId, String(relation.relation_id)) as JsonRecord | undefined;
+    if (!current || !relationVisible(scope, current) || current.superseded) return null;
+  }
+  return pack;
 }
 
 export function validateContextPack(pack: unknown): { valid: boolean; errors: string[] } {

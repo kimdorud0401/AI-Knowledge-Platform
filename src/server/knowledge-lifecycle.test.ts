@@ -17,6 +17,7 @@ const curator = {
 };
 
 function proposeCandidate(predicate: string, objectText: string): string {
+  const evidence = getDb().prepare('SELECT id FROM evidence WHERE tenant_id = ? LIMIT 1').get('acme') as { id: string };
   return recordStatement({
     tenantId: 'acme',
     subjectId: 'prj_atlas',
@@ -25,7 +26,7 @@ function proposeCandidate(predicate: string, objectText: string): string {
     knowledgeType: 'Claim',
     knowledgeStatus: 'candidate',
     confidence: 0.8,
-    evidenceIds: [],
+    evidenceIds: [evidence.id],
     securityLabel: 'internal',
   }).statementId;
 }

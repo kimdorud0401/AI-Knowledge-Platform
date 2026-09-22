@@ -1,8 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-const source = readFileSync(new URL('./main.tsx', import.meta.url), 'utf8');
+const source = readdirSync(new URL('.', import.meta.url), { recursive: true }).map(String)
+  .filter((file) => file.endsWith('.tsx'))
+  .map((file) => readFileSync(new URL(file.replaceAll('\\', '/'), import.meta.url), 'utf8')).join('\n');
 const styles = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
 const sourceFile = ts.createSourceFile('main.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 

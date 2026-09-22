@@ -41,6 +41,9 @@ export const config = {
     agentRuntime: process.env.PAIKP_AGENT_RUNTIME_ADAPTER || 'builtin',
   },
   port: Number(process.env.PAIKP_PORT || 4310),
+  mcpAllowedOrigins: (process.env.PAIKP_MCP_ALLOWED_ORIGINS
+    || `http://localhost:${process.env.PAIKP_PORT || 4310},http://127.0.0.1:${process.env.PAIKP_PORT || 4310},http://[::1]:${process.env.PAIKP_PORT || 4310},http://localhost:4311`)
+    .split(',').map((origin) => origin.trim()).filter(Boolean),
   defaultTenant: process.env.PAIKP_DEFAULT_TENANT || 'acme',
   maxUploadBytes: Number(process.env.PAIKP_MAX_UPLOAD_MB || 25) * 1024 * 1024,
   offline: process.env.PAIKP_OFFLINE !== 'false',
@@ -53,6 +56,13 @@ export const config = {
   oidcIssuer: process.env.PAIKP_OIDC_ISSUER || '',
   oidcAudience: process.env.PAIKP_OIDC_AUDIENCE || 'paikp',
   oidcJwksUri: process.env.PAIKP_OIDC_JWKS_URI || '',
+  oidcClientId: process.env.PAIKP_OIDC_CLIENT_ID || '',
+  oidcClientSecret: process.env.PAIKP_OIDC_CLIENT_SECRET || '',
+  oidcRedirectUri: process.env.PAIKP_OIDC_REDIRECT_URI || '',
+  oidcAuthorizationEndpoint: process.env.PAIKP_OIDC_AUTHORIZATION_ENDPOINT || '',
+  oidcTokenEndpoint: process.env.PAIKP_OIDC_TOKEN_ENDPOINT || '',
+  providerOrigins: (process.env.PAIKP_PROVIDER_ORIGINS || '').split(',').map((v) => v.trim()).filter(Boolean),
+  providerTimeoutMs: integerSetting('PAIKP_PROVIDER_TIMEOUT_MS', 30000, 1),
   quotaWindowSeconds: integerSetting('PAIKP_QUOTA_WINDOW_SECONDS', 60, 1),
   principalCallLimit: integerSetting('PAIKP_PRINCIPAL_CALL_LIMIT', 10_000, 0),
   tenantCallLimit: integerSetting('PAIKP_TENANT_CALL_LIMIT', 100_000, 0),

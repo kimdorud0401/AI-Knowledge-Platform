@@ -11,6 +11,7 @@ export default defineConfig({
   server: {
     port: 4311,
     proxy: {
+      '/auth': 'http://localhost:4310',
       '/api': 'http://localhost:4310',
       '/mcp': 'http://localhost:4310',
     },

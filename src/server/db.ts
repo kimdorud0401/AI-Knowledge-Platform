@@ -402,6 +402,17 @@ CREATE TABLE IF NOT EXISTS conflicts (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS provider_vectors (
+  tenant_id TEXT NOT NULL, fragment_id TEXT NOT NULL REFERENCES fragments(id) ON DELETE CASCADE,
+  provider_key TEXT NOT NULL, content_hash TEXT NOT NULL, vector_json TEXT NOT NULL,
+  PRIMARY KEY (tenant_id, fragment_id, provider_key)
+);
+
+CREATE TABLE IF NOT EXISTS page_revisions (
+  id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, page_id TEXT NOT NULL,
+  snapshot_json TEXT NOT NULL, created_by TEXT NOT NULL, created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS materialized_pages (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,

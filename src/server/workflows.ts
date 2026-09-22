@@ -1638,7 +1638,6 @@ export function createKnowledgeUpdateCandidates(context: WorkflowContext, runId:
   for (const artifact of artifacts) {
     const statement = recordStatement({
       tenantId: context.tenantId,
-      subjectId: runId,
       predicate: `workflow.artifact.${String(artifact.id)}`,
       objectText: `Workflow ${String(run.workflow_id)} produced ${String(artifact.workspace_path)}.`,
       knowledgeType: 'Generated',

@@ -264,11 +264,22 @@ describe('Ontology extensions, versions, temporal knowledge, and timelines', () 
       .set(requester)
       .set('idempotency-key', idempotencyKey('ontology-rollback'))
       .send({ target_version: descriptionVersion })
-      .expect(201);
-    expect(String(rollback.body.target_version ?? rollback.body.rollback_to_version ?? '')).toBe(descriptionVersion);
+      .expect(202);
+    expect(rollback.body).toMatchObject({
+      target_version: descriptionVersion,
+      approval_status: 'pending',
+      risk_classification: 'destructive',
+    });
+    const rollbackDecision = await decide(
+      approver, String(rollback.body.approval_id), 'approved', 'Rollback target and compatibility impact reviewed',
+    ).expect(200);
+    expect(rollbackDecision.body.ontology).toMatchObject({
+      target_version: descriptionVersion,
+      approval_status: 'executed',
+    });
 
     const restored = await request(app).get('/api/v1/ontology/extensions').set(requester).expect(200);
-    expect(currentVersion(restored.body)).toBe(currentVersion(rollback.body));
+    expect(currentVersion(restored.body)).toBe(currentVersion(rollbackDecision.body.ontology));
     expect(stateHas(restored.body, 'classes', className)).toBe(true);
     const rollbackVersion = (restored.body.versions as JsonRecord[]).find((version) =>
       version.change_kind === 'rollback' && version.rollback_to_version === descriptionVersion);
@@ -339,6 +350,11 @@ describe('Ontology extensions, versions, temporal knowledge, and timelines', () 
     const entityId = id('ent');
     const headers = principal(tenantId);
     insertEntity(tenantId, entityId, 'Project', 'Temporal statement project');
+    const evidenceId = id('evd');
+    getDb().prepare(`INSERT INTO evidence
+      (id, tenant_id, document_id, fragment_id, quote, location, confidence, security_label, created_at)
+      VALUES (?, ?, ?, ?, 'Temporal observation', 'test fixture', 1, 'internal', ?)`)
+      .run(evidenceId, tenantId, id('doc'), id('frg'), nowIso());
     const predicate = `release.status.${suiteToken}`;
     const firstObserved = '2026-02-01T00:00:00.000Z';
     const secondObserved = '2026-03-01T00:00:00.000Z';
@@ -358,7 +374,7 @@ describe('Ontology extensions, versions, temporal knowledge, and timelines', () 
       knowledgeType: 'Fact',
       knowledgeStatus: 'approved',
       confidence: 0.9,
-      evidenceIds: [],
+      evidenceIds: [evidenceId],
       securityLabel: 'internal',
       validFrom: '2026-01-01T00:00:00.000Z',
       observedAt: firstObserved,
@@ -371,7 +387,7 @@ describe('Ontology extensions, versions, temporal knowledge, and timelines', () 
       knowledgeType: 'Fact',
       knowledgeStatus: 'approved',
       confidence: 0.95,
-      evidenceIds: [],
+      evidenceIds: [evidenceId],
       securityLabel: 'internal',
       validFrom: secondObserved,
       validTo: '2099-12-31T23:59:59.000Z',

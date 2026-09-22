@@ -1,0 +1,88 @@
+// @vitest-environment jsdom
+import React, { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { api, ApiError } from './api';
+import { DeleteDocumentDialog } from './components/delete-document-dialog';
+import { DocumentsView } from './views/documents';
+import { GraphView } from './views/graph';
+
+vi.mock('./api', async (original) => ({ ...await original<typeof import('./api')>(), api: vi.fn() }));
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+let root: Root, host: HTMLDivElement;
+beforeEach(() => {
+  vi.mocked(api).mockReset();
+  HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
+  host = document.createElement('div'); document.body.append(host); root = createRoot(host);
+});
+afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.useRealTimers(); });
+async function render(element: React.ReactElement) { await act(async () => root.render(element)); }
+function button(text: string) {
+  const result = [...host.querySelectorAll('button')].find((element) => element.textContent?.trim() === text);
+  if (!result) throw new Error(`Button not found: ${text}`);
+  return result;
+}
+async function click(text: string) { await act(async () => button(text).click()); }
+
+describe('document lifecycle screens', () => {
+  it('cancel never deletes, and confirmation submits only once while pending', async () => {
+    const onClose = vi.fn(), onDeleted = vi.fn();
+    let finish!: () => void;
+    vi.mocked(api).mockImplementation(() => new Promise<void>((resolve) => { finish = resolve; }));
+    await render(React.createElement(DeleteDocumentDialog, { document: { id: 'doc_1', title: '문서' }, onClose, onDeleted }));
+    await click('취소'); expect(onClose).toHaveBeenCalledOnce(); expect(api).not.toHaveBeenCalled();
+    await act(async () => { button('삭제 확인').click(); button('삭제 확인').click(); });
+    expect(api).toHaveBeenCalledExactlyOnceWith('/api/v1/documents/doc_1', { method: 'DELETE' });
+    expect(button('취소').disabled).toBe(true);
+    await act(async () => finish()); expect(onDeleted).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the confirmation open for legal holds and permits retry after a failure', async () => {
+    const onDeleted = vi.fn();
+    vi.mocked(api).mockRejectedValueOnce(new ApiError('hold', 409, 'LEGAL_HOLD_ACTIVE')).mockResolvedValueOnce({ status: 'deleted' });
+    await render(React.createElement(DeleteDocumentDialog, { document: { id: 'doc_1', title: '문서' }, onClose: vi.fn(), onDeleted }));
+    await click('삭제 확인');
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain('보존 명령');
+    expect(onDeleted).not.toHaveBeenCalled();
+    expect(button('삭제 확인').disabled).toBe(false);
+    await click('삭제 확인'); expect(onDeleted).toHaveBeenCalledOnce();
+  });
+
+  it.each([false, true])('honors server delete capability %s and refreshes after deletion', async (canDelete) => {
+    let deleted = false;
+    const document = { id: 'doc_1', title: '테스트 문서', author: '작성자', current_version: 1, collection_id: 'col_1', status: 'published', security_label: 'internal', updated_at: '2026-09-22', content_hash: '123456789', versions: [], fragments: [], can_delete: canDelete };
+    vi.mocked(api).mockImplementation(async (path, options) => {
+      if (options?.method === 'DELETE') { deleted = true; return {}; }
+      if (path === '/api/v1/overview') return { collections: [], recent_jobs: [] };
+      if (path === '/api/v1/documents') return { total: deleted ? 0 : 1, documents: deleted ? [] : [document] };
+      return document;
+    });
+    await render(React.createElement(DocumentsView));
+    await act(async () => host.querySelector<HTMLButtonElement>('.document-table button')!.click());
+    expect([...host.querySelectorAll('button')].some((item) => item.textContent === '문서 삭제')).toBe(canDelete);
+    if (canDelete) {
+      await click('문서 삭제'); await click('삭제 확인');
+      expect(host.querySelector('dialog')).toBeNull();
+      expect(host.querySelector('.document-table button')).toBeNull();
+      expect(host.querySelector('[role="status"]')?.textContent).toContain('삭제');
+    }
+  });
+
+  it('refreshes an open graph periodically and ignores a superseded response', async () => {
+    vi.useFakeTimers();
+    let finishOld!: (value: unknown) => void;
+    let graphCalls = 0;
+    vi.mocked(api).mockImplementation(async (path) => {
+      if (path === '/api/v1/entities') return { entities: [] };
+      graphCalls++;
+      if (graphCalls === 1) return new Promise((resolve) => { finishOld = resolve; });
+      return { nodes: [], edges: [] };
+    });
+    await render(React.createElement(GraphView));
+    await click('새로고침');
+    await act(async () => finishOld({ nodes: [{ id: 'old', type: 'Document', label: '삭제된 문서', summary: '', securityLabel: 'internal' }], edges: [] }));
+    expect(host.textContent).not.toContain('삭제된 문서');
+    await act(async () => { await vi.advanceTimersByTimeAsync(15000); });
+    expect(graphCalls).toBe(3);
+  });
+});

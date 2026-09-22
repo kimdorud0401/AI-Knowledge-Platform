@@ -85,8 +85,21 @@ export const CORE_CLASSES = [
 ] as const;
 export const CORE_RELATION_TYPES = [
   'OWNED_BY', 'TECH_LED_BY', 'USES', 'HAS_RISK', 'GOVERNS', 'SELECTS', 'CONSTRAINS', 'REALIZED_BY',
-  'BUILDS', 'DEPENDS_ON', 'PART_OF',
+  'BUILDS', 'DEPENDS_ON', 'PART_OF', 'REFERENCES',
 ] as const;
+
+const CORE_SEARCH_ALIASES: Record<string, string[]> = {
+  Person: ['person', '사람', '인물', '담당자'], Organization: ['organization', '조직', '회사', '부서'],
+  Project: ['project', '프로젝트'], Product: ['product', '제품'], Document: ['document', '문서', '자료'],
+  Process: ['process', '프로세스', '절차'], Task: ['task', '작업', '업무'], Rule: ['rule', '규정', '규칙', '정책'],
+  Decision: ['decision', '결정', '의사결정'], Risk: ['risk', '위험', '리스크'], System: ['system', '시스템'],
+  Event: ['event', '이벤트', '사건'], Workflow: ['workflow', '워크플로', '실행 절차'],
+  OWNED_BY: ['owned by', '소유', '담당', '책임자'], TECH_LED_BY: ['technical lead', '기술 책임자'],
+  USES: ['uses', '사용'], HAS_RISK: ['has risk', '위험 보유', '리스크'], GOVERNS: ['governs', '관리', '적용'],
+  SELECTS: ['selects', '선택'], CONSTRAINS: ['constrains', '제약'], REALIZED_BY: ['realized by', '구현'],
+  BUILDS: ['builds', '구축'], DEPENDS_ON: ['depends on', '의존', '종속'], PART_OF: ['part of', '소속', '일부'],
+  REFERENCES: ['references', '참조', '링크'],
+};
 
 const EMPTY_STATE: OntologyState = {
   classes: [], properties: [], relation_types: [], constraints: [], tool_aliases: {},
@@ -426,6 +439,48 @@ function validateExtensionSemantics(input: OntologyExtensionInput): void {
   }
 }
 
+export function assertOntologyState(state: OntologyState): void {
+  const namedCollections = [state.classes, state.properties, state.relation_types];
+  for (const definitions of namedCollections) {
+    const names = definitions.map(namedItem);
+    if (names.some((name) => !name)) throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', 'Ontology definitions require a name or id.');
+    if (new Set(names.map((name) => name.toLocaleLowerCase())).size !== names.length) {
+      throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', 'Ontology definition names must be unique within their collection.');
+    }
+  }
+  const classNames = new Set([...CORE_CLASSES, ...state.classes.map(namedItem)]);
+  const relationNames = new Set([...CORE_RELATION_TYPES, ...state.relation_types.map(relationName)]);
+  for (const definition of state.relation_types) {
+    if (typeof definition === 'string') continue;
+    const { sources, targets } = constraintLists(definition);
+    for (const className of [...sources, ...targets]) {
+      if (!classNames.has(className)) throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Relation ${namedItem(definition)} references undeclared class ${className}.`);
+    }
+  }
+  for (const definition of state.properties) {
+    if (typeof definition === 'string') continue;
+    for (const className of stringList(definition.domain ?? definition.entity_types ?? definition.entity_type)) {
+      if (!classNames.has(className)) throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Property ${namedItem(definition)} references undeclared class ${className}.`);
+    }
+  }
+  for (const constraint of state.constraints) {
+    if (typeof constraint === 'string') continue;
+    const relatedRelation = constraintRelation(constraint);
+    if (relatedRelation && !relationNames.has(relatedRelation)) {
+      throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Constraint references undeclared relation ${relatedRelation}.`);
+    }
+    const relatedClass = String(constraint.entity_type ?? constraint.class ?? constraint.class_name ?? '');
+    if (relatedClass && !classNames.has(relatedClass)) {
+      throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Constraint references undeclared class ${relatedClass}.`);
+    }
+  }
+  validateExtensionSemantics({
+    scope_type: 'tenant', description: '', classes: state.classes, properties: state.properties,
+    relation_types: state.relation_types, constraints: state.constraints, tool_aliases: state.tool_aliases,
+    change_kind: 'addition',
+  });
+}
+
 export function normalizeOntologyExtensionInput(value: unknown): OntologyExtensionInput {
   if (!validateExtensionRequest(value)) {
     const detail = (validateExtensionRequest.errors || []).map((error) => `${error.instancePath || '/'} ${error.message}`).join('; ');
@@ -565,6 +620,7 @@ function applyExtensionRow(
     if (extension.status === 'rejected') throw new OntologyError(409, 'ONTOLOGY_EXTENSION_REJECTED', 'A rejected ontology proposal cannot be applied.');
     const grade = extensionGrade(extension.change_kind as OntologyChangeKind);
     const state = applyChange(parseState(current.state_json), extension);
+    assertOntologyState(state);
     const version = bumpVersion(current.version, grade);
     const appliedAt = nowIso();
     db.prepare('UPDATE ontology_versions SET is_current = 0 WHERE tenant_id = ? AND is_current = 1').run(tenantId);
@@ -688,6 +744,39 @@ export function proposeOntologyExtension(
   }
 }
 
+export function simulateOntologyExtension(tenantId: string, rawInput: unknown): JsonRecord {
+  const input = normalizeOntologyExtensionInput(rawInput);
+  const current = currentVersionRow(tenantId);
+  input.change_kind = deriveChangeKind(input, parseState(current.state_json));
+  const simulatedRow = {
+    classes_json: JSON.stringify(input.classes), properties_json: JSON.stringify(input.properties),
+    relation_types_json: JSON.stringify(input.relation_types), constraints_json: JSON.stringify(input.constraints),
+    tool_aliases_json: JSON.stringify(input.tool_aliases), change_kind: input.change_kind,
+  } as OntologyExtensionRow;
+  const state = applyChange(parseState(current.state_json), simulatedRow);
+  assertOntologyState(state);
+  const grade = extensionGrade(input.change_kind);
+  const affectedClasses = new Set(input.classes.map(namedItem));
+  const affectedRelations = new Set(input.relation_types.map(relationName));
+  const entityCount = affectedClasses.size
+    ? Number((getDb().prepare(`SELECT count(*) AS count FROM entities WHERE tenant_id = ? AND type IN (${[...affectedClasses].map(() => '?').join(',')})`)
+      .get(tenantId, ...affectedClasses) as { count: number }).count)
+    : 0;
+  const relationCount = affectedRelations.size
+    ? Number((getDb().prepare(`SELECT count(*) AS count FROM relations WHERE tenant_id = ? AND type IN (${[...affectedRelations].map(() => '?').join(',')})`)
+      .get(tenantId, ...affectedRelations) as { count: number }).count)
+    : 0;
+  return {
+    current_version: current.version,
+    projected_version: bumpVersion(current.version, grade),
+    compatibility_grade: grade,
+    change_kind: input.change_kind,
+    risk_classification: grade === 'major' ? 'destructive' : grade === 'patch' ? 'description-only' : 'additive',
+    affected: { entities: entityCount, relations: relationCount },
+    proposed_state: state,
+  };
+}
+
 export function finalizeOntologyApproval(
   tenantId: string,
   approvalId: string,
@@ -695,7 +784,34 @@ export function finalizeOntologyApproval(
   correlationId: string,
 ): JsonRecord | null {
   const approval = getApproval(tenantId, approvalId, correlationId);
-  if (!approval || approval.action.kind !== 'ontology_extension') return null;
+  if (!approval) return null;
+  if (approval.action.kind === 'ontology_rollback') {
+    const targetVersion = String(approval.action.target_version || '');
+    const requestedFromVersion = String(approval.action.current_version || '');
+    const expectedArgumentsHash = sha256(canonicalJson({
+      target_version: targetVersion, current_version: requestedFromVersion,
+    }));
+    if (String(approval.action.argumentsHash || approval.action.arguments_hash || '') !== expectedArgumentsHash) {
+      throw new OntologyError(409, 'ONTOLOGY_APPROVAL_BINDING_MISMATCH', 'The ontology rollback no longer matches the reviewed approval binding.');
+    }
+    if (approval.status === 'rejected' || approval.status === 'expired') {
+      return { approval_id: approvalId, approval_status: approval.status, target_version: targetVersion };
+    }
+    if (!['approved', 'executed'].includes(approval.status)) {
+      throw new OntologyError(409, 'ONTOLOGY_APPROVAL_NOT_APPROVED', 'The ontology rollback is blocked until its approval is approved.');
+    }
+    if (approval.status === 'executed') {
+      return { approval_id: approvalId, approval_status: approval.status, target_version: targetVersion };
+    }
+    const currentVersion = currentVersionRow(tenantId).version;
+    if (currentVersion !== requestedFromVersion) {
+      throw new OntologyError(409, 'ONTOLOGY_ROLLBACK_STATE_CHANGED', 'The current ontology changed after the rollback was reviewed. Submit a new rollback request.');
+    }
+    const result = rollbackOntology(tenantId, targetVersion, principalId, correlationId);
+    const executed = markApprovalExecuted(tenantId, approvalId, approval.requested_by, correlationId);
+    return { ...result, approval_id: approvalId, approval_status: executed.status };
+  }
+  if (approval.action.kind !== 'ontology_extension') return null;
   const extensionId = String(approval.action.extension_id || '');
   const row = getDb().prepare('SELECT * FROM ontology_extensions WHERE tenant_id = ? AND id = ? AND approval_id = ?')
     .get(tenantId, extensionId, approvalId) as OntologyExtensionRow | undefined;
@@ -726,6 +842,47 @@ export function finalizeOntologyApproval(
     result.approval_status = executed.status;
   }
   return result;
+}
+
+export function proposeOntologyRollback(
+  tenantId: string,
+  targetVersion: string,
+  principal: Principal,
+  correlationId: string,
+): JsonRecord {
+  if (!targetVersion) throw new OntologyError(400, 'ONTOLOGY_ROLLBACK_VERSION_REQUIRED', 'target_version is required.');
+  const current = currentVersionRow(tenantId);
+  const target = getDb().prepare('SELECT * FROM ontology_versions WHERE tenant_id = ? AND version = ?')
+    .get(tenantId, targetVersion) as OntologyVersionRow | undefined;
+  if (!target) throw new OntologyError(404, 'ONTOLOGY_VERSION_NOT_FOUND', 'The requested ontology version was not found.');
+  if (target.version === current.version) throw new OntologyError(409, 'ONTOLOGY_ROLLBACK_CURRENT_VERSION', 'The ontology is already at the requested state.');
+  const binding = { target_version: targetVersion, current_version: current.version };
+  const grade = rollbackGrade(parseState(current.state_json), parseState(target.state_json));
+  const approval = createApproval({
+    tenantId,
+    requestedBy: principal,
+    requestType: 'manual',
+    riskLevel: 'R4',
+    summary: `Rollback ontology from ${current.version} to ${targetVersion}.`,
+    action: {
+      kind: 'ontology_rollback', ...binding,
+      toolName: 'ontology.rollback', toolVersion: '1.0.0',
+      argumentsHash: sha256(canonicalJson(binding)), target: targetVersion, sessionId: null,
+    },
+    diff: { rollback_from_version: current.version, rollback_to_version: targetVersion },
+    preview: { compatibility_grade: grade, risk_classification: 'destructive' },
+    correlationId,
+  });
+  appendAudit({
+    tenantId, principalId: principal.principalId, action: 'ontology.rollback.propose',
+    resourceType: 'ontology_version', resourceId: target.id, correlationId,
+    details: { approval_id: approval.id, ...binding, compatibility_grade: grade },
+  });
+  return {
+    approval_id: approval.id, approval_status: approval.status,
+    current_version: current.version, target_version: targetVersion,
+    compatibility_grade: grade, risk_classification: 'destructive',
+  };
 }
 
 export function resumeOntologyExtension(
@@ -877,6 +1034,63 @@ export function getEffectiveOntology(tenantId: string): JsonRecord & OntologySta
   };
 }
 
+export interface OntologySearchExpansion {
+  version: string;
+  terms: string[];
+  classNames: string[];
+  relationTypes: string[];
+  matches: Array<{ kind: 'class' | 'property' | 'relation' | 'constraint'; name: string }>;
+}
+
+function ontologyItemTerms(item: OntologyItem): string[] {
+  const name = namedItem(item);
+  if (typeof item === 'string') return [...new Set([item, ...(CORE_SEARCH_ALIASES[item] || [])])];
+  const direct = [name, item.label, item.title, item.description, item.comment]
+    .filter((value): value is string => typeof value === 'string' && value.trim().length > 0);
+  const lists = [item.aliases, item.synonyms, item.search_terms, item.searchTerms]
+    .flatMap((value) => Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : []);
+  return [...new Set([...direct, ...lists, ...(CORE_SEARCH_ALIASES[name] || [])])];
+}
+
+function normalizedOntologyText(value: string): string {
+  return value.normalize('NFKC').toLocaleLowerCase().replace(/[\s_.-]+/gu, ' ').trim();
+}
+
+/** Expands a query only from the tenant's current, approved ontology snapshot. */
+export function expandQueryWithOntology(tenantId: string, query: string): OntologySearchExpansion {
+  const ontology = getEffectiveOntology(tenantId);
+  const normalizedQuery = normalizedOntologyText(query);
+  const queryTokens = new Set(normalizedQuery.split(' ').filter((token) => token.length >= 2));
+  const terms = new Set<string>();
+  const classNames = new Set<string>();
+  const relationTypes = new Set<string>();
+  const matches: OntologySearchExpansion['matches'] = [];
+  const visit = (kind: OntologySearchExpansion['matches'][number]['kind'], item: OntologyItem): void => {
+    const values = ontologyItemTerms(item);
+    const matched = values.some((value) => {
+      const normalized = normalizedOntologyText(value);
+      if (normalized.length < 2) return false;
+      if (normalizedQuery.includes(normalized) || normalized.includes(normalizedQuery)) return true;
+      const tokens = normalized.split(' ').filter((token) => token.length >= 2);
+      return tokens.length > 0 && tokens.every((token) => queryTokens.has(token));
+    });
+    if (!matched) return;
+    values.forEach((value) => terms.add(value));
+    const name = namedItem(item);
+    matches.push({ kind, name });
+    if (kind === 'class') classNames.add(name);
+    if (kind === 'relation') relationTypes.add(name.toLocaleUpperCase());
+  };
+  ontology.classes.forEach((item) => visit('class', item));
+  ontology.properties.forEach((item) => visit('property', item));
+  ontology.relation_types.forEach((item) => visit('relation', item));
+  ontology.constraints.forEach((item) => visit('constraint', item));
+  return {
+    version: String(ontology.version), terms: [...terms].slice(0, 32), classNames: [...classNames],
+    relationTypes: [...relationTypes], matches: matches.slice(0, 24),
+  };
+}
+
 function stringList(value: unknown): string[] {
   if (Array.isArray(value)) return value.map(String).filter(Boolean);
   return typeof value === 'string' && value ? [value] : [];
@@ -1001,7 +1215,20 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord): 
   if (payload.statement) {
     const statement = payload.statement as JsonRecord;
     if (!statement.predicate || !statement.object_text) errors.push('Statement predicate and object_text are required.');
-    if (!Array.isArray(statement.evidence_ids) || statement.evidence_ids.length === 0) errors.push('Statement requires at least one Evidence reference.');
+    const hasEvidence = Array.isArray(statement.evidence_ids) && statement.evidence_ids.length > 0;
+    const hasGovernedArtifact = Boolean(statement.source_run_id)
+      && Array.isArray(statement.artifact_ids) && statement.artifact_ids.length > 0;
+    if (!hasEvidence && !hasGovernedArtifact) errors.push('Statement requires Evidence or a governed run artifact reference.');
+    const subjectId = statement.subject_id ? String(statement.subject_id) : '';
+    if (subjectId && !getDb().prepare('SELECT 1 FROM entities WHERE tenant_id = ? AND id = ?').get(tenantId, subjectId)) {
+      errors.push('Statement subject_id must reference an Entity in the current tenant.');
+    }
+    const evidenceIds = Array.isArray(statement.evidence_ids) ? statement.evidence_ids.map(String) : [];
+    if (evidenceIds.length) {
+      const found = getDb().prepare(`SELECT count(*) AS count FROM evidence WHERE tenant_id = ? AND id IN (${evidenceIds.map(() => '?').join(',')})`)
+        .get(tenantId, ...evidenceIds) as { count: number };
+      if (Number(found.count) !== new Set(evidenceIds).size) errors.push('Statement Evidence references must exist in the current tenant.');
+    }
     for (const constraint of ontology.constraints as OntologyItem[]) {
       if (typeof constraint === 'string') continue;
       const targetKind = String(constraint.target ?? constraint.subject ?? '').toLocaleLowerCase();
@@ -1014,4 +1241,19 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord): 
     }
   }
   return { valid: errors.length === 0, errors };
+}
+
+export function assertOntologyEntity(tenantId: string, entity: JsonRecord): void {
+  const result = validateOntologyPayload(tenantId, { entity });
+  if (!result.valid) throw new OntologyError(422, 'ONTOLOGY_ENTITY_INVALID', result.errors.join('; '));
+}
+
+export function assertOntologyRelation(tenantId: string, relation: JsonRecord): void {
+  const result = validateOntologyPayload(tenantId, { relation });
+  if (!result.valid) throw new OntologyError(422, 'ONTOLOGY_RELATION_INVALID', result.errors.join('; '));
+}
+
+export function assertOntologyStatement(tenantId: string, statement: JsonRecord): void {
+  const result = validateOntologyPayload(tenantId, { statement });
+  if (!result.valid) throw new OntologyError(422, 'ONTOLOGY_STATEMENT_INVALID', result.errors.join('; '));
 }

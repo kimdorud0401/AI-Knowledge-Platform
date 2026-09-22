@@ -1,0 +1,76 @@
+import { useEffect, useRef, useState } from 'react';
+import { api } from './api';
+import type { SearchResult } from '../shared/types';
+
+export interface ResourceTarget {
+  type: SearchResult['type'];
+  id: string;
+  title: string;
+  fragmentId?: string;
+}
+
+interface ResourceDetail {
+  title?: string;
+  name?: string;
+  summary?: string;
+  fragments?: Array<{ id: string; heading: string; location: string; content: string }>;
+  aliases?: string[];
+  body?: { sections?: Array<string | { heading: string; text?: string; content?: string }> };
+}
+
+export function ResourceDrawer({ target, onClose }: { target: ResourceTarget; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const selectedFragment = useRef<HTMLElement>(null);
+  const [data, setData] = useState<ResourceDetail | null>(null);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const element = dialog.current!;
+    const trigger = document.activeElement as HTMLElement | null;
+    element.showModal();
+    element.querySelector<HTMLButtonElement>('button')?.focus();
+    return () => { element.close(); trigger?.focus(); };
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setError(''); setData(null);
+    const load = async () => {
+      try {
+        let detail: ResourceDetail;
+        if (target.type === 'wiki' || target.type === 'faq') {
+          const result = await api<{ pages: Array<ResourceDetail & { id: string }> }>(`/api/v1/pages?type=${target.type}`, { signal: controller.signal });
+          const page = result.pages.find((item) => item.id === target.id);
+          if (!page) throw new Error('자료가 없거나 현재 권한으로 열 수 없습니다.');
+          detail = page;
+        } else {
+          const kind = target.type === 'document' ? 'documents' : 'entities';
+          detail = await api<ResourceDetail>(`/api/v1/${kind}/${encodeURIComponent(target.id)}`, { signal: controller.signal });
+        }
+        if (!controller.signal.aborted) setData(detail);
+      } catch (value) {
+        if (!controller.signal.aborted) setError(value instanceof Error ? value.message : '자료를 불러오지 못했습니다.');
+      }
+    };
+    void load();
+    return () => controller.abort();
+  }, [target.id, target.type, attempt]);
+
+  useEffect(() => { selectedFragment.current?.scrollIntoView({ block: 'nearest' }); }, [data]);
+
+  return <dialog ref={dialog} className="resource-dialog" aria-labelledby="resource-title" onCancel={onClose}>
+    <div className="plan-head"><div><span className="eyebrow">자료 상세</span><h2 id="resource-title">{data?.title || data?.name || target.title}</h2></div><button className="icon-button" type="button" aria-label="자료 상세 닫기" onClick={onClose}>×</button></div>
+    <div className="detail-body">
+      {error ? <div className="error-notice" role="alert"><span>{error}</span><button onClick={() => setAttempt((value) => value + 1)}>다시 시도</button></div> : !data ? <p role="status">자료를 불러오는 중입니다…</p> : <>
+        {data.summary && <p>{data.summary}</p>}
+        {data.aliases?.length ? <p className="muted">다른 이름: {data.aliases.join(' · ')}</p> : null}
+        {data.fragments?.map((fragment) => <section key={fragment.id} ref={fragment.id === target.fragmentId ? selectedFragment : undefined} className={`resource-fragment ${fragment.id === target.fragmentId ? 'resource-fragment-selected' : ''}`}>
+          {fragment.id === target.fragmentId && <small>선택한 검색 근거</small>}
+          <h3>{fragment.heading || fragment.location}</h3><p>{fragment.content}</p>
+        </section>)}
+        {data.body?.sections?.map((section, index) => <section className="resource-fragment" key={index}>{typeof section === 'string' ? <p>{section}</p> : <><h3>{section.heading}</h3><p>{section.text || section.content}</p></>}</section>)}
+      </>}
+    </div>
+  </dialog>;
+}

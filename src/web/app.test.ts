@@ -70,3 +70,14 @@ it('keeps ontology administration hidden and blocks a direct link for employees'
   expect(host.querySelector('[role="alert"]')?.textContent).toContain('관리자');
   expect(vi.mocked(api).mock.calls.some(([path]) => path === '/api/v1/ontology/packs')).toBe(false);
 });
+
+it('refreshes the available pack catalog when returning from management to search', async () => {
+  mockOntologyApi();
+  await act(async () => root.render(React.createElement(AppWithIdentity, { identity: identity(['platform-admin']) })));
+  const before = vi.mocked(api).mock.calls.filter(([path]) => path === '/api/v1/ontology/packs?available=true').length;
+  await act(async () => {
+    window.history.replaceState({}, '', '/#/search');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+  expect(vi.mocked(api).mock.calls.filter(([path]) => path === '/api/v1/ontology/packs?available=true')).toHaveLength(before + 1);
+});

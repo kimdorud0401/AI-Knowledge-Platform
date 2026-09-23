@@ -54,7 +54,7 @@ function visible(scope: EffectiveScope, row: Row): boolean {
     && (JSON.parse(row.evidence_ids_json || '[]') as string[]).every((eid) => evidenceVisible(scope, eid));
 }
 function canManageKnowledge(principal: { roles: string[] }): boolean {
-  return principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin'].includes(role));
+  return principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin', 'platform-admin'].includes(role));
 }
 function normalizeCategoryName(name: string): string {
   return name.normalize('NFKC').trim().replace(/\s+/gu, ' ');
@@ -248,7 +248,7 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
             const title = (heading || filenameTitle(file.originalname)).slice(0, 300).trim() || 'Untitled Wiki';
             const document = await ingestDocument({
               tenantId: scope.tenantId, principalId: scope.principalId, accessScope: scope,
-              allowRestore: principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin'].includes(role)),
+              allowRestore: canManageKnowledge(principal),
               title, filename: file.originalname, mimeType: file.mimetype || 'application/octet-stream', buffer: file.buffer,
               collectionId, securityLabel: securityLabel as 'public' | 'internal' | 'confidential' | 'restricted',
               author: principal.displayName, bulk: true,

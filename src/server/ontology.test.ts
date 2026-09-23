@@ -120,6 +120,32 @@ function insertEntity(tenantId: string, entityId: string, type: string, name: st
 beforeAll(async () => { await seedIfEmpty(); });
 
 describe('Ontology extensions, versions, temporal knowledge, and timelines', () => {
+  it('protects pack history across collection scopes, tenants, and reader roles', async () => {
+    const headers = principal('acme');
+    const restricted = { ...headers, 'x-collections': 'col_product' };
+    const reader = { ...headers, 'x-roles': 'employee' };
+    const hidden = await request(app).post('/api/v1/ontology/packs').set(headers)
+      .send({ name: `Private ${suiteToken}`, collection_id: 'col_security' }).expect(201);
+    const extension = await postExtension(headers, {
+      scope_type: 'package', package_id: hidden.body.id, description: 'Restricted pack definition',
+      classes: [`PrivateConcept${suiteToken}`], change_kind: 'addition',
+    }).expect(201);
+    const historyUrl = `/api/v1/ontology/extensions?scope_type=package&package_id=${hidden.body.id}`;
+    await request(app).get(historyUrl).set(reader).expect(403);
+    await request(app).get(historyUrl).set(restricted).expect(404);
+    await request(app).get(historyUrl).set(principal(tenant('other'))).expect(404);
+    await request(app).get('/api/v1/ontology/extensions?package_id=missing-pack').set(headers).expect(404);
+    await request(app).get('/api/v1/ontology/extensions?scope_type=invalid').set(headers).expect(400);
+    await request(app).get(`${historyUrl.replace('scope_type=package', 'scope_type=tenant')}`).set(headers).expect(400);
+    const all = await request(app).get('/api/v1/ontology/extensions').set(restricted).expect(200);
+    expect(JSON.stringify(all.body)).not.toContain(extensionId(extension.body));
+    expect(JSON.stringify(all.body)).not.toContain(`PrivateConcept${suiteToken}`);
+    const allowed = await request(app).get(historyUrl).set(headers).expect(200);
+    expect(allowed.body.extensions).toContainEqual(expect.objectContaining({ id: extensionId(extension.body) }));
+    // Ordinary readers still use the effective schema for active, visible packs.
+    await request(app).get(`/api/v1/ontology?package_id=${hidden.body.id}`).set(reader).expect(200);
+  });
+
   it('KNO-002 stores tenant and package extensions, validates their schema, and governs relation declarations', async () => {
     const tenantId = tenant('domain');
     const headers = principal(tenantId);

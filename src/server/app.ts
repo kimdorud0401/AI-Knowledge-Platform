@@ -2366,17 +2366,29 @@ export function createApp() {
   });
 
   app.get('/api/v1/ontology/extensions', (req, res) => {
-    const { scope } = context(res);
+    const { scope, principal } = context(res);
+    if (!hasCuratorRole(principal)) {
+      res.status(403).json(problem(403, 'CURATOR_REQUIRED', 'Curator role required',
+        'Ontology change history requires a curator or administrator.'));
+      return;
+    }
+    const scopeType = req.query.scope_type ? String(req.query.scope_type) : undefined;
+    if ((scopeType && !['tenant', 'package'].includes(scopeType)) || (scopeType === 'tenant' && req.query.package_id)) {
+      res.status(400).json(problem(400, 'ONTOLOGY_EXTENSION_SCOPE_INVALID', 'Invalid scope',
+        'Use tenant or package scope; package_id cannot be combined with tenant scope.'));
+      return;
+    }
     const packageId = req.query.package_id ? String(req.query.package_id) : undefined;
     const pack = packageId ? getOntologyPack(scope.tenantId, packageId) : undefined;
-    if (packageId && pack && !ontologyPackCollectionVisible(scope, pack)) {
+    if (packageId && !ontologyPackCollectionVisible(scope, pack)) {
       res.status(404).json(problem(404, 'ONTOLOGY_PACK_NOT_FOUND', 'Ontology pack unavailable',
         'The ontology pack is not available in the current access scope.'));
       return;
     }
     res.json(listOntologyExtensions(scope.tenantId, {
-      scopeType: req.query.scope_type ? String(req.query.scope_type) : undefined,
+      scopeType,
       packageId,
+      visibleCollectionIds: scope.pushdown.collectionIds,
     }));
   });
 

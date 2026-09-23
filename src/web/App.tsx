@@ -78,7 +78,7 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
       .then((data) => { if (active) setOntologyPacks(data.packs || []); })
       .catch(() => { if (active) setOntologyPacks([]); });
     return () => { active = false; };
-  }, [profile]);
+  }, [profile, view]);
 
   useEffect(() => {
     if (view !== 'search') return;

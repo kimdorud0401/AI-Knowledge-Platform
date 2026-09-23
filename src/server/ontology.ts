@@ -1300,13 +1300,20 @@ export function listOntologyPacks(
 
 export function listOntologyExtensions(
   tenantId: string,
-  filters: { scopeType?: string; packageId?: string } = {},
+  filters: { scopeType?: string; packageId?: string; visibleCollectionIds?: string[] } = {},
 ): JsonRecord {
   const current = currentVersionRow(tenantId);
   let rows = getDb().prepare('SELECT * FROM ontology_extensions WHERE tenant_id = ? ORDER BY created_at DESC, rowid DESC')
     .all(tenantId) as OntologyExtensionRow[];
   if (filters.scopeType) rows = rows.filter((row) => row.scope_type === filters.scopeType);
   if (filters.packageId) rows = rows.filter((row) => row.package_id === filters.packageId);
+  if (filters.visibleCollectionIds) {
+    const visiblePacks = new Set((getDb().prepare('SELECT id, collection_id FROM ontology_packs WHERE tenant_id = ?')
+      .all(tenantId) as Array<{ id: string; collection_id: string | null }>)
+      .filter((pack) => !pack.collection_id || filters.visibleCollectionIds!.includes(pack.collection_id))
+      .map((pack) => pack.id));
+    rows = rows.filter((row) => row.scope_type === 'tenant' || visiblePacks.has(row.package_id || ''));
+  }
   const pack = filters.packageId
     ? getDb().prepare('SELECT * FROM ontology_packs WHERE tenant_id = ? AND id = ?').get(tenantId, filters.packageId) as OntologyPackRow | undefined
     : undefined;

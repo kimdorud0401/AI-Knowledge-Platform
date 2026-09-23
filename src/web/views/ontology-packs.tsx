@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { ErrorNotice, Loading, PageHeading } from '../components/ui';
 import { RefreshCw } from '../components/icons';
@@ -18,7 +18,7 @@ type OntologyState = {
   tool_aliases?: Record<string, unknown>;
 };
 type PackDetails = { extensions: Extension[]; versions: Version[]; current_version: string; state?: OntologyState };
-const statusNames: Record<string, string> = { draft: '초안', active: '사용 중', paused: '일시중지', archived: '보관' };
+const statusNames: Record<string, string> = { draft: '초안', active: '사용 중', paused: '일시중지', archived: '보관', applied: '적용 완료', pending_review: '승인 대기', rejected: '반려', removed: '삭제됨' };
 const changeNames: Record<string, string> = { addition: '추가', removal: '삭제', narrowing: '범위 축소', description: '설명 변경', rollback: '복원' };
 const emptyChange = { description: '', classes: '[]', properties: '[]', relation_types: '[]', constraints: '[]' };
 
@@ -39,7 +39,10 @@ export function OntologyPacksView() {
   const [details, setDetails] = useState<PackDetails>({ extensions: [], versions: [], current_version: '0.0.0', state: {} });
   const [newPack, setNewPack] = useState({ name: '', description: '', collection_id: '' });
   const [editPack, setEditPack] = useState({ name: '', description: '', collection_id: '', status: 'active' });
-  const [change, setChange] = useState(emptyChange);
+  const [changes, setChanges] = useState<Record<string, typeof emptyChange>>({});
+  const change = changes[selectedId] || emptyChange;
+  const setChange = (value: typeof emptyChange) => setChanges((previous) => ({ ...previous, [selectedId]: value }));
+  const loadSequence = useRef(0);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -54,6 +57,7 @@ export function OntologyPacksView() {
   ];
 
   const load = async (preferredId = selectedId) => {
+    const sequence = ++loadSequence.current;
     setLoading(true); setError('');
     try {
       const [catalog, overview] = await Promise.all([
@@ -61,21 +65,31 @@ export function OntologyPacksView() {
       ]);
       const nextPacks = catalog.packs || [];
       const nextId = nextPacks.some((pack) => pack.id === preferredId) ? preferredId : nextPacks[0]?.id || '';
-      setPacks(nextPacks); setCollections(overview.collections || []); setSelectedId(nextId);
+      const history = nextId
+        ? await api<PackDetails>(`/api/v1/ontology/extensions?scope_type=package&package_id=${encodeURIComponent(nextId)}`)
+        : { extensions: [], versions: [], current_version: '0.0.0', state: {} };
+      if (sequence !== loadSequence.current) return false;
+      setPacks(nextPacks); setCollections(overview.collections || []); setSelectedId(nextId); setDetails(history);
       if (nextId) {
-        const history = await api<PackDetails>(`/api/v1/ontology/extensions?scope_type=package&package_id=${encodeURIComponent(nextId)}`);
-        setDetails(history);
         const pack = nextPacks.find((item) => item.id === nextId)!;
         setEditPack({ name: pack.name, description: pack.description || '', collection_id: pack.collection_id || '', status: pack.status });
-      } else setDetails({ extensions: [], versions: [], current_version: '0.0.0', state: {} });
-    } catch (value) { setError((value as Error).message); }
-    finally { setLoading(false); }
+      }
+      return true;
+    } catch (value) {
+      if (sequence === loadSequence.current) { setSelectedId(''); setError((value as Error).message); }
+      return false;
+    }
+    finally { if (sequence === loadSequence.current) setLoading(false); }
   };
-  useEffect(() => { void load(''); }, []);
+  useEffect(() => { void load(''); return () => { loadSequence.current += 1; }; }, []);
 
   const perform = async (action: () => Promise<string | void>, message: string) => {
     setBusy(true); setError(''); setNotice('');
-    try { const resultMessage = await action(); await load(selectedId); setNotice(resultMessage || message); }
+    try {
+      const resultMessage = await action();
+      const refreshed = await load(selectedId);
+      setNotice(refreshed ? resultMessage || message : '요청은 처리했지만 최신 상태를 불러오지 못했습니다. 새로고침으로 결과를 확인하세요.');
+    }
     catch (value) { setError((value as Error).message); }
     finally { setBusy(false); }
   };
@@ -84,7 +98,8 @@ export function OntologyPacksView() {
     try {
       const created = await api<Pack>('/api/v1/ontology/packs', { method: 'POST', body: JSON.stringify(newPack) });
       setNewPack({ name: '', description: '', collection_id: '' });
-      await load(created.id); setNotice('온톨로지 팩을 만들었습니다.');
+      const refreshed = await load(created.id);
+      setNotice(refreshed ? '온톨로지 팩을 만들었습니다.' : '팩은 만들었지만 최신 상태를 불러오지 못했습니다. 새로고침으로 확인하세요.');
     } catch (value) { setError((value as Error).message); }
     finally { setBusy(false); }
   };
@@ -95,7 +110,9 @@ export function OntologyPacksView() {
   }, '팩 설정을 저장했습니다.');
   const proposeChange = () => selected && perform(async () => {
     const parseList = (value: string, label: string) => {
-      const parsed: unknown = JSON.parse(value || '[]');
+      let parsed: unknown;
+      try { parsed = JSON.parse(value || '[]'); }
+      catch { throw new Error(`${label}의 JSON 형식을 확인하세요. 예: ["Customer"]`); }
       if (!Array.isArray(parsed)) throw new Error(`${label}는 JSON 배열이어야 합니다.`);
       return parsed;
     };
@@ -122,9 +139,9 @@ export function OntologyPacksView() {
     <section className="panel ontology-pack-create">
       <div><h2>새 온톨로지 팩</h2><p>업무 영역별 어휘와 관계를 묶고, 컬렉션에 연결해 검색에 적용합니다.</p></div>
       <div className="management-actions">
-        <label>팩 이름<input aria-label="새 온톨로지 팩 이름" maxLength={160} value={newPack.name} onChange={(event) => setNewPack({ ...newPack, name: event.target.value })} placeholder="예: 고객 지원" /></label>
-        <label>연결 컬렉션<select aria-label="팩 연결 컬렉션" value={newPack.collection_id} onChange={(event) => setNewPack({ ...newPack, collection_id: event.target.value })}><option value="">전체 지식</option>{collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}</select></label>
-        <label className="ontology-pack-description">설명<input aria-label="새 온톨로지 팩 설명" value={newPack.description} onChange={(event) => setNewPack({ ...newPack, description: event.target.value })} placeholder="이 팩이 다루는 업무 범위" /></label>
+        <label>팩 이름<input disabled={busy} aria-label="새 온톨로지 팩 이름" maxLength={160} value={newPack.name} onChange={(event) => setNewPack({ ...newPack, name: event.target.value })} placeholder="예: 고객 지원" /></label>
+        <label>연결 컬렉션<select disabled={busy} aria-label="팩 연결 컬렉션" value={newPack.collection_id} onChange={(event) => setNewPack({ ...newPack, collection_id: event.target.value })}><option value="">전체 지식</option>{collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}</select></label>
+        <label className="ontology-pack-description">설명<input disabled={busy} aria-label="새 온톨로지 팩 설명" value={newPack.description} onChange={(event) => setNewPack({ ...newPack, description: event.target.value })} placeholder="이 팩이 다루는 업무 범위" /></label>
         <button className="primary-button" disabled={busy || !newPack.name.trim()} onClick={() => void createPack()}>팩 만들기</button>
       </div>
     </section>
@@ -132,7 +149,7 @@ export function OntologyPacksView() {
     <div className="ontology-pack-layout">
       <section className="panel ontology-pack-list"><h2>팩 목록 <span>{packs.length}</span></h2>
         {packs.length === 0 && <p>등록된 팩이 없습니다. 업무 영역별 온톨로지를 팩으로 시작해 보세요.</p>}
-        {packs.map((pack) => <button type="button" key={pack.id} className={`ontology-pack-item ${selectedId === pack.id ? 'selected' : ''}`} aria-pressed={selectedId === pack.id} onClick={() => { setSelectedId(pack.id); void load(pack.id); }}>
+        {packs.map((pack) => <button type="button" key={pack.id} disabled={busy} className={`ontology-pack-item ${selectedId === pack.id ? 'selected' : ''}`} aria-pressed={selectedId === pack.id} onClick={() => { setNotice(''); void load(pack.id); }}>
           <span className={`pack-health ${pack.health || 'healthy'}`} aria-label={pack.health === 'warning' ? '점검 필요' : '정상'} />
           <span><b>{pack.name}</b><small>v{pack.version} · {statusNames[pack.status] || pack.status}</small></span>
           <span className="pack-doc-count">{pack.metrics?.documents ?? 0} 문서</span>
@@ -162,17 +179,18 @@ export function OntologyPacksView() {
         </section>
 
         <section className="panel ontology-pack-settings"><h3>팩 설정</h3><div className="management-actions">
-          <label>이름<input aria-label="팩 이름 수정" value={editPack.name} maxLength={160} onChange={(event) => setEditPack({ ...editPack, name: event.target.value })} /></label>
-          <label>컬렉션<select value={editPack.collection_id} onChange={(event) => setEditPack({ ...editPack, collection_id: event.target.value })}><option value="">전체 지식</option>{collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}</select></label>
-          <label>상태<select value={editPack.status} onChange={(event) => setEditPack({ ...editPack, status: event.target.value })}><option value="draft">초안</option><option value="active">사용 중</option><option value="paused">일시중지</option><option value="archived">보관</option></select></label>
-          <label className="ontology-pack-description">설명<input aria-label="팩 설명 수정" value={editPack.description} onChange={(event) => setEditPack({ ...editPack, description: event.target.value })} /></label>
-          <button className="outline-button" disabled={busy} onClick={() => void savePack()}>설정 저장</button>
+          <label>이름<input disabled={busy} aria-label="팩 이름 수정" value={editPack.name} maxLength={160} onChange={(event) => setEditPack({ ...editPack, name: event.target.value })} /></label>
+          <label>컬렉션<select disabled={busy} value={editPack.collection_id} onChange={(event) => setEditPack({ ...editPack, collection_id: event.target.value })}><option value="">전체 지식</option>{collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}</select></label>
+          <label>상태<select disabled={busy} value={editPack.status} onChange={(event) => setEditPack({ ...editPack, status: event.target.value })}><option value="draft">초안</option><option value="active">사용 중</option><option value="paused">일시중지</option><option value="archived">보관</option></select></label>
+          <label className="ontology-pack-description">설명<input disabled={busy} aria-label="팩 설명 수정" value={editPack.description} onChange={(event) => setEditPack({ ...editPack, description: event.target.value })} /></label>
+          <button className="outline-button" disabled={busy || !editPack.name.trim()} onClick={() => void savePack()}>설정 저장</button>
         </div></section>
 
         <section className="panel ontology-pack-changes"><h3>팩 온톨로지 변경</h3><p>클래스·속성·관계·제약을 JSON 배열로 제안합니다. 위험도가 높은 삭제나 범위 축소는 기존 승인 절차를 따릅니다.</p>
-          <label>변경 설명<input aria-label="온톨로지 팩 변경 설명" value={change.description} onChange={(event) => setChange({ ...change, description: event.target.value })} placeholder="예: 고객 지원 문의 유형과 담당 관계 추가" /></label>
-          <div className="ontology-json-fields">{(['classes', 'properties', 'relation_types', 'constraints'] as const).map((key) => <label key={key}>{({ classes: '클래스', properties: '속성', relation_types: '관계 유형', constraints: '제약' })[key]}<textarea rows={4} spellCheck={false} value={change[key]} onChange={(event) => setChange({ ...change, [key]: event.target.value })} /></label>)}</div>
-          <button className="primary-button" disabled={busy || !change.description.trim() || [change.classes, change.properties, change.relation_types, change.constraints].every((value) => !value.trim() || value.trim() === '[]')} onClick={() => void proposeChange()}>팩 변경 적용</button>
+          {selected.status === 'archived' && <p role="status">보관된 팩입니다. 변경하려면 팩 설정에서 상태를 먼저 바꾸세요.</p>}
+          <label>변경 설명<input disabled={busy} aria-label="온톨로지 팩 변경 설명" value={change.description} onChange={(event) => setChange({ ...change, description: event.target.value })} placeholder="예: 고객 지원 문의 유형과 담당 관계 추가" /></label>
+          <div className="ontology-json-fields">{(['classes', 'properties', 'relation_types', 'constraints'] as const).map((key) => <label key={key}>{({ classes: '클래스', properties: '속성', relation_types: '관계 유형', constraints: '제약' })[key]}<textarea disabled={busy} rows={4} spellCheck={false} value={change[key]} onChange={(event) => setChange({ ...change, [key]: event.target.value })} /></label>)}</div>
+          <button className="primary-button" disabled={busy || selected.status === 'archived' || !change.description.trim() || [change.classes, change.properties, change.relation_types, change.constraints].every((value) => !value.trim() || value.trim() === '[]')} onClick={() => void proposeChange()}>팩 변경 적용</button>
         </section>
 
         <section className="panel ontology-pack-history"><h3>버전 및 변경 이력</h3>

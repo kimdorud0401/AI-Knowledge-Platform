@@ -27,6 +27,18 @@ function headers(principal: Principal): Record<string, string> {
 beforeAll(async () => { await seedIfEmpty(); });
 
 describe('Wiki category management and use', () => {
+  it('allows platform administrators to manage categories and import categorized Wiki documents', async () => {
+    const admin = headers({ ...curator, roles: ['platform-admin'] });
+    const category = await request(app).post('/api/v1/wiki-categories').set(admin)
+      .set('idempotency-key', `platform-category-${token}`).send({ name: `관리자 분류 ${token}` }).expect(201);
+    const imported = await request(app).post('/api/v1/page-management/import-documents').set(admin)
+      .field('collection_id', 'col_product').field('category_id', category.body.id)
+      .attach('files', Buffer.from(`# 관리자 Wiki ${token}\n\n플랫폼 관리자가 등록한 업무 절차입니다.`), 'platform-admin.md').expect(202);
+    expect(imported.body).toMatchObject({ created: 1, failed: 0 });
+    await request(app).get('/api/v1/page-management').set(admin).expect(200);
+    await request(app).get('/api/v1/relation-management').set(admin).expect(200);
+  });
+
   it('limits category changes to curators and prevents duplicate normalized names', async () => {
     const name = `제품 문서 ${token}`;
     const created = await request(app).post('/api/v1/wiki-categories').set(headers(curator))

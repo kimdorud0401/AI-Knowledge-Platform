@@ -1,4 +1,5 @@
-import type { Express } from 'express';
+import type { Express, RequestHandler } from 'express';
+import path from 'node:path';
 import { context } from '../http/context.js';
 import { getDb, transaction } from '../db.js';
 import { id, nowIso, sha256 } from '../id.js';
@@ -11,6 +12,7 @@ import { appendAudit } from '../audit.js';
 import { quotaService, resolveActiveModelId } from '../quota.js';
 import { assertModelCredentialsUsable } from '../security-ops.js';
 import { invalidateSearchCache } from '../search.js';
+import { ingestDocument } from '../ingest.js';
 import type { EffectiveScope } from '../../shared/types.js';
 
 type Row = Record<string, any>;
@@ -25,7 +27,7 @@ function serialize(row: Row): Row {
 function snapshot(scope: EffectiveScope, row: Row) {
   getDb().prepare('INSERT INTO page_revisions VALUES (?, ?, ?, ?, ?, ?)').run(id('rev'), scope.tenantId, row.id, JSON.stringify(row), scope.principalId, nowIso());
 }
-export function registerKnowledgeManagement(app: Express): void {
+export function registerKnowledgeManagement(app: Express, markdownUpload: RequestHandler): void {
   app.get('/api/v1/graph/path', (req, res) => {
     const { scope } = context(res);
     const source = String(req.query.source || ''); const target = String(req.query.target || '');
@@ -75,6 +77,111 @@ export function registerKnowledgeManagement(app: Express): void {
     snapshot(scope, row);
     appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'page.create', resourceType: 'page', resourceId: pageId, correlationId });
     invalidateSearchCache(); res.status(201).json(serialize(row));
+  });
+  app.post('/api/v1/page-management/import-markdown', markdownUpload, async (req, res, next) => {
+    try {
+      const { scope, principal, correlationId } = context(res);
+      const files = (req.files || []) as Express.Multer.File[];
+      if (!files.length) { res.status(400).json({ detail: '가져올 Markdown 파일을 선택하세요.' }); return; }
+      if (files.some((file) => !['.md', '.markdown'].includes(path.extname(file.originalname).toLowerCase()))) {
+        res.status(415).json({ detail: 'Markdown 파일(.md, .markdown)만 가져올 수 있습니다.' }); return;
+      }
+      const collectionId = String(req.body.collection_id || principal.collectionIds[0] || '');
+      const securityLabel = String(req.body.security_label || 'internal');
+      const collectionExists = Boolean(getDb().prepare('SELECT 1 FROM collections WHERE tenant_id = ? AND id = ?').get(scope.tenantId, collectionId));
+      if (!['public', 'internal', 'confidential', 'restricted'].includes(securityLabel)
+        || !collectionExists || !AuthorizationService.canRead(scope, { tenantId: scope.tenantId, collectionId, securityLabel })) {
+        res.status(403).json({ detail: '선택한 Collection 또는 보안 등급에 가져올 권한이 없습니다.' }); return;
+      }
+      const reservationId = quotaService.reserveStorage(scope.tenantId, files.reduce((total, file) => total + file.size, 0));
+      try {
+        const results: Row[] = [];
+        for (const [index, file] of files.entries()) {
+          let documentId: string | undefined;
+          try {
+            const markdown = file.buffer.toString('utf8').replace(/^\uFEFF/u, '').trim();
+            if (!markdown) throw new Error('빈 Markdown 파일은 가져올 수 없습니다.');
+            const heading = markdown.match(/^\s*#\s+(.+?)\s*#*\s*$/mu)?.[1]?.trim();
+            const title = (heading || path.basename(file.originalname, path.extname(file.originalname))).slice(0, 300).trim() || 'Untitled Wiki';
+            if (markdown.length > 2_000_000) throw new Error('Wiki 본문은 최대 2,000,000자까지 가져올 수 있습니다.');
+          const summaryText = markdown.split(/\r?\n\s*\r?\n/u).map((part) => part.trim())
+            .find((part) => part && !/^#{1,6}\s/u.test(part)) || title;
+          const summary = summaryText.replace(/^\s*>\s?/gmu, '').slice(0, 10000);
+          const sections: string[] = [];
+          let sectionParts: string[] = []; let sectionLength = 0;
+          for (const character of markdown) {
+            if (sectionLength + character.length > 20000) {
+              sections.push(sectionParts.join('')); sectionParts = []; sectionLength = 0;
+            }
+            sectionParts.push(character); sectionLength += character.length;
+          }
+          if (sectionParts.length) sections.push(sectionParts.join(''));
+            if (sections.length > 100) throw new Error('Wiki 본문은 최대 2,000,000자까지 가져올 수 있습니다.');
+            const document = await ingestDocument({
+              tenantId: scope.tenantId, principalId: scope.principalId, accessScope: scope,
+              allowRestore: principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin'].includes(role)),
+              title, filename: file.originalname, mimeType: file.mimetype || 'text/markdown', buffer: file.buffer,
+              collectionId, securityLabel: securityLabel as 'public' | 'internal' | 'confidential' | 'restricted',
+              author: principal.displayName, bulk: true,
+            });
+            documentId = document.documentId;
+            appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'document.ingest',
+              resourceType: 'document', resourceId: document.documentId, correlationId,
+              details: { status: document.status, contentHash: document.contentHash, fragmentCount: document.fragmentCount, source: 'markdown_wiki_import' } });
+            const evidenceRows = getDb().prepare(`SELECT id FROM evidence WHERE tenant_id = ? AND document_id = ? ORDER BY created_at, id LIMIT 100`)
+              .all(scope.tenantId, document.documentId) as Array<{ id: string }>;
+            const evidenceIds = evidenceRows.map((row) => row.id);
+            if (!evidenceIds.length) throw new Error('색인된 원문에서 Wiki 근거를 만들지 못했습니다.');
+
+            const existingPages = getDb().prepare("SELECT * FROM materialized_pages WHERE tenant_id = ? AND page_type = 'wiki' AND title = ?")
+              .all(scope.tenantId, title) as Row[];
+            const existing = existingPages.find((row) => {
+              try {
+                const storedIds = JSON.parse(row.evidence_ids_json) as string[];
+                return storedIds.length === evidenceIds.length && storedIds.every((eid) => evidenceIds.includes(eid));
+              } catch { return false; }
+            });
+            if (existing) {
+              results.push({ filename: file.originalname, status: 'duplicate', document_id: document.documentId,
+                document_status: document.status, page_id: existing.id, title });
+              continue;
+            }
+
+            const value = validatePage(scope, { title, summary, sections, evidenceIds });
+            if (typeof value === 'string') throw new Error(value);
+
+            const pageId = id('page'); const timestamp = nowIso();
+            const row = transaction((db) => {
+              db.prepare(`INSERT INTO materialized_pages (id, tenant_id, page_type, slug, title, summary, body_json, evidence_ids_json, generator_version, source_snapshot, stale, status, security_label, created_at, updated_at)
+                VALUES (?, ?, 'wiki', ?, ?, ?, ?, ?, 'markdown-import@1.0', ?, 0, 'draft', ?, ?, ?)`)
+                .run(pageId, scope.tenantId, pageId, value.title, value.summary, JSON.stringify({ sections: value.sections }),
+                  JSON.stringify(value.evidenceIds), sha256(JSON.stringify(value)), value.security, timestamp, timestamp);
+              const created = db.prepare('SELECT * FROM materialized_pages WHERE id = ?').get(pageId) as Row;
+              snapshot(scope, created);
+              return created;
+            });
+            appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'page.markdown_import',
+              resourceType: 'page', resourceId: pageId, correlationId,
+              details: { documentId: document.documentId, filename: file.originalname, evidenceCount: evidenceIds.length } });
+            results.push({ filename: file.originalname, status: 'imported', document_id: document.documentId,
+              document_status: document.status, page_id: pageId, title: row.title });
+          } catch (error) {
+            results.push({ filename: file.originalname, status: 'failed', ...(documentId ? { document_id: documentId } : {}),
+              error: error instanceof Error ? error.message : String(error) });
+          }
+          if ((index + 1) % 10 === 0) await new Promise<void>((resolve) => setImmediate(resolve));
+        }
+        const created = results.filter((result) => result.status === 'imported').length;
+        const duplicates = results.filter((result) => result.status === 'duplicate').length;
+        const failed = results.filter((result) => result.status === 'failed').length;
+        appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'page.markdown_bulk_import',
+          resourceType: 'job', correlationId, details: { total: files.length, created, duplicates, failed } });
+        if (created) invalidateSearchCache();
+        res.status(202).json({ total: files.length, created, duplicates, failed, results });
+      } finally {
+        quotaService.releaseStorageReservation(scope.tenantId, reservationId);
+      }
+    } catch (error) { next(error); }
   });
   app.get('/api/v1/page-management/:id/revisions', (req, res) => {
     const { scope } = context(res);

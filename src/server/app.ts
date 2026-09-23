@@ -496,6 +496,7 @@ export function createApp() {
       'POST /api/v1/entities/merge',
       'POST /api/v1/ontology/extensions',
       'POST /api/v1/ontology/rollback',
+      'POST /api/v1/wiki-categories',
       'PUT /api/v1/quotas',
       'PUT /api/v1/budgets',
     ]);
@@ -504,6 +505,7 @@ export function createApp() {
       // Multipart document imports are intrinsically retry-safe: indexed evidence identifies an existing draft.
       && !(['POST', 'PATCH'].includes(req.method) && /^\/api\/v1\/(?:page-management|relation-management)(?:\/|$)/u.test(req.path)
         && !['/api/v1/page-management/import-markdown', '/api/v1/page-management/import-documents'].includes(req.path))
+      && !(['PATCH', 'DELETE'].includes(req.method) && /^\/api\/v1\/wiki-categories\/[^/]+$/u.test(req.path))
       && !/^PATCH \/api\/v1\/models\/[^/]+$/.test(routeKey)
       && !/^POST \/api\/v1\/jobs\/[^/]+\/retry$/.test(routeKey)
       && !/^POST \/api\/v1\/connectors\/[^/]+\/sync$/.test(routeKey)) { next(); return; }
@@ -1466,15 +1468,23 @@ export function createApp() {
       return;
     }
     const requestedCollectionId = req.query.collection ? String(req.query.collection) : undefined;
+    const requestedWikiCategoryId = req.query.wiki_category_id ? String(req.query.wiki_category_id) : undefined;
+    const requestedType = req.query.type ? String(req.query.type) : undefined;
+    if (requestedWikiCategoryId && requestedType && requestedType !== 'wiki') {
+      res.status(400).type('application/problem+json').json(problem(400, 'WIKI_CATEGORY_TYPE_MISMATCH', 'Wiki category requires Wiki results',
+        'wiki_category_id can only be combined with type=wiki.', correlationId));
+      return;
+    }
     if (selectedPack?.collection_id && requestedCollectionId && selectedPack.collection_id !== requestedCollectionId) {
       res.status(400).type('application/problem+json').json(problem(400, 'ONTOLOGY_PACK_COLLECTION_MISMATCH', 'Pack collection mismatch',
         'The selected ontology pack is linked to a different collection.', correlationId));
       return;
     }
     const response = await adapterRegistry.resolve('vectorIndex').search(query, scope, {
-      limit: Number(req.query.limit || 20), offset: parseCursor(req.query.cursor), type: req.query.type ? String(req.query.type) : undefined,
+      limit: Number(req.query.limit || 20), offset: parseCursor(req.query.cursor), type: requestedWikiCategoryId ? 'wiki' : requestedType,
       collectionId: requestedCollectionId || (selectedPack?.collection_id ? String(selectedPack.collection_id) : undefined),
       ontologyPackageId: requestedPackageId || (requestedCollectionId ? activeOntologyPackForCollection(scope.tenantId, requestedCollectionId) : undefined),
+      wikiCategoryId: requestedWikiCategoryId,
       projectId: req.query.project ? String(req.query.project) : undefined,
       securityLabel: req.query.security ? String(req.query.security) : undefined,
       language: req.query.language ? String(req.query.language) : undefined,
@@ -2594,8 +2604,10 @@ export function createApp() {
   app.get('/api/v1/pages', (req, res) => {
     const { scope } = context(res);
     const rows = getDb().prepare("SELECT * FROM materialized_pages WHERE tenant_id = ? AND status IN ('published','approved') ORDER BY updated_at DESC").all(scope.tenantId) as JsonRecord[];
+    const categoryId = req.query.category_id ? String(req.query.category_id) : undefined;
     const pages = rows.filter((row) => materializedPageVisible(scope, row))
       .filter((row) => !req.query.type || row.page_type === req.query.type)
+      .filter((row) => !categoryId || (categoryId === 'uncategorized' ? !row.category_id : row.category_id === categoryId))
       .map((row) => ({ ...row, body: JSON.parse(String(row.body_json)), evidence_ids: JSON.parse(String(row.evidence_ids_json)) }));
     res.json({ total: pages.length, pages });
   });

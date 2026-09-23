@@ -95,6 +95,31 @@
       "responses": { "200": { "description": "변경된 팩" }, "403": { "$ref": "#/components/responses/problemResponse" }, "404": { "$ref": "#/components/responses/problemResponse" } }
     }
   },
+  "/wiki-categories": {
+    "get": {
+      "tags": ["Knowledge"], "operationId": "listWikiCategories", "summary": "현재 권한 범위의 Wiki 카테고리와 문서 수",
+      "responses": { "200": { "description": "사용 가능한 카테고리와 게시된 Wiki 수" } }
+    },
+    "post": {
+      "tags": ["Knowledge"], "operationId": "createWikiCategory", "summary": "Wiki 카테고리 추가",
+      "parameters": [{ "$ref": "#/components/parameters/idempotencyKey" }],
+      "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string", "minLength": 1, "maxLength": 80 }, "description": { "type": "string", "maxLength": 2000 } }, "additionalProperties": false } } } },
+      "responses": { "201": { "description": "생성된 Wiki 카테고리" }, "403": { "$ref": "#/components/responses/problemResponse" }, "409": { "$ref": "#/components/responses/problemResponse" } }
+    }
+  },
+  "/wiki-categories/{id}": {
+    "patch": {
+      "tags": ["Knowledge"], "operationId": "editWikiCategory", "summary": "Wiki 카테고리 이름과 설명 수정",
+      "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }, { "$ref": "#/components/parameters/idempotencyKey" }],
+      "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "name": { "type": "string", "minLength": 1, "maxLength": 80 }, "description": { "type": "string", "maxLength": 2000 } }, "additionalProperties": false } } } },
+      "responses": { "200": { "description": "수정된 Wiki 카테고리" }, "403": { "$ref": "#/components/responses/problemResponse" }, "404": { "$ref": "#/components/responses/problemResponse" }, "409": { "$ref": "#/components/responses/problemResponse" } }
+    },
+    "delete": {
+      "tags": ["Knowledge"], "operationId": "deleteWikiCategory", "summary": "사용 중이 아닌 Wiki 카테고리 삭제",
+      "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }, { "$ref": "#/components/parameters/idempotencyKey" }],
+      "responses": { "200": { "description": "삭제된 Wiki 카테고리" }, "403": { "$ref": "#/components/responses/problemResponse" }, "404": { "$ref": "#/components/responses/problemResponse" }, "409": { "$ref": "#/components/responses/problemResponse" } }
+    }
+  },
   "/page-management": {
     "get": {
       "tags": [
@@ -174,6 +199,10 @@
                     "wiki",
                     "faq"
                   ]
+                },
+                "category_id": {
+                  "type": ["string", "null"],
+                  "description": "Wiki 카테고리 ID. 생략하거나 null이면 미분류로 저장합니다."
                 },
                 "topic": {
                   "type": "string"
@@ -282,6 +311,10 @@
                     "wiki",
                     "faq"
                   ]
+                },
+                "category_id": {
+                  "type": ["string", "null"],
+                  "description": "Wiki 카테고리 ID. 생략하거나 null이면 미분류로 저장합니다."
                 },
                 "topic": {
                   "type": "string"
@@ -799,6 +832,7 @@
           { "name": "type", "in": "query", "schema": { "type": "string", "enum": ["fragment", "entity", "wiki", "faq", "project", "person", "process"] } },
           { "name": "collection", "in": "query", "schema": { "type": "string" } },
           { "name": "ontology_package_id", "in": "query", "schema": { "type": "string", "description": "활성 온톨로지 팩의 검색 어휘를 적용합니다." } },
+          { "name": "wiki_category_id", "in": "query", "schema": { "type": "string", "description": "Wiki 검색을 특정 카테고리로 제한합니다. 'uncategorized'는 미분류입니다." } },
           { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } },
           { "name": "cursor", "in": "query", "schema": { "type": "string" } }
         ],
@@ -849,7 +883,7 @@
       "get": { "tags": ["Graph"], "operationId": "analyzeImpact", "summary": "변경 영향 경로", "parameters": [{ "$ref": "#/components/parameters/entityId" }], "responses": { "200": { "description": "Impact paths" }, "404": { "$ref": "#/components/responses/problemResponse" } } }
     },
     "/pages": {
-      "get": { "tags": ["Knowledge"], "operationId": "listMaterializedPages", "summary": "Wiki·FAQ 파생 View", "responses": { "200": { "description": "Visible published pages" } } }
+      "get": { "tags": ["Knowledge"], "operationId": "listMaterializedPages", "summary": "Wiki·FAQ 파생 View", "parameters": [{ "name": "type", "in": "query", "schema": { "type": "string", "enum": ["wiki", "faq"] } }, { "name": "category_id", "in": "query", "schema": { "type": "string", "description": "Wiki 카테고리 ID 또는 미분류" } }], "responses": { "200": { "description": "Visible published pages" } } }
     },
     "/jobs": {
       "get": { "tags": ["Operations"], "operationId": "listJobs", "summary": "수집 Job·Checkpoint·오류", "responses": { "200": { "description": "Jobs" } } }

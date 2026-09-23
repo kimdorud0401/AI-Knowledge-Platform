@@ -650,14 +650,16 @@ async function executeTool(
     case 'knowledge.search': {
       const filters = plainRecord(args.filters) || {};
       const requestedCollectionId = filters.collection_id ? String(filters.collection_id) : undefined;
+      const requestedWikiCategoryId = filters.wiki_category_id ? String(filters.wiki_category_id) : undefined;
       const selectedPack = resolveMcpOntologyPack(scope,
         filters.ontology_package_id ? String(filters.ontology_package_id) : undefined, requestedCollectionId);
       const response = await adapterRegistry.resolve('vectorIndex').search(String(args.query || ''), scope, {
         limit: Number(args.max_results || 20),
         locale: String(args.locale || principal.locale),
-        type: filters.type ? String(filters.type) : undefined,
+        type: requestedWikiCategoryId ? 'wiki' : filters.type ? String(filters.type) : undefined,
         collectionId: selectedPack.collectionId || requestedCollectionId,
         ontologyPackageId: selectedPack.ontologyPackageId,
+        wikiCategoryId: requestedWikiCategoryId,
         projectId: filters.project_id ? String(filters.project_id) : undefined,
         securityLabel: filters.security_label ? String(filters.security_label) : undefined,
         language: filters.language ? String(filters.language) : undefined,

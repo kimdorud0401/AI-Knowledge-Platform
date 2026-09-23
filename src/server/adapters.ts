@@ -20,6 +20,7 @@ export interface SearchAdapterOptions {
   type?: string;
   collectionId?: string;
   ontologyPackageId?: string;
+  wikiCategoryId?: string;
   projectId?: string;
   securityLabel?: string;
   language?: string;

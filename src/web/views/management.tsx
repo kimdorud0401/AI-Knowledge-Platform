@@ -6,6 +6,7 @@ import { statusLabels, typeLabels } from '../labels';
 import { ResourceDrawer, type ResourceTarget } from '../resource-drawer';
 import type { Json } from '../types';
 import { OntologyPacksView } from './ontology-packs';
+import { WikiCategoriesView } from './wiki-categories';
 
 function EvidencePicker({ ids, onChange }: { ids: string[]; onChange: (ids: string[]) => void }) {
   const [query, setQuery] = useState(''); const [results, setResults] = useState<Json[]>([]); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
@@ -32,27 +33,28 @@ function EvidencePicker({ ids, onChange }: { ids: string[]; onChange: (ids: stri
     {source && <ResourceDrawer target={source} onClose={() => setSource(null)} />}
   </fieldset>;
 }
-const blankPage = () => ({ title: '', summary: '', content: '', evidence_ids: [] as string[], page_type: 'wiki', id: '', revision: '', status: 'draft' });
+const blankPage = () => ({ title: '', summary: '', content: '', evidence_ids: [] as string[], page_type: 'wiki', category_id: '', id: '', revision: '', status: 'draft' });
 export function ManagementView() {
   const [tab, setTab] = useState('pages'); const [pages, setPages] = useState<Json[]>([]); const [relations, setRelations] = useState<Json[]>([]); const [entities, setEntities] = useState<Json[]>([]);
-  const [collections, setCollections] = useState<Json[]>([]); const [importCollection, setImportCollection] = useState(''); const [importFiles, setImportFiles] = useState<File[]>([]);
+  const [collections, setCollections] = useState<Json[]>([]); const [categories, setCategories] = useState<Json[]>([]); const [importCollection, setImportCollection] = useState(''); const [importCategoryId, setImportCategoryId] = useState(''); const [categoryFilter, setCategoryFilter] = useState(''); const [importFiles, setImportFiles] = useState<File[]>([]);
   const importInput = useRef<HTMLInputElement>(null);
   const [types, setTypes] = useState<string[]>([]); const [page, setPage] = useState(blankPage); const [relation, setRelation] = useState<Json>({ status: 'candidate' });
   const [topic, setTopic] = useState(''); const [revisions, setRevisions] = useState<Json[]>([]); const [compare, setCompare] = useState('');
   const [busy, setBusy] = useState(false); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [notice, setNotice] = useState('');
-  const load = async () => {
-    setLoading(true); setError('');
+  const load = async (showLoading = true) => {
+    if (showLoading) setLoading(true); setError('');
     try {
-      const [p, r, ontology, overview] = await Promise.all([api<Json>('/api/v1/page-management'), api<Json>('/api/v1/relation-management'), api<Json>('/api/v1/ontology'), api<Json>('/api/v1/overview')]);
+      const [p, r, ontology, overview, categoryData] = await Promise.all([api<Json>('/api/v1/page-management'), api<Json>('/api/v1/relation-management'), api<Json>('/api/v1/ontology'), api<Json>('/api/v1/overview'), api<Json>('/api/v1/wiki-categories')]);
       setPages(p.pages); setRelations(r.relations); setEntities(r.entities);
+      setCategories(categoryData.categories || []);
       setCollections(overview.collections || []);
       setImportCollection((current) => overview.collections?.some((item: Json) => item.id === current) ? current : (overview.collections?.[0]?.id || ''));
       setTypes((ontology.relation_types || ontology.ontology?.relation_types || []).map((t: string | Json) => typeof t === 'string' ? t : t.name || t.type));
-    } catch (e) { setError((e as Error).message); } finally { setLoading(false); }
+    } catch (e) { setError((e as Error).message); } finally { if (showLoading) setLoading(false); }
   };
   useEffect(() => { void load(); }, []);
   const choosePage = async (p: Json) => {
-    setPage({ ...blankPage(), ...p, content: (p.body?.sections || []).map((s: string | Json) => typeof s === 'string' ? s : `${s.heading || ''}\n${s.text || s.content || ''}`).join('\n\n') });
+    setPage({ ...blankPage(), ...p, category_id: p.category_id || '', content: (p.body?.sections || []).map((s: string | Json) => typeof s === 'string' ? s : `${s.heading || ''}\n${s.text || s.content || ''}`).join('\n\n') });
     setRevisions([]); setCompare(''); setError('');
     try { const data = await api<Json>(`/api/v1/page-management/${p.id}/revisions`); setRevisions(data.revisions); }
     catch (e) { setError((e as Error).message); }
@@ -72,6 +74,7 @@ export function ManagementView() {
       const form = new FormData();
       importFiles.forEach((file) => form.append('files', file));
       form.append('collection_id', importCollection); form.append('security_label', 'internal');
+      if (importCategoryId) form.append('category_id', importCategoryId);
       const result = await api<Json>('/api/v1/page-management/import-documents', { method: 'POST', body: form });
       await load();
       if (!result.failed) { setImportFiles([]); if (importInput.current) importInput.current.value = ''; }
@@ -81,28 +84,33 @@ export function ManagementView() {
     finally { setBusy(false); }
   };
   const old = revisions.find((rev) => rev.id === compare)?.page;
-  return <div className="page"><PageHeading eyebrow="Knowledge management" title="지식 관리" description="Wiki·FAQ 초안을 편집하고 게시를 요청하거나, 근거에 연결된 관계를 관리합니다." actions={<button className="outline-button" disabled={loading || busy} onClick={() => void load()}>새로고침</button>} />
-    <div className="management-actions"><button className="outline-button" aria-pressed={tab === 'pages'} onClick={() => setTab('pages')}>Wiki·FAQ</button><button className="outline-button" aria-pressed={tab === 'relations'} onClick={() => setTab('relations')}>관계 관리</button><button className="outline-button" aria-pressed={tab === 'packs'} onClick={() => setTab('packs')}>온톨로지 팩</button></div>
+  const visiblePages = pages.filter((item) => !categoryFilter
+    || (item.page_type === 'wiki' && (categoryFilter === 'uncategorized' ? !item.category_id : item.category_id === categoryFilter)));
+  return <div className="page"><PageHeading eyebrow="Knowledge management" title="지식 관리" description="Wiki를 카테고리로 나눠 업로드·검색·정리하고, FAQ 초안과 근거에 연결된 관계를 관리합니다." actions={<button className="outline-button" disabled={loading || busy} onClick={() => void load()}>새로고침</button>} />
+    <div className="management-actions"><button className="outline-button" aria-pressed={tab === 'pages'} onClick={() => setTab('pages')}>Wiki·FAQ</button><button className="outline-button" aria-pressed={tab === 'categories'} onClick={() => setTab('categories')}>Wiki 카테고리</button><button className="outline-button" aria-pressed={tab === 'relations'} onClick={() => setTab('relations')}>관계 관리</button><button className="outline-button" aria-pressed={tab === 'packs'} onClick={() => setTab('packs')}>온톨로지 팩</button></div>
     {tab === 'pages' && <section className="panel" aria-labelledby="document-import-title"><h2 id="document-import-title">문서 일괄 가져오기</h2><p>PDF, Word(.doc/.docx), PowerPoint(.pptx), Excel(.xlsx), Markdown, HTML, TXT, EML, JSON, CSV 파일을 여러 개 선택하면 검색 색인과 근거가 연결된 Wiki 초안을 함께 만듭니다. 게시 전에는 검토가 필요합니다.</p>
       <div className="management-actions"><label>Collection<select aria-label="문서 가져오기 Collection" value={importCollection} onChange={(e) => setImportCollection(e.target.value)} disabled={busy || !collections.length}><option value="">Collection 선택</option>{collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}</select></label>
+        <label>Wiki 카테고리<select aria-label="가져올 Wiki 카테고리" value={importCategoryId} onChange={(e) => setImportCategoryId(e.target.value)} disabled={busy}><option value="">미분류</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
         <label>문서 파일<input ref={importInput} aria-label="Wiki로 가져올 문서 파일" type="file" accept=".pdf,.doc,.docx,.pptx,.xlsx,.md,.markdown,.html,.htm,.txt,.eml,.json,.csv" multiple disabled={busy} onChange={(e) => setImportFiles(Array.from(e.target.files || []))} /></label>
         <button className="primary-button" disabled={busy || !importFiles.length || !importCollection} onClick={() => void importDocuments()}>{busy ? <><LoaderCircle className="spin" size={16} /> 가져오는 중…</> : <><UploadCloud size={16} /> {importFiles.length ? `${importFiles.length}개 파일 가져오기` : '파일 선택'}</>}</button>
       </div></section>}
     {error && <ErrorNotice message={error} />}{notice && <p role="status">{notice}</p>}
-    {tab === 'packs' ? <OntologyPacksView /> : loading ? <Loading label="관리할 지식을 불러옵니다" /> : <div className="management-layout">
+    {tab === 'packs' ? <OntologyPacksView /> : tab === 'categories' ? loading ? <Loading label="Wiki 카테고리를 불러옵니다" /> : <WikiCategoriesView categories={categories} onChanged={() => load(false)} /> : loading ? <Loading label="관리할 지식을 불러옵니다" /> : <div className="management-layout">
       <section className="panel management-list"><h2>{tab === 'pages' ? '페이지 목록' : '관계 목록'}</h2>
-        <button className="primary-button" disabled={busy} onClick={() => { setPage(blankPage()); setRelation({ status: 'candidate' }); setRevisions([]); setCompare(''); }}>새로 만들기</button>
-        {(tab === 'pages' ? pages : relations).length === 0 && <p>아직 등록된 항목이 없습니다.</p>}
-        {(tab === 'pages' ? pages : relations).map((item) => <button className="outline-button" disabled={busy} key={item.id} onClick={() => tab === 'pages' ? void choosePage(item) : setRelation(item)}>{item.title || item.label} · {statusLabels[item.status] || item.status}{item.stale ? ' · 근거 재검토' : ''}</button>)}
+        {tab === 'pages' && <label>카테고리 필터<select aria-label="Wiki 관리 카테고리 필터" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}><option value="">모든 페이지</option><option value="uncategorized">미분류 Wiki</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>}
+        <button className="primary-button" disabled={busy} onClick={() => { setPage({ ...blankPage(), category_id: categoryFilter !== 'uncategorized' ? categoryFilter : '' }); setRelation({ status: 'candidate' }); setRevisions([]); setCompare(''); }}>새로 만들기</button>
+        {(tab === 'pages' ? visiblePages : relations).length === 0 && <p>아직 등록된 항목이 없습니다.</p>}
+        {(tab === 'pages' ? visiblePages : relations).map((item) => <button className="outline-button" disabled={busy} key={item.id} onClick={() => tab === 'pages' ? void choosePage(item) : setRelation(item)}>{item.title || item.label}{item.category_id ? ` · ${categories.find((category) => category.id === item.category_id)?.name || 'Wiki 카테고리'}` : ''} · {statusLabels[item.status] || item.status}{item.stale ? ' · 근거 재검토' : ''}</button>)}
       </section>
       <section className="panel management-editor">{tab === 'pages' ? <>
         <h2>{page.id ? '페이지 편집' : '새 페이지'}</h2>
         <fieldset disabled={busy}><legend>근거 기반 초안 생성</legend><label>주제<input aria-label="초안 생성 주제" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="예: Atlas 프로젝트의 운영 원칙" /></label>
-          <button className="outline-button" disabled={!topic.trim()} onClick={() => void perform(async () => { const draft = await api<Json>('/api/v1/page-management', { method: 'POST', body: JSON.stringify({ topic, page_type: page.page_type }) }); await choosePage(draft); setNotice('초안을 생성했습니다. 본문과 근거를 확인하세요.'); })}>새 초안 생성</button></fieldset>
+          <button className="outline-button" disabled={!topic.trim()} onClick={() => void perform(async () => { const draft = await api<Json>('/api/v1/page-management', { method: 'POST', body: JSON.stringify({ topic, page_type: page.page_type, category_id: page.category_id || null }) }); await choosePage(draft); setNotice('초안을 생성했습니다. 본문과 근거를 확인하세요.'); })}>새 초안 생성</button></fieldset>
         {page.status === 'published' && <p>저장하면 재검토를 위한 초안으로 전환되어 게시 목록에서 내려갑니다. 변경 전 내용은 버전 기록에 보관됩니다.</p>}
         {page.status === 'pending_approval' && <p>게시 검토 중입니다. 승인 화면에서 처리한 뒤 새로고침하세요.</p>}
         <fieldset disabled={busy || page.status === 'pending_approval'}><legend>내용 편집</legend>
           <label>유형<select value={page.page_type} disabled={Boolean(page.id)} onChange={(e) => setPage({ ...page, page_type: e.target.value })}><option value="wiki">Wiki</option><option value="faq">FAQ</option></select></label>
+          {page.page_type === 'wiki' && <label>카테고리<select aria-label="Wiki 카테고리" value={page.category_id || ''} onChange={(e) => setPage({ ...page, category_id: e.target.value })}><option value="">미분류</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select>{categories.length === 0 && <small>먼저 Wiki 카테고리 탭에서 카테고리를 추가하세요.</small>}</label>}
           <label>제목<input aria-label="페이지 제목" maxLength={300} value={page.title} onChange={(e) => setPage({ ...page, title: e.target.value })} /></label>
           <label>요약<textarea value={page.summary} onChange={(e) => setPage({ ...page, summary: e.target.value })} /></label>
           <label>본문 (빈 줄로 단락 구분)<textarea rows={10} value={page.content} onChange={(e) => setPage({ ...page, content: e.target.value })} /></label>

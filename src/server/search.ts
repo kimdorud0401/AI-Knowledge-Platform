@@ -13,6 +13,7 @@ interface SearchOptions {
   type?: string;
   collectionId?: string;
   ontologyPackageId?: string;
+  wikiCategoryId?: string;
   projectId?: string;
   securityLabel?: string;
   language?: string;
@@ -372,8 +373,10 @@ function entityAndPageResults(query: string, plan: QueryPlan, scope: EffectiveSc
     }
   }
   if (!options.type || options.type === 'wiki' || options.type === 'faq') {
-    const rows = getDb().prepare(`SELECT * FROM materialized_pages WHERE tenant_id = ? AND status = 'published' AND stale = 0 AND (lower(title) LIKE ? OR lower(summary) LIKE ?) LIMIT 20`)
-      .all(scope.tenantId, like, like) as Array<Record<string, unknown>>;
+    const rows = getDb().prepare(`SELECT * FROM materialized_pages WHERE tenant_id = ? AND status = 'published' AND stale = 0
+      AND (? IS NULL OR (? = 'uncategorized' AND category_id IS NULL) OR category_id = ?)
+      AND (lower(title) LIKE ? OR lower(summary) LIKE ?) LIMIT 20`)
+      .all(scope.tenantId, options.wikiCategoryId || null, options.wikiCategoryId || null, options.wikiCategoryId || null, like, like) as Array<Record<string, unknown>>;
     for (const row of rows) {
       if (!materializedPageVisible(scope, row)) continue;
       if (options.type && options.type !== row.page_type) continue;
@@ -409,14 +412,16 @@ export function searchKnowledge(query: string, scope: EffectiveScope, options: S
   const plan = buildQueryPlan(query, scope, options);
   stages.push(timing('query_understanding', started));
   const knowledgeVersion = (getDb().prepare('SELECT max(updated_at) AS value FROM documents WHERE tenant_id = ?').get(scope.tenantId) as { value?: string }).value || 'empty';
-  const pageVersion = sha256(JSON.stringify(getDb().prepare('SELECT id, status, stale, source_snapshot, updated_at FROM materialized_pages WHERE tenant_id = ? ORDER BY id').all(scope.tenantId)));
+  const pageVersion = sha256(JSON.stringify(getDb().prepare('SELECT id, category_id, status, stale, source_snapshot, updated_at FROM materialized_pages WHERE tenant_id = ? ORDER BY id').all(scope.tenantId)));
   const connectorAclVersion = getDb().prepare(`SELECT
       (SELECT count(*) FROM connector_items WHERE tenant_id = ? AND permission_managed = 1) AS managed_count,
       (SELECT max(updated_at) FROM connector_items WHERE tenant_id = ? AND permission_managed = 1) AS managed_updated_at,
       (SELECT count(*) FROM resource_acl WHERE tenant_id = ? AND principal_id = ? AND permission = 'read') AS acl_count,
       (SELECT max(updated_at) FROM resource_acl WHERE tenant_id = ? AND principal_id = ? AND permission = 'read') AS acl_updated_at`)
     .get(scope.tenantId, scope.tenantId, scope.tenantId, scope.principalId, scope.tenantId, scope.principalId);
-  const cacheKey = sha256(JSON.stringify({ query: plan.normalizedQuery, locale: plan.locale, filters: plan.filters, fingerprint: scope.aclFingerprint, knowledgeVersion, pageVersion, ontologyVersion: plan.ontologyVersion, connectorAclVersion, limit: options.limit, offset: options.offset, diagnostics: Boolean(options.diagnostics) }));
+  const cacheKey = sha256(JSON.stringify({ query: plan.normalizedQuery, locale: plan.locale, filters: plan.filters, wikiCategoryId: options.wikiCategoryId,
+    fingerprint: scope.aclFingerprint, knowledgeVersion, pageVersion, ontologyVersion: plan.ontologyVersion, connectorAclVersion,
+    limit: options.limit, offset: options.offset, diagnostics: Boolean(options.diagnostics) }));
   if (!options.noCache && cache.has(cacheKey)) {
     const cached = structuredClone(cache.get(cacheKey)!);
     const stillVisible = cached.results.every((result) => {

@@ -21,6 +21,7 @@ const contractEntityId = `ent_contract_${suiteToken}`;
 const otherEntityId = `ent_other_${suiteToken}`;
 const inaccessibleEntityId = `ent_hidden_contract_${suiteToken}`;
 const statementId = `stm_portability_${suiteToken}`;
+const wikiCategoryId = `wcat_portability_${suiteToken}`;
 const documentId = `doc_portability_${suiteToken}`;
 const versionId = `ver_portability_${suiteToken}`;
 const fragmentId = `frg_portability_${suiteToken}`;
@@ -121,13 +122,18 @@ function seedPortableKnowledge(): void {
      VALUES (?, ?, ?, 'contract.vendor', 'Vendor Beta', 'Fact', 'published', 0.99, ?, '[]', 'internal', ?)`).run(
     statementId, tenantId, contractEntityId, JSON.stringify([evidenceId]), timestamp,
   );
+  getDb().prepare(`INSERT OR IGNORE INTO wiki_categories
+    (id, tenant_id, name, name_key, description, created_by, created_at, updated_at)
+    VALUES (?, ?, ?, ?, 'Contract references', 'test', ?, ?)`).run(
+    wikiCategoryId, tenantId, `Contract references ${suiteToken}`, `contract references ${suiteToken}`, timestamp, timestamp,
+  );
   getDb().prepare(`INSERT OR IGNORE INTO materialized_pages
     (id, tenant_id, page_type, slug, title, summary, body_json, evidence_ids_json, generator_version,
-     source_snapshot, stale, status, security_label, created_at, updated_at)
+     source_snapshot, stale, status, security_label, category_id, created_at, updated_at)
      VALUES (?, ?, 'wiki', ?, 'Portable contracts', 'Contract package page', ?, ?, 'test@1', ?, 0,
-      'published', 'internal', ?, ?)`).run(
+      'published', 'internal', ?, ?, ?)`).run(
     `page_portability_${suiteToken}`, tenantId, `portable-contracts-${suiteToken}`,
-    JSON.stringify({ sections: ['Contracts'] }), JSON.stringify([evidenceId]), `snapshot-${suiteToken}`, timestamp, timestamp,
+    JSON.stringify({ sections: ['Contracts'] }), JSON.stringify([evidenceId]), `snapshot-${suiteToken}`, wikiCategoryId, timestamp, timestamp,
   );
   getDb().prepare(`INSERT OR IGNORE INTO materialized_pages
     (id, tenant_id, page_type, slug, title, summary, body_json, evidence_ids_json, generator_version,
@@ -198,7 +204,10 @@ describe('Knowledge portability and vendor independence', () => {
       }),
     });
     expect(document.sections.pages.wiki).toEqual(expect.arrayContaining([
-      expect.objectContaining({ title: 'Portable contracts' }),
+      expect.objectContaining({ title: 'Portable contracts', category_id: wikiCategoryId }),
+    ]));
+    expect(document.sections.pages.categories).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: wikiCategoryId, name: `Contract references ${suiteToken}` }),
     ]));
     expect(document.sections.pages.faq).toEqual(expect.arrayContaining([
       expect.objectContaining({ title: 'Who owns Agreement Alpha?' }),
@@ -312,6 +321,20 @@ describe('Knowledge portability and vendor independence', () => {
     const transferredClass = `TransferredClause${suiteToken}`;
     ensureTenant(transferSource, 'Transfer source');
     ensureTenant(transferTarget, 'Transfer target');
+    const transferCategoryId = `wcat_transfer_${suiteToken}`;
+    const transferCategoryName = `Transferred knowledge ${suiteToken}`;
+    const transferTimestamp = nowIso();
+    getDb().prepare(`INSERT INTO wiki_categories (id, tenant_id, name, name_key, description, created_by, created_at, updated_at)
+      VALUES (?, ?, ?, ?, 'Transferred category', 'test', ?, ?)`).run(
+      transferCategoryId, transferSource, transferCategoryName, transferCategoryName.toLocaleLowerCase('ko-KR'), transferTimestamp, transferTimestamp,
+    );
+    getDb().prepare(`INSERT INTO materialized_pages
+      (id, tenant_id, page_type, slug, title, summary, body_json, evidence_ids_json, generator_version,
+       source_snapshot, stale, status, security_label, category_id, created_at, updated_at)
+      VALUES (?, ?, 'wiki', ?, 'Transferred Wiki', 'Category transfer fixture', '{"sections":["Transfer"]}', '[]', 'test@1',
+        'transfer-snapshot', 0, 'draft', 'internal', ?, ?, ?)`).run(
+      `page_transfer_${suiteToken}`, transferSource, `transferred-wiki-${suiteToken}`, transferCategoryId, transferTimestamp, transferTimestamp,
+    );
     await request(app).post('/api/v1/ontology/extensions')
       .set(headers(`transfer_source_admin_${suiteToken}`, 'employee,knowledge-admin', transferSource))
       .set('idempotency-key', idempotency('package-transfer-ontology'))
@@ -332,6 +355,13 @@ describe('Knowledge portability and vendor independence', () => {
     expect(getEffectiveOntology(transferTarget).classes).toEqual(expect.arrayContaining([
       expect.objectContaining({ name: transferredClass }),
     ]));
+    const transferredCategory = getDb().prepare('SELECT id, name FROM wiki_categories WHERE tenant_id = ? AND name = ?')
+      .get(transferTarget, transferCategoryName) as JsonRecord;
+    const transferredPage = getDb().prepare('SELECT category_id FROM materialized_pages WHERE tenant_id = ? AND title = ?')
+      .get(transferTarget, 'Transferred Wiki') as JsonRecord;
+    expect(transferredCategory.name).toBe(transferCategoryName);
+    expect(String(transferredCategory.id)).toMatch(/^wcat_/u);
+    expect(transferredPage.category_id).toBe(transferredCategory.id);
 
     const sourceTenant = `test_package_major_source_${suiteToken}`;
     const targetTenant = `test_package_major_target_${suiteToken}`;

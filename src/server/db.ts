@@ -471,6 +471,18 @@ CREATE TABLE IF NOT EXISTS page_revisions (
   snapshot_json TEXT NOT NULL, created_by TEXT NOT NULL, created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS wiki_categories (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  name_key TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(tenant_id, name_key)
+);
+
 CREATE TABLE IF NOT EXISTS materialized_pages (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,
@@ -485,6 +497,7 @@ CREATE TABLE IF NOT EXISTS materialized_pages (
   stale INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'draft',
   security_label TEXT NOT NULL,
+  category_id TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   UNIQUE(tenant_id, page_type, slug)
@@ -1338,6 +1351,11 @@ function migrateWorkflowRunsForRecovery(db: DatabaseSync): void {
 
 function applyDefensiveMigrations(db: DatabaseSync): void {
   migrateWorkflowRunsForRecovery(db);
+  const pageColumns = new Set((db.prepare('PRAGMA table_info(materialized_pages)').all() as Array<{ name: string }>).map((column) => column.name));
+  if (!pageColumns.has('category_id')) {
+    db.exec('ALTER TABLE materialized_pages ADD COLUMN category_id TEXT');
+  }
+  db.exec('CREATE INDEX IF NOT EXISTS idx_materialized_pages_category ON materialized_pages(tenant_id, category_id, page_type, status, updated_at DESC)');
   const ontologyExtensionColumns = new Set((db.prepare('PRAGMA table_info(ontology_extensions)').all() as Array<{ name: string }>).map((column) => column.name));
   if (!ontologyExtensionColumns.has('tool_aliases_json')) {
     db.exec("ALTER TABLE ontology_extensions ADD COLUMN tool_aliases_json TEXT NOT NULL DEFAULT '{}'");

@@ -50,6 +50,7 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
   const [globalQuery, setGlobalQuery] = useState('');
   const [searchSeed, setSearchSeed] = useState('');
   const [ontologyPacks, setOntologyPacks] = useState<Array<{ id: string; name: string; version: string; collection_id?: string | null }>>([]);
+  const [wikiCategories, setWikiCategories] = useState<Array<{ id: string; name: string; page_count: number }>>([]);
   const [mobileNav, setMobileNav] = useState(false);
   const [notificationCount, setNotificationCount] = useState(0);
 
@@ -68,6 +69,15 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
       .catch(() => { if (active) setOntologyPacks([]); });
     return () => { active = false; };
   }, [profile]);
+
+  useEffect(() => {
+    if (view !== 'search') return;
+    let active = true;
+    api<{ categories: Array<{ id: string; name: string; page_count: number }> }>('/api/v1/wiki-categories')
+      .then((data) => { if (active) setWikiCategories(data.categories || []); })
+      .catch(() => { if (active) setWikiCategories([]); });
+    return () => { active = false; };
+  }, [profile, view]);
 
   const switchProfile = (value: AccessProfile) => {
     setProfile(value);
@@ -125,7 +135,7 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
       </header>
       <main id="main-content" tabIndex={-1}>
         {view === 'home' && <HomeView navigate={navigate} onSearch={goSearch} profile={profile} />}
-        {view === 'search' && <SearchView seed={searchSeed} ontologyPacks={ontologyPacks} onSeedConsumed={() => setSearchSeed('')} />}
+        {view === 'search' && <SearchView seed={searchSeed} ontologyPacks={ontologyPacks} wikiCategories={wikiCategories} onSeedConsumed={() => setSearchSeed('')} />}
         {view === 'documents' && <DocumentsView />}
         {view === 'graph' && <GraphView />}
         {view === 'knowledge' && <KnowledgeView />}

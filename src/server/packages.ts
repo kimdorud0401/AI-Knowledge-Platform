@@ -211,6 +211,7 @@ function scopedRows(tenantId: string, collectionId?: string): {
   relations: StoredRow[];
   statements: StoredRow[];
   pages: StoredRow[];
+  categories: StoredRow[];
 } {
   const collections = collectionId
     ? rawRows('SELECT * FROM collections WHERE tenant_id = ? AND id = ? ORDER BY id', tenantId, collectionId)
@@ -262,7 +263,10 @@ function scopedRows(tenantId: string, collectionId?: string): {
       return pageEvidence.length > 0 && pageEvidence.every((evidenceId) => evidenceIds.has(evidenceId));
     })
     : allPages;
-  return { collections, policies, documents, versions, fragments, evidence, entities, aliases, relations, statements, pages };
+  const allCategories = rawRows('SELECT * FROM wiki_categories WHERE tenant_id = ? ORDER BY id', tenantId);
+  const pageCategoryIds = new Set(pages.map((row) => String(row.category_id || '')).filter(Boolean));
+  const categories = collectionId ? allCategories.filter((row) => pageCategoryIds.has(String(row.id))) : allCategories;
+  return { collections, policies, documents, versions, fragments, evidence, entities, aliases, relations, statements, pages, categories };
 }
 
 function parseModelRow(row: StoredRow): JsonRecord {
@@ -308,7 +312,8 @@ function countSection(name: SectionName, section: unknown): number {
       (total, key) => total + (Array.isArray(provenance?.[key]) ? (provenance?.[key] as unknown[]).length : 0), 0,
     );
   }
-  if (name === 'pages') return (Array.isArray(value.wiki) ? value.wiki.length : 0) + (Array.isArray(value.faq) ? value.faq.length : 0);
+  if (name === 'pages') return (Array.isArray(value.wiki) ? value.wiki.length : 0) + (Array.isArray(value.faq) ? value.faq.length : 0)
+    + (Array.isArray(value.categories) ? value.categories.length : 0);
   return Object.values(value).reduce<number>((total, item) => total + (Array.isArray(item) ? item.length : 0), 0);
 }
 
@@ -381,6 +386,7 @@ function packageSections(tenantId: string, collectionId?: string): Record<Sectio
     pages: {
       wiki: scoped.pages.filter((row) => row.page_type === 'wiki').map(parsedPage),
       faq: scoped.pages.filter((row) => row.page_type === 'faq').map(parsedPage),
+      categories: scoped.categories,
     },
     index_configuration: {
       fragment_indexes: fragmentConfiguration,
@@ -1083,10 +1089,46 @@ function applyPackageDocument(input: {
     applied.statements = insertRows('statements', statementRows, {
       tenantId: input.tenantId, strategy: input.strategy, overwriteById: true,
     });
+    const sourceCategoryRows = recordArray(pages.categories);
+    const categoryIdMap = new Map<string, string>();
+    for (const sourceCategory of sourceCategoryRows) {
+      const sourceId = String(sourceCategory.id || '');
+      const name = typeof sourceCategory.name === 'string' ? sourceCategory.name.normalize('NFKC').trim().replace(/\s+/gu, ' ') : '';
+      if (!sourceId || !name || name.length > 80) continue;
+      const nameKey = name.toLocaleLowerCase('ko-KR');
+      const existingByName = getDb().prepare('SELECT id FROM wiki_categories WHERE tenant_id = ? AND name_key = ?')
+        .get(input.tenantId, nameKey) as { id: string } | undefined;
+      if (existingByName) {
+        categoryIdMap.set(sourceId, existingByName.id);
+        if (input.strategy === 'overwrite') getDb().prepare('UPDATE wiki_categories SET description = ?, updated_at = ? WHERE tenant_id = ? AND id = ?')
+          .run(String(sourceCategory.description || ''), nowIso(), input.tenantId, existingByName.id);
+        continue;
+      }
+      const existingById = getDb().prepare('SELECT id FROM wiki_categories WHERE id = ?')
+        .get(sourceId) as { id: string } | undefined;
+      const targetId = existingById ? id('wcat') : sourceId;
+      getDb().prepare(`INSERT INTO wiki_categories (id, tenant_id, name, name_key, description, created_by, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(targetId, input.tenantId, name, nameKey, String(sourceCategory.description || ''),
+        input.principalId, nowIso(), nowIso());
+      categoryIdMap.set(sourceId, targetId);
+    }
     const pageRows = [...recordArray(pages.wiki), ...recordArray(pages.faq)].filter((row) => (
       jsonArray(row.evidence_ids ?? row.evidence_ids_json)
         .every((evidenceId) => tenantOwnsId('evidence', input.tenantId, evidenceId))
-    ));
+    )).map((row) => {
+      const sourceCategoryId = String(row.category_id || '');
+      const mappedCategoryId = categoryIdMap.get(sourceCategoryId)
+        || (sourceCategoryId && tenantOwnsId('wiki_categories', input.tenantId, sourceCategoryId) ? sourceCategoryId : null);
+      const page = { ...row, category_id: mappedCategoryId };
+      const existingOwner = getDb().prepare('SELECT tenant_id FROM materialized_pages WHERE id = ?').get(String(row.id || '')) as { tenant_id: string } | undefined;
+      const slugCollision = getDb().prepare('SELECT id FROM materialized_pages WHERE tenant_id = ? AND page_type = ? AND slug = ?')
+        .get(input.tenantId, String(row.page_type || 'wiki'), String(row.slug || '')) as { id: string } | undefined;
+      if ((existingOwner && existingOwner.tenant_id !== input.tenantId) || (slugCollision && slugCollision.id !== row.id)) {
+        const newPageId = id('page');
+        return { ...page, id: newPageId, slug: `${String(row.slug || 'wiki')}-${newPageId.slice(-8)}` };
+      }
+      return page;
+    });
     applied.pages = insertRows('materialized_pages', pageRows, {
       tenantId: input.tenantId, strategy: input.strategy, overwriteById: true,
     });

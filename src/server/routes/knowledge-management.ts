@@ -53,6 +53,22 @@ function visible(scope: EffectiveScope, row: Row): boolean {
   return AuthorizationService.canRead(scope, { tenantId: row.tenant_id, securityLabel: row.security_label })
     && (JSON.parse(row.evidence_ids_json || '[]') as string[]).every((eid) => evidenceVisible(scope, eid));
 }
+function canManageKnowledge(principal: { roles: string[] }): boolean {
+  return principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin'].includes(role));
+}
+function normalizeCategoryName(name: string): string {
+  return name.normalize('NFKC').trim().replace(/\s+/gu, ' ');
+}
+function categoryNameKey(name: string): string {
+  return normalizeCategoryName(name).toLocaleLowerCase('ko-KR');
+}
+function validateWikiCategory(scope: EffectiveScope, value: unknown, pageType = 'wiki'): string | null | undefined {
+  if (value === undefined || value === null || value === '') return null;
+  if (pageType !== 'wiki') return undefined;
+  if (typeof value !== 'string' || value.length > 100) return undefined;
+  const category = getDb().prepare('SELECT id FROM wiki_categories WHERE tenant_id = ? AND id = ?').get(scope.tenantId, value);
+  return category ? value : undefined;
+}
 function serialize(row: Row): Row {
   return { ...row, body: JSON.parse(row.body_json), evidence_ids: JSON.parse(row.evidence_ids_json), revision: sha256(JSON.stringify(row)) };
 }
@@ -82,8 +98,82 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
     }
     res.json(getEffectiveOntology(scope.tenantId, packageId));
   });
+  app.get('/api/v1/wiki-categories', (_req, res) => {
+    const { scope, principal } = context(res);
+    const curator = canManageKnowledge(principal);
+    const pages = (getDb().prepare("SELECT * FROM materialized_pages WHERE tenant_id = ? AND page_type = 'wiki'").all(scope.tenantId) as Row[])
+      .filter((row) => visible(scope, row) && (curator || (['published', 'approved'].includes(row.status) && !row.stale)));
+    const counts = new Map<string, number>();
+    let uncategorizedCount = 0;
+    for (const page of pages) {
+      if (page.category_id) counts.set(String(page.category_id), (counts.get(String(page.category_id)) || 0) + 1);
+      else uncategorizedCount += 1;
+    }
+    const categories = (getDb().prepare('SELECT * FROM wiki_categories WHERE tenant_id = ? ORDER BY name COLLATE NOCASE, id').all(scope.tenantId) as Row[])
+      .filter((category) => curator || counts.has(String(category.id)))
+      .map((category) => ({ id: category.id, name: category.name, description: category.description,
+        page_count: counts.get(String(category.id)) || 0, created_at: category.created_at, updated_at: category.updated_at }));
+    res.json({ categories, uncategorized_count: uncategorizedCount });
+  });
+  app.post('/api/v1/wiki-categories', (req, res) => {
+    const { scope, principal, correlationId } = context(res);
+    if (!canManageKnowledge(principal)) { res.status(403).json({ detail: '지식 검수자 또는 관리자 권한이 필요합니다.' }); return; }
+    const name = typeof req.body.name === 'string' ? normalizeCategoryName(req.body.name) : '';
+    const description = typeof req.body.description === 'string' ? req.body.description.trim() : '';
+    if (!name || name.length > 80 || description.length > 2000) {
+      res.status(422).json({ detail: '카테고리 이름은 1~80자, 설명은 2,000자 이내로 입력하세요.' }); return;
+    }
+    const categoryId = id('wcat'); const timestamp = nowIso();
+    try {
+      getDb().prepare(`INSERT INTO wiki_categories (id, tenant_id, name, name_key, description, created_by, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(categoryId, scope.tenantId, name, categoryNameKey(name), description, scope.principalId, timestamp, timestamp);
+    } catch (error) {
+      if (String(error).includes('UNIQUE constraint failed')) { res.status(409).json({ detail: '같은 이름의 카테고리가 이미 있습니다.' }); return; }
+      throw error;
+    }
+    const category = getDb().prepare('SELECT * FROM wiki_categories WHERE tenant_id = ? AND id = ?').get(scope.tenantId, categoryId) as Row;
+    appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'wiki_category.create', resourceType: 'wiki_category', resourceId: categoryId, correlationId });
+    invalidateSearchCache(); res.status(201).json(category);
+  });
+  app.patch('/api/v1/wiki-categories/:id', (req, res) => {
+    const { scope, principal, correlationId } = context(res);
+    if (!canManageKnowledge(principal)) { res.status(403).json({ detail: '지식 검수자 또는 관리자 권한이 필요합니다.' }); return; }
+    const db = getDb();
+    const old = db.prepare('SELECT * FROM wiki_categories WHERE tenant_id = ? AND id = ?').get(scope.tenantId, req.params.id) as Row | undefined;
+    if (!old) { res.status(404).json({ detail: '카테고리를 찾을 수 없습니다.' }); return; }
+    const name = req.body.name === undefined ? String(old.name) : typeof req.body.name === 'string' ? normalizeCategoryName(req.body.name) : '';
+    const description = req.body.description === undefined ? String(old.description) : typeof req.body.description === 'string' ? req.body.description.trim() : '';
+    if (!name || name.length > 80 || description.length > 2000) {
+      res.status(422).json({ detail: '카테고리 이름은 1~80자, 설명은 2,000자 이내로 입력하세요.' }); return;
+    }
+    try {
+      db.prepare('UPDATE wiki_categories SET name = ?, name_key = ?, description = ?, updated_at = ? WHERE tenant_id = ? AND id = ?')
+        .run(name, categoryNameKey(name), description, nowIso(), scope.tenantId, old.id);
+    } catch (error) {
+      if (String(error).includes('UNIQUE constraint failed')) { res.status(409).json({ detail: '같은 이름의 카테고리가 이미 있습니다.' }); return; }
+      throw error;
+    }
+    const category = db.prepare('SELECT * FROM wiki_categories WHERE tenant_id = ? AND id = ?').get(scope.tenantId, old.id) as Row;
+    appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'wiki_category.edit', resourceType: 'wiki_category', resourceId: String(old.id), correlationId,
+      details: { before: { name: old.name, description: old.description }, after: { name, description } } });
+    invalidateSearchCache(); res.json(category);
+  });
+  app.delete('/api/v1/wiki-categories/:id', (req, res) => {
+    const { scope, principal, correlationId } = context(res);
+    if (!canManageKnowledge(principal)) { res.status(403).json({ detail: '지식 검수자 또는 관리자 권한이 필요합니다.' }); return; }
+    const db = getDb();
+    const old = db.prepare('SELECT * FROM wiki_categories WHERE tenant_id = ? AND id = ?').get(scope.tenantId, req.params.id) as Row | undefined;
+    if (!old) { res.status(404).json({ detail: '카테고리를 찾을 수 없습니다.' }); return; }
+    const assignedCount = Number((db.prepare('SELECT count(*) AS count FROM materialized_pages WHERE tenant_id = ? AND category_id = ?').get(scope.tenantId, old.id) as Row).count);
+    if (assignedCount) { res.status(409).json({ detail: '이 카테고리를 사용하는 Wiki가 있습니다. 먼저 문서 카테고리를 변경하세요.' }); return; }
+    db.prepare('DELETE FROM wiki_categories WHERE tenant_id = ? AND id = ?').run(scope.tenantId, old.id);
+    appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'wiki_category.delete', resourceType: 'wiki_category', resourceId: String(old.id), correlationId,
+      details: { name: old.name } });
+    invalidateSearchCache(); res.json({ id: old.id, deleted: true });
+  });
   app.use(['/api/v1/page-management', '/api/v1/relation-management'], (_req, res, next) => {
-    if (!context(res).principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin'].includes(role))) {
+    if (!canManageKnowledge(context(res).principal)) {
       res.status(403).json({ detail: '지식 검수자 또는 관리자 권한이 필요합니다.' }); return;
     }
     next();
@@ -98,6 +188,8 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
     let { title, summary, sections, evidence_ids: evidenceIds } = req.body;
     const pageType = req.body.page_type || 'wiki';
     if (!['wiki', 'faq'].includes(pageType)) { res.status(400).json({ detail: 'Wiki 또는 FAQ 유형을 선택하세요.' }); return; }
+    const categoryId = validateWikiCategory(scope, req.body.category_id, pageType);
+    if (categoryId === undefined) { res.status(422).json({ detail: '선택한 Wiki 카테고리가 없거나 사용할 수 없습니다.' }); return; }
     if (req.body.topic) {
       if (typeof req.body.topic !== 'string' || req.body.topic.length > 10000) { res.status(422).json({ detail: '주제는 10,000자 이내의 문자열이어야 합니다.' }); return; }
       const modelIds = [resolveActiveModelId(scope.tenantId, 'llm'), resolveActiveModelId(scope.tenantId, 'embedding')];
@@ -115,12 +207,13 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
     const value = validatePage(scope, { title, summary, sections, evidenceIds });
     if (typeof value === 'string') { res.status(422).json({ detail: value }); return; }
     const pageId = id('page'); const timestamp = nowIso();
-    getDb().prepare(`INSERT INTO materialized_pages (id, tenant_id, page_type, slug, title, summary, body_json, evidence_ids_json, generator_version, source_snapshot, stale, status, security_label, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'portal@1.2', ?, 0, 'draft', ?, ?, ?)`)
-      .run(pageId, scope.tenantId, pageType, pageId, value.title, value.summary, JSON.stringify({ sections: value.sections }), JSON.stringify(value.evidenceIds), sha256(JSON.stringify(value)), value.security, timestamp, timestamp);
+    getDb().prepare(`INSERT INTO materialized_pages (id, tenant_id, page_type, slug, title, summary, body_json, evidence_ids_json, generator_version, source_snapshot, stale, status, security_label, category_id, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'portal@1.2', ?, 0, 'draft', ?, ?, ?, ?)`)
+      .run(pageId, scope.tenantId, pageType, pageId, value.title, value.summary, JSON.stringify({ sections: value.sections }), JSON.stringify(value.evidenceIds), sha256(JSON.stringify(value)), value.security, categoryId, timestamp, timestamp);
     const row = getDb().prepare('SELECT * FROM materialized_pages WHERE id = ?').get(pageId) as Row;
     snapshot(scope, row);
-    appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'page.create', resourceType: 'page', resourceId: pageId, correlationId });
+    appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'page.create', resourceType: 'page', resourceId: pageId, correlationId,
+      details: { pageType, categoryId } });
     invalidateSearchCache(); res.status(201).json(serialize(row));
   });
   app.post(['/api/v1/page-management/import-documents', '/api/v1/page-management/import-markdown'], documentUpload, async (req, res, next) => {
@@ -133,6 +226,8 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
       }
       const collectionId = String(req.body.collection_id || principal.collectionIds[0] || '');
       const securityLabel = String(req.body.security_label || 'internal');
+      const categoryId = validateWikiCategory(scope, req.body.category_id, 'wiki');
+      if (categoryId === undefined) { res.status(422).json({ detail: '선택한 Wiki 카테고리가 없습니다.' }); return; }
       const collectionExists = Boolean(getDb().prepare('SELECT 1 FROM collections WHERE tenant_id = ? AND id = ?').get(scope.tenantId, collectionId));
       if (!['public', 'internal', 'confidential', 'restricted'].includes(securityLabel)
         || !collectionExists || !AuthorizationService.canRead(scope, { tenantId: scope.tenantId, collectionId, securityLabel })) {
@@ -194,17 +289,17 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
 
             const pageId = id('page'); const timestamp = nowIso();
             const row = transaction((db) => {
-              db.prepare(`INSERT INTO materialized_pages (id, tenant_id, page_type, slug, title, summary, body_json, evidence_ids_json, generator_version, source_snapshot, stale, status, security_label, created_at, updated_at)
-                VALUES (?, ?, 'wiki', ?, ?, ?, ?, ?, 'document-import@1.0', ?, 0, 'draft', ?, ?, ?)`)
+              db.prepare(`INSERT INTO materialized_pages (id, tenant_id, page_type, slug, title, summary, body_json, evidence_ids_json, generator_version, source_snapshot, stale, status, security_label, category_id, created_at, updated_at)
+                VALUES (?, ?, 'wiki', ?, ?, ?, ?, ?, 'document-import@1.0', ?, 0, 'draft', ?, ?, ?, ?)`)
                 .run(pageId, scope.tenantId, pageId, value.title, value.summary, JSON.stringify({ sections: value.sections }),
-                  JSON.stringify(value.evidenceIds), sha256(JSON.stringify(value)), value.security, timestamp, timestamp);
+                  JSON.stringify(value.evidenceIds), sha256(JSON.stringify(value)), value.security, categoryId, timestamp, timestamp);
               const created = db.prepare('SELECT * FROM materialized_pages WHERE id = ?').get(pageId) as Row;
               snapshot(scope, created);
               return created;
             });
             appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'page.document_import',
               resourceType: 'page', resourceId: pageId, correlationId,
-              details: { documentId: document.documentId, filename: file.originalname, evidenceCount: evidenceIds.length } });
+              details: { documentId: document.documentId, filename: file.originalname, evidenceCount: evidenceIds.length, categoryId } });
             results.push({ filename: file.originalname, status: 'imported', document_id: document.documentId,
               document_status: document.status, page_id: pageId, title: row.title });
           } catch (error) {
@@ -240,16 +335,20 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
     if (!row || !visible(scope, row)) { res.status(404).json({ detail: '페이지를 찾을 수 없습니다.' }); return; }
     if (req.body.revision !== serialize(row).revision) { res.status(409).json({ detail: '다른 사용자가 변경했습니다. 새로고침 후 다시 편집하세요.' }); return; }
     if (row.status === 'pending_approval') { res.status(409).json({ detail: '검토 중인 페이지는 편집할 수 없습니다. 승인 또는 반려 후 수정하세요.' }); return; }
+    const categoryId = req.body.category_id === undefined ? (row.category_id ? String(row.category_id) : null)
+      : validateWikiCategory(scope, req.body.category_id, String(row.page_type));
+    if (categoryId === undefined) { res.status(422).json({ detail: '선택한 Wiki 카테고리가 없습니다.' }); return; }
     const value = validatePage(scope, { title: req.body.title, summary: req.body.summary, sections: req.body.sections, evidenceIds: req.body.evidence_ids });
     if (typeof value === 'string') { res.status(422).json({ detail: value }); return; }
     const next = transaction((db) => {
       snapshot(scope, row);
-      db.prepare("UPDATE materialized_pages SET title = ?, summary = ?, body_json = ?, evidence_ids_json = ?, security_label = ?, stale = 0, status = 'draft', source_snapshot = ?, updated_at = ? WHERE tenant_id = ? AND id = ?")
-        .run(value.title, value.summary, JSON.stringify({ sections: value.sections }), JSON.stringify(value.evidenceIds), value.security, sha256(JSON.stringify(value)), nowIso(), scope.tenantId, row.id);
+      db.prepare("UPDATE materialized_pages SET title = ?, summary = ?, body_json = ?, evidence_ids_json = ?, security_label = ?, category_id = ?, stale = 0, status = 'draft', source_snapshot = ?, updated_at = ? WHERE tenant_id = ? AND id = ?")
+        .run(value.title, value.summary, JSON.stringify({ sections: value.sections }), JSON.stringify(value.evidenceIds), value.security, categoryId, sha256(JSON.stringify(value)), nowIso(), scope.tenantId, row.id);
       const updated = db.prepare('SELECT * FROM materialized_pages WHERE id = ?').get(row.id) as Row;
       snapshot(scope, updated); return updated;
     });
-    appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'page.edit', resourceType: 'page', resourceId: row.id, correlationId });
+    appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'page.edit', resourceType: 'page', resourceId: row.id, correlationId,
+      details: { previousCategoryId: row.category_id || null, categoryId } });
     invalidateSearchCache(); res.json(serialize(next));
   });
   app.post('/api/v1/page-management/:id/publish', (req, res) => {

@@ -93,7 +93,8 @@
       "type": "object",
       "properties": {
        "ontology_package_id": { "type": "string", "description": "검색에 적용할 활성 온톨로지 팩 ID" },
-       "collection_id": { "type": "string" }
+       "collection_id": { "type": "string" },
+       "wiki_category_id": { "type": "string", "description": "Wiki 결과를 카테고리로 제한합니다. 'uncategorized'는 미분류 Wiki입니다." }
       },
       "additionalProperties": true
      },

@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileSearch, Info, LoaderCircle } from './icons';
+import { Check, FileSearch, Info, LoaderCircle, RefreshCw } from './icons';
 
 export function handleTabKey(event: React.KeyboardEvent<HTMLButtonElement>) {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -30,7 +30,17 @@ export function Loading({ label = '근거를 확인하고 있습니다' }: { lab
 }
 
 export function ErrorNotice({ message, onRetry }: { message: string; onRetry?: () => void }) {
-  return <div className="error-notice" role="alert"><Info size={18} /><span>{message}</span>{onRetry && <button onClick={onRetry}>다시 시도</button>}</div>;
+  return <div className="error-notice" role="alert"><Info size={18} aria-hidden="true" /><span>{message}</span>{onRetry && <button type="button" onClick={onRetry}>다시 시도</button>}</div>;
+}
+
+export function SuccessNotice({ message }: { message: string }) {
+  return <div className="success-notice" role="status"><Check size={18} aria-hidden="true" /><span>{message}</span></div>;
+}
+
+export function RefreshButton({ onClick, loading = false, disabled = false, restartable = false }: { onClick: () => unknown; loading?: boolean; disabled?: boolean; restartable?: boolean }) {
+  return <button type="button" className="outline-button" onClick={() => void onClick()} disabled={(!restartable && loading) || disabled}>
+    <RefreshCw size={16} className={loading ? 'spin' : ''} aria-hidden="true" /> 새로고침
+  </button>;
 }
 
 export function PageHeading({ eyebrow, title, description, actions }: { eyebrow: string; title: string; description: string; actions?: React.ReactNode }) {

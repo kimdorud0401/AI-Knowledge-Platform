@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api';
-import { ErrorNotice } from '../components/ui';
+import { ErrorNotice, SuccessNotice } from '../components/ui';
 import type { Json } from '../types';
 
 export function WikiCategoriesView({ categories, onChanged }: { categories: Json[]; onChanged: () => Promise<void> }) {
@@ -45,7 +45,7 @@ export function WikiCategoriesView({ categories, onChanged }: { categories: Json
         <label>설명<textarea aria-label="카테고리 설명" value={description} maxLength={2000} rows={3} onChange={(event) => setDescription(event.target.value)} /></label>
         <div className="management-actions"><button className="primary-button" disabled={busy || !name.trim()}>{busy ? '저장 중…' : editingId ? '변경 저장' : '카테고리 만들기'}</button>{editingId && <button type="button" className="outline-button" disabled={busy} onClick={clear}>편집 취소</button>}</div>
       </form>
-      {error && <ErrorNotice message={error} />}{notice && <p role="status">{notice}</p>}
+      {error && <ErrorNotice message={error} />}{notice && <SuccessNotice message={notice} />}
     </div>
     <div className="panel wiki-category-list-panel"><h2>등록된 카테고리 <span>{categories.length}</span></h2>
       {categories.length ? <div className="wiki-category-list" role="list">{categories.map((category) => <article role="listitem" key={String(category.id)}>

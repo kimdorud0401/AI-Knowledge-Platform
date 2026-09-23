@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GraphEdge, GraphNode } from '../../shared/types';
 import { api } from '../api';
 import { GitFork, Network, Search, ShieldCheck, X } from '../components/icons';
-import { Badge, Empty, ErrorNotice, Loading, PageHeading } from '../components/ui';
+import { Badge, Empty, ErrorNotice, Loading, PageHeading, RefreshButton } from '../components/ui';
 import { typeLabels } from '../labels';
 import type { Json } from '../types';
 
@@ -17,6 +17,7 @@ export function GraphView() {
   const [selected, setSelected] = useState<GraphNode | null>(null);
   const [impact, setImpact] = useState<Json | null>(null);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
   const request = useRef(0);
   const graphSnapshot = useRef('');
   const impactRequest = useRef(0);
@@ -24,7 +25,7 @@ export function GraphView() {
   useEffect(() => { ++pathRequest.current; setPathResult(null); setPathBusy(false); }, [root, depth, pathTarget]);
   const controller = useRef<AbortController | null>(null);
   const load = useCallback(async () => {
-    const current = ++request.current;
+    const current = ++request.current; setLoading(true);
     controller.current?.abort();
     const abort = new AbortController(); controller.current = abort;
     try {
@@ -42,7 +43,7 @@ export function GraphView() {
       graphSnapshot.current = snapshot;
     } catch (value) {
       if (current === request.current && !abort.signal.aborted) setError(value instanceof Error ? value.message : '그래프를 불러오지 못했습니다.');
-    }
+    } finally { if (current === request.current) setLoading(false); }
   }, [root, depth]);
   useEffect(() => {
     void load();
@@ -62,7 +63,7 @@ export function GraphView() {
     catch (value) { if (current === impactRequest.current) { setError(value instanceof Error ? value.message : '영향 경로를 불러오지 못했습니다.'); setSelected(null); } }
   };
   return <div className="page graph-page">
-    <PageHeading eyebrow="Connected knowledge" title="연결 지식" actions={<button type="button" className="primary-button" onClick={() => void load()}>새로고침</button>} description="시작 항목과 탐색 깊이를 선택해 접근 가능한 사람, 프로젝트, 문서의 연결을 확인합니다." />
+    <PageHeading eyebrow="Connected knowledge" title="연결 지식" actions={<RefreshButton onClick={load} loading={loading} restartable />} description="시작 항목과 탐색 깊이를 선택해 접근 가능한 사람, 프로젝트, 문서의 연결을 확인합니다." />
     <section className="graph-toolbar"><label><Search size={15} /><select aria-label="그래프 시작 Entity" value={root} onChange={(event) => setRoot(event.target.value)}>{entities.map((entity) => <option value={entity.id} key={entity.id}>{entity.name} · {typeLabels[entity.type] || entity.type}</option>)}</select></label><div className="depth-control"><span>탐색 깊이</span>{[1, 2, 3, 4].map((value) => <button type="button" aria-label={`탐색 깊이 ${value}`} aria-pressed={depth === value} className={depth === value ? 'active' : ''} onClick={() => setDepth(value)} key={value}>{value}</button>)}</div><div className="graph-legend"><span><i className="node-project" aria-hidden="true" /> 프로젝트</span><span><i className="node-person" aria-hidden="true" /> 사람</span><span><i className="node-rule" aria-hidden="true" /> 규정·결정</span><span><i className="node-system" aria-hidden="true" /> 시스템</span></div></section>
     {error && <ErrorNotice message={error} onRetry={load} />}
     <section className="management-actions"><label>연결 경로 대상 <select aria-label="연결 경로 대상" value={pathTarget} onChange={(event) => { setPathTarget(event.target.value); setPathResult(null); }}><option value="">대상 선택</option>{entities.map((entity) => <option key={entity.id} value={entity.id}>{entity.name}</option>)}</select></label>

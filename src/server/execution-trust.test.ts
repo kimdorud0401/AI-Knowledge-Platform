@@ -82,7 +82,7 @@ describe('Execution trust requirements', () => {
     });
 
     const response = await request(app).get('/api/v1/audit/export')
-      .set(principal(`user_audit_reader_${randomUUID()}`)).expect(200);
+      .set(principal(`user_audit_reader_${randomUUID()}`, 'knowledge-admin')).expect(200);
     expect(response.headers['content-disposition']).toMatch(/attachment/);
     expect(response.headers['x-audit-export-id']).toMatch(/^aex_/);
     expect(response.body).toMatchObject({

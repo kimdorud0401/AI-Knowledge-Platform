@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { ArrowRight, BookOpen, Boxes, CircleHelp, Link2, UserRound } from '../components/icons';
-import { Badge, Empty, ErrorNotice, handleTabKey, Loading, PageHeading } from '../components/ui';
+import { Badge, Empty, ErrorNotice, handleTabKey, Loading, PageHeading, RefreshButton } from '../components/ui';
 import { typeLabels } from '../labels';
 import { ResourceDrawer, type ResourceTarget } from '../resource-drawer';
 import type { Json } from '../types';
@@ -58,7 +58,7 @@ export function KnowledgeView() {
   const evidenceIds: string[] = selected?.evidence_ids || (selected?.evidence_id ? [selected.evidence_id] : []);
   return <div className="page knowledge-page">
     <PageHeading eyebrow="Knowledge" title="Wiki와 맥락" description="게시된 지식과 원문 근거를 확인합니다. 원문이 삭제되거나 재검토가 필요한 페이지는 표시하지 않습니다."
-      actions={<button type="button" className="outline-button" disabled={loading} onClick={() => setAttempt((value) => value + 1)}>새로고침</button>} />
+      actions={<RefreshButton loading={loading} onClick={() => setAttempt((value) => value + 1)} />} />
     <div className="content-tabs" role="tablist" aria-label="지식 유형">
       {([['wiki', 'Wiki'], ['faq', 'FAQ'], ['Project', '프로젝트'], ['Person', '사람'], ['Process', '프로세스']] as const).map(([value, label]) =>
         <button id={`knowledge-tab-${value}`} type="button" role="tab" aria-selected={tab === value} aria-controls="knowledge-panel"
@@ -67,8 +67,8 @@ export function KnowledgeView() {
             ? pages.filter((page) => page.page_type === value).length : entities.filter((entity) => entity.type === value).length}</span></button>)}
     </div>
     {tab === 'wiki' && <section className="wiki-browser-controls" aria-label="Wiki 카테고리와 검색">
-      <label>카테고리<select aria-label="Wiki 카테고리별 보기" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}><option value="">모든 카테고리</option><option value="uncategorized">미분류</option>{categories.map((category) => <option key={String(category.id)} value={String(category.id)}>{String(category.name)} · {Number(category.page_count || 0)}</option>)}</select></label>
-      <label>Wiki 검색<input aria-label="Wiki 제목과 요약 검색" value={wikiQuery} onChange={(event) => setWikiQuery(event.target.value)} placeholder="제목이나 요약 입력" /></label>
+      <label>카테고리<select aria-label="Wiki 카테고리별 보기" value={categoryFilter} onChange={(event) => { setCategoryFilter(event.target.value); select(null); }}><option value="">모든 카테고리</option><option value="uncategorized">미분류</option>{categories.map((category) => <option key={String(category.id)} value={String(category.id)}>{String(category.name)} · {Number(category.page_count || 0)}</option>)}</select></label>
+      <label>Wiki 검색<input aria-label="Wiki 제목과 요약 검색" value={wikiQuery} onChange={(event) => { setWikiQuery(event.target.value); select(null); }} placeholder="제목이나 요약 입력" /></label>
       <span>{items.length}개 Wiki</span>
     </section>}
     {error && <ErrorNotice message={error} onRetry={() => setAttempt((value) => value + 1)} />}

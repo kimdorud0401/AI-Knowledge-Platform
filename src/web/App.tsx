@@ -4,7 +4,7 @@ import { ManagementView } from './views/management';
 import type { AccessProfile } from './api';
 import { api, getProfile, setProfile } from './api';
 import { Activity, Bell, BookOpen, Boxes, Braces, Check, ChevronDown, FileArchive, Globe2, Home, KeyRound, Layers3, Network, Search, ShieldCheck, UserRound, UsersRound } from './components/icons';
-import { PageHeading } from './components/ui';
+import { ErrorNotice, PageHeading } from './components/ui';
 import type { View } from './types';
 import { AgentView } from './views/agent';
 import { ApprovalsView } from './views/approvals';
@@ -40,16 +40,16 @@ function useHashView(): [View, (view: View) => void] {
   };
   const [view, setViewState] = useState<View>(read);
   useEffect(() => {
-    const onHash = () => setViewState(read());
+    const onHash = () => { if (location.hash !== '#main-content') setViewState(read()); };
     addEventListener('hashchange', onHash);
     return () => removeEventListener('hashchange', onHash);
   }, []);
   return [view, (next) => { location.hash = `/${next}`; }];
 }
 
-function ManagementAccessNotice() {
+function ManagementAccessNotice({ description = '온톨로지와 지식 관리 메뉴는 지식 검수자 또는 관리자에게 제공됩니다.' }: { description?: string }) {
   return <div className="page">
-    <PageHeading eyebrow="Knowledge governance" title="관리 권한이 필요합니다" description="온톨로지와 지식 관리 메뉴는 지식 검수자 또는 관리자에게 제공됩니다." />
+    <PageHeading eyebrow="Access" title="접근 권한을 확인하세요" description={description} />
     <section className="panel" role="alert"><p>관리자에게 지식 검수자 권한을 요청한 뒤 다시 접속하세요.</p></section>
   </div>;
 }
@@ -62,7 +62,21 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
   const [ontologyPacks, setOntologyPacks] = useState<Array<{ id: string; name: string; version: string; collection_id?: string | null }>>([]);
   const [wikiCategories, setWikiCategories] = useState<Array<{ id: string; name: string; page_count: number }>>([]);
   const [mobileNav, setMobileNav] = useState(false);
+  const [compactNav, setCompactNav] = useState(() => window.matchMedia?.('(max-width: 900px)').matches ?? false);
+  useEffect(() => {
+    const media = window.matchMedia?.('(max-width: 900px)');
+    if (!media) return;
+    const changed = () => { setCompactNav(media.matches); if (!media.matches) setMobileNav(false); };
+    media.addEventListener('change', changed);
+    return () => media.removeEventListener('change', changed);
+  }, []);
   const [notificationCount, setNotificationCount] = useState(0);
+  const [sessionError, setSessionError] = useState('');
+  const [loggingOut, setLoggingOut] = useState(false);
+  useEffect(() => {
+    document.title = `${navItems.find((item) => item.id === view)?.label || '지식 플랫폼'} · PAIKP`;
+    document.getElementById('main-content')?.focus({ preventScroll: true });
+  }, [view]);
 
   useEffect(() => {
     let active = true;
@@ -70,7 +84,7 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
       .then((data) => { if (active) setNotificationCount(Number(data.total || 0)); })
       .catch(() => { if (active) setNotificationCount(0); });
     return () => { active = false; };
-  }, [profile]);
+  }, [profile, view]);
 
   useEffect(() => {
     let active = true;
@@ -103,10 +117,12 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
   const canManageKnowledge = identity
     ? identity.principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin', 'platform-admin'].includes(role))
     : profile === 'reviewer';
+  const canOperate = identity?.principal.roles.some((role) => ['knowledge-admin', 'admin', 'platform-admin'].includes(role)) === true;
+  const canManageUsers = identity?.mode === 'local' && identity.principal.roles.includes('admin');
 
   return <div className="app-shell">
     <a className="skip-link" href="#main-content">본문으로 건너뛰기</a>
-    <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
+    <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`} inert={compactNav && !mobileNav}>
       <button className="brand" type="button" aria-label="오늘의 지식으로 이동" onClick={() => navigate('home')}>
         <div className="brand-mark" aria-hidden="true"><span /><span /><span /></div>
         <div><strong>PAIKP</strong><small>Evidence knowledge</small></div>
@@ -115,7 +131,8 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
         <span className="nav-eyebrow">Find · understand · govern</span>
         {navItems.filter((item) => ['management', 'ontology'].includes(item.id)
           ? canManageKnowledge
-          : item.id === 'users' ? identity?.principal.roles.includes('admin') === true
+          : item.id === 'operations' ? canOperate
+            : item.id === 'users' ? canManageUsers
             : item.id === 'account' ? identity?.mode === 'local' : true).map(({ id: itemId, label, icon: Icon }) => <button key={itemId} type="button" aria-current={view === itemId ? 'page' : undefined} className={view === itemId ? 'active' : ''} onClick={() => { navigate(itemId); setMobileNav(false); }}>
           <Icon size={18} strokeWidth={1.8} /><span>{label}</span>{view === itemId && <i aria-hidden="true" />}
         </button>)}
@@ -137,7 +154,11 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
         <div className="top-actions">
           <span className="offline-pill"><Globe2 size={14} /> {identity?.offline === false ? '허용된 모델 연결' : '외부 전송 차단'}</span>
           <span className="notification-pill" aria-label={`알림 ${notificationCount}개`}><Bell size={14} /><span>알림</span><b>{notificationCount}</b></span>
-          <div className="profile-select">{identity && identity.mode !== 'demo' ? <><span>{identity.principal.email || identity.principal.displayName}</span><button type="button" onClick={async () => { await api('/auth/logout', { method: 'POST' }); location.reload(); }}>로그아웃</button></> : <>
+          <div className="profile-select">{identity && identity.mode !== 'demo' ? <><span>{identity.principal.email || identity.principal.displayName}</span><button type="button" disabled={loggingOut} onClick={async () => {
+            setLoggingOut(true); setSessionError('');
+            try { await api('/auth/logout', { method: 'POST' }); location.reload(); }
+            catch (value) { setSessionError((value as Error).message); setLoggingOut(false); }
+          }}>{loggingOut ? '로그아웃 중…' : '로그아웃'}</button></> : <>
             <button><span className="avatar">{profile === 'employee' ? '민' : '전'}</span><span className="profile-copy"><b>{profile === 'employee' ? '김민서' : '전략 검토자'}</b><small>{profile === 'employee' ? '표준 직원 권한' : '제한 자료 권한'}</small></span><ChevronDown size={14} /></button>
             <div className="profile-menu">
               <button onClick={() => switchProfile('employee')} className={profile === 'employee' ? 'selected' : ''}><UserRound size={16} /><span><b>김민서</b><small>공개 · 사내 · 기밀</small></span>{profile === 'employee' && <Check size={15} />}</button>
@@ -147,6 +168,7 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
         </div>
       </header>
       <main id="main-content" tabIndex={-1}>
+        {sessionError && <ErrorNotice message={sessionError} />}
         {view === 'home' && <HomeView navigate={navigate} onSearch={goSearch} profile={profile} />}
         {view === 'search' && <SearchView seed={searchSeed} ontologyPacks={ontologyPacks} wikiCategories={wikiCategories} onSeedConsumed={() => setSearchSeed('')} />}
         {view === 'documents' && <DocumentsView />}
@@ -156,9 +178,9 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
         {view === 'ontology' && (canManageKnowledge ? <OntologyPacksView /> : <ManagementAccessNotice />)}
         {view === 'agent' && <AgentView />}
         {view === 'approvals' && <ApprovalsView />}
-        {view === 'operations' && <OperationsView />}
-        {view === 'users' && identity?.principal.roles.includes('admin') && <UsersView />}
-        {view === 'account' && identity?.mode === 'local' && <AccountView email={identity.account?.email} />}
+        {view === 'operations' && (canOperate ? <OperationsView /> : <ManagementAccessNotice description="운영·감사·백업은 관리자 권한이 필요합니다." />)}
+        {view === 'users' && (canManageUsers ? <UsersView /> : <ManagementAccessNotice description="사용자 관리는 이메일 로그인 서비스의 관리자에게 제공됩니다." />)}
+        {view === 'account' && (identity?.mode === 'local' ? <AccountView email={identity.account?.email} /> : <ManagementAccessNotice description="비밀번호 변경은 이메일 로그인 계정에서 사용할 수 있습니다." />)}
       </main>
     </div>
     {mobileNav && <button className="backdrop" type="button" aria-label="메뉴 닫기" onClick={() => setMobileNav(false)} />}

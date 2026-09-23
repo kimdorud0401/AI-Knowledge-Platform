@@ -133,7 +133,8 @@ describe('Ingest and portable operations', () => {
   });
 
   it('creates and verifies a portable backup', async () => {
-    const backup = await request(app).post('/api/v1/backups').set(employee).set(idempotency()).send({}).expect(201);
+    await request(app).post('/api/v1/backups').set(employee).set(idempotency()).send({}).expect(403);
+    const backup = await request(app).post('/api/v1/backups').set({ ...reviewer, 'x-roles': 'knowledge-admin' }).set(idempotency()).send({}).expect(201);
     expect(backup.body.verified).toBe(true);
     expect(backup.body.databaseHash).toMatch(/^[a-f0-9]{64}$/);
   });

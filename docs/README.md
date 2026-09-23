@@ -12,7 +12,8 @@
 | 온톨로지와 검색 경로 | [온톨로지와 검색](ONTOLOGY_AND_SEARCH.md) |
 | LLM·Wiki·그래프 범위 | [기능 검수](LLM_WIKI_GRAPH_REVIEW.md) |
 | 모델·로그인 설정 및 남은 과제 완료 | [후속 구현 완료](COMPLETION_2026-09-23.md) |
-| 2026-09-23 결함 보완·사용성·검증 | [현재 검수 기록](CODEBASE_REVIEW_2026-09-23.md) |
+| 2026-09-23 결함 보완·사용성·검증 | [이전 검수 기록](CODEBASE_REVIEW_2026-09-23.md) |
+| 2026-09-24 전체 기능·GUI 일관성·실제 화면 검증 | [전체 기능 및 GUI 검수](FULL_REVIEW_AND_GUI_2026_09_24.md) |
 
 `DEVELOPMENT_PLAN.md`, `DESIGN_REVIEW.md`, `improvements/`와 `spec/`는 설계·요구사항의 이력이다. `VERIFICATION_REPORT.md`는 2026-07-19 시험 기록이며, Agent·문서 생명주기 보고서의 실행 수치도 각각 표시된 날짜 기준이다.
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
-import { ErrorNotice, Loading, PageHeading } from '../components/ui';
+import { ErrorNotice, Loading, PageHeading, RefreshButton, SuccessNotice } from '../components/ui';
 import { RefreshCw } from '../components/icons';
 
 type Pack = {
@@ -130,12 +130,12 @@ export function OntologyPacksView() {
       : '변경을 팩에 적용하고 새 버전을 기록했습니다.';
   }, '팩 변경을 적용하고 새 버전을 기록했습니다.');
 
-  const heading = <PageHeading eyebrow="Ontology governance" title="온톨로지 관리" description="업무 영역별 온톨로지 팩과 현재 정의, 연결 상태, 변경 이력을 관리합니다." actions={<button className="outline-button" disabled={loading || busy} onClick={() => void load()}><RefreshCw className={loading ? 'spin' : ''} size={16} /> 새로고침</button>} />;
+  const heading = <PageHeading eyebrow="Ontology governance" title="온톨로지 관리" description="업무 영역별 온톨로지 팩과 현재 정의, 연결 상태, 변경 이력을 관리합니다." actions={<RefreshButton onClick={() => load()} loading={loading} disabled={busy} />} />;
   if (loading) return <div className="page">{heading}<Loading label="온톨로지 팩과 모니터링 지표를 불러옵니다" /></div>;
   return <div className="page ontology-page">
     {heading}
     <div className="ontology-packs">
-    {error && <ErrorNotice message={error} />}{notice && <p className="success-notice" role="status">{notice}</p>}
+    {error && <ErrorNotice message={error} />}{notice && <SuccessNotice message={notice} />}
     <section className="panel ontology-pack-create">
       <div><h2>새 온톨로지 팩</h2><p>업무 영역별 어휘와 관계를 묶고, 컬렉션에 연결해 검색에 적용합니다.</p></div>
       <div className="management-actions">

@@ -2837,9 +2837,22 @@ export function createApp() {
     } catch (error) { next(error); }
   });
 
+  app.use(['/api/v1/audit', '/api/v1/backups'], (_req, res, next) => {
+    const { principal, correlationId } = context(res);
+    if (!hasAdminRole(principal)) {
+      res.status(403).json(problem(403, 'ADMIN_REQUIRED', 'Administrator role required',
+        '감사 로그와 백업은 관리자 권한이 필요합니다.', correlationId));
+      return;
+    }
+    next();
+  });
   app.get('/api/v1/audit', (req, res) => {
     const { scope } = context(res);
-    res.json({ entries: getDb().prepare('SELECT * FROM audit_log WHERE tenant_id = ? ORDER BY seq DESC LIMIT ?').all(scope.tenantId, Math.min(Number(req.query.limit || 100), 500)), chain: verifyAuditChain(scope.tenantId) });
+    const limit = Number(req.query.limit ?? 100);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 500) {
+      res.status(400).json({ detail: '조회 개수는 1~500 사이의 정수로 입력하세요.' }); return;
+    }
+    res.json({ entries: getDb().prepare('SELECT * FROM audit_log WHERE tenant_id = ? ORDER BY seq DESC LIMIT ?').all(scope.tenantId, limit), chain: verifyAuditChain(scope.tenantId) });
   });
 
   app.get('/api/v1/audit/export', (req, res) => {
@@ -3101,7 +3114,10 @@ export function createApp() {
     } catch (error) { next(error); }
   });
 
-  app.get('/api/v1/backups', (_req, res) => res.json({ backups: listBackups() }));
+  app.get('/api/v1/backups', (_req, res) => res.json({ backups: listBackups(context(res).scope.tenantId).map((backup) => ({
+    backup_id: backup.backup_id, created_at: backup.created_at,
+    object_count: Array.isArray(backup.objects) ? backup.objects.length : 0,
+  })) }));
 
   app.post('/api/v1/integrity/verify', (_req, res, next) => {
     try {

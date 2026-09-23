@@ -81,3 +81,22 @@ it('refreshes the available pack catalog when returning from management to searc
   });
   expect(vi.mocked(api).mock.calls.filter(([path]) => path === '/api/v1/ontology/packs?available=true')).toHaveLength(before + 1);
 });
+
+it('keeps skip navigation on the current page and updates the browser title', async () => {
+  mockOntologyApi();
+  await act(async () => root.render(React.createElement(AppWithIdentity, { identity: identity(['platform-admin']) })));
+  expect(document.title).toBe('온톨로지 관리 · PAIKP');
+  await act(async () => {
+    window.history.replaceState({}, '', '/#main-content');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+  expect(host.querySelector('h1')?.textContent).toBe('온톨로지 관리');
+});
+
+it.each(['operations', 'users', 'account'])('explains unavailable direct links to %s without a blank page or privileged request', async (view) => {
+  mockOntologyApi();
+  window.history.replaceState({}, '', `/#/${view}`);
+  await act(async () => root.render(React.createElement(AppWithIdentity, { identity: { ...identity(['employee']), mode: 'oidc' } })));
+  expect(host.querySelector('h1')?.textContent).toBe('접근 권한을 확인하세요');
+  expect(vi.mocked(api).mock.calls.some(([path]) => path.startsWith('/api/v1/admin/users') || path.startsWith('/api/v1/backups'))).toBe(false);
+});

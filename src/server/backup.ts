@@ -241,7 +241,7 @@ export function createBackup(tenantId?: string): BackupResult {
   };
 }
 
-export function listBackups(): Array<Record<string, unknown>> {
+export function listBackups(tenantId?: string): Array<Record<string, unknown>> {
   if (!fs.existsSync(config.backupPath)) return [];
   return fs.readdirSync(config.backupPath, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -250,6 +250,7 @@ export function listBackups(): Array<Record<string, unknown>> {
     .flatMap((manifest) => {
       try { return [JSON.parse(fs.readFileSync(manifest, 'utf8')) as Record<string, unknown>]; } catch { return []; }
     })
+    .filter((manifest) => !tenantId || manifest.tenant_id === tenantId)
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
 }
 

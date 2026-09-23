@@ -49,6 +49,10 @@ describe('portal accessibility source contract', () => {
     });
     const unnamedInputs = collectElements('input').filter((node) => {
       const opening = openingElement(node);
+      const hidden = opening.attributes.properties.some((attribute) => ts.isJsxAttribute(attribute)
+        && attribute.name.getText(sourceFile) === 'type' && attribute.initializer
+        && ts.isStringLiteral(attribute.initializer) && attribute.initializer.text === 'hidden');
+      if (hidden) return false;
       return !hasAttribute(opening, 'aria-label') && !hasAttribute(opening, 'aria-labelledby');
     });
 
@@ -60,8 +64,8 @@ describe('portal accessibility source contract', () => {
   it('EXP-011 NFR-018 provides skip navigation, semantic tabs and list roles', () => {
     expect(source).toContain('className="skip-link" href="#main-content"');
     expect(source).toContain('<main id="main-content" tabIndex={-1}>');
-    expect(source.match(/role="tablist"/g)).toHaveLength(3);
-    expect(source.match(/role="tabpanel"/g)).toHaveLength(3);
+    expect(source.match(/role="tablist"/g)?.length).toBeGreaterThanOrEqual(4);
+    expect(source.match(/role="tabpanel"/g)?.length).toBe(source.match(/role="tablist"/g)?.length);
     expect(source.match(/role="tab"/g)?.length).toBeGreaterThanOrEqual(3);
     expect(source.match(/aria-selected=/g)?.length).toBeGreaterThanOrEqual(3);
     expect(source).not.toMatch(/<div[^>]+role="tab"/);

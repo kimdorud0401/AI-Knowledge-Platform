@@ -78,6 +78,34 @@ interface OntologyVersionRow extends JsonRecord {
   created_at: string;
 }
 
+interface OntologyPackRow extends JsonRecord {
+  id: string;
+  tenant_id: string;
+  name: string;
+  description: string;
+  collection_id: string | null;
+  version: string;
+  status: 'draft' | 'active' | 'paused' | 'archived';
+  state_json: string;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+interface OntologyPackVersionRow extends JsonRecord {
+  id: string;
+  tenant_id: string;
+  package_id: string;
+  version: string;
+  compatibility_grade: CompatibilityGrade;
+  change_kind: string;
+  changelog_json: string;
+  state_json: string;
+  is_current: number;
+  created_by: string;
+  created_at: string;
+}
+
 export const CORE_ONTOLOGY_VERSION = '1.1.0';
 export const CORE_CLASSES = [
   'Person', 'Organization', 'Project', 'Product', 'Document', 'Process', 'Task', 'Rule', 'Decision',
@@ -345,6 +373,80 @@ function currentVersionRow(tenantId: string): OntologyVersionRow {
     .get(tenantId) as OntologyVersionRow;
 }
 
+function ensureOntologyPack(
+  tenantId: string,
+  packageId: string,
+  principalId = 'system',
+  metadata: { name?: string; description?: string; collectionId?: string | null } = {},
+): OntologyPackRow {
+  const db = getDb();
+  const createdAt = nowIso();
+  const inserted = db.prepare(`INSERT OR IGNORE INTO ontology_packs
+    (id, tenant_id, name, description, collection_id, version, status, state_json, created_by, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, '0.0.0', 'active', ?, ?, ?, ?)`)
+    .run(packageId, tenantId, metadata.name || packageId, metadata.description || '', metadata.collectionId || null,
+      JSON.stringify(EMPTY_STATE), principalId, createdAt, createdAt);
+  if (Number(inserted.changes) > 0) {
+    db.prepare(`INSERT INTO ontology_pack_versions
+      (id, tenant_id, package_id, version, compatibility_grade, change_kind, changelog_json, state_json,
+       is_current, created_by, created_at)
+      VALUES (?, ?, ?, '0.0.0', 'patch', 'baseline', ?, ?, 1, ?, ?)`)
+      .run(id('opv'), tenantId, packageId, JSON.stringify([{ summary: 'Ontology pack baseline.' }]),
+        JSON.stringify(EMPTY_STATE), principalId, createdAt);
+    const legacyExtensions = db.prepare(`SELECT * FROM ontology_extensions
+      WHERE tenant_id = ? AND scope_type = 'package' AND package_id = ? AND status = 'applied'
+      ORDER BY COALESCE(applied_at, created_at), created_at, id`).all(tenantId, packageId) as OntologyExtensionRow[];
+    let legacyState = cloneState(EMPTY_STATE);
+    let legacyVersion = '0.0.0';
+    for (const extension of legacyExtensions) {
+      legacyState = applyChange(legacyState, extension);
+      const grade = extensionGrade(extension.change_kind as OntologyChangeKind);
+      legacyVersion = bumpVersion(legacyVersion, grade);
+      db.prepare('UPDATE ontology_pack_versions SET is_current = 0 WHERE tenant_id = ? AND package_id = ? AND is_current = 1')
+        .run(tenantId, packageId);
+      db.prepare(`INSERT INTO ontology_pack_versions
+        (id, tenant_id, package_id, version, compatibility_grade, change_kind, changelog_json, state_json,
+         is_current, created_by, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`)
+        .run(id('opv'), tenantId, packageId, legacyVersion, grade, extension.change_kind,
+          JSON.stringify([{ summary: extension.description || `Restored legacy ontology pack extension ${extension.id}`,
+            extension_id: extension.id, migrated_from_legacy: true }]), JSON.stringify(legacyState),
+          extension.created_by, extension.applied_at || extension.created_at);
+    }
+    if (legacyExtensions.length) {
+      db.prepare('UPDATE ontology_packs SET version = ?, state_json = ?, updated_at = ? WHERE tenant_id = ? AND id = ?')
+        .run(legacyVersion, JSON.stringify(legacyState), legacyExtensions.at(-1)?.applied_at || createdAt, tenantId, packageId);
+    }
+  }
+  const row = db.prepare('SELECT * FROM ontology_packs WHERE tenant_id = ? AND id = ?')
+    .get(tenantId, packageId) as OntologyPackRow | undefined;
+  if (!row) throw new OntologyError(404, 'ONTOLOGY_PACK_NOT_FOUND', 'The ontology pack was not found.');
+  return row;
+}
+
+function combineOntologyStates(base: OntologyState, overlay: OntologyState): OntologyState {
+  return {
+    classes: mergeItems(base.classes, overlay.classes),
+    properties: mergeItems(base.properties, overlay.properties),
+    relation_types: mergeItems(base.relation_types, overlay.relation_types),
+    constraints: mergeItems(base.constraints, overlay.constraints),
+    tool_aliases: { ...base.tool_aliases, ...overlay.tool_aliases },
+  };
+}
+
+function packVersionRow(row: OntologyPackVersionRow): JsonRecord {
+  return {
+    id: row.id,
+    version: row.version,
+    compatibility_grade: row.compatibility_grade,
+    change_kind: row.change_kind,
+    changelog: parseJson<unknown[]>(row.changelog_json, []),
+    is_current: Boolean(row.is_current),
+    created_by: row.created_by,
+    created_at: row.created_at,
+  };
+}
+
 function bumpVersion(version: string, grade: CompatibilityGrade): string {
   const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
   if (!match) throw new OntologyError(500, 'ONTOLOGY_VERSION_INVALID', 'The current ontology version is not semantic.');
@@ -601,6 +703,75 @@ function applyChange(state: OntologyState, row: OntologyExtensionRow): OntologyS
   return next;
 }
 
+function applyPackageExtensionRow(
+  tenantId: string,
+  extensionId: string,
+  principalId: string,
+  correlationId: string,
+): JsonRecord {
+  const result = transaction((db) => {
+    const extension = db.prepare('SELECT * FROM ontology_extensions WHERE tenant_id = ? AND id = ?')
+      .get(tenantId, extensionId) as OntologyExtensionRow | undefined;
+    if (!extension) throw new OntologyError(404, 'ONTOLOGY_EXTENSION_NOT_FOUND', 'The ontology extension proposal was not found.');
+    const packageId = String(extension.package_id || '');
+    if (!packageId) throw new OntologyError(400, 'ONTOLOGY_PACKAGE_REQUIRED', 'A package-scoped extension requires a pack id.');
+    const pack = ensureOntologyPack(tenantId, packageId, principalId, { description: extension.description });
+    if (pack.status === 'archived') throw new OntologyError(409, 'ONTOLOGY_PACK_ARCHIVED', 'An archived ontology pack cannot be changed.');
+    const currentVersion = db.prepare(`SELECT * FROM ontology_pack_versions
+      WHERE tenant_id = ? AND package_id = ? AND is_current = 1`).get(tenantId, packageId) as OntologyPackVersionRow | undefined;
+    if (extension.status === 'applied') {
+      return { extension, pack, version: currentVersion, state: parseState(pack.state_json), created: false };
+    }
+    if (extension.status === 'rejected') throw new OntologyError(409, 'ONTOLOGY_EXTENSION_REJECTED', 'A rejected ontology proposal cannot be applied.');
+    const tenantCurrent = db.prepare('SELECT * FROM ontology_versions WHERE tenant_id = ? AND is_current = 1')
+      .get(tenantId) as OntologyVersionRow;
+    const state = applyChange(parseState(pack.state_json), extension);
+    assertOntologyState(combineOntologyStates(parseState(tenantCurrent.state_json), state));
+    const grade = extensionGrade(extension.change_kind as OntologyChangeKind);
+    const version = bumpVersion(pack.version, grade);
+    const appliedAt = nowIso();
+    db.prepare(`UPDATE ontology_pack_versions SET is_current = 0 WHERE tenant_id = ? AND package_id = ? AND is_current = 1`)
+      .run(tenantId, packageId);
+    const versionId = id('opv');
+    db.prepare(`INSERT INTO ontology_pack_versions
+      (id, tenant_id, package_id, version, compatibility_grade, change_kind, changelog_json, state_json,
+       is_current, created_by, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`)
+      .run(versionId, tenantId, packageId, version, grade, extension.change_kind,
+        JSON.stringify([{ summary: extension.description || `${extension.change_kind} ontology pack extension ${extension.id}`,
+          change_kind: extension.change_kind, compatibility_grade: grade, extension_id: extension.id }]),
+        JSON.stringify(state), principalId, appliedAt);
+    db.prepare(`UPDATE ontology_packs SET version = ?, state_json = ?, updated_at = ? WHERE tenant_id = ? AND id = ?`)
+      .run(version, JSON.stringify(state), appliedAt, tenantId, packageId);
+    db.prepare(`UPDATE ontology_extensions SET status = 'applied', applied_at = ? WHERE tenant_id = ? AND id = ?`)
+      .run(appliedAt, tenantId, extension.id);
+    if (extension.change_kind === 'description' && extension.target_extension_id) {
+      db.prepare('UPDATE ontology_extensions SET description = ? WHERE tenant_id = ? AND id = ?')
+        .run(extension.description, tenantId, extension.target_extension_id);
+    }
+    const updatedExtension = db.prepare('SELECT * FROM ontology_extensions WHERE tenant_id = ? AND id = ?')
+      .get(tenantId, extension.id) as OntologyExtensionRow;
+    const updatedPack = db.prepare('SELECT * FROM ontology_packs WHERE tenant_id = ? AND id = ?')
+      .get(tenantId, packageId) as OntologyPackRow;
+    const updatedVersion = db.prepare('SELECT * FROM ontology_pack_versions WHERE tenant_id = ? AND id = ?')
+      .get(tenantId, versionId) as OntologyPackVersionRow;
+    return { extension: updatedExtension, pack: updatedPack, version: updatedVersion, state, created: true };
+  });
+  if (result.created) {
+    appendAudit({ tenantId, principalId, action: 'ontology.pack.extension.apply', resourceType: 'ontology_pack',
+      resourceId: result.pack.id, correlationId,
+      details: { extension_id: extensionId, version: result.pack.version, change_kind: result.extension.change_kind } });
+  }
+  return {
+    extension: serializeExtension(result.extension),
+    current_version: result.pack.version,
+    version: result.version ? packVersionRow(result.version) : null,
+    state: result.state,
+    package_id: result.pack.id,
+    tenant_ontology_version: currentVersionRow(tenantId).version,
+  };
+}
+
 function applyExtensionRow(
   tenantId: string,
   extensionId: string,
@@ -608,6 +779,11 @@ function applyExtensionRow(
   correlationId: string,
 ): JsonRecord {
   currentVersionRow(tenantId);
+  const requested = getDb().prepare('SELECT scope_type FROM ontology_extensions WHERE tenant_id = ? AND id = ?')
+    .get(tenantId, extensionId) as { scope_type?: string } | undefined;
+  if (requested?.scope_type === 'package') {
+    return applyPackageExtensionRow(tenantId, extensionId, principalId, correlationId);
+  }
   const result = transaction((db) => {
     const extension = db.prepare('SELECT * FROM ontology_extensions WHERE tenant_id = ? AND id = ?')
       .get(tenantId, extensionId) as OntologyExtensionRow | undefined;
@@ -681,6 +857,10 @@ export function proposeOntologyExtension(
     if (target.status !== 'applied') {
       throw new OntologyError(409, 'ONTOLOGY_EXTENSION_TARGET_INVALID', 'Ontology changes may only target an applied extension.');
     }
+    if (target.scope_type !== input.scope_type
+      || (input.scope_type === 'package' && target.package_id !== input.package_id)) {
+      throw new OntologyError(409, 'ONTOLOGY_EXTENSION_SCOPE_MISMATCH', 'A pack change can only target an applied extension in the same pack.');
+    }
     if (input.change_kind === 'removal'
       && input.classes.length + input.properties.length + input.relation_types.length + input.constraints.length
         + Object.keys(input.tool_aliases).length === 0) {
@@ -692,7 +872,13 @@ export function proposeOntologyExtension(
     }
   }
   const current = currentVersionRow(tenantId);
-  input.change_kind = deriveChangeKind(input, parseState(current.state_json));
+  let comparisonState = parseState(current.state_json);
+  if (input.scope_type === 'package') {
+    const pack = ensureOntologyPack(tenantId, String(input.package_id), principal.principalId, { description: input.description });
+    if (pack.status === 'archived') throw new OntologyError(409, 'ONTOLOGY_PACK_ARCHIVED', 'An archived ontology pack cannot be changed.');
+    comparisonState = combineOntologyStates(comparisonState, parseState(pack.state_json));
+  }
+  input.change_kind = deriveChangeKind(input, comparisonState);
   const extensionId = id('ontx');
   const createdAt = nowIso();
   const grade = extensionGrade(input.change_kind);
@@ -733,9 +919,14 @@ export function proposeOntologyExtension(
     });
     const row = getDb().prepare('SELECT * FROM ontology_extensions WHERE tenant_id = ? AND id = ?')
       .get(tenantId, extensionId) as OntologyExtensionRow;
+    const pack = input.scope_type === 'package'
+      ? getDb().prepare('SELECT version, state_json FROM ontology_packs WHERE tenant_id = ? AND id = ?')
+        .get(tenantId, String(input.package_id)) as { version: string; state_json: string } | undefined
+      : undefined;
     return {
-      extension: serializeExtension(row), approval_id: approval.id, current_version: currentVersionRow(tenantId).version,
-      state: parseState(currentVersionRow(tenantId).state_json),
+      extension: serializeExtension(row), approval_id: approval.id,
+      current_version: pack?.version || currentVersionRow(tenantId).version,
+      state: pack ? parseState(pack.state_json) : parseState(currentVersionRow(tenantId).state_json),
     };
   } catch (error) {
     getDb().prepare('DELETE FROM ontology_extensions WHERE tenant_id = ? AND id = ? AND status = ?')
@@ -747,14 +938,24 @@ export function proposeOntologyExtension(
 export function simulateOntologyExtension(tenantId: string, rawInput: unknown): JsonRecord {
   const input = normalizeOntologyExtensionInput(rawInput);
   const current = currentVersionRow(tenantId);
-  input.change_kind = deriveChangeKind(input, parseState(current.state_json));
+  let comparisonState = parseState(current.state_json);
+  let packageBaseState: OntologyState | undefined;
+  let packageVersion = '0.0.0';
+  if (input.scope_type === 'package') {
+    const pack = getDb().prepare('SELECT version, state_json FROM ontology_packs WHERE tenant_id = ? AND id = ?')
+      .get(tenantId, String(input.package_id)) as { version: string; state_json: string } | undefined;
+    packageVersion = pack?.version || packageVersion;
+    packageBaseState = pack ? parseState(pack.state_json) : cloneState(EMPTY_STATE);
+    comparisonState = combineOntologyStates(comparisonState, packageBaseState);
+  }
+  input.change_kind = deriveChangeKind(input, comparisonState);
   const simulatedRow = {
     classes_json: JSON.stringify(input.classes), properties_json: JSON.stringify(input.properties),
     relation_types_json: JSON.stringify(input.relation_types), constraints_json: JSON.stringify(input.constraints),
     tool_aliases_json: JSON.stringify(input.tool_aliases), change_kind: input.change_kind,
   } as OntologyExtensionRow;
-  const state = applyChange(parseState(current.state_json), simulatedRow);
-  assertOntologyState(state);
+  const state = applyChange(packageBaseState || parseState(current.state_json), simulatedRow);
+  assertOntologyState(packageBaseState ? combineOntologyStates(parseState(current.state_json), state) : state);
   const grade = extensionGrade(input.change_kind);
   const affectedClasses = new Set(input.classes.map(namedItem));
   const affectedRelations = new Set(input.relation_types.map(relationName));
@@ -767,8 +968,8 @@ export function simulateOntologyExtension(tenantId: string, rawInput: unknown): 
       .get(tenantId, ...affectedRelations) as { count: number }).count)
     : 0;
   return {
-    current_version: current.version,
-    projected_version: bumpVersion(current.version, grade),
+    current_version: input.scope_type === 'package' ? packageVersion : current.version,
+    projected_version: bumpVersion(input.scope_type === 'package' ? packageVersion : current.version, grade),
     compatibility_grade: grade,
     change_kind: input.change_kind,
     risk_classification: grade === 'major' ? 'destructive' : grade === 'patch' ? 'description-only' : 'additive',
@@ -896,6 +1097,207 @@ export function resumeOntologyExtension(
   return result;
 }
 
+export function createOntologyPack(
+  tenantId: string,
+  principal: Principal,
+  rawInput: unknown,
+  correlationId: string,
+): JsonRecord {
+  const input = rawInput && typeof rawInput === 'object' && !Array.isArray(rawInput) ? rawInput as JsonRecord : {};
+  const name = typeof input.name === 'string' ? input.name.trim() : '';
+  const description = typeof input.description === 'string' ? input.description.trim() : '';
+  const collectionId = typeof input.collection_id === 'string' && input.collection_id.trim() ? input.collection_id.trim() : null;
+  const status = String(input.status || 'active');
+  if (!name || name.length > 160 || description.length > 4000) {
+    throw new OntologyError(400, 'ONTOLOGY_PACK_INVALID', 'Pack name is required (160 characters max), and description must be 4,000 characters or less.');
+  }
+  if (!['draft', 'active', 'paused'].includes(status)) {
+    throw new OntologyError(400, 'ONTOLOGY_PACK_STATUS_INVALID', 'Pack status must be draft, active, or paused.');
+  }
+  if (collectionId && !getDb().prepare('SELECT 1 FROM collections WHERE tenant_id = ? AND id = ?').get(tenantId, collectionId)) {
+    throw new OntologyError(404, 'ONTOLOGY_PACK_COLLECTION_NOT_FOUND', 'The selected collection was not found in this tenant.');
+  }
+  const packageId = id('opk');
+  const createdAt = nowIso();
+  transaction((db) => {
+    db.prepare(`INSERT INTO ontology_packs
+      (id, tenant_id, name, description, collection_id, version, status, state_json, created_by, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, '0.0.0', ?, ?, ?, ?, ?)`)
+      .run(packageId, tenantId, name, description, collectionId, status, JSON.stringify(EMPTY_STATE),
+        principal.principalId, createdAt, createdAt);
+    db.prepare(`INSERT INTO ontology_pack_versions
+      (id, tenant_id, package_id, version, compatibility_grade, change_kind, changelog_json, state_json,
+       is_current, created_by, created_at)
+      VALUES (?, ?, ?, '0.0.0', 'patch', 'baseline', ?, ?, 1, ?, ?)`)
+      .run(id('opv'), tenantId, packageId, JSON.stringify([{ summary: 'Ontology pack baseline.' }]),
+        JSON.stringify(EMPTY_STATE), principal.principalId, createdAt);
+  });
+  appendAudit({ tenantId, principalId: principal.principalId, action: 'ontology.pack.create', resourceType: 'ontology_pack',
+    resourceId: packageId, correlationId, details: { collection_id: collectionId, status } });
+  return listOntologyPacks(tenantId).packs.find((pack) => pack.id === packageId) as JsonRecord;
+}
+
+export function updateOntologyPack(
+  tenantId: string,
+  packageId: string,
+  rawInput: unknown,
+  principalId: string,
+  correlationId: string,
+): JsonRecord {
+  const current = getDb().prepare('SELECT * FROM ontology_packs WHERE tenant_id = ? AND id = ?')
+    .get(tenantId, packageId) as OntologyPackRow | undefined;
+  if (!current) throw new OntologyError(404, 'ONTOLOGY_PACK_NOT_FOUND', 'The ontology pack was not found.');
+  const input = rawInput && typeof rawInput === 'object' && !Array.isArray(rawInput) ? rawInput as JsonRecord : {};
+  const name = input.name === undefined ? current.name : typeof input.name === 'string' ? input.name.trim() : '';
+  const description = input.description === undefined ? current.description : typeof input.description === 'string' ? input.description.trim() : '';
+  const collectionId = input.collection_id === undefined ? current.collection_id
+    : typeof input.collection_id === 'string' && input.collection_id.trim() ? input.collection_id.trim() : null;
+  const status = input.status === undefined ? current.status : String(input.status);
+  if (!name || name.length > 160 || description.length > 4000) {
+    throw new OntologyError(400, 'ONTOLOGY_PACK_INVALID', 'Pack name is required (160 characters max), and description must be 4,000 characters or less.');
+  }
+  if (!['draft', 'active', 'paused', 'archived'].includes(status)) {
+    throw new OntologyError(400, 'ONTOLOGY_PACK_STATUS_INVALID', 'Pack status must be draft, active, paused, or archived.');
+  }
+  if (collectionId && !getDb().prepare('SELECT 1 FROM collections WHERE tenant_id = ? AND id = ?').get(tenantId, collectionId)) {
+    throw new OntologyError(404, 'ONTOLOGY_PACK_COLLECTION_NOT_FOUND', 'The selected collection was not found in this tenant.');
+  }
+  const updatedAt = nowIso();
+  getDb().prepare(`UPDATE ontology_packs SET name = ?, description = ?, collection_id = ?, status = ?, updated_at = ?
+    WHERE tenant_id = ? AND id = ?`).run(name, description, collectionId, status, updatedAt, tenantId, packageId);
+  appendAudit({ tenantId, principalId, action: 'ontology.pack.update', resourceType: 'ontology_pack',
+    resourceId: packageId, correlationId, details: { collection_id: collectionId, status } });
+  return listOntologyPacks(tenantId).packs.find((pack) => pack.id === packageId) as JsonRecord;
+}
+
+export function getOntologyPack(tenantId: string, packageId: string): JsonRecord | undefined {
+  return getDb().prepare('SELECT * FROM ontology_packs WHERE tenant_id = ? AND id = ?')
+    .get(tenantId, packageId) as JsonRecord | undefined;
+}
+
+export function activeOntologyPackForCollection(tenantId: string, collectionId: string): string | undefined {
+  const rows = getDb().prepare(`SELECT id FROM ontology_packs WHERE tenant_id = ? AND collection_id = ?
+    AND status = 'active' ORDER BY updated_at DESC, id`).all(tenantId, collectionId) as Array<{ id: string }>;
+  return rows.length === 1 ? rows[0].id : undefined;
+}
+
+export function applyOntologyPackImport(
+  tenantId: string,
+  principalId: string,
+  packageId: string,
+  collectionId: string,
+  source: unknown,
+  overwrite: boolean,
+): number {
+  const pack = ensureOntologyPack(tenantId, packageId, principalId, {
+    name: packageId, description: `Imported from knowledge package ${packageId}.`, collectionId,
+  });
+  if (pack.status === 'archived') throw new OntologyError(409, 'ONTOLOGY_PACK_ARCHIVED', 'An archived ontology pack cannot be changed.');
+  const currentTenant = currentVersionRow(tenantId);
+  const currentPackState = parseState(pack.state_json);
+  const importedState = stateFromContainer(source) as OntologyState;
+  const nextPackState = overwrite
+    ? combineOntologyStates(currentPackState, importedState)
+    : combineOntologyStates(importedState, currentPackState);
+  if (canonicalState(nextPackState) === canonicalState(currentPackState)) return 0;
+  try { assertOntologyState(combineOntologyStates(parseState(currentTenant.state_json), nextPackState)); }
+  catch (error) {
+    if (error instanceof OntologyError) throw new OntologyError(422, 'PACKAGE_ONTOLOGY_INVALID', error.message);
+    throw error;
+  }
+  const grade = rollbackGrade(currentPackState, nextPackState);
+  const changeKind = grade === 'major' ? 'narrowing' : 'addition';
+  const version = bumpVersion(pack.version, grade);
+  const timestamp = nowIso();
+  const extensionId = id('ontx');
+  getDb().prepare(`INSERT INTO ontology_extensions
+    (id, tenant_id, scope_type, package_id, description, classes_json, properties_json,
+     relation_types_json, constraints_json, tool_aliases_json, change_kind, risk_classification,
+     status, created_by, created_at, applied_at)
+     VALUES (?, ?, 'package', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'applied', ?, ?, ?)`)
+    .run(extensionId, tenantId, packageId, `Ontology state imported from knowledge package ${packageId}.`,
+      JSON.stringify(importedState.classes), JSON.stringify(importedState.properties),
+      JSON.stringify(importedState.relation_types), JSON.stringify(importedState.constraints),
+      JSON.stringify(importedState.tool_aliases), changeKind, grade === 'major' ? 'destructive' : 'additive',
+      principalId, timestamp, timestamp);
+  getDb().prepare('UPDATE ontology_pack_versions SET is_current = 0 WHERE tenant_id = ? AND package_id = ? AND is_current = 1')
+    .run(tenantId, packageId);
+  getDb().prepare(`INSERT INTO ontology_pack_versions
+    (id, tenant_id, package_id, version, compatibility_grade, change_kind, changelog_json, state_json,
+     is_current, created_by, created_at)
+    VALUES (?, ?, ?, ?, ?, 'package_import', ?, ?, 1, ?, ?)`)
+    .run(id('opv'), tenantId, packageId, version, grade,
+      JSON.stringify([{ summary: `Imported ontology state from knowledge package ${packageId}.`, package_id: packageId }]),
+      JSON.stringify(nextPackState), principalId, timestamp);
+  getDb().prepare(`UPDATE ontology_packs SET collection_id = ?, version = ?, state_json = ?, status = 'active', updated_at = ?
+    WHERE tenant_id = ? AND id = ?`).run(collectionId, version, JSON.stringify(nextPackState), timestamp, tenantId, packageId);
+  return 1;
+}
+
+function canonicalState(state: OntologyState): string {
+  return JSON.stringify({
+    classes: [...state.classes].sort((a, b) => namedItem(a).localeCompare(namedItem(b))),
+    properties: [...state.properties].sort((a, b) => namedItem(a).localeCompare(namedItem(b))),
+    relation_types: [...state.relation_types].sort((a, b) => relationName(a).localeCompare(relationName(b))),
+    constraints: [...state.constraints].sort((a, b) => itemKey(a).localeCompare(itemKey(b))),
+    tool_aliases: Object.fromEntries(Object.entries(state.tool_aliases).sort(([a], [b]) => a.localeCompare(b))),
+  });
+}
+
+export function listOntologyPacks(
+  tenantId: string,
+  options: { activeOnly?: boolean; visibleCollectionIds?: string[] } = {},
+): { total: number; packs: JsonRecord[] } {
+  const rows = getDb().prepare('SELECT * FROM ontology_packs WHERE tenant_id = ? ORDER BY updated_at DESC, name COLLATE NOCASE')
+    .all(tenantId) as OntologyPackRow[];
+  const scopedRows = rows.filter((row) => (!options.activeOnly || row.status === 'active')
+    && (!options.visibleCollectionIds || !row.collection_id || options.visibleCollectionIds.includes(row.collection_id)));
+  const count = (sql: string, ...params: Array<string | number>): number => Number((getDb().prepare(sql).get(...params) as { count: number }).count);
+  const packs = scopedRows.map((row) => {
+    const collectionId = row.collection_id;
+    const metricCollections = collectionId ? [collectionId] : options.visibleCollectionIds;
+    const metricSuffix = metricCollections ? ` AND collection_id IN (${metricCollections.map(() => '?').join(',')})` : '';
+    const metricParams: string[] = metricCollections || [];
+    const scopedCount = (sql: string, ...params: Array<string | number>): number => {
+      if (metricCollections && metricCollections.length === 0) return 0;
+      return count(sql, ...params, ...metricParams);
+    };
+    const docs = scopedCount(`SELECT count(*) AS count FROM documents WHERE tenant_id = ?${metricSuffix}`, tenantId);
+    const chunks = scopedCount(`SELECT count(*) AS count FROM fragments WHERE tenant_id = ?${metricSuffix}`, tenantId);
+    const nodes = metricCollections
+      ? scopedCount(`SELECT count(DISTINCT e.id) AS count FROM entities e JOIN evidence ev ON ev.id = e.evidence_id
+          JOIN documents d ON d.id = ev.document_id WHERE e.tenant_id = ? AND d.collection_id IN (${metricCollections.map(() => '?').join(',')})`, tenantId)
+      : count('SELECT count(*) AS count FROM entities WHERE tenant_id = ?', tenantId);
+    const edges = metricCollections
+      ? scopedCount(`SELECT count(DISTINCT r.id) AS count FROM relations r JOIN evidence ev ON ev.id = r.evidence_id
+          JOIN documents d ON d.id = ev.document_id WHERE r.tenant_id = ? AND d.collection_id IN (${metricCollections.map(() => '?').join(',')})`, tenantId)
+      : count('SELECT count(*) AS count FROM relations WHERE tenant_id = ?', tenantId);
+    const extensions = getDb().prepare(`SELECT
+        sum(CASE WHEN status = 'applied' THEN 1 ELSE 0 END) AS applied,
+        sum(CASE WHEN status = 'pending_review' THEN 1 ELSE 0 END) AS pending,
+        count(*) AS total FROM ontology_extensions WHERE tenant_id = ? AND scope_type = 'package' AND package_id = ?`)
+      .get(tenantId, row.id) as { applied: number | null; pending: number | null; total: number };
+    const state = parseState(row.state_json);
+    const definitions = state.classes.length + state.properties.length + state.relation_types.length + state.constraints.length
+      + Object.keys(state.tool_aliases).length;
+    const checks: Array<{ code: string; severity: 'warning' | 'info'; message: string }> = [];
+    if (definitions === 0) checks.push({ code: 'ontology_empty', severity: 'warning', message: '아직 등록된 온톨로지가 없습니다.' });
+    if (docs === 0) checks.push({ code: 'no_documents', severity: 'warning', message: '연결된 문서가 없습니다.' });
+    if (Number(extensions.pending || 0) > 0) checks.push({ code: 'pending_review', severity: 'info', message: `검수 대기 변경 ${extensions.pending}건이 있습니다.` });
+    return {
+      id: row.id, name: row.name, description: row.description, collection_id: collectionId,
+      version: row.version, status: row.status, created_by: row.created_by,
+      created_at: row.created_at, updated_at: row.updated_at,
+      metrics: { documents: docs, chunks, nodes, edges, definitions, extensions: Number(extensions.total || 0),
+        applied_extensions: Number(extensions.applied || 0), pending_extensions: Number(extensions.pending || 0),
+        versions: count('SELECT count(*) AS count FROM ontology_pack_versions WHERE tenant_id = ? AND package_id = ?', tenantId, row.id) },
+      health: checks.some((check) => check.severity === 'warning') ? 'warning' : 'healthy',
+      checks,
+    };
+  });
+  return { total: packs.length, packs };
+}
+
 export function listOntologyExtensions(
   tenantId: string,
   filters: { scopeType?: string; packageId?: string } = {},
@@ -905,13 +1307,20 @@ export function listOntologyExtensions(
     .all(tenantId) as OntologyExtensionRow[];
   if (filters.scopeType) rows = rows.filter((row) => row.scope_type === filters.scopeType);
   if (filters.packageId) rows = rows.filter((row) => row.package_id === filters.packageId);
-  const versions = getDb().prepare('SELECT * FROM ontology_versions WHERE tenant_id = ? ORDER BY rowid DESC')
-    .all(tenantId) as OntologyVersionRow[];
+  const pack = filters.packageId
+    ? getDb().prepare('SELECT * FROM ontology_packs WHERE tenant_id = ? AND id = ?').get(tenantId, filters.packageId) as OntologyPackRow | undefined
+    : undefined;
+  const versions = pack
+    ? (getDb().prepare('SELECT * FROM ontology_pack_versions WHERE tenant_id = ? AND package_id = ? ORDER BY rowid DESC')
+      .all(tenantId, pack.id) as OntologyPackVersionRow[]).map(packVersionRow)
+    : (getDb().prepare('SELECT * FROM ontology_versions WHERE tenant_id = ? ORDER BY rowid DESC')
+      .all(tenantId) as OntologyVersionRow[]).map(serializeVersion);
   return {
-    current_version: current.version,
+    current_version: pack?.version || current.version,
     extensions: rows.map(serializeExtension),
-    versions: versions.map(serializeVersion),
-    state: parseState(current.state_json),
+    versions,
+    state: pack ? parseState(pack.state_json) : parseState(current.state_json),
+    ...(pack ? { pack_id: pack.id, pack_status: pack.status, tenant_ontology_version: current.version } : {}),
   };
 }
 
@@ -1020,11 +1429,19 @@ export function rollbackOntology(
   };
 }
 
-export function getEffectiveOntology(tenantId: string): JsonRecord & OntologyState {
+export function getEffectiveOntology(tenantId: string, packageId?: string): JsonRecord & OntologyState {
   const current = currentVersionRow(tenantId);
-  const state = parseState(current.state_json);
+  const tenantState = parseState(current.state_json);
+  const pack = packageId
+    ? getDb().prepare('SELECT * FROM ontology_packs WHERE tenant_id = ? AND id = ?').get(tenantId, packageId) as OntologyPackRow | undefined
+    : undefined;
+  if (packageId && !pack) throw new OntologyError(404, 'ONTOLOGY_PACK_NOT_FOUND', 'The ontology pack was not found.');
+  const packState = pack ? parseState(pack.state_json) : cloneState(EMPTY_STATE);
+  const state = combineOntologyStates(tenantState, packState);
   return {
-    version: current.version,
+    version: pack ? `${current.version}+${pack.id}@${pack.version}` : current.version,
+    tenant_version: current.version,
+    ...(pack ? { package_id: pack.id, package_version: pack.version, package_status: pack.status, pack_state: packState } : {}),
     classes: mergeItems([...CORE_CLASSES], state.classes),
     properties: state.properties,
     relation_types: mergeItems([...CORE_RELATION_TYPES], state.relation_types),
@@ -1057,8 +1474,8 @@ function normalizedOntologyText(value: string): string {
 }
 
 /** Expands a query only from the tenant's current, approved ontology snapshot. */
-export function expandQueryWithOntology(tenantId: string, query: string): OntologySearchExpansion {
-  const ontology = getEffectiveOntology(tenantId);
+export function expandQueryWithOntology(tenantId: string, query: string, packageId?: string): OntologySearchExpansion {
+  const ontology = getEffectiveOntology(tenantId, packageId);
   const normalizedQuery = normalizedOntologyText(query);
   const queryTokens = new Set(normalizedQuery.split(' ').filter((token) => token.length >= 2));
   const terms = new Set<string>();
@@ -1112,8 +1529,8 @@ function constraintLists(value: JsonRecord): { sources: string[]; targets: strin
   };
 }
 
-export function validateOntologyPayload(tenantId: string, payload: JsonRecord): { valid: boolean; errors: string[] } {
-  const ontology = getEffectiveOntology(tenantId);
+export function validateOntologyPayload(tenantId: string, payload: JsonRecord, packageId?: string): { valid: boolean; errors: string[] } {
+  const ontology = getEffectiveOntology(tenantId, packageId);
   const errors: string[] = [];
   const subject = (payload.entity || payload.relation || payload.statement || payload) as JsonRecord;
   if (!subject || typeof subject !== 'object' || Array.isArray(subject)) {
@@ -1243,17 +1660,17 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord): 
   return { valid: errors.length === 0, errors };
 }
 
-export function assertOntologyEntity(tenantId: string, entity: JsonRecord): void {
-  const result = validateOntologyPayload(tenantId, { entity });
+export function assertOntologyEntity(tenantId: string, entity: JsonRecord, packageId?: string): void {
+  const result = validateOntologyPayload(tenantId, { entity }, packageId);
   if (!result.valid) throw new OntologyError(422, 'ONTOLOGY_ENTITY_INVALID', result.errors.join('; '));
 }
 
-export function assertOntologyRelation(tenantId: string, relation: JsonRecord): void {
-  const result = validateOntologyPayload(tenantId, { relation });
+export function assertOntologyRelation(tenantId: string, relation: JsonRecord, packageId?: string): void {
+  const result = validateOntologyPayload(tenantId, { relation }, packageId);
   if (!result.valid) throw new OntologyError(422, 'ONTOLOGY_RELATION_INVALID', result.errors.join('; '));
 }
 
-export function assertOntologyStatement(tenantId: string, statement: JsonRecord): void {
-  const result = validateOntologyPayload(tenantId, { statement });
+export function assertOntologyStatement(tenantId: string, statement: JsonRecord, packageId?: string): void {
+  const result = validateOntologyPayload(tenantId, { statement }, packageId);
   if (!result.valid) throw new OntologyError(422, 'ONTOLOGY_STATEMENT_INVALID', result.errors.join('; '));
 }

@@ -7,7 +7,7 @@ import { AuthorizationService } from '../authz.js';
 import { evidenceVisible, entityVisible } from '../knowledge-visibility.js';
 import { adapterRegistry } from '../adapters.js';
 import { createApproval } from '../approvals.js';
-import { assertOntologyRelation, getEffectiveOntology } from '../ontology.js';
+import { assertOntologyRelation, getEffectiveOntology, getOntologyPack } from '../ontology.js';
 import { appendAudit } from '../audit.js';
 import { quotaService, resolveActiveModelId } from '../quota.js';
 import { assertModelCredentialsUsable } from '../security-ops.js';
@@ -68,7 +68,20 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
     const path = adapterRegistry.resolve('graphStore').findPath(scope, source, target, depth);
     res.json({ path, max_depth: depth, complete_within_depth: true });
   });
-  app.get('/api/v1/ontology', (_req, res) => res.json(getEffectiveOntology(context(res).scope.tenantId)));
+  app.get('/api/v1/ontology', (req, res) => {
+    const { scope, principal } = context(res);
+    const packageId = req.query.package_id ? String(req.query.package_id) : undefined;
+    if (packageId) {
+      const pack = getOntologyPack(scope.tenantId, packageId);
+      const curator = principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin'].includes(role));
+      if (!pack || (!curator && pack.status !== 'active')
+        || (pack.collection_id && !AuthorizationService.canRead(scope, { tenantId: scope.tenantId, collectionId: String(pack.collection_id), securityLabel: scope.pushdown.securityLabelMax }))) {
+        res.status(404).json({ detail: 'The ontology pack is unavailable in the current access scope.' });
+        return;
+      }
+    }
+    res.json(getEffectiveOntology(scope.tenantId, packageId));
+  });
   app.use(['/api/v1/page-management', '/api/v1/relation-management'], (_req, res, next) => {
     if (!context(res).principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin'].includes(role))) {
       res.status(403).json({ detail: '지식 검수자 또는 관리자 권한이 필요합니다.' }); return;

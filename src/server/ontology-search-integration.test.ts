@@ -7,7 +7,8 @@ import { ingestDocument } from './ingest.js';
 import { recordStatement } from './knowledge.js';
 import { callTool, getToolCatalog } from './mcp.js';
 import {
-  assertOntologyEntity, assertOntologyRelation, expandQueryWithOntology, proposeOntologyExtension,
+  applyOntologyPackImport, assertOntologyEntity, assertOntologyRelation, createOntologyPack, expandQueryWithOntology,
+  getEffectiveOntology, listOntologyPacks, proposeOntologyExtension,
 } from './ontology.js';
 import { buildQueryPlan, invalidateSearchCache, searchKnowledge } from './search.js';
 import type { Principal } from '../shared/types.js';
@@ -54,6 +55,49 @@ describe('ontology-driven retrieval and write enforcement', () => {
     const relationPlan = buildQueryPlan('지원 연결을 설명해줘', scope);
     expect(relationPlan.ontologyRelationTypes).toContain(relationName);
     expect(expandQueryWithOntology(tenantId, '지원 관계').relationTypes).toContain(relationName);
+  });
+
+  it('isolates pack versions, scopes query expansion to the linked collection, and reports runtime health', async () => {
+    const className = `PackOnlyCapability${token}`;
+    const tenantVersion = String(getEffectiveOntology(tenantId).version);
+    const createdPack = createOntologyPack(tenantId, principal, {
+      name: '지원 업무', description: '지원 절차와 담당 관계', collection_id: collectionId,
+    }, id('trc'));
+    const packageId = String(createdPack.id);
+    const extension = proposeOntologyExtension(tenantId, principal, {
+      scope_type: 'package', package_id: packageId, description: '지원 역량 클래스',
+      classes: [{ name: className, label: '지원 역량', aliases: ['고객 지원 역량'] }], change_kind: 'addition',
+    }, id('trc'));
+    expect(extension.current_version).toBe('0.1.0');
+    expect(getEffectiveOntology(tenantId).version).toBe(tenantVersion);
+    expect(expandQueryWithOntology(tenantId, '고객 지원 역량').classNames).not.toContain(className);
+    expect(expandQueryWithOntology(tenantId, '고객 지원 역량', packageId).classNames).toContain(className);
+    const plan = buildQueryPlan('고객 지원 역량', AuthorizationService.resolveScope(principal), { collectionId });
+    expect(plan.ontologyMatches).toContainEqual({ kind: 'class', name: className });
+    expect(plan.ontologyVersion).toContain(`${packageId}@0.1.0`);
+
+    const imported = await ingestDocument({
+      tenantId, principalId: principal.principalId, title: `Pack health ${token}`, filename: `pack-health-${token}.md`,
+      mimeType: 'text/markdown', buffer: Buffer.from(`# Pack health\nA document used to verify ontology pack monitoring ${token}.`),
+      collectionId, securityLabel: 'internal',
+    });
+    expect(imported.fragmentCount).toBeGreaterThan(0);
+    const catalog = listOntologyPacks(tenantId);
+    const pack = catalog.packs.find((item) => item.id === packageId) as Record<string, any>;
+    expect(pack.metrics).toMatchObject({ documents: 1, applied_extensions: 1, definitions: 1 });
+    expect(pack.metrics.chunks).toBeGreaterThan(0);
+    expect(pack.health).toBe('healthy');
+
+    const importedPackageId = `portable_${token}`;
+    applyOntologyPackImport(tenantId, principal.principalId, importedPackageId, collectionId,
+      { classes: [{ name: `PortablePackConcept${token}`, label: 'Portable pack concept' }] }, false);
+    expect(getEffectiveOntology(tenantId).classes).not.toContainEqual(expect.objectContaining({ name: `PortablePackConcept${token}` }));
+    expect(getEffectiveOntology(tenantId, importedPackageId).classes)
+      .toContainEqual(expect.objectContaining({ name: `PortablePackConcept${token}` }));
+
+    getDb().prepare("UPDATE ontology_packs SET status = 'paused' WHERE tenant_id = ? AND id = ?").run(tenantId, packageId);
+    const unscopedPlan = buildQueryPlan('고객 지원 역량', AuthorizationService.resolveScope(principal), { collectionId });
+    expect(unscopedPlan.ontologyMatches).not.toContainEqual({ kind: 'class', name: className });
   });
 
   it('exposes working MCP proposal and simulation tools to curators', async () => {

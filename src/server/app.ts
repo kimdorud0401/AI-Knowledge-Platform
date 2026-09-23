@@ -21,8 +21,9 @@ import {
 import { listStatements } from './knowledge.js';
 import { getEntityTimeline } from './timeline.js';
 import {
-  assertOntologyRelation, finalizeOntologyApproval, listOntologyExtensions, OntologyError,
-  proposeOntologyExtension, proposeOntologyRollback,
+  activeOntologyPackForCollection, assertOntologyRelation, createOntologyPack, finalizeOntologyApproval,
+  getOntologyPack, listOntologyExtensions, listOntologyPacks, OntologyError, proposeOntologyExtension,
+  proposeOntologyRollback, updateOntologyPack,
 } from './ontology.js';
 import { ContextPackError, buildContextPackAsync, getContextPack, validateContextPack } from './context-pack.js';
 import { createBackup, listBackups, verifyStoredArtifacts } from './backup.js';
@@ -99,6 +100,12 @@ function resourceVisible(scope: EffectiveScope, row: JsonRecord): boolean {
     status: row.status ? String(row.status) : undefined,
     resourceId: documentId, resourceType: documentId ? 'document' : undefined,
   });
+}
+
+function ontologyPackCollectionVisible(scope: EffectiveScope, pack: JsonRecord | undefined): boolean {
+  return Boolean(pack && (!pack.collection_id || AuthorizationService.canRead(scope, {
+    tenantId: scope.tenantId, collectionId: String(pack.collection_id), securityLabel: scope.pushdown.securityLabelMax,
+  })));
 }
 
 function hasCuratorRole(principal: Principal): boolean {
@@ -303,6 +310,7 @@ interface AskPipelineInput {
   resolvedQuestion: string;
   locale?: string;
   collectionId?: string;
+  ontologyPackageId?: string;
   sessionId?: string;
   auditDetails?: JsonRecord;
 }
@@ -326,6 +334,7 @@ async function executeAskPipeline(input: AskPipelineInput, beforeAnswer?: () => 
   const answer = await adapterRegistry.resolve('model').answer(input.resolvedQuestion, input.scope, {
     locale: input.locale || input.principal.locale,
     collectionId: input.collectionId,
+    ontologyPackageId: input.ontologyPackageId,
   });
   appendAudit({
     tenantId: input.scope.tenantId,
@@ -852,6 +861,61 @@ export function createApp() {
       .get(scope.tenantId, modelId) as { content_sha256: string };
     appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'model.register', resourceType: 'model', resourceId: modelId, correlationId, details: { kind, dataPolicy } });
     res.status(201).json({ id: modelId, health, status, credential_configured: Boolean(protectedCredential), content_sha256: registered.content_sha256, updated_at: updatedAt });
+  });
+
+  app.get('/api/v1/ontology/packs', (req, res) => {
+    const { principal, scope } = context(res);
+    const curator = hasCuratorRole(principal);
+    const result = listOntologyPacks(scope.tenantId, {
+      activeOnly: !curator || String(req.query.available || '').toLocaleLowerCase() === 'true',
+      visibleCollectionIds: scope.pushdown.collectionIds,
+    });
+    res.json(curator ? result : {
+      total: result.total,
+      packs: result.packs.map(({ id: packId, name, description, collection_id, version, status }) =>
+        ({ id: packId, name, description, collection_id, version, status })),
+    });
+  });
+
+  app.post('/api/v1/ontology/packs', (req, res, next) => {
+    try {
+      const { principal, scope, correlationId } = context(res);
+      if (!hasCuratorRole(principal)) {
+        res.status(403).type('application/problem+json').json(problem(403, 'CURATOR_REQUIRED', 'Curator role required',
+          'Ontology pack management requires a curator or administrator.', correlationId));
+        return;
+      }
+      if (req.body.collection_id && !ontologyPackCollectionVisible(scope, { collection_id: String(req.body.collection_id) })) {
+        res.status(404).type('application/problem+json').json(problem(404, 'ONTOLOGY_PACK_COLLECTION_NOT_FOUND', 'Collection unavailable',
+          'The selected collection is not available in the current access scope.', correlationId));
+        return;
+      }
+      res.status(201).json(createOntologyPack(scope.tenantId, principal, req.body, correlationId));
+    } catch (error) { next(error); }
+  });
+
+  app.patch('/api/v1/ontology/packs/:id', (req, res, next) => {
+    try {
+      const { principal, scope, correlationId } = context(res);
+      if (!hasCuratorRole(principal)) {
+        res.status(403).type('application/problem+json').json(problem(403, 'CURATOR_REQUIRED', 'Curator role required',
+          'Ontology pack management requires a curator or administrator.', correlationId));
+        return;
+      }
+      const currentPack = getOntologyPack(scope.tenantId, req.params.id);
+      if (!ontologyPackCollectionVisible(scope, currentPack)) {
+        res.status(404).type('application/problem+json').json(problem(404, 'ONTOLOGY_PACK_NOT_FOUND', 'Ontology pack unavailable',
+          'The ontology pack is not available in the current access scope.', correlationId));
+        return;
+      }
+      const updatedCollectionId = req.body.collection_id === undefined ? currentPack?.collection_id : req.body.collection_id;
+      if (updatedCollectionId && !ontologyPackCollectionVisible(scope, { collection_id: String(updatedCollectionId) })) {
+        res.status(404).type('application/problem+json').json(problem(404, 'ONTOLOGY_PACK_COLLECTION_NOT_FOUND', 'Collection unavailable',
+          'The selected collection is not available in the current access scope.', correlationId));
+        return;
+      }
+      res.json(updateOntologyPack(scope.tenantId, req.params.id, req.body, scope.principalId, correlationId));
+    } catch (error) { next(error); }
   });
   app.get('/api/v1/me', (_req, res) => res.json({ principal: context(res).principal, mode: config.authMode }));
 
@@ -1393,9 +1457,24 @@ export function createApp() {
     assertModelCredentialsUsable(scope.tenantId, [embeddingModelId, rerankerModelId].filter((value): value is string => Boolean(value)));
     quotaService.enforceBudgets({ tenantId: scope.tenantId, modelId: embeddingModelId });
     quotaService.enforceBudgets({ tenantId: scope.tenantId, modelId: rerankerModelId });
+    const requestedPackageId = req.query.ontology_package_id ? String(req.query.ontology_package_id) : undefined;
+    const selectedPack = requestedPackageId ? getOntologyPack(scope.tenantId, requestedPackageId) : undefined;
+    if (requestedPackageId && (!selectedPack || selectedPack.status !== 'active'
+      || (selectedPack.collection_id && !AuthorizationService.canRead(scope, { tenantId: scope.tenantId, collectionId: String(selectedPack.collection_id), securityLabel: scope.pushdown.securityLabelMax })))) {
+      res.status(404).type('application/problem+json').json(problem(404, 'ONTOLOGY_PACK_UNAVAILABLE', 'Ontology pack unavailable',
+        'The selected ontology pack is not available in the current access scope.', correlationId));
+      return;
+    }
+    const requestedCollectionId = req.query.collection ? String(req.query.collection) : undefined;
+    if (selectedPack?.collection_id && requestedCollectionId && selectedPack.collection_id !== requestedCollectionId) {
+      res.status(400).type('application/problem+json').json(problem(400, 'ONTOLOGY_PACK_COLLECTION_MISMATCH', 'Pack collection mismatch',
+        'The selected ontology pack is linked to a different collection.', correlationId));
+      return;
+    }
     const response = await adapterRegistry.resolve('vectorIndex').search(query, scope, {
       limit: Number(req.query.limit || 20), offset: parseCursor(req.query.cursor), type: req.query.type ? String(req.query.type) : undefined,
-      collectionId: req.query.collection ? String(req.query.collection) : undefined,
+      collectionId: requestedCollectionId || (selectedPack?.collection_id ? String(selectedPack.collection_id) : undefined),
+      ontologyPackageId: requestedPackageId || (requestedCollectionId ? activeOntologyPackForCollection(scope.tenantId, requestedCollectionId) : undefined),
       projectId: req.query.project ? String(req.query.project) : undefined,
       securityLabel: req.query.security ? String(req.query.security) : undefined,
       language: req.query.language ? String(req.query.language) : undefined,
@@ -1434,13 +1513,28 @@ export function createApp() {
         resolvedQuestion = `${previous.content}\n후속 질문: ${question}`;
       }
     }
+    const requestedPackageId = req.body.ontology_package_id ? String(req.body.ontology_package_id) : undefined;
+    const selectedPack = requestedPackageId ? getOntologyPack(scope.tenantId, requestedPackageId) : undefined;
+    if (requestedPackageId && (!selectedPack || selectedPack.status !== 'active'
+      || (selectedPack.collection_id && !AuthorizationService.canRead(scope, { tenantId: scope.tenantId, collectionId: String(selectedPack.collection_id), securityLabel: scope.pushdown.securityLabelMax })))) {
+      res.status(404).type('application/problem+json').json(problem(404, 'ONTOLOGY_PACK_UNAVAILABLE', 'Ontology pack unavailable',
+        'The selected ontology pack is not available in the current access scope.'));
+      return;
+    }
+    const requestedCollectionId = req.body.collection_id ? String(req.body.collection_id) : undefined;
+    if (selectedPack?.collection_id && requestedCollectionId && selectedPack.collection_id !== requestedCollectionId) {
+      res.status(400).type('application/problem+json').json(problem(400, 'ONTOLOGY_PACK_COLLECTION_MISMATCH', 'Pack collection mismatch',
+        'The selected ontology pack is linked to a different collection.'));
+      return;
+    }
     const answer = await executeAskPipeline({
       scope,
       principal,
       question,
       resolvedQuestion,
       locale: String(req.body.locale || principal.locale),
-      collectionId: req.body.collection_id ? String(req.body.collection_id) : undefined,
+      collectionId: requestedCollectionId || (selectedPack?.collection_id ? String(selectedPack.collection_id) : undefined),
+      ontologyPackageId: requestedPackageId || (requestedCollectionId ? activeOntologyPackForCollection(scope.tenantId, requestedCollectionId) : undefined),
       sessionId,
     }, sessionId ? () => {
       getDb().prepare(`INSERT INTO session_messages (id, tenant_id, session_id, principal_id, role, content, created_at)
@@ -2263,9 +2357,16 @@ export function createApp() {
 
   app.get('/api/v1/ontology/extensions', (req, res) => {
     const { scope } = context(res);
+    const packageId = req.query.package_id ? String(req.query.package_id) : undefined;
+    const pack = packageId ? getOntologyPack(scope.tenantId, packageId) : undefined;
+    if (packageId && pack && !ontologyPackCollectionVisible(scope, pack)) {
+      res.status(404).json(problem(404, 'ONTOLOGY_PACK_NOT_FOUND', 'Ontology pack unavailable',
+        'The ontology pack is not available in the current access scope.'));
+      return;
+    }
     res.json(listOntologyExtensions(scope.tenantId, {
       scopeType: req.query.scope_type ? String(req.query.scope_type) : undefined,
-      packageId: req.query.package_id ? String(req.query.package_id) : undefined,
+      packageId,
     }));
   });
 
@@ -2277,6 +2378,13 @@ export function createApp() {
           403, 'CURATOR_REQUIRED', 'Curator role required',
           'Ontology extensions, including domain tool aliases, require a curator or administrator.', correlationId,
         ));
+        return;
+      }
+      const packageId = req.body?.scope_type === 'package' ? String(req.body.package_id || '') : '';
+      const pack = packageId ? getOntologyPack(scope.tenantId, packageId) : undefined;
+      if (pack && !ontologyPackCollectionVisible(scope, pack)) {
+        res.status(404).type('application/problem+json').json(problem(404, 'ONTOLOGY_PACK_NOT_FOUND', 'Ontology pack unavailable',
+          'The ontology pack is not available in the current access scope.', correlationId));
         return;
       }
       const retry = req.body && typeof req.body === 'object' && typeof req.body.approval_id === 'string'

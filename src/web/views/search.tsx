@@ -6,7 +6,10 @@ import { Badge, Empty, ErrorNotice, handleTabKey, IconButton, Loading, PageHeadi
 import { statusLabels, typeLabels } from '../labels';
 import { ResourceDrawer, type ResourceTarget } from '../resource-drawer';
 
-export function SearchView({ seed, onSeedConsumed }: { seed: string; onSeedConsumed: () => void }) {
+export function SearchView({ seed, onSeedConsumed, ontologyPacks = [] }: {
+  seed: string; onSeedConsumed: () => void;
+  ontologyPacks?: Array<{ id: string; name: string; version: string; collection_id?: string | null }>;
+}) {
   const [query, setQuery] = useState(seed || '개인정보 보존 기간과 파기 절차는 어떻게 되나요?');
   const [mode, setMode] = useState<'ask' | 'search'>('ask');
   const [answer, setAnswer] = useState<AnswerResponse | null>(null);
@@ -16,28 +19,30 @@ export function SearchView({ seed, onSeedConsumed }: { seed: string; onSeedConsu
   const [selectedEvidence, setSelectedEvidence] = useState<number>(0);
   const [showPlan, setShowPlan] = useState(false);
   const [typeFilter, setTypeFilter] = useState('');
+  const [ontologyPackId, setOntologyPackId] = useState('');
   const [loadingMore, setLoadingMore] = useState(false);
   const [resource, setResource] = useState<ResourceTarget | null>(null);
   const requestRef = useRef<AbortController | null>(null);
-  const lastRequest = useRef<{ query: string; mode: 'ask' | 'search'; type: string; cursor?: string } | null>(null);
+  const lastRequest = useRef<{ query: string; mode: 'ask' | 'search'; type: string; cursor?: string; ontologyPackId: string } | null>(null);
   useEffect(() => () => requestRef.current?.abort(), []);
 
-  const run = async (override?: string, nextMode = mode, nextType = typeFilter, cursor?: string) => {
+  const run = async (override?: string, nextMode = mode, nextType = typeFilter, cursor?: string, nextPackId = ontologyPackId) => {
     const value = (override ?? query).trim();
     if (!value) return;
     requestRef.current?.abort();
     const request = new AbortController();
     requestRef.current = request;
-    lastRequest.current = { query: value, mode: nextMode, type: nextType, cursor };
+    lastRequest.current = { query: value, mode: nextMode, type: nextType, cursor, ontologyPackId: nextPackId };
     setError(''); setLoading(!cursor); setLoadingMore(Boolean(cursor));
     if (!cursor) { setAnswer(null); setResults(null); setSelectedEvidence(0); setResource(null); }
     try {
       if (nextMode === 'ask') {
-        const data = await api<AnswerResponse>('/api/v1/ask', { method: 'POST', body: JSON.stringify({ question: value }), signal: request.signal });
+        const data = await api<AnswerResponse>('/api/v1/ask', { method: 'POST', body: JSON.stringify({ question: value, ...(nextPackId ? { ontology_package_id: nextPackId } : {}) }), signal: request.signal });
         if (!request.signal.aborted) setAnswer(data);
       } else {
         const params = new URLSearchParams({ q: value, type: nextType });
         if (cursor) params.set('cursor', cursor);
+        if (nextPackId) params.set('ontology_package_id', nextPackId);
         const data = await api<SearchResponse>(`/api/v1/search?${params}`, { signal: request.signal });
         if (!request.signal.aborted) setResults((previous) => {
           if (!cursor || !previous) return data;
@@ -66,7 +71,7 @@ export function SearchView({ seed, onSeedConsumed }: { seed: string; onSeedConsu
   };
   const retry = () => {
     const previous = lastRequest.current;
-    if (previous) void run(previous.query, previous.mode, previous.type, previous.cursor);
+    if (previous) void run(previous.query, previous.mode, previous.type, previous.cursor, previous.ontologyPackId);
   };
   useEffect(() => { if (seed) { setQuery(seed); setMode('ask'); run(seed, 'ask'); onSeedConsumed(); } }, [seed]);
   const current = answer || results;
@@ -80,13 +85,14 @@ export function SearchView({ seed, onSeedConsumed }: { seed: string; onSeedConsu
           <Search size={20} /><input aria-label={mode === 'ask' ? '업무 질문' : '통합 검색어'} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={mode === 'ask' ? '업무 질문을 자연어로 입력하세요' : '문서, Entity, 결정, 사람 검색'} /><button disabled={loading || !query.trim()}>{loading ? <LoaderCircle className="spin" size={18} /> : <Send size={17} />}{mode === 'ask' ? '근거로 답변' : '검색'}</button>
         </form>
         {mode === 'search' && <div className="filter-row"><Filter size={14} /><span>유형</span>{[['', '전체'], ['fragment', '문서 근거'], ['entity', 'Entity'], ['project', '프로젝트'], ['person', '사람'], ['wiki', 'Wiki'], ['faq', 'FAQ']].map(([value, label]) => <button type="button" aria-pressed={typeFilter === value} className={typeFilter === value ? 'active' : ''} onClick={() => changeType(value)} key={value}>{label}</button>)}</div>}
+        {ontologyPacks.length > 0 && <div className="filter-row ontology-pack-filter"><Filter size={14} /><label>검색 온톨로지<select aria-label="검색에 사용할 온톨로지 팩" value={ontologyPackId} onChange={(event) => setOntologyPackId(event.target.value)}><option value="">기본 온톨로지</option>{ontologyPacks.map((pack) => <option key={pack.id} value={pack.id}>{pack.name} · v{pack.version}</option>)}</select></label><span>선택한 팩의 어휘로 검색어를 확장합니다.</span></div>}
       </div>
     </section>
     {error && <ErrorNotice message={error} onRetry={retry} />}
     {loading && <div className="search-loading"><div className="scan-line" aria-hidden="true" /><Loading label="권한 범위 안에서 네 경로를 병렬 검색하고 있습니다" /><div className="loading-stages"><span>형태소</span><span>n-gram</span><span>Vector</span><span>Graph</span></div></div>}
     {!loading && !error && !answer && !results && <Empty icon={Search} title={mode === 'ask' ? '질문을 시작하세요' : '검색어를 입력하세요'} body="근거가 부족하거나 상충하면 추측하지 않고 그 상태를 그대로 알려드립니다." />}
     {answer && <AnswerPanel answer={answer} selectedEvidence={selectedEvidence} onSelectEvidence={setSelectedEvidence} onOpenResource={setResource} />}
-    {results && <><ResultsPanel response={results} onOpenResource={setResource} />{results.truncated && results.cursor && <div className="results-pagination"><span role="status">{results.total}개 중 {results.results.length}개 표시</span><button className="outline-button" disabled={loadingMore} onClick={() => run(results.query, 'search', typeFilter, results.cursor)}>{loadingMore ? '더 불러오는 중…' : '결과 더 보기'}</button></div>}</>}
+    {results && <><ResultsPanel response={results} onOpenResource={setResource} />{results.truncated && results.cursor && <div className="results-pagination"><span role="status">{results.total}개 중 {results.results.length}개 표시</span><button className="outline-button" disabled={loadingMore} onClick={() => run(results.query, 'search', typeFilter, results.cursor, ontologyPackId)}>{loadingMore ? '더 불러오는 중…' : '결과 더 보기'}</button></div>}</>}
     {current && <section className="pipeline-bar"><div className="pipeline-label"><Gauge size={17} /><div><b>검색 파이프라인</b><small>총 {stages.reduce((sum, stage) => sum + stage.elapsedMs, 0).toFixed(0)}ms · P95 예산 2,000ms</small></div></div><div className="pipeline-stages">{stages.map((stage) => <div key={stage.stage} title={`${stage.elapsedMs}ms / ${stage.budgetMs}ms`}><span aria-hidden="true" style={{ width: `${Math.max(8, Math.min(100, (stage.elapsedMs / stage.budgetMs) * 100))}%` }} /><small>{stage.stage.replaceAll('_', ' ')}</small><b>{stage.elapsedMs}ms</b></div>)}</div></section>}
     {showPlan && current && <QueryPlanDrawer data={current} onClose={() => setShowPlan(false)} />}
     {resource && <ResourceDrawer key={`${resource.type}:${resource.id}`} target={resource} onClose={() => setResource(null)} />}

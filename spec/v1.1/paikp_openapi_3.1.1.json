@@ -51,7 +51,7 @@
       ],
       "operationId": "getEffectiveOntology",
       "summary": "현재 유효 온톨로지",
-      "parameters": [],
+      "parameters": [{ "name": "package_id", "in": "query", "required": false, "description": "온톨로지 팩 ID를 지정하면 테넌트 공통 스키마에 해당 팩의 스키마를 합쳐 반환합니다.", "schema": { "type": "string" } }],
       "responses": {
         "200": {
           "description": "현재 유효 온톨로지",
@@ -74,6 +74,25 @@
           "description": "Revision conflict or request in progress"
         }
       }
+    }
+  },
+  "/ontology/packs": {
+    "get": {
+      "tags": ["Knowledge"], "operationId": "listOntologyPacks", "summary": "온톨로지 팩과 운영 지표 조회",
+      "responses": { "200": { "description": "팩 상태, 버전, 연결 문서·청크·그래프 지표 및 품질 신호" } }
+    },
+    "post": {
+      "tags": ["Knowledge"], "operationId": "createOntologyPack", "summary": "온톨로지 팩 생성",
+      "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string", "maxLength": 160 }, "description": { "type": "string", "maxLength": 4000 }, "collection_id": { "type": ["string", "null"] }, "status": { "type": "string", "enum": ["draft", "active", "paused"] } }, "additionalProperties": false } } } },
+      "responses": { "201": { "description": "생성된 팩과 현재 모니터링 지표" }, "403": { "$ref": "#/components/responses/problemResponse" } }
+    }
+  },
+  "/ontology/packs/{packId}": {
+    "patch": {
+      "tags": ["Knowledge"], "operationId": "updateOntologyPack", "summary": "팩 설정과 운영 상태 변경",
+      "parameters": [{ "name": "packId", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "name": { "type": "string", "maxLength": 160 }, "description": { "type": "string", "maxLength": 4000 }, "collection_id": { "type": ["string", "null"] }, "status": { "type": "string", "enum": ["draft", "active", "paused", "archived"] } }, "additionalProperties": false } } } },
+      "responses": { "200": { "description": "변경된 팩" }, "403": { "$ref": "#/components/responses/problemResponse" }, "404": { "$ref": "#/components/responses/problemResponse" } }
     }
   },
   "/page-management": {
@@ -779,6 +798,7 @@
           { "name": "q", "in": "query", "required": true, "schema": { "type": "string", "minLength": 1 } },
           { "name": "type", "in": "query", "schema": { "type": "string", "enum": ["fragment", "entity", "wiki", "faq", "project", "person", "process"] } },
           { "name": "collection", "in": "query", "schema": { "type": "string" } },
+          { "name": "ontology_package_id", "in": "query", "schema": { "type": "string", "description": "활성 온톨로지 팩의 검색 어휘를 적용합니다." } },
           { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } },
           { "name": "cursor", "in": "query", "schema": { "type": "string" } }
         ],
@@ -788,7 +808,7 @@
     "/ask": {
       "post": {
         "tags": ["Knowledge"], "operationId": "askKnowledge", "summary": "문장별 Citation이 포함된 근거 답변",
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["question"], "properties": { "question": { "type": "string" }, "locale": { "type": "string" }, "collection_id": { "type": "string" }, "session_id": { "type": "string" } } } } } },
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["question"], "properties": { "question": { "type": "string" }, "locale": { "type": "string" }, "collection_id": { "type": "string" }, "session_id": { "type": "string" }, "ontology_package_id": { "type": "string", "description": "활성 온톨로지 팩의 검색 어휘를 적용합니다." } } } } } },
         "responses": { "200": { "description": "supported/partial/insufficient/conflicting/stale 답변", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/answerResponse" } } } } }
       }
     },

@@ -91,6 +91,10 @@
      },
      "filters": {
       "type": "object",
+      "properties": {
+       "ontology_package_id": { "type": "string", "description": "검색에 적용할 활성 온톨로지 팩 ID" },
+       "collection_id": { "type": "string" }
+      },
       "additionalProperties": true
      },
      "include_snippets": {
@@ -298,6 +302,14 @@
      "question": {
       "type": "string",
       "minLength": 1
+     },
+     "collection_id": {
+      "type": "string",
+      "description": "질의 검색 범위로 사용할 컬렉션 ID"
+     },
+     "ontology_package_id": {
+      "type": "string",
+      "description": "검색에 적용할 활성 온톨로지 팩 ID"
      },
      "answer_mode": {
       "enum": [
@@ -6318,6 +6330,10 @@
      "ontology_id": {
       "type": "string"
      },
+     "package_id": {
+      "type": "string",
+      "description": "선택적 온톨로지 팩 ID. 활성 팩의 스키마를 조회하거나 검증할 때 지정합니다."
+     },
      "version": {
       "type": "string"
      },
@@ -6519,6 +6535,10 @@
      },
      "ontology_id": {
       "type": "string"
+     },
+     "package_id": {
+      "type": "string",
+      "description": "선택적 온톨로지 팩 ID. 활성 팩의 스키마를 조회하거나 검증할 때 지정합니다."
      },
      "version": {
       "type": "string"

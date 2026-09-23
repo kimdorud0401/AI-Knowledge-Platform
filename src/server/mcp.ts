@@ -6,8 +6,8 @@ import { config } from './config.js';
 import { getDb, databaseSizeBytes } from './db.js';
 import { buildContextPackAsync, getContextPack } from './context-pack.js';
 import {
-  finalizeOntologyApproval, getEffectiveOntology, proposeOntologyExtension, rollbackOntology,
-  simulateOntologyExtension, validateOntologyPayload,
+  activeOntologyPackForCollection, finalizeOntologyApproval, getEffectiveOntology, getOntologyPack, proposeOntologyExtension,
+  rollbackOntology, simulateOntologyExtension, validateOntologyPayload,
 } from './ontology.js';
 import { adapterRegistry, bindBuiltinAgentRuntime } from './adapters.js';
 import { AuthorizationService } from './authz.js';
@@ -618,6 +618,25 @@ function runStatusData(scope: EffectiveScope, runId: string, sessionId?: string 
   };
 }
 
+function resolveMcpOntologyPack(
+  scope: EffectiveScope,
+  requestedPackageId?: string,
+  requestedCollectionId?: string,
+): { ontologyPackageId?: string; collectionId?: string } {
+  const packageId = requestedPackageId || (requestedCollectionId
+    ? activeOntologyPackForCollection(scope.tenantId, requestedCollectionId) : undefined);
+  if (!packageId) return { collectionId: requestedCollectionId };
+  const pack = getOntologyPack(scope.tenantId, packageId);
+  const packCollectionId = pack?.collection_id ? String(pack.collection_id) : undefined;
+  if (!pack || pack.status !== 'active'
+    || (packCollectionId && !AuthorizationService.canRead(scope, { tenantId: scope.tenantId,
+      collectionId: packCollectionId, securityLabel: scope.pushdown.securityLabelMax }))
+    || (packCollectionId && requestedCollectionId && packCollectionId !== requestedCollectionId)) {
+    throw new ToolError('RESOURCE_NOT_FOUND', 'Ontology pack을 현재 검색 범위에서 사용할 수 없습니다.');
+  }
+  return { ontologyPackageId: packageId, collectionId: packCollectionId || requestedCollectionId };
+}
+
 async function executeTool(
   name: string,
   args: JsonRecord,
@@ -630,11 +649,15 @@ async function executeTool(
   switch (name) {
     case 'knowledge.search': {
       const filters = plainRecord(args.filters) || {};
+      const requestedCollectionId = filters.collection_id ? String(filters.collection_id) : undefined;
+      const selectedPack = resolveMcpOntologyPack(scope,
+        filters.ontology_package_id ? String(filters.ontology_package_id) : undefined, requestedCollectionId);
       const response = await adapterRegistry.resolve('vectorIndex').search(String(args.query || ''), scope, {
         limit: Number(args.max_results || 20),
         locale: String(args.locale || principal.locale),
         type: filters.type ? String(filters.type) : undefined,
-        collectionId: filters.collection_id ? String(filters.collection_id) : undefined,
+        collectionId: selectedPack.collectionId || requestedCollectionId,
+        ontologyPackageId: selectedPack.ontologyPackageId,
         projectId: filters.project_id ? String(filters.project_id) : undefined,
         securityLabel: filters.security_label ? String(filters.security_label) : undefined,
         language: filters.language ? String(filters.language) : undefined,
@@ -651,7 +674,13 @@ async function executeTool(
         { evidence: response.results.flatMap((item) => item.evidence ? [item.evidence] : []) });
     }
     case 'knowledge.ask': {
-      const answer = await adapterRegistry.resolve('model').answer(String(args.question || args.query || ''), scope, { locale: String(args.locale || principal.locale) });
+      const requestedCollectionId = args.collection_id ? String(args.collection_id) : undefined;
+      const selectedPack = resolveMcpOntologyPack(scope,
+        args.ontology_package_id ? String(args.ontology_package_id) : undefined, requestedCollectionId);
+      const answer = await adapterRegistry.resolve('model').answer(String(args.question || args.query || ''), scope, {
+        locale: String(args.locale || principal.locale), collectionId: selectedPack.collectionId || requestedCollectionId,
+        ontologyPackageId: selectedPack.ontologyPackageId,
+      });
       return result(answer.summary, answer, invocationId, { evidence: answer.evidence });
     }
     case 'knowledge.get_context':
@@ -819,12 +848,28 @@ async function executeTool(
       return result('Relation의 생성 근거와 추출 이력입니다.', { relation, evidence }, invocationId, { evidence: evidence ? [evidence] : [] });
     }
     case 'ontology.get_schema': {
-      const ontology = getEffectiveOntology(scope.tenantId);
+      const packageId = args.package_id ? String(args.package_id) : undefined;
+      const pack = packageId ? getOntologyPack(scope.tenantId, packageId) : undefined;
+      const curator = principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin'].includes(role));
+      if (packageId && (!pack || (!curator && pack.status !== 'active')
+        || (pack.collection_id && !AuthorizationService.canRead(scope, { tenantId: scope.tenantId,
+          collectionId: String(pack.collection_id), securityLabel: scope.pushdown.securityLabelMax })))) {
+        throw new ToolError('RESOURCE_NOT_FOUND', 'Ontology pack을 찾을 수 없습니다.');
+      }
+      const ontology = getEffectiveOntology(scope.tenantId, packageId);
       return result(`PAIKP ontology ${String(ontology.version)}입니다.`, ontology, invocationId);
     }
     case 'ontology.validate': {
       const payload = (args.payload || args) as JsonRecord;
-      const validation = validateOntologyPayload(scope.tenantId, payload);
+      const packageId = args.package_id ? String(args.package_id) : undefined;
+      const pack = packageId ? getOntologyPack(scope.tenantId, packageId) : undefined;
+      const curator = principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin'].includes(role));
+      if (packageId && (!pack || (!curator && pack.status !== 'active')
+        || (pack.collection_id && !AuthorizationService.canRead(scope, { tenantId: scope.tenantId,
+          collectionId: String(pack.collection_id), securityLabel: scope.pushdown.securityLabelMax })))) {
+        throw new ToolError('RESOURCE_NOT_FOUND', 'Ontology pack을 찾을 수 없습니다.');
+      }
+      const validation = validateOntologyPayload(scope.tenantId, payload, packageId);
       return result(validation.valid ? 'Ontology Constraint를 통과했습니다.' : 'Ontology Constraint 위반이 있습니다.', validation, invocationId);
     }
     case 'ontology.propose_change': {

@@ -128,7 +128,10 @@ describe('Ontology extensions, versions, temporal knowledge, and timelines', () 
     const className = `ServiceCapability${suiteToken}`;
     const propertyName = `capability_owner_${suiteToken}`;
     const relationType = `SUPPORTED_BY_${suiteToken.toUpperCase()}`;
-    const packageId = `pkg_${suiteToken}`;
+    const createdPack = await request(app).post('/api/v1/ontology/packs').set(headers)
+      .send({ name: `Support ${suiteToken}`, description: 'Support service ontology' }).expect(201);
+    const packageId = String(createdPack.body.id);
+    expect(createdPack.body).toMatchObject({ name: `Support ${suiteToken}`, version: '0.0.0', status: 'active' });
     insertEntity(tenantId, projectId, 'Project', 'Extension test project');
     insertEntity(tenantId, personId, 'Person', 'Extension test owner');
 
@@ -178,25 +181,40 @@ describe('Ontology extensions, versions, temporal knowledge, and timelines', () 
       expect.objectContaining({ id: extensionId(packageExtension.body), scope_type: 'package', package_id: packageId }),
       expect.objectContaining({ id: extensionId(tenantExtension.body), scope_type: 'tenant' }),
     ]));
-    expect(stateHas(listed.body, 'classes', className)).toBe(true);
+    expect(stateHas(listed.body, 'classes', className)).toBe(false);
     expect(stateHas(listed.body, 'classes', tenantClass)).toBe(true);
-    expect(stateHas(listed.body, 'relation_types', relationType)).toBe(true);
+    expect(stateHas(listed.body, 'relation_types', relationType)).toBe(false);
+    const packageOntology = await request(app).get('/api/v1/ontology').query({ package_id: packageId }).set(headers).expect(200);
+    expect(packageOntology.body.package_version).toBe(currentVersion(packageExtension.body));
+    expect(stateHas(packageOntology.body, 'classes', className)).toBe(true);
+    expect(stateHas(packageOntology.body, 'relation_types', relationType)).toBe(true);
+    const packList = await request(app).get('/api/v1/ontology/packs').set(headers).expect(200);
+    expect(packList.body.packs).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: packageId, version: '0.1.0', metrics: expect.objectContaining({ definitions: 4, applied_extensions: 1 }) }),
+    ]));
+    const packSearch = await request(app).get('/api/v1/search').query({ q: relationType, ontology_package_id: packageId })
+      .set(headers).expect(200);
+    expect(packSearch.body.plan.ontologyMatches).toContainEqual({ kind: 'relation', name: relationType });
 
     const declared = await callTool(headers, 'ontology.validate', {
+      package_id: packageId,
       payload: { relation: { source_id: projectId, target_id: personId, type: relationType } },
     });
     expect(declared.data).toMatchObject({ valid: true, errors: [] });
 
     const constrained = await callTool(headers, 'ontology.validate', {
+      package_id: packageId,
       payload: { relation: { source_id: personId, target_id: projectId, type: relationType } },
     });
     expect(constrained.data.valid).toBe(false);
 
     const missingRequiredProperty = await callTool(headers, 'ontology.validate', {
+      package_id: packageId,
       payload: { entity: { type: className, name: 'Capability without its required owner' } },
     });
     expect(missingRequiredProperty.data.valid).toBe(false);
     const completeEntity = await callTool(headers, 'ontology.validate', {
+      package_id: packageId,
       payload: { entity: { type: className, name: 'Complete capability', properties: { [propertyName]: personId } } },
     });
     expect(completeEntity.data.valid).toBe(true);

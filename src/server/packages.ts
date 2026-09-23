@@ -9,7 +9,7 @@ import { getDb, transaction } from './db.js';
 import { configuredTenantKeyResolver } from './enterprise.js';
 import { id, nowIso, sha256 } from './id.js';
 import {
-  assertOntologyEntity, assertOntologyRelation, assertOntologyState, assertOntologyStatement,
+  activeOntologyPackForCollection, applyOntologyPackImport, assertOntologyEntity, assertOntologyRelation, assertOntologyState, assertOntologyStatement,
   getEffectiveOntology, listOntologyExtensions,
   OntologyError,
 } from './ontology.js';
@@ -331,7 +331,9 @@ function tenantSigningIdentity(tenantId: string): { keyReference: string; keyVer
 
 function packageSections(tenantId: string, collectionId?: string): Record<SectionName, unknown> {
   const scoped = scopedRows(tenantId, collectionId);
-  const ontology = listOntologyExtensions(tenantId) as JsonRecord;
+  const packageOntologyId = collectionId ? activeOntologyPackForCollection(tenantId, collectionId) : undefined;
+  const ontology = listOntologyExtensions(tenantId, packageOntologyId ? { packageId: packageOntologyId } : {}) as JsonRecord;
+  const effectiveOntology = getEffectiveOntology(tenantId, packageOntologyId);
   const current = getDb().prepare(`SELECT version, compatibility_grade, state_json, change_kind, created_at
     FROM ontology_versions WHERE tenant_id = ? AND is_current = 1`).get(tenantId) as StoredRow;
   const fragmentConfiguration = collectionId
@@ -355,11 +357,11 @@ function packageSections(tenantId: string, collectionId?: string): Record<Sectio
       key_version, status, created_at, updated_at FROM tenants WHERE id = ?`).get(tenantId) as StoredRow | undefined;
   return {
     ontology: {
-      current_version: String(current.version),
+      current_version: String(ontology.current_version || current.version),
       compatibility_grade: String(current.compatibility_grade),
       current_change_kind: current.change_kind,
-      state: parseJson(current.state_json, {}),
-      effective: getEffectiveOntology(tenantId),
+      state: effectiveOntology.extension_state,
+      effective: effectiveOntology,
       extensions: (Array.isArray(ontology.extensions) ? ontology.extensions : [])
         .filter((extension) => extension && typeof extension === 'object' && (extension as JsonRecord).status === 'applied'),
       versions: ontology.versions,
@@ -952,8 +954,8 @@ function applyOntologyState(tenantId: string, principalId: string, packageId: st
     (id, tenant_id, scope_type, package_id, description, classes_json, properties_json,
      relation_types_json, constraints_json, tool_aliases_json, change_kind, risk_classification,
      status, created_by, created_at, applied_at)
-     VALUES (?, ?, 'package', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'applied', ?, ?, ?)`).run(
-    extensionId, tenantId, packageId, `Ontology state imported from knowledge package ${packageId}.`,
+     VALUES (?, ?, 'tenant', NULL, ?, ?, ?, ?, ?, ?, ?, ?, 'applied', ?, ?, ?)`).run(
+    extensionId, tenantId, `Ontology state imported from knowledge package ${packageId}.`,
     JSON.stringify(sourceState.classes || []), JSON.stringify(sourceState.properties || []),
     JSON.stringify(sourceState.relation_types || []), JSON.stringify(sourceState.constraints || []),
     JSON.stringify(sourceState.tool_aliases || {}), grade === 'major' ? 'narrowing' : 'addition',
@@ -994,9 +996,18 @@ function applyPackageDocument(input: {
   const counts = transaction(() => {
     const applied: JsonRecord = {};
     const sourceState = ontology.state ?? (ontology.effective as JsonRecord | undefined)?.extension_state;
-    applied.ontology_versions = applyOntologyState(
-      input.tenantId, input.principalId, input.document.manifest.package_id, sourceState, input.strategy === 'overwrite',
-    );
+    const ontologyPackageId = input.document.manifest.scope.type === 'collection'
+      ? input.document.manifest.package_id : undefined;
+    if (input.document.manifest.scope.type === 'collection' && input.document.manifest.scope.collection_id) {
+      applied.ontology_versions = applyOntologyPackImport(
+        input.tenantId, input.principalId, input.document.manifest.package_id,
+        input.document.manifest.scope.collection_id, sourceState, input.strategy === 'overwrite',
+      );
+    } else {
+      applied.ontology_versions = applyOntologyState(
+        input.tenantId, input.principalId, input.document.manifest.package_id, sourceState, input.strategy === 'overwrite',
+      );
+    }
     const collectionRows = recordArray(policies.collections);
     applied.collections = insertRows('collections', collectionRows, { tenantId: input.tenantId });
     const policyRows = recordArray(policies.collection_policies)
@@ -1027,7 +1038,7 @@ function applyPackageDocument(input: {
       !row.evidence_id || tenantOwnsId('evidence', input.tenantId, row.evidence_id)
     ));
     for (const row of entityRows) {
-      try { assertOntologyEntity(input.tenantId, row); } catch (error) {
+      try { assertOntologyEntity(input.tenantId, row, ontologyPackageId); } catch (error) {
         if (error instanceof OntologyError) throw new PackageError(422, 'PACKAGE_ONTOLOGY_INVALID', `Entity ${String(row.id || '')}: ${error.message}`);
         throw error;
       }
@@ -1044,7 +1055,7 @@ function applyPackageDocument(input: {
       && (!row.evidence_id || tenantOwnsId('evidence', input.tenantId, row.evidence_id))
     ));
     for (const row of relationRows) {
-      try { assertOntologyRelation(input.tenantId, row); } catch (error) {
+      try { assertOntologyRelation(input.tenantId, row, ontologyPackageId); } catch (error) {
         if (error instanceof OntologyError) throw new PackageError(422, 'PACKAGE_ONTOLOGY_INVALID', `Relation ${String(row.id || '')}: ${error.message}`);
         throw error;
       }
@@ -1063,7 +1074,7 @@ function applyPackageDocument(input: {
           ...row,
           evidence_ids: jsonArray(row.evidence_ids ?? row.evidence_ids_json),
           artifact_ids: jsonArray(row.artifact_ids ?? row.artifact_ids_json),
-        });
+        }, ontologyPackageId);
       } catch (error) {
         if (error instanceof OntologyError) throw new PackageError(422, 'PACKAGE_ONTOLOGY_INVALID', `Statement ${String(row.id || '')}: ${error.message}`);
         throw error;

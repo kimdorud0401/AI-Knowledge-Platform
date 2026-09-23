@@ -3,7 +3,7 @@ import { getDb } from './db.js';
 import { AuthorizationService } from './authz.js';
 import { buildVector, cosine, ftsQuery, morphAnalyzer, ngramAnalyzer, normalizeText } from './analyzers.js';
 import { id, nowIso, sha256 } from './id.js';
-import { expandQueryWithOntology } from './ontology.js';
+import { activeOntologyPackForCollection, expandQueryWithOntology } from './ontology.js';
 import { entityVisible, materializedPageVisible, relationVisible } from './knowledge-visibility.js';
 import type { AnswerResponse, EffectiveScope, EvidenceRef, QueryPlan, SearchResponse, SearchResult, StageTiming } from '../shared/types.js';
 
@@ -12,6 +12,7 @@ interface SearchOptions {
   limit?: number;
   type?: string;
   collectionId?: string;
+  ontologyPackageId?: string;
   projectId?: string;
   securityLabel?: string;
   language?: string;
@@ -53,6 +54,7 @@ type RankedRoute = 'keyword' | 'ngram' | 'vector' | 'graph';
 interface DiagnosticMetadata {
   type: SearchResult['type'];
   collectionId?: string;
+  ontologyPackageId?: string;
   projectId?: string;
   securityLabel?: string;
   language?: string;
@@ -191,7 +193,9 @@ export function buildQueryPlan(query: string, scope: EffectiveScope, options: Se
     const aliases = JSON.parse(String(row.aliases_json)) as string[];
     aliases.slice(0, 3).forEach((alias) => expanded.add(alias));
   }
-  const ontology = expandQueryWithOntology(scope.tenantId, query);
+  const ontologyPackageId = options.ontologyPackageId
+    || (options.collectionId ? activeOntologyPackForCollection(scope.tenantId, options.collectionId) : undefined);
+  const ontology = expandQueryWithOntology(scope.tenantId, query, ontologyPackageId);
   ontology.terms.forEach((term) => expanded.add(term));
   const ontologyEntityRows = ontology.classNames.length
     ? db.prepare(`SELECT e.*, ev.document_id AS source_document_id FROM entities e

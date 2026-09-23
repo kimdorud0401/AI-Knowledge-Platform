@@ -49,6 +49,7 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
   const [profile, setProfileState] = useState<AccessProfile>(getProfile());
   const [globalQuery, setGlobalQuery] = useState('');
   const [searchSeed, setSearchSeed] = useState('');
+  const [ontologyPacks, setOntologyPacks] = useState<Array<{ id: string; name: string; version: string; collection_id?: string | null }>>([]);
   const [mobileNav, setMobileNav] = useState(false);
   const [notificationCount, setNotificationCount] = useState(0);
 
@@ -57,6 +58,14 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
     api<{ total: number }>('/api/v1/notifications')
       .then((data) => { if (active) setNotificationCount(Number(data.total || 0)); })
       .catch(() => { if (active) setNotificationCount(0); });
+    return () => { active = false; };
+  }, [profile]);
+
+  useEffect(() => {
+    let active = true;
+    api<{ packs: Array<{ id: string; name: string; version: string; collection_id?: string | null }> }>('/api/v1/ontology/packs?available=true')
+      .then((data) => { if (active) setOntologyPacks(data.packs || []); })
+      .catch(() => { if (active) setOntologyPacks([]); });
     return () => { active = false; };
   }, [profile]);
 
@@ -116,7 +125,7 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
       </header>
       <main id="main-content" tabIndex={-1}>
         {view === 'home' && <HomeView navigate={navigate} onSearch={goSearch} profile={profile} />}
-        {view === 'search' && <SearchView seed={searchSeed} onSeedConsumed={() => setSearchSeed('')} />}
+        {view === 'search' && <SearchView seed={searchSeed} ontologyPacks={ontologyPacks} onSeedConsumed={() => setSearchSeed('')} />}
         {view === 'documents' && <DocumentsView />}
         {view === 'graph' && <GraphView />}
         {view === 'knowledge' && <KnowledgeView />}

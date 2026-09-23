@@ -362,6 +362,35 @@ CREATE TABLE IF NOT EXISTS ontology_extensions (
   CHECK ((scope_type = 'tenant' AND package_id IS NULL) OR (scope_type = 'package' AND package_id IS NOT NULL))
 );
 
+CREATE TABLE IF NOT EXISTS ontology_packs (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  collection_id TEXT,
+  version TEXT NOT NULL DEFAULT '0.0.0',
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('draft', 'active', 'paused', 'archived')),
+  state_json TEXT NOT NULL DEFAULT '{"classes":[],"properties":[],"relation_types":[],"constraints":[],"tool_aliases":{}}',
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS ontology_pack_versions (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  package_id TEXT NOT NULL,
+  version TEXT NOT NULL,
+  compatibility_grade TEXT NOT NULL CHECK (compatibility_grade IN ('major', 'minor', 'patch')),
+  change_kind TEXT NOT NULL,
+  changelog_json TEXT NOT NULL DEFAULT '[]',
+  state_json TEXT NOT NULL,
+  is_current INTEGER NOT NULL DEFAULT 0 CHECK (is_current IN (0, 1)),
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE(tenant_id, package_id, version)
+);
+
 CREATE TABLE IF NOT EXISTS knowledge_packages (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,
@@ -1173,6 +1202,10 @@ CREATE INDEX IF NOT EXISTS idx_relations_source ON relations(tenant_id, source_i
 CREATE INDEX IF NOT EXISTS idx_relations_target ON relations(tenant_id, target_id);
 CREATE INDEX IF NOT EXISTS idx_ontology_extensions_tenant_status ON ontology_extensions(tenant_id, status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ontology_extensions_package ON ontology_extensions(tenant_id, package_id, status);
+CREATE INDEX IF NOT EXISTS idx_ontology_packs_tenant_status ON ontology_packs(tenant_id, status, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_ontology_packs_collection ON ontology_packs(tenant_id, collection_id, status);
+CREATE INDEX IF NOT EXISTS idx_ontology_pack_versions_history ON ontology_pack_versions(tenant_id, package_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_ontology_pack_versions_current ON ontology_pack_versions(tenant_id, package_id) WHERE is_current = 1;
 CREATE INDEX IF NOT EXISTS idx_ontology_versions_tenant_created ON ontology_versions(tenant_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_knowledge_packages_tenant_created ON knowledge_packages(tenant_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_package_migrations_tenant_created ON knowledge_package_migrations(tenant_id, created_at DESC);

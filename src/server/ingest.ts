@@ -4,6 +4,7 @@ import * as cheerio from 'cheerio';
 import mammoth from 'mammoth';
 import pdf from 'pdf-parse';
 import JSZip from 'jszip';
+import WordExtractor from 'word-extractor';
 import { config } from './config.js';
 import { getDb, relativeObjectPath, transaction } from './db.js';
 import { buildVector, builtinOcrAdapter, morphAnalyzer, ngramAnalyzer, type OcrRegion } from './analyzers.js';
@@ -53,7 +54,7 @@ export interface IngestResult {
 }
 
 const supportedExtensions = new Set([
-  '.pdf', '.docx', '.xlsx', '.pptx', '.html', '.htm', '.md', '.markdown', '.txt', '.eml', '.json', '.csv', '.png', '.jpg', '.jpeg', '.webp',
+  '.pdf', '.doc', '.docx', '.xlsx', '.pptx', '.html', '.htm', '.md', '.markdown', '.txt', '.eml', '.json', '.csv', '.png', '.jpg', '.jpeg', '.webp',
 ]);
 
 const ocrExtensions = new Set(['.pdf', '.png', '.jpg', '.jpeg', '.webp']);
@@ -67,6 +68,7 @@ export function assertSafeUpload(filename: string, mimeType: string, buffer: Buf
     throw new IngestError('MALWARE_DETECTED', '보안 검사에서 차단된 파일입니다.', 422);
   }
   if (extension === '.pdf' && !buffer.subarray(0, 5).equals(Buffer.from('%PDF-'))) throw new IngestError('FILE_SIGNATURE_MISMATCH', 'PDF 파일 서명이 확장자와 일치하지 않습니다.', 422);
+  if (extension === '.doc' && !buffer.subarray(0, 8).equals(Buffer.from([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]))) throw new IngestError('FILE_SIGNATURE_MISMATCH', 'DOC 파일 서명이 확장자와 일치하지 않습니다.', 422);
   if (['.docx', '.xlsx', '.pptx'].includes(extension) && !buffer.subarray(0, 2).equals(Buffer.from('PK'))) throw new IngestError('FILE_SIGNATURE_MISMATCH', 'OOXML 파일 서명이 확장자와 일치하지 않습니다.', 422);
 }
 
@@ -157,6 +159,10 @@ export async function parseDocument(filename: string, mimeType: string, buffer: 
     const parsed = await pdf(new Uint8Array(buffer) as unknown as Buffer);
     text = parsed.text;
     parserId = 'pdf-parse@1.1.1';
+  } else if (extension === '.doc') {
+    const parsed = await new WordExtractor().extract(buffer);
+    text = parsed.getBody();
+    parserId = 'word-extractor@1.0.4';
   } else if (extension === '.docx') {
     const parsed = await mammoth.extractRawText({ buffer });
     text = parsed.value;

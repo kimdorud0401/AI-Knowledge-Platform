@@ -34,8 +34,8 @@ function EvidencePicker({ ids, onChange }: { ids: string[]; onChange: (ids: stri
 const blankPage = () => ({ title: '', summary: '', content: '', evidence_ids: [] as string[], page_type: 'wiki', id: '', revision: '', status: 'draft' });
 export function ManagementView() {
   const [tab, setTab] = useState('pages'); const [pages, setPages] = useState<Json[]>([]); const [relations, setRelations] = useState<Json[]>([]); const [entities, setEntities] = useState<Json[]>([]);
-  const [collections, setCollections] = useState<Json[]>([]); const [importCollection, setImportCollection] = useState(''); const [markdownFiles, setMarkdownFiles] = useState<File[]>([]);
-  const markdownInput = useRef<HTMLInputElement>(null);
+  const [collections, setCollections] = useState<Json[]>([]); const [importCollection, setImportCollection] = useState(''); const [importFiles, setImportFiles] = useState<File[]>([]);
+  const importInput = useRef<HTMLInputElement>(null);
   const [types, setTypes] = useState<string[]>([]); const [page, setPage] = useState(blankPage); const [relation, setRelation] = useState<Json>({ status: 'candidate' });
   const [topic, setTopic] = useState(''); const [revisions, setRevisions] = useState<Json[]>([]); const [compare, setCompare] = useState('');
   const [busy, setBusy] = useState(false); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [notice, setNotice] = useState('');
@@ -64,16 +64,16 @@ export function ManagementView() {
     const saved = await api<Json>(`/api/v1/page-management${page.id ? `/${page.id}` : ''}`, { method: page.id ? 'PATCH' : 'POST', body: JSON.stringify({ ...page, sections: page.content.split(/\n\s*\n/).filter((s) => s.trim()) }) });
     await choosePage(saved); setNotice('초안을 저장했습니다. 내용을 확인하고 게시 검토를 요청하세요.');
   });
-  const importMarkdown = async () => {
-    if (!markdownFiles.length || !importCollection || busy) return;
+  const importDocuments = async () => {
+    if (!importFiles.length || !importCollection || busy) return;
     setBusy(true); setError(''); setNotice('');
     try {
       const form = new FormData();
-      markdownFiles.forEach((file) => form.append('files', file));
+      importFiles.forEach((file) => form.append('files', file));
       form.append('collection_id', importCollection); form.append('security_label', 'internal');
-      const result = await api<Json>('/api/v1/page-management/import-markdown', { method: 'POST', body: form });
+      const result = await api<Json>('/api/v1/page-management/import-documents', { method: 'POST', body: form });
       await load();
-      if (!result.failed) { setMarkdownFiles([]); if (markdownInput.current) markdownInput.current.value = ''; }
+      if (!result.failed) { setImportFiles([]); if (importInput.current) importInput.current.value = ''; }
       setNotice(`${result.created}개 Wiki 초안을 만들었습니다${result.duplicates ? ` · ${result.duplicates}개는 이미 가져온 파일입니다` : ''}${result.failed ? ` · ${result.failed}개 실패` : ''}. 원문은 검색 색인에 등록되며, 초안은 검토 후 게시할 수 있습니다.`);
       if (result.failed) setError(result.results.filter((item: Json) => item.status === 'failed').map((item: Json) => `${item.filename}: ${item.error}`).join(' / '));
     } catch (e) { setError((e as Error).message); }
@@ -82,10 +82,10 @@ export function ManagementView() {
   const old = revisions.find((rev) => rev.id === compare)?.page;
   return <div className="page"><PageHeading eyebrow="Knowledge management" title="지식 관리" description="Wiki·FAQ 초안을 편집하고 게시를 요청하거나, 근거에 연결된 관계를 관리합니다." actions={<button className="outline-button" disabled={loading || busy} onClick={() => void load()}>새로고침</button>} />
     <div className="management-actions"><button className="outline-button" aria-pressed={tab === 'pages'} onClick={() => setTab('pages')}>Wiki·FAQ</button><button className="outline-button" aria-pressed={tab === 'relations'} onClick={() => setTab('relations')}>관계 관리</button></div>
-    {tab === 'pages' && <section className="panel" aria-labelledby="markdown-import-title"><h2 id="markdown-import-title">Markdown 일괄 가져오기</h2><p>.md 또는 .markdown 파일을 여러 개 선택하면 원문 색인과 근거가 연결된 Wiki 초안을 함께 만듭니다. 게시 전에는 검토가 필요합니다.</p>
-      <div className="management-actions"><label>Collection<select aria-label="Markdown 가져오기 Collection" value={importCollection} onChange={(e) => setImportCollection(e.target.value)} disabled={busy || !collections.length}><option value="">Collection 선택</option>{collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}</select></label>
-        <label>Markdown 파일<input ref={markdownInput} aria-label="Wiki로 가져올 Markdown 파일" type="file" accept=".md,.markdown,text/markdown" multiple disabled={busy} onChange={(e) => setMarkdownFiles(Array.from(e.target.files || []))} /></label>
-        <button className="primary-button" disabled={busy || !markdownFiles.length || !importCollection} onClick={() => void importMarkdown()}>{busy ? <><LoaderCircle className="spin" size={16} /> 가져오는 중…</> : <><UploadCloud size={16} /> {markdownFiles.length ? `${markdownFiles.length}개 파일 가져오기` : '파일 선택'}</>}</button>
+    {tab === 'pages' && <section className="panel" aria-labelledby="document-import-title"><h2 id="document-import-title">문서 일괄 가져오기</h2><p>PDF, Word(.doc/.docx), PowerPoint(.pptx), Excel(.xlsx), Markdown, HTML, TXT, EML, JSON, CSV 파일을 여러 개 선택하면 검색 색인과 근거가 연결된 Wiki 초안을 함께 만듭니다. 게시 전에는 검토가 필요합니다.</p>
+      <div className="management-actions"><label>Collection<select aria-label="문서 가져오기 Collection" value={importCollection} onChange={(e) => setImportCollection(e.target.value)} disabled={busy || !collections.length}><option value="">Collection 선택</option>{collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}</select></label>
+        <label>문서 파일<input ref={importInput} aria-label="Wiki로 가져올 문서 파일" type="file" accept=".pdf,.doc,.docx,.pptx,.xlsx,.md,.markdown,.html,.htm,.txt,.eml,.json,.csv" multiple disabled={busy} onChange={(e) => setImportFiles(Array.from(e.target.files || []))} /></label>
+        <button className="primary-button" disabled={busy || !importFiles.length || !importCollection} onClick={() => void importDocuments()}>{busy ? <><LoaderCircle className="spin" size={16} /> 가져오는 중…</> : <><UploadCloud size={16} /> {importFiles.length ? `${importFiles.length}개 파일 가져오기` : '파일 선택'}</>}</button>
       </div></section>}
     {error && <ErrorNotice message={error} />}{notice && <p role="status">{notice}</p>}
     {loading ? <Loading label="관리할 지식을 불러옵니다" /> : <div className="management-layout">

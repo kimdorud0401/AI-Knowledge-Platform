@@ -85,7 +85,7 @@ PAIKP_OIDC_TOKEN_ENDPOINT=https://identity.example.com/token
 | `GET /api/v1/me` | 현재 인증 사용자 |
 | `GET /api/v1/ontology` | 유효 온톨로지 |
 | `GET/POST /api/v1/page-management` | 검수용 페이지 목록·수동/생성형 초안 |
-| `POST /api/v1/page-management/import-markdown` | Markdown 여러 파일을 색인하고 근거 연결 Wiki 초안으로 가져오기 (반복 `files`, `collection_id`, `security_label`) |
+| `POST /api/v1/page-management/import-documents` | PDF, DOC/DOCX, PPTX, XLSX, Markdown, HTML, TXT, EML, JSON, CSV 문서를 색인하고 근거 연결 Wiki 초안으로 가져오기 (반복 `files`, `collection_id`, `security_label`). 기존 `/import-markdown` 경로도 호환 유지 |
 | `PATCH /api/v1/page-management/:id` | revision에 결합된 수정 |
 | `GET /api/v1/page-management/:id/revisions` | 현재 권한으로 볼 수 있는 버전 이력 |
 | `POST /api/v1/page-management/:id/publish` | 저장된 revision의 게시 검토 요청 |
@@ -93,12 +93,12 @@ PAIKP_OIDC_TOKEN_ENDPOINT=https://identity.example.com/token
 | `PATCH /api/v1/relation-management/:id` | revision에 결합된 수정·사용 중단 |
 | `GET /api/v1/graph/path?source=ID&target=ID&depth=5` | 표시 노드 제한 없는 최단 경로 |
 
-관리 변경 요청에는 `Idempotency-Key`가 필요하다. 단, multipart Markdown 가져오기는 파일 내용과 Evidence를 기준으로 중복을 판별해 재시도에 안전하다. 경로 조회는 요청한 깊이(1~64) 안에서 접근 가능한 전체 그래프를 조사하며 `complete_within_depth: true`를 반환한다. `path: null`은 그 깊이 안에 경로가 없다는 뜻이다. 일반 그래프와 영향 분석은 화면 제한을 유지하고 `truncated`로 알린다.
+관리 변경 요청에는 `Idempotency-Key`가 필요하다. 단, multipart 문서 가져오기는 색인된 Evidence를 기준으로 중복을 판별해 재시도에 안전하다. 경로 조회는 요청한 깊이(1~64) 안에서 접근 가능한 전체 그래프를 조사하며 `complete_within_depth: true`를 반환한다. `path: null`은 그 깊이 안에 경로가 없다는 뜻이다. 일반 그래프와 영향 분석은 화면 제한을 유지하고 `truncated`로 알린다.
 
-Markdown 일괄 가져오기는 `지식 관리 → Wiki·FAQ`에서 `.md` 또는 `.markdown` 파일과 접근 가능한 Collection을 선택한다. 각 파일은 검색 가능한 문서로 색인되고, 문서 Evidence에 연결된 Wiki 초안으로 생성된다. 같은 원문을 다시 가져오면 동일 Evidence의 초안을 중복 생성하지 않으며, 일부 파일 실패 시 나머지 결과와 파일별 오류를 함께 반환한다. 가져온 페이지는 자동 게시되지 않고 일반 게시 검토·승인 절차를 따른다.
+문서 일괄 가져오기는 `지식 관리 → Wiki·FAQ`에서 지원 형식의 파일과 접근 가능한 Collection을 선택한다. PDF와 Office 파일은 색인기가 추출한 본문을 검색 가능한 원문으로 등록하고 같은 본문과 Evidence에 연결된 Wiki 초안을 만든다. Markdown은 기존처럼 원문 서식을 보존한다. 같은 원문을 다시 가져오면 동일 Evidence의 초안을 중복 생성하지 않으며, 일부 파일 실패 시 나머지 결과와 파일별 오류를 함께 반환한다. 가져온 페이지는 자동 게시되지 않고 일반 게시 검토·승인 절차를 따른다.
 
 ## 검증
 
 2026-09-23 최종 `npm run check`에서 **34개 파일, 174개 테스트**가 통과했다. 이후 초안 생성의 모델 사용량 제한 보완은 관련 **2개 파일, 11개 테스트**로 재검증했다. `npm run build`와 `git diff --check`도 통과했고, 문서 내부 링크 35개에 누락이 없었다. 새 회귀 파일은 `completion.test.ts`, `portal-auth.test.ts`, `management.test.ts`다. 실제 브라우저에서는 격리된 시연 DB를 사용해 Wiki 생성·수정·버전 비교·검토 요청과 관계 저장까지 확인했다. 최종 빌드의 브라우저 콘솔 오류도 없었다. 운영 IdP 등록 정보와 모델 계정은 이 저장소에 제공되지 않았으므로 조직 서비스 연결 성공으로 표기하지 않는다. 이는 기능 미구현 항목이 아니라 배포 환경별 설정이다.
 
-Markdown Wiki 일괄 가져오기를 추가한 뒤 `npm run check`에서 **36개 파일, 178개 테스트**가 통과했고 `npm run build`도 성공했다. 신규 회귀 테스트는 색인·근거 연결·재업로드 중복 방지와 Collection 권한 검사를 확인한다.
+문서 Wiki 일괄 가져오기를 추가한 뒤 `npm run check`에서 **36개 파일, 179개 테스트**가 통과했고 `npm run build`도 성공했다. 회귀 테스트는 Markdown 재업로드 중복 방지와 권한 검사, PDF·DOCX·PPTX·XLSX 색인·근거 연결·검색을 확인한다.

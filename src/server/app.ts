@@ -492,9 +492,9 @@ export function createApp() {
     ]);
     const routeKey = `${req.method} ${req.path}`;
     if (!protectedPaths.has(routeKey)
-      // Multipart Markdown imports are intrinsically retry-safe: indexed evidence identifies an existing draft.
+      // Multipart document imports are intrinsically retry-safe: indexed evidence identifies an existing draft.
       && !(['POST', 'PATCH'].includes(req.method) && /^\/api\/v1\/(?:page-management|relation-management)(?:\/|$)/u.test(req.path)
-        && req.path !== '/api/v1/page-management/import-markdown')
+        && !['/api/v1/page-management/import-markdown', '/api/v1/page-management/import-documents'].includes(req.path))
       && !/^PATCH \/api\/v1\/models\/[^/]+$/.test(routeKey)
       && !/^POST \/api\/v1\/jobs\/[^/]+\/retry$/.test(routeKey)
       && !/^POST \/api\/v1\/connectors\/[^/]+\/sync$/.test(routeKey)) { next(); return; }

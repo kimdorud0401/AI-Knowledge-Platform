@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api';
-import { ErrorNotice, Loading } from '../components/ui';
+import { ErrorNotice, Loading, PageHeading } from '../components/ui';
+import { RefreshCw } from '../components/icons';
 
 type Pack = {
   id: string; name: string; description: string; collection_id: string | null; version: string;
@@ -11,16 +12,31 @@ type Pack = {
 type Collection = { id: string; name: string };
 type Extension = { id: string; description: string; status: string; change_kind: string; created_at: string; applied_at?: string };
 type Version = { id: string; version: string; change_kind: string; compatibility_grade: string; created_at: string; is_current: boolean; changelog: Array<{ summary?: string }> };
-type PackDetails = { extensions: Extension[]; versions: Version[]; current_version: string };
+type OntologyItem = string | Record<string, unknown>;
+type OntologyState = {
+  classes?: OntologyItem[]; properties?: OntologyItem[]; relation_types?: OntologyItem[]; constraints?: OntologyItem[];
+  tool_aliases?: Record<string, unknown>;
+};
+type PackDetails = { extensions: Extension[]; versions: Version[]; current_version: string; state?: OntologyState };
 const statusNames: Record<string, string> = { draft: '초안', active: '사용 중', paused: '일시중지', archived: '보관' };
 const changeNames: Record<string, string> = { addition: '추가', removal: '삭제', narrowing: '범위 축소', description: '설명 변경', rollback: '복원' };
 const emptyChange = { description: '', classes: '[]', properties: '[]', relation_types: '[]', constraints: '[]' };
+
+function itemName(item: OntologyItem, index: number): string {
+  if (typeof item === 'string') return item;
+  return String(item.name ?? item.id ?? item.relation_type ?? item.property ?? item.type ?? `정의 ${index + 1}`);
+}
+
+function itemDescription(item: OntologyItem): string {
+  if (typeof item === 'string') return '';
+  return String(item.description ?? item.comment ?? item.label ?? '');
+}
 
 export function OntologyPacksView() {
   const [packs, setPacks] = useState<Pack[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [selectedId, setSelectedId] = useState('');
-  const [details, setDetails] = useState<PackDetails>({ extensions: [], versions: [], current_version: '0.0.0' });
+  const [details, setDetails] = useState<PackDetails>({ extensions: [], versions: [], current_version: '0.0.0', state: {} });
   const [newPack, setNewPack] = useState({ name: '', description: '', collection_id: '' });
   const [editPack, setEditPack] = useState({ name: '', description: '', collection_id: '', status: 'active' });
   const [change, setChange] = useState(emptyChange);
@@ -29,6 +45,13 @@ export function OntologyPacksView() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const selected = packs.find((pack) => pack.id === selectedId);
+  const vocabulary: Array<{ label: string; items: OntologyItem[] }> = [
+    { label: '클래스', items: details.state?.classes || [] },
+    { label: '속성', items: details.state?.properties || [] },
+    { label: '관계 유형', items: details.state?.relation_types || [] },
+    { label: '제약', items: details.state?.constraints || [] },
+    { label: '도구 별칭', items: Object.entries(details.state?.tool_aliases || {}).map(([name, target]) => ({ name, target })) },
+  ];
 
   const load = async (preferredId = selectedId) => {
     setLoading(true); setError('');
@@ -44,15 +67,15 @@ export function OntologyPacksView() {
         setDetails(history);
         const pack = nextPacks.find((item) => item.id === nextId)!;
         setEditPack({ name: pack.name, description: pack.description || '', collection_id: pack.collection_id || '', status: pack.status });
-      } else setDetails({ extensions: [], versions: [], current_version: '0.0.0' });
+      } else setDetails({ extensions: [], versions: [], current_version: '0.0.0', state: {} });
     } catch (value) { setError((value as Error).message); }
     finally { setLoading(false); }
   };
   useEffect(() => { void load(''); }, []);
 
-  const perform = async (action: () => Promise<void>, message: string) => {
+  const perform = async (action: () => Promise<string | void>, message: string) => {
     setBusy(true); setError(''); setNotice('');
-    try { await action(); await load(selectedId); setNotice(message); }
+    try { const resultMessage = await action(); await load(selectedId); setNotice(resultMessage || message); }
     catch (value) { setError((value as Error).message); }
     finally { setBusy(false); }
   };
@@ -80,15 +103,21 @@ export function OntologyPacksView() {
     const properties = parseList(change.properties, '속성');
     const relation_types = parseList(change.relation_types, '관계 유형');
     const constraints = parseList(change.constraints, '제약');
-    await api('/api/v1/ontology/extensions', { method: 'POST', body: JSON.stringify({
+    const result = await api<{ extension?: { status?: string }; approval_id?: string }>('/api/v1/ontology/extensions', { method: 'POST', body: JSON.stringify({
       scope_type: 'package', package_id: selected.id, description: change.description,
       classes, properties, relation_types, constraints, change_kind: 'addition',
     }) });
     setChange(emptyChange);
+    return result.extension?.status === 'pending_review' || result.approval_id
+      ? '변경이 승인 대기 상태입니다. 승인 메뉴에서 요청을 검토할 수 있습니다.'
+      : '변경을 팩에 적용하고 새 버전을 기록했습니다.';
   }, '팩 변경을 적용하고 새 버전을 기록했습니다.');
 
-  if (loading) return <Loading label="온톨로지 팩과 모니터링 지표를 불러옵니다" />;
-  return <div className="ontology-packs">
+  const heading = <PageHeading eyebrow="Ontology governance" title="온톨로지 관리" description="업무 영역별 온톨로지 팩과 현재 정의, 연결 상태, 변경 이력을 관리합니다." actions={<button className="outline-button" disabled={loading || busy} onClick={() => void load()}><RefreshCw className={loading ? 'spin' : ''} size={16} /> 새로고침</button>} />;
+  if (loading) return <div className="page">{heading}<Loading label="온톨로지 팩과 모니터링 지표를 불러옵니다" /></div>;
+  return <div className="page ontology-page">
+    {heading}
+    <div className="ontology-packs">
     {error && <ErrorNotice message={error} />}{notice && <p className="success-notice" role="status">{notice}</p>}
     <section className="panel ontology-pack-create">
       <div><h2>새 온톨로지 팩</h2><p>업무 영역별 어휘와 관계를 묶고, 컬렉션에 연결해 검색에 적용합니다.</p></div>
@@ -120,6 +149,18 @@ export function OntologyPacksView() {
           <div className="ontology-pack-checks"><b>운영 상태</b>{selected.checks?.length ? selected.checks.map((check) => <p key={check.code} className={`pack-check ${check.severity}`}><span>{check.severity === 'warning' ? '점검' : '안내'}</span>{check.message}</p>) : <p className="pack-check healthy"><span>정상</span>확인할 문제가 없습니다.</p>}</div>
         </section>
 
+        <section className="panel ontology-pack-vocabulary">
+          <div className="ontology-vocabulary-heading"><div><h3>현재 온톨로지 정의</h3><p>이 팩에 저장된 클래스, 속성, 관계 유형과 규칙입니다.</p></div><span>v{details.current_version || selected.version}</span></div>
+          <div className="ontology-vocabulary-grid">{vocabulary.map(({ label, items }) => <section key={label}>
+            <h4>{label}<span>{items.length}</span></h4>
+            {items.length === 0 ? <p>등록된 정의가 없습니다.</p> : <ul>{items.map((item, index) => <li key={`${label}:${itemName(item, index)}:${index}`}>
+              <b>{itemName(item, index)}</b>
+              {itemDescription(item) && <p>{itemDescription(item)}</p>}
+              {typeof item !== 'string' && <details><summary>조건과 연결 정보</summary><pre>{JSON.stringify(item, null, 2)}</pre></details>}
+            </li>)}</ul>}
+          </section>)}</div>
+        </section>
+
         <section className="panel ontology-pack-settings"><h3>팩 설정</h3><div className="management-actions">
           <label>이름<input aria-label="팩 이름 수정" value={editPack.name} maxLength={160} onChange={(event) => setEditPack({ ...editPack, name: event.target.value })} /></label>
           <label>컬렉션<select value={editPack.collection_id} onChange={(event) => setEditPack({ ...editPack, collection_id: event.target.value })}><option value="">전체 지식</option>{collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}</select></label>
@@ -144,6 +185,7 @@ export function OntologyPacksView() {
           {details.extensions.length > 0 && <div className="pack-extension-history"><b>변경 목록</b>{details.extensions.map((extension) => <div key={extension.id}><span>{extension.description || changeNames[extension.change_kind] || '온톨로지 변경'}</span><small>{statusNames[extension.status] || extension.status} · {new Date(extension.created_at).toLocaleString()}</small></div>)}</div>}
         </section>
       </section> : <section className="panel ontology-pack-empty"><h2>팩을 선택하세요</h2><p>팩의 문서·그래프 지표와 버전 이력을 확인할 수 있습니다.</p></section>}
+    </div>
     </div>
   </div>;
 }

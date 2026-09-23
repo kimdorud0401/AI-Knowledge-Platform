@@ -3,7 +3,8 @@ import type { PortalIdentity } from './Portal';
 import { ManagementView } from './views/management';
 import type { AccessProfile } from './api';
 import { api, getProfile, setProfile } from './api';
-import { Activity, Bell, BookOpen, Braces, Check, ChevronDown, FileArchive, Globe2, Home, KeyRound, Layers3, Network, Search, ShieldCheck, UserRound, UsersRound } from './components/icons';
+import { Activity, Bell, BookOpen, Boxes, Braces, Check, ChevronDown, FileArchive, Globe2, Home, KeyRound, Layers3, Network, Search, ShieldCheck, UserRound, UsersRound } from './components/icons';
+import { PageHeading } from './components/ui';
 import type { View } from './types';
 import { AgentView } from './views/agent';
 import { ApprovalsView } from './views/approvals';
@@ -15,6 +16,7 @@ import { OperationsView } from './views/operations';
 import { SearchView } from './views/search';
 import { UsersView } from './views/users';
 import { AccountView } from './views/account';
+import { OntologyPacksView } from './views/ontology-packs';
 
 const navItems: Array<{ id: View; label: string; icon: React.ElementType }> = [
   { id: 'home', label: '오늘의 지식', icon: Home },
@@ -23,6 +25,7 @@ const navItems: Array<{ id: View; label: string; icon: React.ElementType }> = [
   { id: 'graph', label: '연결 지식', icon: Network },
   { id: 'knowledge', label: 'Wiki와 맥락', icon: BookOpen },
   { id: 'management', label: '지식 관리', icon: Layers3 },
+  { id: 'ontology', label: '온톨로지 관리', icon: Boxes },
   { id: 'agent', label: 'Agent Gateway', icon: Braces },
   { id: 'approvals', label: '승인', icon: ShieldCheck },
   { id: 'operations', label: '운영과 감사', icon: Activity },
@@ -42,6 +45,13 @@ function useHashView(): [View, (view: View) => void] {
     return () => removeEventListener('hashchange', onHash);
   }, []);
   return [view, (next) => { location.hash = `/${next}`; }];
+}
+
+function ManagementAccessNotice() {
+  return <div className="page">
+    <PageHeading eyebrow="Knowledge governance" title="관리 권한이 필요합니다" description="온톨로지와 지식 관리 메뉴는 지식 검수자 또는 관리자에게 제공됩니다." />
+    <section className="panel" role="alert"><p>관리자에게 지식 검수자 권한을 요청한 뒤 다시 접속하세요.</p></section>
+  </div>;
 }
 
 export function App({ identity }: { identity?: PortalIdentity } = {}) {
@@ -90,6 +100,9 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
     setGlobalQuery('');
     navigate('search');
   };
+  const canManageKnowledge = identity
+    ? identity.principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin', 'platform-admin'].includes(role))
+    : profile === 'reviewer';
 
   return <div className="app-shell">
     <a className="skip-link" href="#main-content">본문으로 건너뛰기</a>
@@ -100,8 +113,8 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
       </button>
       <nav aria-label="주요 메뉴">
         <span className="nav-eyebrow">Find · understand · govern</span>
-        {navItems.filter((item) => item.id === 'management'
-          ? (identity ? identity.principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin'].includes(role)) : profile === 'reviewer')
+        {navItems.filter((item) => ['management', 'ontology'].includes(item.id)
+          ? canManageKnowledge
           : item.id === 'users' ? identity?.principal.roles.includes('admin') === true
             : item.id === 'account' ? identity?.mode === 'local' : true).map(({ id: itemId, label, icon: Icon }) => <button key={itemId} type="button" aria-current={view === itemId ? 'page' : undefined} className={view === itemId ? 'active' : ''} onClick={() => { navigate(itemId); setMobileNav(false); }}>
           <Icon size={18} strokeWidth={1.8} /><span>{label}</span>{view === itemId && <i aria-hidden="true" />}
@@ -139,7 +152,8 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
         {view === 'documents' && <DocumentsView />}
         {view === 'graph' && <GraphView />}
         {view === 'knowledge' && <KnowledgeView />}
-        {view === 'management' && <ManagementView />}
+        {view === 'management' && (canManageKnowledge ? <ManagementView /> : <ManagementAccessNotice />)}
+        {view === 'ontology' && (canManageKnowledge ? <OntologyPacksView /> : <ManagementAccessNotice />)}
         {view === 'agent' && <AgentView />}
         {view === 'approvals' && <ApprovalsView />}
         {view === 'operations' && <OperationsView />}

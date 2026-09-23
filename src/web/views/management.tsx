@@ -5,7 +5,6 @@ import { LoaderCircle, UploadCloud } from '../components/icons';
 import { statusLabels, typeLabels } from '../labels';
 import { ResourceDrawer, type ResourceTarget } from '../resource-drawer';
 import type { Json } from '../types';
-import { OntologyPacksView } from './ontology-packs';
 import { WikiCategoriesView } from './wiki-categories';
 
 function EvidencePicker({ ids, onChange }: { ids: string[]; onChange: (ids: string[]) => void }) {
@@ -87,7 +86,7 @@ export function ManagementView() {
   const visiblePages = pages.filter((item) => !categoryFilter
     || (item.page_type === 'wiki' && (categoryFilter === 'uncategorized' ? !item.category_id : item.category_id === categoryFilter)));
   return <div className="page"><PageHeading eyebrow="Knowledge management" title="지식 관리" description="Wiki를 카테고리로 나눠 업로드·검색·정리하고, FAQ 초안과 근거에 연결된 관계를 관리합니다." actions={<button className="outline-button" disabled={loading || busy} onClick={() => void load()}>새로고침</button>} />
-    <div className="management-actions"><button className="outline-button" aria-pressed={tab === 'pages'} onClick={() => setTab('pages')}>Wiki·FAQ</button><button className="outline-button" aria-pressed={tab === 'categories'} onClick={() => setTab('categories')}>Wiki 카테고리</button><button className="outline-button" aria-pressed={tab === 'relations'} onClick={() => setTab('relations')}>관계 관리</button><button className="outline-button" aria-pressed={tab === 'packs'} onClick={() => setTab('packs')}>온톨로지 팩</button></div>
+    <div className="management-actions"><button className="outline-button" aria-pressed={tab === 'pages'} onClick={() => setTab('pages')}>Wiki·FAQ</button><button className="outline-button" aria-pressed={tab === 'categories'} onClick={() => setTab('categories')}>Wiki 카테고리</button><button className="outline-button" aria-pressed={tab === 'relations'} onClick={() => setTab('relations')}>관계 관리</button></div>
     {tab === 'pages' && <section className="panel" aria-labelledby="document-import-title"><h2 id="document-import-title">문서 일괄 가져오기</h2><p>PDF, Word(.doc/.docx), PowerPoint(.pptx), Excel(.xlsx), Markdown, HTML, TXT, EML, JSON, CSV 파일을 여러 개 선택하면 검색 색인과 근거가 연결된 Wiki 초안을 함께 만듭니다. 게시 전에는 검토가 필요합니다.</p>
       <div className="management-actions"><label>Collection<select aria-label="문서 가져오기 Collection" value={importCollection} onChange={(e) => setImportCollection(e.target.value)} disabled={busy || !collections.length}><option value="">Collection 선택</option>{collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}</select></label>
         <label>Wiki 카테고리<select aria-label="가져올 Wiki 카테고리" value={importCategoryId} onChange={(e) => setImportCategoryId(e.target.value)} disabled={busy}><option value="">미분류</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
@@ -95,7 +94,7 @@ export function ManagementView() {
         <button className="primary-button" disabled={busy || !importFiles.length || !importCollection} onClick={() => void importDocuments()}>{busy ? <><LoaderCircle className="spin" size={16} /> 가져오는 중…</> : <><UploadCloud size={16} /> {importFiles.length ? `${importFiles.length}개 파일 가져오기` : '파일 선택'}</>}</button>
       </div></section>}
     {error && <ErrorNotice message={error} />}{notice && <p role="status">{notice}</p>}
-    {tab === 'packs' ? <OntologyPacksView /> : tab === 'categories' ? loading ? <Loading label="Wiki 카테고리를 불러옵니다" /> : <WikiCategoriesView categories={categories} onChanged={() => load(false)} /> : loading ? <Loading label="관리할 지식을 불러옵니다" /> : <div className="management-layout">
+    {tab === 'categories' ? loading ? <Loading label="Wiki 카테고리를 불러옵니다" /> : <WikiCategoriesView categories={categories} onChanged={() => load(false)} /> : loading ? <Loading label="관리할 지식을 불러옵니다" /> : <div className="management-layout">
       <section className="panel management-list"><h2>{tab === 'pages' ? '페이지 목록' : '관계 목록'}</h2>
         {tab === 'pages' && <label>카테고리 필터<select aria-label="Wiki 관리 카테고리 필터" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}><option value="">모든 페이지</option><option value="uncategorized">미분류 Wiki</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>}
         <button className="primary-button" disabled={busy} onClick={() => { setPage({ ...blankPage(), category_id: categoryFilter !== 'uncategorized' ? categoryFilter : '' }); setRelation({ status: 'candidate' }); setRevisions([]); setCompare(''); }}>새로 만들기</button>

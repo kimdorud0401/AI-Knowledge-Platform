@@ -110,9 +110,12 @@ function typeList(value: unknown): string[] {
   return typeof value === 'string' && value.trim() ? [value.trim()] : [];
 }
 
-function sentencesFrom(content: string, heading = ''): string[] {
-  const headingPattern = heading.trim() ? new RegExp(`^\\s*#{0,6}\\s*${escapeRegex(heading.trim())}\\s*`, 'iu') : undefined;
-  const prose = content.replace(/```[\s\S]*?```/gu, ' ').replace(/`([^`]*)`/gu, '$1').replace(headingPattern || /$^/u, '');
+function sentencesFrom(content: string, heading = '', title = ''): string[] {
+  let prose = content.replace(/```[\s\S]*?```/gu, ' ').replace(/`([^`]*)`/gu, '$1')
+    .replace(/(^|\s)#{1,6}\s*/gu, '$1');
+  for (const label of [title, heading].filter((value) => value.trim())) {
+    prose = prose.replace(new RegExp(`^\\s*${escapeRegex(label.trim())}(?=\\s|$)\\s*`, 'iu'), ' ');
+  }
   return prose.split(/(?<=[.!?。！？])\s+|[\r\n]+/gu)
     .map((sentence) => sentence.replace(/^\s*(?:[-*+]\s+|\d+[.)]\s+)/u, '').trim())
     .filter((sentence) => sentence.length >= 8 && sentence.length <= MAX_SENTENCE_LENGTH);
@@ -122,6 +125,7 @@ function extractCandidates(input: {
   fragmentId: string;
   content: string;
   heading?: string;
+  title?: string;
   ontology: JsonRecord & { classes: OntologyItem[]; relation_types: OntologyItem[] };
 }): Omit<RelationCandidate, 'evidenceId'>[] {
   const classDefinitions = input.ontology.classes.map((item) => ({ item, name: nameOf(item), terms: itemTerms(item) }))
@@ -232,9 +236,9 @@ export function reconcileDocumentOntologyRelations(input: {
   invalidateCache?: boolean;
 }): { documentId: string; relationsCreated: number; relationsUpdated: number; relationsDeprecated: number } {
   const db = input.db || getDb();
-  const document = db.prepare(`SELECT id, collection_id, project_id, security_label, current_version
+  const document = db.prepare(`SELECT id, title, collection_id, project_id, security_label, current_version
     FROM documents WHERE tenant_id = ? AND id = ? AND status <> 'deleted'`).get(input.tenantId, input.documentId) as {
-      id: string; collection_id: string; project_id: string | null; security_label: string; current_version: number;
+      id: string; title: string; collection_id: string; project_id: string | null; security_label: string; current_version: number;
     } | undefined;
   if (!document) return { documentId: input.documentId, relationsCreated: 0, relationsUpdated: 0, relationsDeprecated: 0 };
 
@@ -253,7 +257,8 @@ export function reconcileDocumentOntologyRelations(input: {
   const fragmentsById = new Map(fragments.map((fragment) => [fragment.id, fragment]));
   const candidates: RelationCandidate[] = [];
   for (const fragment of fragments) {
-    for (const candidate of extractCandidates({ fragmentId: fragment.id, heading: fragment.heading, content: fragment.content, ontology })) {
+    for (const candidate of extractCandidates({ fragmentId: fragment.id, heading: fragment.heading,
+      title: document.title, content: fragment.content, ontology })) {
       const evidenceId = stableId('evd', `${input.tenantId}:ontology-auto:${fragment.id}:${candidate.relationType}:${sha256(candidate.sentence)}`);
       candidates.push({ ...candidate, evidenceId });
       if (candidates.length >= MAX_RELATIONS_PER_DOCUMENT) break;

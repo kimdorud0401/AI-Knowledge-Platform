@@ -1,0 +1,377 @@
+import type { DatabaseSync } from 'node:sqlite';
+import { getDb } from './db.js';
+import { nowIso, sha256, stableId } from './id.js';
+import {
+  activeOntologyPackForCollection, assertOntologyEntity, assertOntologyRelation,
+  getEffectiveOntology, type OntologyItem,
+} from './ontology.js';
+import { invalidateSearchCache } from './search.js';
+
+export const ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION = 'ontology-auto@1.0.0';
+const MAX_SENTENCE_LENGTH = 1_600;
+const MAX_RELATIONS_PER_DOCUMENT = 500;
+const SECURITY_LABELS = ['public', 'internal', 'confidential', 'restricted'];
+
+type JsonRecord = Record<string, unknown>;
+type RelationCandidate = {
+  fragmentId: string;
+  evidenceId: string;
+  sentence: string;
+  relationType: string;
+  relationLabel: string;
+  sourceType: string;
+  targetType: string;
+  confidence: number;
+};
+
+function record(value: unknown): JsonRecord | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as JsonRecord : undefined;
+}
+
+function nameOf(item: OntologyItem): string {
+  if (typeof item === 'string') return item.trim();
+  return String(item.name ?? item.id ?? item.relation_type ?? item.property ?? item.class ?? item.type ?? '').trim();
+}
+
+function itemTerms(item: OntologyItem): string[] {
+  const name = nameOf(item);
+  if (typeof item === 'string') return [name, name.replace(/([a-z0-9])([A-Z])/gu, '$1 $2').replaceAll('_', ' ')];
+  const direct = [name, name.replace(/([a-z0-9])([A-Z])/gu, '$1 $2').replaceAll('_', ' '), item.label, item.title]
+    .filter((value): value is string => typeof value === 'string' && value.trim().length > 0);
+  const lists = [item.aliases, item.synonyms, item.search_terms, item.searchTerms]
+    .flatMap((value) => Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : []);
+  return [...new Set([...direct, ...lists].map((value) => value.trim()).filter(Boolean))];
+}
+
+function normalized(value: string): string {
+  return value.normalize('NFKC').toLocaleLowerCase().replace(/[_.\-/]+/gu, ' ').replace(/\s+/gu, ' ').trim();
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+}
+
+function phrasePattern(term: string): RegExp | undefined {
+  const cleaned = normalized(term);
+  if (cleaned.length < 2 || cleaned.length > 200) return undefined;
+  const body = cleaned.split(' ').map(escapeRegex).join('[\\s._/-]+');
+  const hangul = /[\p{Script=Hangul}]/u.test(cleaned);
+  const particle = '(?:으로부터|에게서|에서는|으로는|까지는|이라면|이라도|부터|에게|에서|으로|로서|처럼|보다|까지|은|는|이|가|을|를|의|에|와|과|도|만|로)?';
+  const end = hangul
+    ? `(?:${particle})(?=$|[^\\p{L}\\p{N}])`
+    : '(?![\\p{L}\\p{N}_])';
+  try { return new RegExp(`(?<![\\p{L}\\p{N}_])${body}${end}`, 'iu'); } catch { return undefined; }
+}
+
+type SurfaceMatch = { index: number; end: number; length: number };
+
+function termMatches(text: string, terms: string[]): SurfaceMatch[] {
+  const matches: SurfaceMatch[] = [];
+  for (const term of terms) {
+    const pattern = phrasePattern(term);
+    if (!pattern) continue;
+    const globalPattern = new RegExp(pattern.source, `${pattern.flags}g`);
+    for (const match of text.matchAll(globalPattern)) {
+      matches.push({ index: match.index, end: match.index + match[0].length, length: match[0].length });
+    }
+  }
+  return matches;
+}
+
+function bestClassMatch(
+  definitions: Array<{ name: string; terms: string[] }>,
+  allowedTypes: string[],
+  sentence: string,
+  predicate: SurfaceMatch,
+  side: 'source' | 'target',
+): { type: string; match: SurfaceMatch } | undefined {
+  const candidates = definitions.flatMap((definition) => {
+    if (!allowedTypes.includes(definition.name)) return [];
+    const validMatches = termMatches(sentence, definition.terms).filter((match) => side === 'source'
+      ? match.end <= predicate.index : match.index >= predicate.end);
+    if (!validMatches.length) return [];
+    validMatches.sort((a, b) => b.length - a.length
+      || (side === 'source' ? b.index - a.index : a.index - b.index));
+    return [{ type: definition.name, match: validMatches[0] }];
+  });
+  if (!candidates.length) return undefined;
+  const maxLength = Math.max(...candidates.map((candidate) => candidate.match.length));
+  const mostSpecific = candidates.filter((candidate) => candidate.match.length === maxLength);
+  const types = [...new Set(mostSpecific.map((candidate) => candidate.type))];
+  return types.length === 1 ? mostSpecific[0] : undefined;
+}
+
+function typeList(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map(String).map((entry) => entry.trim()).filter(Boolean);
+  return typeof value === 'string' && value.trim() ? [value.trim()] : [];
+}
+
+function sentencesFrom(content: string, heading = ''): string[] {
+  const headingPattern = heading.trim() ? new RegExp(`^\\s*#{0,6}\\s*${escapeRegex(heading.trim())}\\s*`, 'iu') : undefined;
+  const prose = content.replace(/```[\s\S]*?```/gu, ' ').replace(/`([^`]*)`/gu, '$1').replace(headingPattern || /$^/u, '');
+  return prose.split(/(?<=[.!?。！？])\s+|[\r\n]+/gu)
+    .map((sentence) => sentence.replace(/^\s*(?:[-*+]\s+|\d+[.)]\s+)/u, '').trim())
+    .filter((sentence) => sentence.length >= 8 && sentence.length <= MAX_SENTENCE_LENGTH);
+}
+
+function extractCandidates(input: {
+  fragmentId: string;
+  content: string;
+  heading?: string;
+  ontology: JsonRecord & { classes: OntologyItem[]; relation_types: OntologyItem[] };
+}): Omit<RelationCandidate, 'evidenceId'>[] {
+  const classDefinitions = input.ontology.classes.map((item) => ({ item, name: nameOf(item), terms: itemTerms(item) }))
+    .filter((definition) => definition.name && definition.terms.length > 0);
+  const relationDefinitions = input.ontology.relation_types.map((item) => ({
+    item, name: nameOf(item).toLocaleUpperCase(), terms: itemTerms(item), definition: record(item),
+  })).filter((definition) => definition.name && definition.definition
+    && typeList(definition.definition.domain ?? definition.definition.source_types ?? definition.definition.source_type).length > 0
+    && typeList(definition.definition.range ?? definition.definition.target_types ?? definition.definition.target_type).length > 0);
+  const candidates = new Map<string, Omit<RelationCandidate, 'evidenceId'>>();
+
+  for (const sentence of sentencesFrom(input.content, input.heading)) {
+    for (const relation of relationDefinitions) {
+      const rule = relation.definition!;
+      const sources = typeList(rule.domain ?? rule.source_types ?? rule.source_type);
+      const targets = typeList(rule.range ?? rule.target_types ?? rule.target_type);
+
+      const endpointTerms = new Set([
+        ...classDefinitions.filter((definition) => sources.includes(definition.name) || targets.includes(definition.name))
+          .flatMap((definition) => definition.terms.map(normalized)),
+      ]);
+      // An endpoint synonym alone must not act as the predicate (for example, "조치 방법").
+      const predicateTerms = relation.terms.filter((term) => !endpointTerms.has(normalized(term)));
+      if (!predicateTerms.length) continue;
+      for (const predicateMatch of termMatches(sentence, predicateTerms)) {
+        const source = bestClassMatch(classDefinitions, sources, sentence, predicateMatch, 'source');
+        const target = bestClassMatch(classDefinitions, targets, sentence, predicateMatch, 'target');
+        // The extractor only trusts one unambiguous, specific source → predicate → target pattern.
+        if (!source || !target || source.type === target.type) continue;
+
+        const relationLabel = String(rule.label ?? rule.title ?? relation.name).trim();
+        const key = `${relation.name}\u0000${source.type}\u0000${target.type}\u0000${sentence}`;
+        candidates.set(key, {
+          fragmentId: input.fragmentId, sentence, relationType: relation.name, relationLabel,
+          sourceType: source.type, targetType: target.type, confidence: 0.92,
+        });
+        if (candidates.size >= MAX_RELATIONS_PER_DOCUMENT) return [...candidates.values()];
+      }
+    }
+  }
+  return [...candidates.values()];
+}
+
+function maxSecurityLabel(labels: string[]): string {
+  return labels.reduce((highest, current) => SECURITY_LABELS.indexOf(current) > SECURITY_LABELS.indexOf(highest) ? current : highest, 'public');
+}
+
+function effectiveExtractorVersion(version?: string): string {
+  if (!version) return ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION;
+  const normalizedVersion = version.startsWith('ontology-auto@') ? version : `ontology-auto@${version}`;
+  return normalizedVersion.slice(0, 120);
+}
+
+function upsertConceptEntity(input: {
+  db: DatabaseSync;
+  tenantId: string;
+  collectionId: string;
+  projectId: string | null;
+  type: string;
+  definition: OntologyItem;
+  evidenceId: string;
+  securityLabel: string;
+  packageId?: string;
+  timestamp: string;
+}): { id: string; securityLabel: string } {
+  const definition = record(input.definition) || {};
+  const name = String(definition.label ?? definition.title ?? input.type).trim();
+  const aliases = itemTerms(input.definition).filter((term) => term !== name);
+  const externalId = `ontology-auto:${input.collectionId}:${input.projectId || 'tenant'}:${input.type}`;
+  const entityId = stableId('ent', `${input.tenantId}:${externalId}`);
+  assertOntologyEntity(input.tenantId, { type: input.type, name, aliases }, input.packageId);
+  const current = input.db.prepare('SELECT aliases_json, security_label FROM entities WHERE tenant_id = ? AND id = ?')
+    .get(input.tenantId, entityId) as { aliases_json: string; security_label: string } | undefined;
+  let priorAliases: string[] = [];
+  try { priorAliases = current ? JSON.parse(current.aliases_json) as string[] : []; } catch { priorAliases = []; }
+  const mergedAliases = [...new Set([...priorAliases, ...aliases])];
+  const securityLabel = maxSecurityLabel([input.securityLabel, current?.security_label || 'public']);
+  input.db.prepare(`INSERT INTO entities
+    (id, tenant_id, type, name, aliases_json, external_id, status, summary, project_id, security_label, evidence_id, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, 'published', ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET name = excluded.name, aliases_json = excluded.aliases_json,
+      external_id = excluded.external_id, status = 'published', summary = excluded.summary,
+      security_label = excluded.security_label, evidence_id = COALESCE(entities.evidence_id, excluded.evidence_id),
+      updated_at = excluded.updated_at`)
+    .run(entityId, input.tenantId, input.type, name, JSON.stringify(mergedAliases), externalId,
+      String(definition.description || `Ontology concept ${input.type}.`), input.projectId,
+      securityLabel, input.evidenceId, input.timestamp, input.timestamp);
+  for (const alias of new Set([name, ...mergedAliases])) {
+    input.db.prepare('INSERT OR IGNORE INTO entity_aliases (tenant_id, entity_id, alias, normalized_alias) VALUES (?, ?, ?, ?)')
+      .run(input.tenantId, entityId, alias, alias.normalize('NFKC').toLocaleLowerCase().replace(/\s+/gu, ''));
+  }
+  return { id: entityId, securityLabel };
+}
+
+/**
+ * Rebuilds evidence-backed graph relationships for one document from its current fragments.
+ * Only an explicit ontology predicate and exactly one declared domain/range pair can produce
+ * an edge; no model-generated or co-occurrence-only relationships are accepted.
+ */
+export function reconcileDocumentOntologyRelations(input: {
+  tenantId: string;
+  documentId: string;
+  extractorVersion?: string;
+  db?: DatabaseSync;
+  invalidateCache?: boolean;
+}): { documentId: string; relationsCreated: number; relationsUpdated: number; relationsDeprecated: number } {
+  const db = input.db || getDb();
+  const document = db.prepare(`SELECT id, collection_id, project_id, security_label, current_version
+    FROM documents WHERE tenant_id = ? AND id = ? AND status <> 'deleted'`).get(input.tenantId, input.documentId) as {
+      id: string; collection_id: string; project_id: string | null; security_label: string; current_version: number;
+    } | undefined;
+  if (!document) return { documentId: input.documentId, relationsCreated: 0, relationsUpdated: 0, relationsDeprecated: 0 };
+
+  const packageId = activeOntologyPackForCollection(input.tenantId, document.collection_id);
+  const ontology = getEffectiveOntology(input.tenantId, packageId);
+  const version = effectiveExtractorVersion(input.extractorVersion);
+  const fragments = db.prepare(`SELECT f.id, f.heading, f.content, f.security_label
+    FROM fragments f
+    JOIN document_versions dv ON dv.id = f.version_id AND dv.tenant_id = f.tenant_id
+    WHERE f.tenant_id = ? AND f.document_id = ? AND dv.version = ?
+    ORDER BY f.ordinal`)
+    .all(input.tenantId, input.documentId, document.current_version) as Array<{
+      id: string; heading: string; content: string; security_label: string;
+    }>;
+  const classDefinitions = new Map(ontology.classes.map((item) => [nameOf(item), item]));
+  const fragmentsById = new Map(fragments.map((fragment) => [fragment.id, fragment]));
+  const candidates: RelationCandidate[] = [];
+  for (const fragment of fragments) {
+    for (const candidate of extractCandidates({ fragmentId: fragment.id, heading: fragment.heading, content: fragment.content, ontology })) {
+      const evidenceId = stableId('evd', `${input.tenantId}:ontology-auto:${fragment.id}:${candidate.relationType}:${sha256(candidate.sentence)}`);
+      candidates.push({ ...candidate, evidenceId });
+      if (candidates.length >= MAX_RELATIONS_PER_DOCUMENT) break;
+    }
+    if (candidates.length >= MAX_RELATIONS_PER_DOCUMENT) break;
+  }
+
+  const timestamp = nowIso();
+  const expectedRelationIds = new Set<string>();
+  let relationsCreated = 0;
+  let relationsUpdated = 0;
+  for (const candidate of candidates) {
+    const evidence = fragmentsById.get(candidate.fragmentId);
+    if (!evidence) continue;
+    const classSource = classDefinitions.get(candidate.sourceType);
+    const classTarget = classDefinitions.get(candidate.targetType);
+    if (!classSource || !classTarget) continue;
+
+    db.prepare(`INSERT OR IGNORE INTO evidence
+      (id, tenant_id, document_id, fragment_id, quote, location, confidence, source_authority, security_label, created_at)
+      SELECT ?, ?, ?, ?, ?, f.location || ' · 자동 관계 근거', ?, 'ontology-auto', ?, ?
+      FROM fragments f WHERE f.tenant_id = ? AND f.id = ?`)
+      .run(candidate.evidenceId, input.tenantId, input.documentId, candidate.fragmentId,
+        candidate.sentence, candidate.confidence, evidence.security_label, timestamp, input.tenantId, candidate.fragmentId);
+
+    const source = upsertConceptEntity({ db, tenantId: input.tenantId, collectionId: document.collection_id,
+      projectId: document.project_id, type: candidate.sourceType, definition: classSource, evidenceId: candidate.evidenceId,
+      securityLabel: evidence.security_label, packageId, timestamp });
+    const target = upsertConceptEntity({ db, tenantId: input.tenantId, collectionId: document.collection_id,
+      projectId: document.project_id, type: candidate.targetType, definition: classTarget, evidenceId: candidate.evidenceId,
+      securityLabel: evidence.security_label, packageId, timestamp });
+    assertOntologyRelation(input.tenantId, { source_id: source.id, target_id: target.id, type: candidate.relationType }, packageId);
+    const relationId = stableId('rel', `${input.tenantId}:ontology-auto:${input.documentId}:${candidate.evidenceId}:${candidate.relationType}:${source.id}:${target.id}`);
+    expectedRelationIds.add(relationId);
+    const existing = db.prepare(`SELECT id, source_id, target_id, type, label, confidence, status, valid_from,
+      valid_to, observed_at, superseded, superseded_at, superseded_by, extractor_version, evidence_id, security_label
+      FROM relations WHERE tenant_id = ? AND id = ?`).get(input.tenantId, relationId) as JsonRecord | undefined;
+    const securityLabel = maxSecurityLabel([
+      document.security_label, evidence.security_label, source.securityLabel, target.securityLabel,
+      String(existing?.security_label || 'public'),
+    ]);
+    const validFrom = String(existing?.valid_from || timestamp);
+    const observedAt = String(existing?.observed_at || timestamp);
+    const desired = {
+      source_id: source.id, target_id: target.id, type: candidate.relationType, label: candidate.relationLabel,
+      confidence: candidate.confidence, status: 'approved', valid_from: validFrom, valid_to: null,
+      observed_at: observedAt, superseded: 0, superseded_at: null, superseded_by: null,
+      extractor_version: version, evidence_id: candidate.evidenceId, security_label: securityLabel,
+    };
+    const changed = Boolean(existing && Object.entries(desired).some(([key, value]) => {
+      const current = existing[key];
+      if (key === 'confidence') return Number(current) !== Number(value);
+      if (key === 'superseded') return Number(current) !== Number(value);
+      return current !== value;
+    }));
+    if (existing && !changed) continue;
+    if (existing) {
+      db.prepare(`UPDATE relations SET source_id = ?, target_id = ?, type = ?, label = ?, confidence = ?, status = ?,
+        valid_from = ?, valid_to = ?, observed_at = ?, superseded = ?, superseded_at = ?, superseded_by = ?,
+        extractor_version = ?, evidence_id = ?, security_label = ? WHERE tenant_id = ? AND id = ?`)
+        .run(desired.source_id, desired.target_id, desired.type, desired.label, desired.confidence, desired.status,
+          desired.valid_from, desired.valid_to, desired.observed_at, desired.superseded, desired.superseded_at,
+          desired.superseded_by, desired.extractor_version, desired.evidence_id, desired.security_label,
+          input.tenantId, relationId);
+      relationsUpdated += 1;
+    } else db.prepare(`INSERT INTO relations
+      (id, tenant_id, source_id, target_id, type, label, confidence, status, valid_from, valid_to, observed_at,
+       superseded, superseded_at, superseded_by, extractor_version, evidence_id, security_label, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(relationId, input.tenantId, desired.source_id, desired.target_id, desired.type, desired.label,
+        desired.confidence, desired.status, desired.valid_from, desired.valid_to, desired.observed_at,
+        desired.superseded, desired.superseded_at, desired.superseded_by, desired.extractor_version,
+        desired.evidence_id, desired.security_label, timestamp);
+    if (!existing) relationsCreated += 1;
+  }
+
+  const existingRelations = db.prepare(`SELECT r.id, r.evidence_id FROM relations r
+    JOIN evidence e ON e.id = r.evidence_id AND e.tenant_id = r.tenant_id
+    WHERE r.tenant_id = ? AND e.document_id = ? AND r.extractor_version LIKE 'ontology-auto@%' AND r.status <> 'deprecated'`)
+    .all(input.tenantId, input.documentId) as Array<{ id: string; evidence_id: string | null }>;
+  const staleRows = existingRelations.filter((row) => !expectedRelationIds.has(row.id));
+  const staleIds = staleRows.map((row) => row.id);
+  if (staleIds.length) {
+    db.prepare(`UPDATE relations SET status = 'deprecated', valid_to = ?, superseded = 1, superseded_at = ?
+      WHERE tenant_id = ? AND id IN (${staleIds.map(() => '?').join(',')})`)
+      .run(timestamp, timestamp, input.tenantId, ...staleIds);
+  }
+
+  refreshAutoEntityEvidence(db, input.tenantId, staleRows.map((row) => row.evidence_id || ''), timestamp);
+  if (input.invalidateCache !== false && (relationsCreated || relationsUpdated || staleIds.length)) invalidateSearchCache();
+  return { documentId: input.documentId, relationsCreated, relationsUpdated, relationsDeprecated: staleIds.length };
+}
+
+/** Keep concept nodes anchored to live evidence; remove orphaned auto-created nodes. */
+export function refreshAutoEntityEvidence(
+  db: DatabaseSync,
+  tenantId: string,
+  affectedEvidenceIds: string[],
+  timestamp = nowIso(),
+): number {
+  let changed = 0;
+  const ids = [...new Set(affectedEvidenceIds)].filter(Boolean);
+  for (let offset = 0; offset < ids.length; offset += 300) {
+    const batch = ids.slice(offset, offset + 300);
+    const entities = db.prepare(`SELECT id FROM entities WHERE tenant_id = ? AND external_id LIKE 'ontology-auto:%'
+      AND evidence_id IN (${batch.map(() => '?').join(',')})`).all(tenantId, ...batch) as Array<{ id: string }>;
+    for (const entity of entities) {
+      const fallback = db.prepare(`SELECT e.id AS evidence_id, e.security_label FROM relations r
+        JOIN evidence e ON e.id = r.evidence_id AND e.tenant_id = r.tenant_id
+        JOIN documents d ON d.id = e.document_id AND d.tenant_id = e.tenant_id
+        WHERE r.tenant_id = ? AND (r.source_id = ? OR r.target_id = ?)
+          AND r.status IN ('approved', 'published', 'validated') AND d.status <> 'deleted'
+          AND e.id NOT IN (${batch.map(() => '?').join(',')})
+        ORDER BY r.confidence DESC, r.created_at DESC LIMIT 1`)
+        .get(tenantId, entity.id, entity.id, ...batch) as { evidence_id: string; security_label: string } | undefined;
+      if (fallback) {
+        changed += Number(db.prepare(`UPDATE entities SET evidence_id = ?, security_label = ?, status = 'published', updated_at = ?
+          WHERE tenant_id = ? AND id = ? AND (evidence_id IS NULL OR evidence_id IN (${batch.map(() => '?').join(',')}))`)
+          .run(fallback.evidence_id, fallback.security_label, timestamp, tenantId, entity.id, ...batch).changes);
+      } else {
+        changed += Number(db.prepare(`UPDATE entities SET evidence_id = NULL, status = 'deleted', updated_at = ?
+          WHERE tenant_id = ? AND id = ? AND (evidence_id IS NULL OR evidence_id IN (${batch.map(() => '?').join(',')}))`)
+          .run(timestamp, tenantId, entity.id, ...batch).changes);
+      }
+    }
+  }
+  return changed;
+}

@@ -19,6 +19,7 @@ import {
 } from './enterprise.js';
 import { AuthorizationService } from './authz.js';
 import { assertOntologyEntity } from './ontology.js';
+import { reconcileDocumentOntologyRelations, refreshAutoEntityEvidence } from './ontology-relations.js';
 import { indexDocumentLinks } from './document-links.js';
 import type { EffectiveScope, SecurityLabel } from '../shared/types.js';
 
@@ -475,6 +476,7 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
           .run(input.tenantId, documentEntityId, alias, alias.normalize('NFKC').toLocaleLowerCase().replace(/\s+/g, ''));
       }
       indexDocumentLinks(tx, input.tenantId, documentId, createdAt);
+      reconcileDocumentOntologyRelations({ tenantId: input.tenantId, documentId, db: tx, invalidateCache: false });
       tx.prepare(`INSERT INTO outbox (id, tenant_id, event_type, aggregate_id, payload_json, created_at)
         VALUES (?, ?, 'document.indexed', ?, ?, ?)`) 
         .run(id('evt'), input.tenantId, documentId, JSON.stringify({ versionId, fragmentCount: chunks.length }), createdAt);
@@ -658,6 +660,7 @@ export function deleteDocumentCascade(input: DeleteDocumentCascadeInput): Delete
         OR target_id IN (SELECT id FROM entities WHERE tenant_id = ? AND type = 'Document' AND external_id = ?))`)
       .run(input.tenantId, input.documentId, input.tenantId, input.tenantId, input.documentId,
         input.tenantId, input.documentId, input.tenantId, input.documentId).changes);
+    refreshAutoEntityEvidence(tx, input.tenantId, [...deletedEvidenceIds], deletedAt);
     tx.prepare(`UPDATE entities SET evidence_id = NULL, updated_at = ?
       WHERE tenant_id = ? AND evidence_id IN (SELECT id FROM evidence WHERE tenant_id = ? AND document_id = ?)`)
       .run(deletedAt, input.tenantId, input.tenantId, input.documentId);
@@ -826,12 +829,16 @@ export interface ReprocessResult {
   processed: number;
   skipped: number;
   resourceIds: string[];
+  relationsCreated?: number;
+  relationsUpdated?: number;
+  relationsDeprecated?: number;
 }
 
 export async function reprocessDocuments(input: {
   tenantId: string;
   scope: ReprocessScope;
   version: string;
+  collectionId?: string;
 }): Promise<ReprocessResult> {
   const db = getDb();
   if (input.scope === 'parser') {
@@ -879,18 +886,29 @@ export async function reprocessDocuments(input: {
     return { scope: input.scope, version: input.version, processed: rows.length, skipped: total - rows.length, resourceIds: rows.map((row) => row.id) };
   }
 
-  const total = Number((db.prepare('SELECT count(*) AS count FROM relations WHERE tenant_id = ?')
-    .get(input.tenantId) as { count: number }).count);
-  const rows = db.prepare("SELECT id FROM relations WHERE tenant_id = ? AND COALESCE(extractor_version, '') <> ?")
-    .all(input.tenantId, input.version) as Array<{ id: string }>;
-  transaction((tx) => {
-    for (const row of rows) {
-      tx.prepare("UPDATE relations SET extractor_version = ? WHERE tenant_id = ? AND id = ? AND COALESCE(extractor_version, '') <> ?")
-        .run(input.version, input.tenantId, row.id, input.version);
-    }
-  });
-  if (rows.length) invalidateSearchCache();
-  return { scope: input.scope, version: input.version, processed: rows.length, skipped: total - rows.length, resourceIds: rows.map((row) => row.id) };
+  const collectionFilter = input.collectionId ? ' AND collection_id = ?' : '';
+  const queryArgs = input.collectionId ? [input.tenantId, input.collectionId] : [input.tenantId];
+  const total = Number((db.prepare(`SELECT count(*) AS count FROM documents WHERE tenant_id = ? AND status <> 'deleted'${collectionFilter}`)
+    .get(...queryArgs) as { count: number }).count);
+  const rows = db.prepare(`SELECT id FROM documents WHERE tenant_id = ? AND status <> 'deleted'${collectionFilter} ORDER BY id`)
+    .all(...queryArgs) as Array<{ id: string }>;
+  let relationsCreated = 0;
+  let relationsUpdated = 0;
+  let relationsDeprecated = 0;
+  for (const [index, row] of rows.entries()) {
+    const result = transaction((tx) => reconcileDocumentOntologyRelations({
+      tenantId: input.tenantId, documentId: row.id, extractorVersion: input.version, db: tx, invalidateCache: false,
+    }));
+    relationsCreated += result.relationsCreated;
+    relationsUpdated += result.relationsUpdated;
+    relationsDeprecated += result.relationsDeprecated;
+    if ((index + 1) % 10 === 0) await new Promise<void>((resolve) => setImmediate(resolve));
+  }
+  if (relationsCreated || relationsUpdated || relationsDeprecated) invalidateSearchCache();
+  return {
+    scope: input.scope, version: input.version, processed: rows.length, skipped: total - rows.length,
+    resourceIds: rows.map((row) => row.id), relationsCreated, relationsUpdated, relationsDeprecated,
+  };
 }
 
 export class IngestError extends Error {

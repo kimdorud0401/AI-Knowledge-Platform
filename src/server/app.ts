@@ -19,6 +19,7 @@ import {
   deleteDocumentCascade, ingestDocument, reprocessDocuments, retryIngestJob, IngestError, type ReprocessScope,
 } from './ingest.js';
 import { listStatements } from './knowledge.js';
+import { ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION } from './ontology-relations.js';
 import { getEntityTimeline } from './timeline.js';
 import {
   activeOntologyPackForCollection, assertOntologyRelation, createOntologyPack, finalizeOntologyApproval,
@@ -114,6 +115,29 @@ function hasCuratorRole(principal: Principal): boolean {
 
 function hasAdminRole(principal: Principal): boolean {
   return principal.roles.some((role) => ['knowledge-admin', 'admin', 'platform-admin'].includes(role));
+}
+
+async function syncOntologyRelations(
+  tenantId: string,
+  packageId?: string,
+): Promise<JsonRecord> {
+  const pack = packageId ? getOntologyPack(tenantId, packageId) : undefined;
+  return syncOntologyRelationsForCollection(tenantId,
+    typeof pack?.collection_id === 'string' ? pack.collection_id : undefined);
+}
+
+async function syncOntologyRelationsForCollection(
+  tenantId: string,
+  collectionId?: string,
+): Promise<JsonRecord> {
+  const result = await reprocessDocuments({
+    tenantId,
+    scope: 'ontology',
+    version: ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION,
+    collectionId,
+  });
+  const { resourceIds: _resourceIds, ...summary } = result;
+  return { status: 'completed', ...summary };
 }
 
 function resolveFeedbackTarget(
@@ -879,7 +903,7 @@ export function createApp() {
     });
   });
 
-  app.post('/api/v1/ontology/packs', (req, res, next) => {
+  app.post('/api/v1/ontology/packs', async (req, res, next) => {
     try {
       const { principal, scope, correlationId } = context(res);
       if (!hasCuratorRole(principal)) {
@@ -892,11 +916,15 @@ export function createApp() {
           'The selected collection is not available in the current access scope.', correlationId));
         return;
       }
-      res.status(201).json(createOntologyPack(scope.tenantId, principal, req.body, correlationId));
+      const pack = createOntologyPack(scope.tenantId, principal, req.body, correlationId);
+      const relationSync = pack.status === 'active'
+        ? await syncOntologyRelations(scope.tenantId, String(pack.id))
+        : undefined;
+      res.status(201).json({ ...pack, ...(relationSync ? { relation_sync: relationSync } : {}) });
     } catch (error) { next(error); }
   });
 
-  app.patch('/api/v1/ontology/packs/:id', (req, res, next) => {
+  app.patch('/api/v1/ontology/packs/:id', async (req, res, next) => {
     try {
       const { principal, scope, correlationId } = context(res);
       if (!hasCuratorRole(principal)) {
@@ -916,7 +944,19 @@ export function createApp() {
           'The selected collection is not available in the current access scope.', correlationId));
         return;
       }
-      res.json(updateOntologyPack(scope.tenantId, req.params.id, req.body, scope.principalId, correlationId));
+      const pack = updateOntologyPack(scope.tenantId, req.params.id, req.body, scope.principalId, correlationId);
+      const previousCollectionId = typeof currentPack?.collection_id === 'string' ? currentPack.collection_id : undefined;
+      const nextCollectionId = typeof pack.collection_id === 'string' ? pack.collection_id : undefined;
+      const previousStatus = String(currentPack?.status || '');
+      const nextStatus = String(pack.status || '');
+      let relationSync: JsonRecord[] | undefined;
+      if (previousStatus !== nextStatus || previousCollectionId !== nextCollectionId) {
+        relationSync = [];
+        for (const collectionId of new Set([previousCollectionId, nextCollectionId])) {
+          relationSync.push(await syncOntologyRelationsForCollection(scope.tenantId, collectionId));
+        }
+      }
+      res.json({ ...pack, ...(relationSync ? { relation_sync: relationSync } : {}) });
     } catch (error) { next(error); }
   });
   app.get('/api/v1/me', (_req, res) => res.json({ principal: context(res).principal, mode: config.authMode }));
@@ -2297,6 +2337,7 @@ export function createApp() {
       }
       const reprocessScope = String(req.body.scope || '').trim();
       const version = String(req.body.version || '').trim();
+      const collectionId = req.body.collection_id == null ? undefined : String(req.body.collection_id).trim();
       if (!['parser', 'embedding', 'ontology'].includes(reprocessScope)) {
         res.status(400).type('application/problem+json').json(problem(400, 'REPROCESS_SCOPE_INVALID', 'Invalid reprocess scope',
           'scope must be parser, embedding, or ontology.', correlationId));
@@ -2307,7 +2348,19 @@ export function createApp() {
           'version must be a non-empty string of at most 120 characters.', correlationId));
         return;
       }
-      const result = await reprocessDocuments({ tenantId: scope.tenantId, scope: reprocessScope as ReprocessScope, version });
+      if (collectionId && reprocessScope !== 'ontology') {
+        res.status(400).type('application/problem+json').json(problem(400, 'REPROCESS_COLLECTION_SCOPE_INVALID', 'Invalid collection scope',
+          'collection_id can be used with ontology reprocessing only.', correlationId));
+        return;
+      }
+      if (collectionId && !ontologyPackCollectionVisible(scope, { collection_id: collectionId })) {
+        res.status(404).type('application/problem+json').json(problem(404, 'COLLECTION_NOT_FOUND', 'Collection unavailable',
+          'The selected collection is not available in the current access scope.', correlationId));
+        return;
+      }
+      const result = await reprocessDocuments({
+        tenantId: scope.tenantId, scope: reprocessScope as ReprocessScope, version, collectionId,
+      });
       appendAudit({
         tenantId: scope.tenantId,
         principalId: scope.principalId,
@@ -2392,7 +2445,7 @@ export function createApp() {
     }));
   });
 
-  app.post('/api/v1/ontology/extensions', (req, res, next) => {
+  app.post('/api/v1/ontology/extensions', async (req, res, next) => {
     try {
       const { scope, principal, correlationId } = context(res);
       if (!hasCuratorRole(principal)) {
@@ -2404,7 +2457,7 @@ export function createApp() {
       }
       const packageId = req.body?.scope_type === 'package' ? String(req.body.package_id || '') : '';
       const pack = packageId ? getOntologyPack(scope.tenantId, packageId) : undefined;
-      if (pack && !ontologyPackCollectionVisible(scope, pack)) {
+      if (packageId && (!pack || !ontologyPackCollectionVisible(scope, pack))) {
         res.status(404).type('application/problem+json').json(problem(404, 'ONTOLOGY_PACK_NOT_FOUND', 'Ontology pack unavailable',
           'The ontology pack is not available in the current access scope.', correlationId));
         return;
@@ -2413,11 +2466,16 @@ export function createApp() {
         && Object.keys(req.body).every((key) => key === 'approval_id');
       const result = proposeOntologyExtension(scope.tenantId, principal, req.body, correlationId);
       const extension = result.extension as JsonRecord | undefined;
-      res.status(extension?.status === 'pending_review' ? 202 : retry ? 200 : 201).json(result);
+      const relationSync = extension?.status === 'applied'
+        ? await syncOntologyRelations(scope.tenantId, String(extension.package_id || result.package_id || '') || undefined)
+        : undefined;
+      res.status(extension?.status === 'pending_review' ? 202 : retry ? 200 : 201).json({
+        ...result, ...(relationSync ? { relation_sync: relationSync } : {}),
+      });
     } catch (error) { next(error); }
   });
 
-  app.post('/api/v1/ontology/rollback', (req, res, next) => {
+  app.post('/api/v1/ontology/rollback', async (req, res, next) => {
     try {
       const { scope, principal, correlationId } = context(res);
       if (!hasCuratorRole(principal)) {
@@ -2431,7 +2489,12 @@ export function createApp() {
       if (approvalId) {
         const result = finalizeOntologyApproval(scope.tenantId, approvalId, principal.principalId, correlationId);
         if (!result) throw new OntologyError(404, 'ONTOLOGY_APPROVAL_NOT_FOUND', 'The approval is not bound to an ontology change.');
-        res.json(result);
+        const extension = result.extension as JsonRecord | undefined;
+        const relationSync = extension?.status === 'applied'
+          ? await syncOntologyRelations(scope.tenantId,
+            extension.scope_type === 'package' ? String(extension.package_id || '') || undefined : undefined)
+          : undefined;
+        res.json({ ...result, ...(relationSync ? { relation_sync: relationSync } : {}) });
         return;
       }
       const targetVersion = String(req.body.target_version || req.body.version || '').trim();
@@ -2652,7 +2715,7 @@ export function createApp() {
     } catch (error) { next(error); }
   });
 
-  app.post('/api/v1/approvals/:id/decision', (req, res, next) => {
+  app.post('/api/v1/approvals/:id/decision', async (req, res, next) => {
     try {
       const { scope, principal, correlationId } = context(res);
       const decision = String(req.body.decision || '');
@@ -2696,9 +2759,15 @@ export function createApp() {
       const effectiveApproval = packageDecision
         ? getApproval(scope.tenantId, approval.id, correlationId) || approval
         : approval;
+      const ontologyExtension = ontology?.extension as JsonRecord | undefined;
+      const relationSync = ontologyExtension?.status === 'applied'
+        ? await syncOntologyRelations(scope.tenantId,
+          ontologyExtension.scope_type === 'package' ? String(ontologyExtension.package_id || '') || undefined : undefined)
+        : undefined;
       res.json(ontology || administration || enterprise
         ? { ...effectiveApproval, ontology: ontology || undefined, administration: administration || undefined,
           enterprise: enterprise || undefined,
+          ...(relationSync ? { relation_sync: relationSync } : {}),
           ...(enterprise?.approval_status ? { status: enterprise.approval_status } : {}) }
         : effectiveApproval);
     } catch (error) { next(error); }

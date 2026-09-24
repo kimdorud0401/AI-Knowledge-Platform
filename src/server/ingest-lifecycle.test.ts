@@ -6,10 +6,12 @@ import {
   resetBuiltinOcrInvocationCount,
 } from './analyzers.js';
 import { getDb } from './db.js';
-import { runRetentionSweep } from './ingest.js';
+import { reprocessDocuments, runRetentionSweep } from './ingest.js';
 import { id, nowIso } from './id.js';
 import { recordStatement } from './knowledge.js';
+import { createOntologyPack } from './ontology.js';
 import { seedIfEmpty } from './seed.js';
+import type { Principal } from '../shared/types.js';
 
 type Headers = Record<string, string>;
 type JsonRecord = Record<string, any>;
@@ -331,32 +333,104 @@ API sk-1234567890abcdefghijklmnop
       WHERE tenant_id = ? ORDER BY id`).all(scope.tenantId)).toEqual(parserRowsBefore);
   });
 
-  it('ING-009 reprocesses only ontology relations with an obsolete extractor version', async () => {
+  it('ING-009 continuously derives evidence-backed ontology relations and reconciles them on reprocess and deletion', async () => {
     const scope = isolatedScope();
-    const staleRelationId = id('rel');
-    const currentRelationId = id('rel');
-    const requestedVersion = `ontology-test-${scope.token}`;
-    const createdAt = nowIso();
-    const insert = getDb().prepare(`INSERT INTO relations
-      (id, tenant_id, source_id, target_id, type, label, confidence, status, valid_from, valid_to,
-       extractor_version, evidence_id, security_label, created_at)
-      VALUES (?, ?, ?, ?, 'DEPENDS_ON', ?, 0.75, 'published', NULL, NULL, ?, NULL, 'internal', ?)`);
-    insert.run(staleRelationId, scope.tenantId, `source_stale_${scope.token}`, `target_stale_${scope.token}`,
-      'stale relation', 'ontology-old', createdAt);
-    insert.run(currentRelationId, scope.tenantId, `source_current_${scope.token}`, `target_current_${scope.token}`,
-      'current relation sentinel', requestedVersion, createdAt);
-    const currentBefore = getDb().prepare('SELECT * FROM relations WHERE tenant_id = ? AND id = ?')
-      .get(scope.tenantId, currentRelationId) as JsonRecord;
+    const timestamp = nowIso();
+    getDb().prepare('INSERT OR IGNORE INTO tenants (id, name, created_at) VALUES (?, ?, ?)')
+      .run(scope.tenantId, scope.tenantId, timestamp);
+    getDb().prepare(`INSERT OR IGNORE INTO collections (id, tenant_id, name, description, updated_at)
+      VALUES (?, ?, ?, '', ?)`).run(scope.collectionId, scope.tenantId, scope.collectionId, timestamp);
+    const principal: Principal = {
+      tenantId: scope.tenantId, principalId: `ontology_curator_${scope.token}`, displayName: 'Ontology curator',
+      roles: ['employee', 'knowledge-curator', 'knowledge-admin'], collectionIds: [scope.collectionId],
+      projectIds: [`prj_ing_${scope.token}`], clearance: 'restricted', locale: 'ko-KR',
+    };
+    const pack = createOntologyPack(scope.tenantId, principal, {
+      name: `Automatic relations ${scope.token}`, collection_id: scope.collectionId, status: 'active',
+    }, id('trc'));
+    await request(app).post('/api/v1/ontology/extensions').set(scope.curator)
+      .set('idempotency-key', `ontology-ing-${crypto.randomUUID()}`).send({
+      scope_type: 'package', package_id: String(pack.id), description: 'Automatic relation extraction test vocabulary',
+      change_kind: 'addition',
+      classes: [
+        { name: 'AutoStorageGroup', label: 'Storage Group', aliases: ['Storage Group Alpha'] },
+        { name: 'AutoDatabase', label: 'Database', aliases: ['Database Beta'] },
+      ],
+      relation_types: [{ name: 'STORES_FILES', label: 'stores', aliases: ['stores'], domain: ['AutoStorageGroup'], range: ['AutoDatabase'] }],
+    }).expect(201);
 
-    const response = await request(app).post('/api/v1/reprocess').set(scope.curator)
-      .set('idempotency-key', `ing-${crypto.randomUUID()}`)
-      .send({ scope: 'ontology', version: requestedVersion }).expect(200);
-    expect(response.body).toMatchObject({ scope: 'ontology', version: requestedVersion, processed: 1, skipped: 1 });
-    expect(response.body.resourceIds).toEqual([staleRelationId]);
-    expect((getDb().prepare('SELECT extractor_version FROM relations WHERE tenant_id = ? AND id = ?')
-      .get(scope.tenantId, staleRelationId) as JsonRecord).extractor_version).toBe(requestedVersion);
-    expect(getDb().prepare('SELECT * FROM relations WHERE tenant_id = ? AND id = ?')
-      .get(scope.tenantId, currentRelationId)).toEqual(currentBefore);
+    const sentence = 'Storage Group Alpha stores Database Beta.';
+    const schemaExpansionSentence = 'Storage Group Alpha protects Database Beta.';
+    const ambiguousSentences = 'Storage Group Alpha and Database Beta are listed together.\nDatabase Beta stores Storage Group Alpha.';
+    const uploaded = await uploadDocument(scope, Buffer.from(`# Relation source\n\n${sentence}\n${schemaExpansionSentence}\n${ambiguousSentences}`));
+    const readRelations = () => getDb().prepare(`SELECT r.*, e.quote, src.type AS source_type, dst.type AS target_type
+      FROM relations r JOIN evidence e ON e.id = r.evidence_id AND e.tenant_id = r.tenant_id
+      JOIN entities src ON src.id = r.source_id AND src.tenant_id = r.tenant_id
+      JOIN entities dst ON dst.id = r.target_id AND dst.tenant_id = r.tenant_id
+      WHERE r.tenant_id = ? AND e.document_id = ? AND r.extractor_version LIKE 'ontology-auto@%'`)
+      .all(scope.tenantId, uploaded.documentId) as JsonRecord[];
+    const initial = readRelations();
+    expect(initial).toHaveLength(1);
+    expect(initial[0]).toMatchObject({ type: 'STORES_FILES', status: 'approved', source_type: 'AutoStorageGroup', target_type: 'AutoDatabase', quote: sentence });
+
+    const duplicate = await request(app).post('/api/v1/documents').set(scope.curator)
+      .field('collection_id', scope.collectionId).field('title', `duplicate-${scope.token}`)
+      .attach('file', Buffer.from(`# Relation source\n\n${sentence}\n${schemaExpansionSentence}\n${ambiguousSentences}`), {
+        filename: `duplicate-${scope.token}.md`, contentType: 'text/markdown',
+      }).expect(200);
+    expect(duplicate.body.documentId).toBe(uploaded.documentId);
+    expect(readRelations()).toHaveLength(1);
+
+    const schemaUpdate = await request(app).post('/api/v1/ontology/extensions').set(scope.curator)
+      .set('idempotency-key', `ontology-ing-${crypto.randomUUID()}`).send({
+      scope_type: 'package', package_id: String(pack.id), description: 'Add protection relation vocabulary',
+      change_kind: 'addition',
+      relation_types: [{ name: 'PROTECTS_DATABASE', label: 'protects', aliases: ['protects'], domain: ['AutoStorageGroup'], range: ['AutoDatabase'] }],
+    }).expect(201);
+    expect(schemaUpdate.body.relation_sync).toMatchObject({ status: 'completed', processed: 1, relationsCreated: 1 });
+    expect(readRelations().map((relation) => relation.type).sort()).toEqual(['PROTECTS_DATABASE', 'STORES_FILES']);
+
+    const reprocessed = await reprocessDocuments({
+      tenantId: scope.tenantId, scope: 'ontology', version: 'ontology-auto@1.0.0', collectionId: scope.collectionId,
+    });
+    expect(reprocessed).toMatchObject({ scope: 'ontology', processed: 1, skipped: 0, relationsCreated: 0, relationsUpdated: 0, relationsDeprecated: 0 });
+    expect(readRelations()).toHaveLength(2);
+
+    const secondDocument = await uploadDocument(scope, Buffer.from(`# Second relation source\n\n${sentence}\n${schemaExpansionSentence} It is a separate corroborating note.`));
+    const secondEvidenceRelation = getDb().prepare(`SELECT r.id FROM relations r
+      JOIN evidence e ON e.id = r.evidence_id AND e.tenant_id = r.tenant_id
+      WHERE r.tenant_id = ? AND e.document_id = ? AND r.extractor_version LIKE 'ontology-auto@%'`)
+      .all(scope.tenantId, secondDocument.documentId) as JsonRecord[];
+    expect(secondEvidenceRelation).toHaveLength(2);
+
+    const deleted = await request(app).delete(`/api/v1/documents/${uploaded.documentId}`).set(scope.curator)
+      .set('idempotency-key', `ing-${crypto.randomUUID()}`).expect(200);
+    expect(deleted.body.counts.relationsDeprecated).toBeGreaterThanOrEqual(1);
+    expect((getDb().prepare(`SELECT status FROM relations WHERE tenant_id = ? AND id = ?`)
+      .get(scope.tenantId, initial[0].id) as JsonRecord).status).toBe('deprecated');
+    const autoEntityStatuses = getDb().prepare(`SELECT status FROM entities WHERE tenant_id = ?
+      AND external_id LIKE 'ontology-auto:%'`).all(scope.tenantId) as JsonRecord[];
+    expect(autoEntityStatuses.length).toBeGreaterThan(0);
+    expect(autoEntityStatuses.every((entity) => entity.status === 'published')).toBe(true);
+
+    const pausedPack = await request(app).patch(`/api/v1/ontology/packs/${pack.id}`).set(scope.curator)
+      .set('idempotency-key', `ontology-ing-${crypto.randomUUID()}`).send({ status: 'paused' }).expect(200);
+    expect(pausedPack.body.relation_sync[0]).toMatchObject({ status: 'completed', relationsDeprecated: 2 });
+    const resumedPack = await request(app).patch(`/api/v1/ontology/packs/${pack.id}`).set(scope.curator)
+      .set('idempotency-key', `ontology-ing-${crypto.randomUUID()}`).send({ status: 'active' }).expect(200);
+    expect(resumedPack.body.relation_sync[0]).toMatchObject({ status: 'completed', relationsUpdated: 2 });
+    const secondLiveRelations = getDb().prepare(`SELECT status FROM relations r
+      JOIN evidence e ON e.id = r.evidence_id AND e.tenant_id = r.tenant_id
+      WHERE r.tenant_id = ? AND e.document_id = ? AND r.extractor_version LIKE 'ontology-auto@%'`)
+      .all(scope.tenantId, secondDocument.documentId) as JsonRecord[];
+    expect(secondLiveRelations).toHaveLength(2);
+    expect(secondLiveRelations.every((relation) => relation.status === 'approved')).toBe(true);
+
+    await request(app).delete(`/api/v1/documents/${secondDocument.documentId}`).set(scope.curator)
+      .set('idempotency-key', `ing-${crypto.randomUUID()}`).expect(200);
+    const orphanedEntities = getDb().prepare(`SELECT status FROM entities WHERE tenant_id = ?
+      AND external_id LIKE 'ontology-auto:%'`).all(scope.tenantId) as JsonRecord[];
+    expect(orphanedEntities.every((entity) => entity.status === 'deleted')).toBe(true);
   });
 
   it('ING-012 propagates API deletion through indexes evidence statements pages outbox audit and citations', async () => {

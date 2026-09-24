@@ -84,14 +84,18 @@ function bestClassMatch(
   sentence: string,
   predicate: SurfaceMatch,
   side: 'source' | 'target',
+  sourceMatch?: SurfaceMatch,
 ): { type: string; match: SurfaceMatch } | undefined {
   const candidates = definitions.flatMap((definition) => {
     if (!allowedTypes.includes(definition.name)) return [];
     const validMatches = termMatches(sentence, definition.terms).filter((match) => side === 'source'
-      ? match.end <= predicate.index : match.index >= predicate.end);
+      ? match.end <= predicate.index
+      : match.index >= predicate.end
+        || Boolean(sourceMatch && match.index >= sourceMatch.end && match.end <= predicate.index));
     if (!validMatches.length) return [];
     validMatches.sort((a, b) => b.length - a.length
-      || (side === 'source' ? b.index - a.index : a.index - b.index));
+      || (side === 'source' ? b.index - a.index
+        : Number(b.index >= predicate.end) - Number(a.index >= predicate.end) || a.index - b.index));
     return [{ type: definition.name, match: validMatches[0] }];
   });
   if (!candidates.length) return undefined;
@@ -144,9 +148,12 @@ function extractCandidates(input: {
       if (!predicateTerms.length) continue;
       for (const predicateMatch of termMatches(sentence, predicateTerms)) {
         const source = bestClassMatch(classDefinitions, sources, sentence, predicateMatch, 'source');
-        const target = bestClassMatch(classDefinitions, targets, sentence, predicateMatch, 'target');
-        // The extractor only trusts one unambiguous, specific source → predicate → target pattern.
+        const target = bestClassMatch(classDefinitions, targets, sentence, predicateMatch, 'target', source?.match);
+        // Accept explicit English SVO and Korean SOV word order while keeping domain/range direction fixed.
         if (!source || !target || source.type === target.type) continue;
+        const subjectVerbObject = source.match.end <= predicateMatch.index && target.match.index >= predicateMatch.end;
+        const subjectObjectVerb = source.match.end <= target.match.index && target.match.end <= predicateMatch.index;
+        if (!subjectVerbObject && !subjectObjectVerb) continue;
 
         const relationLabel = String(rule.label ?? rule.title ?? relation.name).trim();
         const key = `${relation.name}\u0000${source.type}\u0000${target.type}\u0000${sentence}`;

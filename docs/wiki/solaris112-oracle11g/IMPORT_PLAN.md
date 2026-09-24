@@ -25,7 +25,7 @@
 
 ## 도메인 온톨로지
 
-`ontology-pack.json`은 이 자료 묶음의 컬렉션 전용 온톨로지 정의입니다. Solaris OS/SMF/ZFS, Grid Infrastructure·Clusterware, RAC·ASM, 노드·스토리지, 장애 진단·조치, 백업·복구의 클래스 28개, 속성 12개, 관계 유형 19개를 담습니다. 실제 배포에서는 대상 컬렉션에 연결된 활성 팩을 만들고 이 정의를 패키지 범위 확장으로 적용합니다. 팩 ID는 서비스별로 생성되므로 파일에는 고정하지 않습니다.
+`ontology-pack.json`은 이 자료 묶음의 컬렉션 전용 온톨로지 정의입니다. Solaris OS/SMF/ZFS, Grid Infrastructure·Clusterware, RAC·ASM, 노드·스토리지, 장애 진단·조치, 백업·복구의 클래스 29개, 속성 12개, 관계 유형 20개를 담습니다. `DatabaseFile`과 `MANAGES_DATABASE_FILES`는 ASM 구조 문서에 실제로 서술된 DB 파일 관리 사실을 검색·그래프 근거로 표현합니다. 팩 ID는 서비스별로 생성되므로 파일에는 고정하지 않습니다.
 
 2026-09-24 운영 반영 결과: 이 문서 묶음 컬렉션에 `Solaris 11.2 · Oracle 11gR2 RAC/ASM` 활성 팩 v0.1.0을 연결했습니다. 컬렉션을 지정한 통합 검색에서 팩이 자동 선택되고, `ASM rebalance failure group`, `Oracle RAC OCR voting backup`, `장애 조치 방법` 검색 계획이 각각 도메인 클래스·속성·`MITIGATED_BY` 관계 어휘를 확장하는 것을 확인했습니다.
 

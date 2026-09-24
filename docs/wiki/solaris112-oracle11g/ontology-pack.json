@@ -331,6 +331,22 @@
         "복원 절차",
         "장애 복구"
       ]
+    },
+    {
+      "name": "DatabaseFile",
+      "label": "데이터베이스 파일",
+      "description": "ASM disk group 등에 저장·관리되는 Oracle database datafile 또는 control file.",
+      "aliases": [
+        "database file",
+        "database files",
+        "DB file",
+        "DB files",
+        "datafile",
+        "데이터베이스 파일",
+        "DB 파일",
+        "데이터 파일",
+        "데이터파일"
+      ]
     }
   ],
   "properties": [
@@ -635,6 +651,22 @@
       "name": "STORES_DATABASE_FILES",
       "domain": [
         "ASMDiskGroup"
+      ]
+    },
+    {
+      "name": "MANAGES_DATABASE_FILES",
+      "label": "DB 파일 관리",
+      "description": "ASM disk group이 Oracle database file을 관리한다. 문서 근거가 있는 일반 도메인 관계이며 고객별 저장소 토폴로지는 나타내지 않는다.",
+      "aliases": [
+        "manages database files",
+        "DB file management",
+        "관리합니다"
+      ],
+      "domain": [
+        "ASMDiskGroup"
+      ],
+      "range": [
+        "DatabaseFile"
       ]
     },
     {

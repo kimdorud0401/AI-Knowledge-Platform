@@ -353,7 +353,7 @@ API sk-1234567890abcdefghijklmnop
       scope_type: 'package', package_id: String(pack.id), description: 'Automatic relation extraction test vocabulary',
       change_kind: 'addition',
       classes: [
-        { name: 'AutoStorageGroup', label: 'Storage Group', aliases: ['Storage Group Alpha'] },
+        { name: 'AutoStorageGroup', label: 'Storage Group', aliases: ['Storage Group Alpha', '저장 그룹 알파'] },
         { name: 'AutoDatabase', label: 'Database', aliases: ['Database Beta'] },
       ],
       relation_types: [{ name: 'STORES_FILES', label: 'stores', aliases: ['stores'], domain: ['AutoStorageGroup'], range: ['AutoDatabase'] }],
@@ -361,8 +361,9 @@ API sk-1234567890abcdefghijklmnop
 
     const sentence = 'Storage Group Alpha stores Database Beta.';
     const schemaExpansionSentence = 'Storage Group Alpha protects Database Beta.';
+    const koreanSovSentence = '저장 그룹 알파는 데이터베이스 파일을 관리합니다.';
     const ambiguousSentences = 'Storage Group Alpha and Database Beta are listed together.\nDatabase Beta stores Storage Group Alpha.';
-    const uploaded = await uploadDocument(scope, Buffer.from(`# Relation source\n\n${sentence}\n${schemaExpansionSentence}\n${ambiguousSentences}`));
+    const uploaded = await uploadDocument(scope, Buffer.from(`# Relation source\n\n${sentence}\n${schemaExpansionSentence}\n${koreanSovSentence}\n${ambiguousSentences}`));
     const readRelations = () => getDb().prepare(`SELECT r.*, e.quote, src.type AS source_type, dst.type AS target_type
       FROM relations r JOIN evidence e ON e.id = r.evidence_id AND e.tenant_id = r.tenant_id
       JOIN entities src ON src.id = r.source_id AND src.tenant_id = r.tenant_id
@@ -375,7 +376,7 @@ API sk-1234567890abcdefghijklmnop
 
     const duplicate = await request(app).post('/api/v1/documents').set(scope.curator)
       .field('collection_id', scope.collectionId).field('title', `duplicate-${scope.token}`)
-      .attach('file', Buffer.from(`# Relation source\n\n${sentence}\n${schemaExpansionSentence}\n${ambiguousSentences}`), {
+      .attach('file', Buffer.from(`# Relation source\n\n${sentence}\n${schemaExpansionSentence}\n${koreanSovSentence}\n${ambiguousSentences}`), {
         filename: `duplicate-${scope.token}.md`, contentType: 'text/markdown',
       }).expect(200);
     expect(duplicate.body.documentId).toBe(uploaded.documentId);
@@ -385,23 +386,29 @@ API sk-1234567890abcdefghijklmnop
       .set('idempotency-key', `ontology-ing-${crypto.randomUUID()}`).send({
       scope_type: 'package', package_id: String(pack.id), description: 'Add protection relation vocabulary',
       change_kind: 'addition',
-      relation_types: [{ name: 'PROTECTS_DATABASE', label: 'protects', aliases: ['protects'], domain: ['AutoStorageGroup'], range: ['AutoDatabase'] }],
+      classes: [{ name: 'AutoDatabaseFile', label: 'Database file', aliases: ['데이터베이스 파일'] }],
+      relation_types: [
+        { name: 'PROTECTS_DATABASE', label: 'protects', aliases: ['protects'], domain: ['AutoStorageGroup'], range: ['AutoDatabase'] },
+        { name: 'MANAGES_DATABASE_FILES', label: 'manages database files', aliases: ['관리합니다'], domain: ['AutoStorageGroup'], range: ['AutoDatabaseFile'] },
+      ],
     }).expect(201);
-    expect(schemaUpdate.body.relation_sync).toMatchObject({ status: 'completed', processed: 1, relationsCreated: 1 });
-    expect(readRelations().map((relation) => relation.type).sort()).toEqual(['PROTECTS_DATABASE', 'STORES_FILES']);
+    expect(schemaUpdate.body.relation_sync).toMatchObject({ status: 'completed', processed: 1, relationsCreated: 2 });
+    expect(readRelations().map((relation) => relation.type).sort()).toEqual([
+      'MANAGES_DATABASE_FILES', 'PROTECTS_DATABASE', 'STORES_FILES',
+    ]);
 
     const reprocessed = await reprocessDocuments({
       tenantId: scope.tenantId, scope: 'ontology', version: 'ontology-auto@1.0.0', collectionId: scope.collectionId,
     });
     expect(reprocessed).toMatchObject({ scope: 'ontology', processed: 1, skipped: 0, relationsCreated: 0, relationsUpdated: 0, relationsDeprecated: 0 });
-    expect(readRelations()).toHaveLength(2);
+    expect(readRelations()).toHaveLength(3);
 
-    const secondDocument = await uploadDocument(scope, Buffer.from(`# Second relation source\n\n${sentence}\n${schemaExpansionSentence} It is a separate corroborating note.`));
+    const secondDocument = await uploadDocument(scope, Buffer.from(`# Second relation source\n\n${sentence}\n${schemaExpansionSentence}\n${koreanSovSentence} It is a separate corroborating note.`));
     const secondEvidenceRelation = getDb().prepare(`SELECT r.id FROM relations r
       JOIN evidence e ON e.id = r.evidence_id AND e.tenant_id = r.tenant_id
       WHERE r.tenant_id = ? AND e.document_id = ? AND r.extractor_version LIKE 'ontology-auto@%'`)
       .all(scope.tenantId, secondDocument.documentId) as JsonRecord[];
-    expect(secondEvidenceRelation).toHaveLength(2);
+    expect(secondEvidenceRelation).toHaveLength(3);
 
     const deleted = await request(app).delete(`/api/v1/documents/${uploaded.documentId}`).set(scope.curator)
       .set('idempotency-key', `ing-${crypto.randomUUID()}`).expect(200);
@@ -415,15 +422,15 @@ API sk-1234567890abcdefghijklmnop
 
     const pausedPack = await request(app).patch(`/api/v1/ontology/packs/${pack.id}`).set(scope.curator)
       .set('idempotency-key', `ontology-ing-${crypto.randomUUID()}`).send({ status: 'paused' }).expect(200);
-    expect(pausedPack.body.relation_sync[0]).toMatchObject({ status: 'completed', relationsDeprecated: 2 });
+    expect(pausedPack.body.relation_sync[0]).toMatchObject({ status: 'completed', relationsDeprecated: 3 });
     const resumedPack = await request(app).patch(`/api/v1/ontology/packs/${pack.id}`).set(scope.curator)
       .set('idempotency-key', `ontology-ing-${crypto.randomUUID()}`).send({ status: 'active' }).expect(200);
-    expect(resumedPack.body.relation_sync[0]).toMatchObject({ status: 'completed', relationsUpdated: 2 });
+    expect(resumedPack.body.relation_sync[0]).toMatchObject({ status: 'completed', relationsUpdated: 3 });
     const secondLiveRelations = getDb().prepare(`SELECT status FROM relations r
       JOIN evidence e ON e.id = r.evidence_id AND e.tenant_id = r.tenant_id
       WHERE r.tenant_id = ? AND e.document_id = ? AND r.extractor_version LIKE 'ontology-auto@%'`)
       .all(scope.tenantId, secondDocument.documentId) as JsonRecord[];
-    expect(secondLiveRelations).toHaveLength(2);
+    expect(secondLiveRelations).toHaveLength(3);
     expect(secondLiveRelations.every((relation) => relation.status === 'approved')).toBe(true);
 
     await request(app).delete(`/api/v1/documents/${secondDocument.documentId}`).set(scope.curator)

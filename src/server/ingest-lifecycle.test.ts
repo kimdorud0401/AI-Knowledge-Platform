@@ -374,6 +374,15 @@ API sk-1234567890abcdefghijklmnop
     expect(initial).toHaveLength(1);
     expect(initial[0]).toMatchObject({ type: 'STORES_FILES', status: 'approved', source_type: 'AutoStorageGroup', target_type: 'AutoDatabase', quote: sentence });
 
+    const headed = await uploadDocument(scope, Buffer.from(`# Inline heading ## Section label ${sentence}`), {
+      title: 'Inline heading',
+    });
+    const headedEvidence = getDb().prepare(`SELECT e.quote FROM relations r
+      JOIN evidence e ON e.id = r.evidence_id AND e.tenant_id = r.tenant_id
+      WHERE r.tenant_id = ? AND e.document_id = ? AND r.extractor_version LIKE 'ontology-auto@%'`)
+      .get(scope.tenantId, headed.documentId) as JsonRecord;
+    expect(headedEvidence.quote).toBe(sentence);
+
     const duplicate = await request(app).post('/api/v1/documents').set(scope.curator)
       .field('collection_id', scope.collectionId).field('title', `duplicate-${scope.token}`)
       .attach('file', Buffer.from(`# Relation source\n\n${sentence}\n${schemaExpansionSentence}\n${koreanSovSentence}\n${ambiguousSentences}`), {
@@ -392,7 +401,7 @@ API sk-1234567890abcdefghijklmnop
         { name: 'MANAGES_DATABASE_FILES', label: 'manages database files', aliases: ['관리합니다'], domain: ['AutoStorageGroup'], range: ['AutoDatabaseFile'] },
       ],
     }).expect(201);
-    expect(schemaUpdate.body.relation_sync).toMatchObject({ status: 'completed', processed: 1, relationsCreated: 2 });
+    expect(schemaUpdate.body.relation_sync).toMatchObject({ status: 'completed', processed: 2, relationsCreated: 2 });
     expect(readRelations().map((relation) => relation.type).sort()).toEqual([
       'MANAGES_DATABASE_FILES', 'PROTECTS_DATABASE', 'STORES_FILES',
     ]);
@@ -400,7 +409,7 @@ API sk-1234567890abcdefghijklmnop
     const reprocessed = await reprocessDocuments({
       tenantId: scope.tenantId, scope: 'ontology', version: 'ontology-auto@1.0.0', collectionId: scope.collectionId,
     });
-    expect(reprocessed).toMatchObject({ scope: 'ontology', processed: 1, skipped: 0, relationsCreated: 0, relationsUpdated: 0, relationsDeprecated: 0 });
+    expect(reprocessed).toMatchObject({ scope: 'ontology', processed: 2, skipped: 0, relationsCreated: 0, relationsUpdated: 0, relationsDeprecated: 0 });
     expect(readRelations()).toHaveLength(3);
 
     const secondDocument = await uploadDocument(scope, Buffer.from(`# Second relation source\n\n${sentence}\n${schemaExpansionSentence}\n${koreanSovSentence} It is a separate corroborating note.`));
@@ -422,10 +431,10 @@ API sk-1234567890abcdefghijklmnop
 
     const pausedPack = await request(app).patch(`/api/v1/ontology/packs/${pack.id}`).set(scope.curator)
       .set('idempotency-key', `ontology-ing-${crypto.randomUUID()}`).send({ status: 'paused' }).expect(200);
-    expect(pausedPack.body.relation_sync[0]).toMatchObject({ status: 'completed', relationsDeprecated: 3 });
+    expect(pausedPack.body.relation_sync[0]).toMatchObject({ status: 'completed', relationsDeprecated: 4 });
     const resumedPack = await request(app).patch(`/api/v1/ontology/packs/${pack.id}`).set(scope.curator)
       .set('idempotency-key', `ontology-ing-${crypto.randomUUID()}`).send({ status: 'active' }).expect(200);
-    expect(resumedPack.body.relation_sync[0]).toMatchObject({ status: 'completed', relationsUpdated: 3 });
+    expect(resumedPack.body.relation_sync[0]).toMatchObject({ status: 'completed', relationsUpdated: 4 });
     const secondLiveRelations = getDb().prepare(`SELECT status FROM relations r
       JOIN evidence e ON e.id = r.evidence_id AND e.tenant_id = r.tenant_id
       WHERE r.tenant_id = ? AND e.document_id = ? AND r.extractor_version LIKE 'ontology-auto@%'`)
@@ -434,6 +443,8 @@ API sk-1234567890abcdefghijklmnop
     expect(secondLiveRelations.every((relation) => relation.status === 'approved')).toBe(true);
 
     await request(app).delete(`/api/v1/documents/${secondDocument.documentId}`).set(scope.curator)
+      .set('idempotency-key', `ing-${crypto.randomUUID()}`).expect(200);
+    await request(app).delete(`/api/v1/documents/${headed.documentId}`).set(scope.curator)
       .set('idempotency-key', `ing-${crypto.randomUUID()}`).expect(200);
     const orphanedEntities = getDb().prepare(`SELECT status FROM entities WHERE tenant_id = ?
       AND external_id LIKE 'ontology-auto:%'`).all(scope.tenantId) as JsonRecord[];

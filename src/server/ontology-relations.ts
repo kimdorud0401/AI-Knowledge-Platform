@@ -137,7 +137,7 @@ function extractCandidates(input: {
     && typeList(definition.definition.range ?? definition.definition.target_types ?? definition.definition.target_type).length > 0);
   const candidates = new Map<string, Omit<RelationCandidate, 'evidenceId'>>();
 
-  for (const sentence of sentencesFrom(input.content, input.heading)) {
+  for (const sentence of sentencesFrom(input.content, input.heading, input.title)) {
     for (const relation of relationDefinitions) {
       const rule = relation.definition!;
       const sources = typeList(rule.domain ?? rule.source_types ?? rule.source_type);
@@ -160,9 +160,12 @@ function extractCandidates(input: {
         if (!subjectVerbObject && !subjectObjectVerb) continue;
 
         const relationLabel = String(rule.label ?? rule.title ?? relation.name).trim();
-        const key = `${relation.name}\u0000${source.type}\u0000${target.type}\u0000${sentence}`;
+        // Chunkers can retain Markdown headings in a flattened paragraph. Anchor
+        // the quote at the declared subject so headings never become evidence.
+        const evidenceSentence = sentence.slice(source.match.index).trim();
+        const key = `${relation.name}\u0000${source.type}\u0000${target.type}\u0000${evidenceSentence}`;
         candidates.set(key, {
-          fragmentId: input.fragmentId, sentence, relationType: relation.name, relationLabel,
+          fragmentId: input.fragmentId, sentence: evidenceSentence, relationType: relation.name, relationLabel,
           sourceType: source.type, targetType: target.type, confidence: 0.92,
         });
         if (candidates.size >= MAX_RELATIONS_PER_DOCUMENT) return [...candidates.values()];

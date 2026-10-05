@@ -40,7 +40,7 @@ describe('Search ACL performance posture', () => {
       displayName: 'NFR-029 ACL probe',
       roles: ['employee'],
       collectionIds: [collectionId],
-      projectIds: [],
+      projectIds: ['prj_atlas', 'prj_portable'],
       clearance: 'restricted',
       locale: 'ko-KR',
     });

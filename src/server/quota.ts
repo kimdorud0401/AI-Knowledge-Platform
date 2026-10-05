@@ -197,10 +197,11 @@ export function usagePeriodBounds(period = '24h', from?: string, to?: string): {
 }
 
 export function resolveActiveModelId(tenantId: string, kind: 'llm' | 'embedding' | 'reranker'): string {
+  const codex = kind === 'llm' && config.adapterNames.model === 'codex';
   const row = getDb().prepare(`SELECT id FROM model_registry
-    WHERE tenant_id = ? AND kind = ? AND status = 'active'
+    WHERE tenant_id = ? AND kind = ? AND status = 'active' AND (? = 0 OR endpoint = 'codex://local')
     ORDER BY CASE health WHEN 'healthy' THEN 0 ELSE 1 END, updated_at DESC, id LIMIT 1`)
-    .get(tenantId, kind) as { id: string } | undefined;
+    .get(tenantId, kind, codex ? 1 : 0) as { id: string } | undefined;
   if (row) return row.id;
   return { llm: 'mdl_answer_local', embedding: 'mdl_embedding_local', reranker: 'mdl_reranker_local' }[kind];
 }
@@ -343,6 +344,12 @@ export class QuotaService {
         if (stat.isFile()) usedBytes += stat.size;
       } catch { /* Missing objects are surfaced by ingest/retry health paths, not charged as stored bytes. */ }
     }
+    // Packs persist uploaded JSON and generated drafts outside the object store.
+    const packs = getDb().prepare(`SELECT COALESCE(sum(length(CAST(manifest_json AS BLOB)) + length(CAST(items_json AS BLOB))), 0) AS bytes
+      FROM document_packs WHERE tenant_id = ?`).get(tenantId) as { bytes: number };
+    const drafts = getDb().prepare(`SELECT COALESCE(sum(length(CAST(body_json AS BLOB))), 0) AS bytes
+      FROM materialized_pages WHERE tenant_id = ? AND generator_version LIKE 'document-pack-%'`).get(tenantId) as { bytes: number };
+    usedBytes += Number(packs.bytes) + Number(drafts.bytes);
     const reservation = getDb().prepare(`SELECT COALESCE(sum(bytes), 0) AS bytes FROM storage_reservations
       WHERE tenant_id = ? AND expires_at > ?`).get(tenantId, nowIso()) as { bytes: number };
     const reservedBytes = Number(reservation.bytes || 0);

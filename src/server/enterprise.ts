@@ -737,6 +737,9 @@ export function softDeleteTenant(input: {
     });
     db.prepare("UPDATE tenants SET status = 'deleted', deleted_at = ?, updated_at = ? WHERE id = ? AND status = 'active'")
       .run(deletedAt, deletedAt, input.tenantId);
+    db.prepare('DELETE FROM local_auth_sessions WHERE user_id IN (SELECT id FROM local_users WHERE tenant_id = ?)').run(input.tenantId);
+    db.prepare("UPDATE sessions SET status = 'cancelled', cancelled_at = ?, cancelled_by = ? WHERE tenant_id = ? AND status = 'active'").run(deletedAt, input.principalId, input.tenantId);
+    db.prepare("UPDATE tasks SET status = 'cancelled', updated_at = ? WHERE tenant_id = ? AND status IN ('queued', 'running')").run(deletedAt, input.tenantId);
     return serializeTenant(db.prepare('SELECT * FROM tenants WHERE id = ?').get(input.tenantId) as unknown as TenantRow);
   });
 }

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from './config.js';
-import { httpModelAdapter, httpVectorIndexAdapter } from './providers.js';
+import { codexModelAdapter, httpModelAdapter, httpVectorIndexAdapter } from './providers.js';
 import { analyzeImpact, findPath, getGraph } from './graph.js';
 import { answerQuestion, searchKnowledge } from './search.js';
 import type {
@@ -297,6 +297,7 @@ export const builtinAgentRuntimeAdapter: AgentRuntimeAdapter = {
 
 adapterRegistry.register('model', 'builtin', builtinModelAdapter);
 adapterRegistry.register('model', 'http', httpModelAdapter);
+adapterRegistry.register('model', 'codex', codexModelAdapter);
 adapterRegistry.register('vectorIndex', 'http', httpVectorIndexAdapter);
 adapterRegistry.register('vectorIndex', 'builtin', builtinVectorIndexAdapter);
 adapterRegistry.register('graphStore', 'builtin', builtinGraphStoreAdapter);

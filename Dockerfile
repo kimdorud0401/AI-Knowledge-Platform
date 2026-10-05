@@ -15,6 +15,7 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/dist-server ./dist-server
 COPY --from=build /app/spec ./spec
+COPY packs ./packs
 EXPOSE 4310
 VOLUME ["/var/lib/paikp"]
 RUN mkdir -p /var/lib/paikp && chown node:node /var/lib/paikp

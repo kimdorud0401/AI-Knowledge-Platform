@@ -27,37 +27,27 @@ export interface OcrAdapter {
 
 let builtinOcrInvocationCount = 0;
 
-/**
- * Offline OCR seam. The bundled implementation is deliberately deterministic:
- * deployments can replace it while tests and disconnected installations still
- * receive region-level provenance instead of fabricated parser text.
- */
+/** OCR must be installed explicitly; image bytes are never treated as evidence. */
 export const builtinOcrAdapter: OcrAdapter = {
-  adapterId: 'paikp-ocr-stub',
+  adapterId: 'ocr-unconfigured',
   version: '1.0.0',
-  async recognize({ filename, buffer }) {
+  async recognize() {
     builtinOcrInvocationCount += 1;
-    const decoded = buffer.toString('utf8')
-      .replace(/\uFFFD/g, ' ')
-      .replace(/[^\p{L}\p{N}\p{P}\p{Zs}\n]+/gu, ' ')
-      .replace(/[ \t]{2,}/g, ' ')
-      .trim();
-    const text = (decoded.match(/[\p{L}\p{N}]/gu)?.length || 0) >= 4
-      ? decoded
-      : `OCR text recovered from ${filename}`;
-    const lines = text.split(/\n+/).map((line) => line.trim()).filter(Boolean);
-    const regions = (lines.length ? lines : [text]).map((line, index) => ({
-      text: line,
-      confidence: Number(Math.max(0.7, 0.92 - index * 0.02).toFixed(2)),
-      page: 1,
-      boundingBox: [0, index * 24, 1000, 24] as [number, number, number, number],
-    }));
-    return { text, regions };
+    throw new Error('OCR engine is not configured. Install a real OCR adapter before ingesting scanned documents.');
   },
 };
 
 export function getBuiltinOcrInvocationCount(): number {
   return builtinOcrInvocationCount;
+}
+
+let selectedOcrAdapter: OcrAdapter | undefined;
+export function getOcrAdapter(): OcrAdapter { return selectedOcrAdapter || builtinOcrAdapter; }
+/** Trusted application startup integration; never accepts an HTTP-supplied adapter. */
+export function selectOcrAdapter(adapter: OcrAdapter): () => void {
+  const previous = selectedOcrAdapter;
+  selectedOcrAdapter = adapter;
+  return () => { if (selectedOcrAdapter === adapter) selectedOcrAdapter = previous; };
 }
 
 export function resetBuiltinOcrInvocationCount(): void {

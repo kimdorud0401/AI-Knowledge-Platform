@@ -1,3 +1,4 @@
+import { assertTenantActive } from './tenant-access.js';
 import { documentVisible, entityVisible, materializedPageVisible, relationVisible } from './knowledge-visibility.js';
 import { result } from './mcp/result.js';
 import fs from 'node:fs';
@@ -521,6 +522,7 @@ async function executeQueuedTask(
   if (sessionId && dispatchArgs.session_id == null) dispatchArgs.session_id = sessionId;
   if (runId) dispatchArgs.metadata = { run_id: runId };
   try {
+    assertTenantActive(scope.tenantId);
     const output = await callTool(toolName, dispatchArgs, principal, scope);
     db.prepare(`UPDATE tasks SET status = 'succeeded', progress = 100, result_json = ?, updated_at = ?
       WHERE tenant_id = ? AND id = ? AND status = 'running'`)
@@ -569,31 +571,12 @@ function scheduleTask(
 }
 
 function scheduleDelegationTask(taskId: string, delegation: JsonRecord, scope: EffectiveScope): void {
-  setImmediate(() => {
-    void (async () => {
-      const db = getDb();
-      db.prepare("UPDATE tasks SET status = 'running', progress = 10, updated_at = ? WHERE tenant_id = ? AND id = ? AND status = 'queued'")
-        .run(nowIso(), scope.tenantId, taskId);
-      await new Promise<void>((resolve) => setTimeout(resolve, taskDispatchDelayMs));
-      const task = db.prepare('SELECT status FROM tasks WHERE tenant_id = ? AND id = ?').get(scope.tenantId, taskId) as JsonRecord | undefined;
-      if (!task || task.status !== 'running') return;
-      const output = result('하위 Agent 위임 작업을 완료했습니다.', {
-        ...delegation, status: 'succeeded', completed_at: nowIso(),
-      }, taskId, { taskId });
-      db.prepare(`UPDATE tasks SET status = 'succeeded', progress = 100, result_json = ?, updated_at = ?
-        WHERE tenant_id = ? AND id = ? AND status = 'running'`)
-        .run(JSON.stringify(output), nowIso(), scope.tenantId, taskId);
-      appendAudit({
-        tenantId: scope.tenantId,
-        principalId: scope.principalId,
-        action: 'task.complete',
-        resourceType: 'task',
-        resourceId: taskId,
-        correlationId: taskId,
-        details: { tool: 'agent.delegate', status: 'succeeded', runId: delegation.run_id || null },
-      });
-    })().catch(() => undefined);
-  });
+  // There is no registered delegation runner. Persist a truthful terminal result.
+  const output = { status: 'failed', code: 'AGENT_RUNTIME_UNAVAILABLE', message: 'No delegation executor is configured.' };
+  getDb().prepare(`UPDATE tasks SET status = 'failed', result_json = ?, updated_at = ? WHERE tenant_id = ? AND id = ? AND status = 'queued'`)
+    .run(JSON.stringify(output), nowIso(), scope.tenantId, taskId);
+  appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'task.complete', resourceType: 'task', resourceId: taskId,
+    decision: 'error', correlationId: taskId, details: { tool: 'agent.delegate', status: 'failed', code: output.code, runId: delegation.run_id || null } });
 }
 
 function runStatusData(scope: EffectiveScope, runId: string, sessionId?: string | null): JsonRecord {

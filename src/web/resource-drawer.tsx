@@ -7,6 +7,7 @@ export interface ResourceTarget {
   id: string;
   title: string;
   fragmentId?: string;
+  draft?: boolean;
 }
 
 interface ResourceDetail {
@@ -40,7 +41,7 @@ export function ResourceDrawer({ target, onClose }: { target: ResourceTarget; on
       try {
         let detail: ResourceDetail;
         if (target.type === 'wiki' || target.type === 'faq') {
-          const result = await api<{ pages: Array<ResourceDetail & { id: string }> }>(`/api/v1/pages?type=${target.type}`, { signal: controller.signal });
+          const result = await api<{ pages: Array<ResourceDetail & { id: string }> }>(target.draft ? '/api/v1/page-management' : `/api/v1/pages?type=${target.type}`, { signal: controller.signal });
           const page = result.pages.find((item) => item.id === target.id);
           if (!page) throw new Error('자료가 없거나 현재 권한으로 열 수 없습니다.');
           detail = page;

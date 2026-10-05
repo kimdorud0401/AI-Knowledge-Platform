@@ -32,7 +32,8 @@ describe('document consistency', () => {
     expect(getContextPack(f.scope, String(pack.context_pack_id))).toBeNull();
     await f.upload(content, { 'x-roles': 'employee' }).expect(403);
     await f.upload(content, { 'x-collections': 'inaccessible' }).expect(404);
-    const restored = await f.upload(content, {}, 'other_collection', 'public').expect(201);
+    await f.upload(content, {}, 'other_collection', 'public').expect(404);
+    const restored = await f.upload(content, {}, f.collectionId, 'public').expect(201);
     expect(restored.body.documentId).toBe(first.body.documentId);
     expect(restored.body.versionId).not.toBe(first.body.versionId);
     const detail = await request(app).get(`/api/v1/documents/${first.body.documentId}`).set(f.headers).expect(200);

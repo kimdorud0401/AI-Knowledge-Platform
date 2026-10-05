@@ -1,3 +1,4 @@
+import { adapterRegistry } from './adapters.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApp } from './app.js';
@@ -526,6 +527,8 @@ describe('Ontology extensions, versions, temporal knowledge, and timelines', () 
     const secondVersionId = id('ver');
     const evidenceId = id('evd');
     const documentCreated = '2026-01-05T09:00:00.000Z';
+    adapterRegistry.resolve('objectStore').write(`${tenantId}/${documentId}/v1.txt`, `${documentId}:v1`);
+    adapterRegistry.resolve('objectStore').write(`${tenantId}/${documentId}/v2.txt`, `${documentId}:v2`);
     getDb().prepare(`INSERT INTO documents
       (id, tenant_id, collection_id, project_id, title, source_type, mime_type, status, security_label,
        author, language, content_hash, current_version, summary, sensitivity_summary, retention_until,

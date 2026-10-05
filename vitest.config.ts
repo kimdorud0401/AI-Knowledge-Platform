@@ -11,7 +11,8 @@ const testDataDir = process.env.PAIKP_TEST_DATA_DIR
 
 export default defineConfig({
   test: {
-    env: { PAIKP_DATA_DIR: testDataDir, PAIKP_AUTH_MODE: 'demo', PAIKP_SEED_DEMO: 'true' },
+    env: { PAIKP_DATA_DIR: testDataDir, PAIKP_AUTH_MODE: 'demo', PAIKP_SEED_DEMO: 'true',
+      PAIKP_MODEL_ADAPTER: 'builtin', PAIKP_CODEX_ENABLED: 'false', PAIKP_OFFLINE: 'true' },
     environment: 'node',
     include: ['src/**/*.test.ts', 'eval/**/*.test.ts'],
     testTimeout: 15000,

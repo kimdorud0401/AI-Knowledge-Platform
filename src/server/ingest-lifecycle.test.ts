@@ -1,7 +1,8 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { createApp } from './app.js';
 import {
+  builtinOcrAdapter,
   getBuiltinOcrInvocationCount,
   resetBuiltinOcrInvocationCount,
 } from './analyzers.js';
@@ -165,17 +166,18 @@ describe('Ingest lifecycle', () => {
     const scope = isolatedScope();
     const imageMarker = `OCRIMAGE${scope.token}`;
     resetBuiltinOcrInvocationCount();
+    const ocr = vi.spyOn(builtinOcrAdapter, 'recognize').mockResolvedValueOnce({ text: imageMarker, regions: [{ text: imageMarker, confidence: 0.73, page: 1 }] });
 
     const image = await uploadDocument(scope, Buffer.from(`${imageMarker} recovered by selective OCR`, 'utf8'), {
       filename: `scan-${scope.token}.png`,
       mimeType: 'image/png',
     });
-    expect(getBuiltinOcrInvocationCount()).toBe(1);
+    expect(ocr).toHaveBeenCalledTimes(1);
 
     const imageVersion = getDb().prepare(`SELECT parser_id, normalized_content, ocr_confidence, ocr_regions
       FROM document_versions WHERE tenant_id = ? AND id = ?`).get(scope.tenantId, image.versionId) as JsonRecord;
     const imageRegions = JSON.parse(String(imageVersion.ocr_regions)) as Array<{ text: string; confidence: number }>;
-    expect(imageVersion.parser_id).toContain('paikp-ocr-stub');
+    expect(imageVersion.parser_id).toContain(builtinOcrAdapter.adapterId);
     expect(imageVersion.normalized_content).toContain(imageMarker);
     expect(Number(imageVersion.ocr_confidence)).toBeGreaterThanOrEqual(0);
     expect(Number(imageVersion.ocr_confidence)).toBeLessThanOrEqual(1);
@@ -188,7 +190,7 @@ describe('Ingest lifecycle', () => {
       filename: `text-${scope.token}.pdf`,
       mimeType: 'application/pdf',
     });
-    expect(getBuiltinOcrInvocationCount()).toBe(1);
+    expect(ocr).toHaveBeenCalledTimes(1);
 
     const pdfVersion = getDb().prepare(`SELECT parser_id, normalized_content, ocr_confidence, ocr_regions
       FROM document_versions WHERE tenant_id = ? AND id = ?`).get(scope.tenantId, textPdf.versionId) as JsonRecord;
@@ -196,6 +198,8 @@ describe('Ingest lifecycle', () => {
     expect(pdfVersion.normalized_content).toContain(pdfMarker);
     expect(pdfVersion.ocr_confidence).toBeNull();
     expect(JSON.parse(String(pdfVersion.ocr_regions))).toEqual([]);
+    expect(getDb().prepare('SELECT confidence FROM evidence WHERE document_id = ?').get(image.documentId)?.confidence).toBe(0.73);
+    ocr.mockRestore();
   });
 
   it('ING-011 classifies PII secrets and regulated data, masks samples, and automatically restricts secret documents', async () => {

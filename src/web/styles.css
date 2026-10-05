@@ -533,6 +533,38 @@
 .management-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .management-editor code { overflow-wrap: anywhere; }
 .ontology-packs { display: grid; gap: 18px; margin-top: 20px; }
+.ontology-editor { padding: 22px; min-width: 0; }
+.ontology-kind-switch { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.ontology-kind-switch button { padding: 9px 12px; border-radius: 8px; background: var(--paper); }
+.ontology-kind-switch button[aria-pressed="true"] { background: var(--cobalt); color: white; }
+.ontology-kind-switch span { margin-left: 6px; font-size: 12px; }
+.ontology-editor-toolbar { display: flex; align-items: end; gap: 12px; margin-top: 18px; }
+.ontology-editor-toolbar > label { flex: 1; }
+.ontology-editor label { display: grid; gap: 6px; }
+.ontology-editor input:not([type="checkbox"]), .ontology-editor textarea, .ontology-editor select { width: 100%; min-width: 0; min-height: 42px; padding: 9px 11px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+.ontology-editor button:focus-visible, .ontology-editor input:focus-visible, .ontology-editor textarea:focus-visible, .ontology-editor select:focus-visible, .ontology-editor summary:focus-visible { outline: 3px solid var(--cobalt); outline-offset: 3px; }
+.ontology-editor button:disabled { opacity: .5; cursor: not-allowed; }
+.ontology-definition-list article { display: flex; justify-content: space-between; gap: 14px; border-top: 1px solid var(--line); padding: 16px 0; overflow-wrap: anywhere; }
+.ontology-definition-list article > div:first-child { min-width: 0; }
+.ontology-definition-list p { margin: 5px 0; color: var(--ink-soft); }
+.ontology-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ontology-definition-list .ontology-row-actions { flex-shrink: 0; }
+.ontology-definition-form { border: 1px solid var(--line-strong); border-left: 4px solid var(--cobalt); border-radius: 10px; margin-top: 18px; padding: 20px; background: var(--paper); }
+.ontology-definition-form h3 { font-family: var(--display); margin: 0; }
+.ontology-form-fields { display: grid; gap: 14px; border: 0; padding: 0; margin: 18px 0; min-width: 0; }
+.ontology-choice-list { display: flex; flex-wrap: wrap; gap: 10px 16px; border: 1px solid var(--line); padding: 12px; border-radius: 8px; min-width: 0; }
+.ontology-choice-list legend { font-weight: 600; padding: 0 5px; }
+.ontology-editor .ontology-choice-list label, .ontology-editor .ontology-checkbox { display: flex; align-items: center; gap: 8px; }
+.ontology-editor input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--cobalt); }
+.ontology-choice-list small { flex-basis: 100%; color: var(--ink-soft); }
+.ontology-editor .ontology-relation-sentence { padding: 14px; border-left: 3px solid var(--mint); background: var(--surface-blue); color: var(--ink); font-family: var(--display); line-height: 1.8; overflow-wrap: anywhere; }
+.ontology-change-review { padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 16px; }
+.ontology-change-review h4 { margin: 0; }
+.ontology-editor details { margin-top: 18px; color: var(--ink-soft); }
+.ontology-editor summary, .ontology-pack-changes > summary, .ontology-pack-vocabulary > summary { cursor: pointer; font-weight: 600; }
+.ontology-editor pre { max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; }
+.ontology-pending-notice { padding: 14px 18px; border-left: 3px solid var(--evidence); background: var(--surface); }
+@media (max-width: 560px) { .ontology-editor { padding: 16px; } .ontology-editor-toolbar, .ontology-definition-list article { flex-direction: column; align-items: stretch; } .ontology-definition-form { padding: 14px; } .ontology-row-actions > button { flex: 1; } }
 .ontology-pack-create, .ontology-pack-summary, .ontology-pack-settings, .ontology-pack-changes, .ontology-pack-history { padding: 22px; }
 .ontology-pack-vocabulary { padding: 22px; }
 .ontology-vocabulary-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }

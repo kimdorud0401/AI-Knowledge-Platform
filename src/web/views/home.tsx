@@ -7,6 +7,7 @@ import { statusLabels } from '../labels';
 import type { Json, View } from '../types';
 
 import { useResource } from '../use-resource';
+import { GettingStarted } from '../components/workspace-tools';
 
 export function HomeView({ navigate, onSearch, profile }: { navigate: (view: View) => void; onSearch: (query: string) => void; profile: AccessProfile }) {
   const loadHome = useCallback((signal: AbortSignal) => api<Json>('/api/v1/overview', { signal }), [profile]);
@@ -15,6 +16,7 @@ export function HomeView({ navigate, onSearch, profile }: { navigate: (view: Vie
   const prompts = ['Atlas의 주요 위험은?', '장애 대응 절차를 알려줘', 'Context Pack은 어떻게 권한을 지키나요?'];
   return <div className="page home-page">
     <PageHeading eyebrow="Knowledge" title="오늘의 지식" description="접근 가능한 문서와 최근 지식을 확인하고 질문을 시작합니다." actions={<RefreshButton onClick={reload} loading={loading} />} />
+    <GettingStarted navigate={navigate} />
     <section className="home-hero">
       <div className="hero-copy">
         <span className="eyebrow"><span className="live-dot" aria-hidden="true" /> Knowledge snapshot · 현재 접근 범위</span>

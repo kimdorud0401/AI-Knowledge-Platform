@@ -233,35 +233,35 @@ export function buildQueryPlan(query: string, scope: EffectiveScope, options: Se
 }
 
 export function visibleFragmentRows(scope: EffectiveScope, options: SearchOptions, cap = 240, ids?: string[]): FragmentRow[] {
-  const params: Array<string | number | null> = [scope.tenantId];
-  const clauses = ['f.tenant_id = ?'];
+  const params: Array<string | number | null> = [];
+  const clauses: string[] = [];
+  const documentAcl = AuthorizationService.documentPushdown(scope, 'd');
+  const fragmentAcl = AuthorizationService.sqlPushdown(scope, 'f');
+  clauses.push(documentAcl.clause, fragmentAcl.clause);
+  params.push(...documentAcl.params as Array<string | number | null>, ...fragmentAcl.params as Array<string | number | null>);
   if (scope.pushdown.collectionIds.length === 0) return [];
-  clauses.push(`f.collection_id IN (${scope.pushdown.collectionIds.map(() => '?').join(',')})`);
-  params.push(...scope.pushdown.collectionIds);
   if (options.collectionId) { clauses.push('f.collection_id = ?'); params.push(options.collectionId); }
   if (options.projectId) { clauses.push('f.project_id = ?'); params.push(options.projectId); }
   if (options.securityLabel) { clauses.push('f.security_label = ?'); params.push(options.securityLabel); }
   if (options.language) { clauses.push('f.language LIKE ?'); params.push(`${options.language}%`); }
-  clauses.push(`(NOT EXISTS (
-    SELECT 1 FROM connector_items ci
-    WHERE ci.tenant_id = f.tenant_id AND ci.document_id = f.document_id AND ci.permission_managed = 1
-  ) OR EXISTS (
-    SELECT 1 FROM resource_acl ra
-    WHERE ra.tenant_id = f.tenant_id AND ra.resource_type = 'document' AND ra.resource_id = f.document_id
-      AND ra.principal_id = ? AND ra.permission = 'read'
-  ))`);
-  params.push(scope.principalId);
   if (ids) {
     if (ids.length === 0) return [];
     clauses.push(`f.id IN (${ids.map(() => '?').join(',')})`);
     params.push(...ids);
   }
-  const rows = getDb().prepare(`SELECT f.*, d.title, d.status AS document_status, d.updated_at AS document_updated_at,
+  // Merge bounded per-project windows so newer forbidden projects cannot force
+  // a full tenant scan. Large/wildcard scopes retain the general query plan.
+  const projects = !ids && !scope.pushdown.projectIds.includes('*') && scope.pushdown.projectIds.length <= 16
+    ? [...new Set<string | null>(options.projectId ? [options.projectId] : [null, '', ...scope.pushdown.projectIds])] : null;
+  const statement = getDb().prepare(`SELECT f.*, d.title, d.status AS document_status, d.updated_at AS document_updated_at,
       e.id AS evidence_id, e.quote AS evidence_quote, e.confidence AS evidence_confidence
-    FROM fragments f JOIN documents d ON d.id = f.document_id
-    JOIN evidence e ON e.fragment_id = f.id
-    WHERE ${clauses.join(' AND ')} ORDER BY f.created_at DESC LIMIT ?`)
-    .all(...params, cap) as unknown as FragmentRow[];
+    FROM fragments f ${ids ? 'INDEXED BY idx_fragments_tenant_id' : projects ? 'INDEXED BY idx_fragments_project_recent' : ''}
+    JOIN documents d ON d.id = f.document_id AND d.tenant_id = f.tenant_id
+    JOIN evidence e ON e.fragment_id = f.id AND e.tenant_id = f.tenant_id
+    WHERE ${clauses.join(' AND ')} ${projects ? 'AND f.project_id IS ?' : ''} ORDER BY f.created_at DESC LIMIT ?`);
+  const rows = (projects ? projects.flatMap((project) => statement.all(...params, project, cap)) : statement.all(...params, cap)) as unknown as FragmentRow[];
+  rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
+  rows.splice(cap);
   return rows.filter((row) => AuthorizationService.canRead(scope, {
     tenantId: row.tenant_id, collectionId: row.collection_id, projectId: row.project_id,
     securityLabel: row.security_label, status: row.document_status,
@@ -269,17 +269,24 @@ export function visibleFragmentRows(scope: EffectiveScope, options: SearchOption
   }));
 }
 
-function keywordRanks(table: 'fragment_fts_morph' | 'fragment_fts_ngram', query: string, scope: EffectiveScope): string[] {
+function keywordRanks(table: 'fragment_fts_morph' | 'fragment_fts_ngram', query: string, scope: EffectiveScope, options: SearchOptions): string[] {
   if (!query || scope.pushdown.collectionIds.length === 0) return [];
   try {
-    // Bound the posting-list window before sorting. A global ORDER BY bm25
-    // scores every hit and becomes the dominant cost for common terms at the
-    // one-million-fragment target. Coarse ACL predicates are pushed into FTS;
-    // document/project/status checks are repeated when rows are materialized.
-    const pushdown = AuthorizationService.sqlPushdown(scope);
-    const matches = getDb().prepare(`SELECT fragment_id, bm25(${table}) AS rank FROM ${table}
-      WHERE ${table} MATCH ? AND ${pushdown.clause} LIMIT 480`)
-      .all(query, ...(pushdown.params as Array<string | number | null>)) as Array<{ fragment_id: string; rank: number }>;
+    // Keep FTS as the outer loop: a metadata-first join can rerun MATCH and
+    // BM25 for every fragment. Apply full ACL before the bounded posting window.
+    const pushdown = AuthorizationService.documentPushdown(scope, 'd');
+    const fragmentAcl = AuthorizationService.sqlPushdown(scope, 'f');
+    const filters: string[] = [];
+    const params: string[] = [];
+    for (const [column, value] of [['collection_id', options.collectionId], ['project_id', options.projectId], ['security_label', options.securityLabel], ['language', options.language]]) {
+      if (!value) continue;
+      filters.push(`f.${column} ${column === 'language' ? 'LIKE' : '='} ?`);
+      params.push(column === 'language' ? `${value}%` : value);
+    }
+    const matches = getDb().prepare(`SELECT ${table}.fragment_id, bm25(${table}) AS rank FROM ${table}
+      CROSS JOIN fragments f ON f.id = ${table}.fragment_id CROSS JOIN documents d ON d.id = f.document_id AND d.tenant_id = f.tenant_id
+      WHERE ${table} MATCH ? AND ${pushdown.clause} AND ${fragmentAcl.clause} ${filters.length ? `AND ${filters.join(' AND ')}` : ''} LIMIT 480`)
+      .all(query, ...(pushdown.params as Array<string | number | null>), ...(fragmentAcl.params as Array<string | number | null>), ...params) as Array<{ fragment_id: string; rank: number }>;
     return matches.sort((left, right) => left.rank - right.rank).slice(0, 160).map((row) => row.fragment_id);
   } catch {
     return [];
@@ -348,6 +355,22 @@ function evidenceFromRow(row: FragmentRow): EvidenceRef {
   };
 }
 
+function matchesMetadata(row: Record<string, unknown>, scope: EffectiveScope, options: SearchOptions): boolean {
+  if (options.securityLabel && row.security_label !== options.securityLabel) return false;
+  if (options.projectId && row.project_id && row.project_id !== options.projectId) return false;
+  if (!options.collectionId && !options.projectId && !options.language) return true;
+  const evidenceIds = row.evidence_ids_json ? JSON.parse(String(row.evidence_ids_json)) as string[]
+    : row.evidence_id ? [String(row.evidence_id)] : [];
+  const docs = evidenceIds.length ? getDb().prepare(`SELECT DISTINCT d.* FROM evidence e JOIN documents d ON d.id = e.document_id AND d.tenant_id = e.tenant_id
+    WHERE e.tenant_id = ? AND e.id IN (${evidenceIds.map(() => '?').join(',')})`).all(scope.tenantId, ...evidenceIds) as Record<string, unknown>[]
+    : row.type === 'Document' && row.external_id ? getDb().prepare('SELECT * FROM documents WHERE tenant_id = ? AND id = ?').all(scope.tenantId, String(row.external_id)) as Record<string, unknown>[] : [];
+  if (!docs.length) return !options.collectionId && !options.language && row.project_id === options.projectId;
+  // A composite page must not smuggle evidence from outside the selected scope.
+  return docs.every((doc) => (!options.collectionId || doc.collection_id === options.collectionId)
+    && (!options.projectId || doc.project_id === options.projectId)
+    && (!options.language || String(doc.language).startsWith(options.language)));
+}
+
 function entityAndPageResults(query: string, plan: QueryPlan, scope: EffectiveScope, options: SearchOptions): SearchResult[] {
   const normalized = normalizeText(query);
   const like = `%${normalized.replace(/\s+/g, '%')}%`;
@@ -358,7 +381,7 @@ function entityAndPageResults(query: string, plan: QueryPlan, scope: EffectiveSc
       WHERE e.tenant_id = ? AND (lower(e.name) LIKE ? OR lower(e.aliases_json) LIKE ? OR lower(e.summary) LIKE ?) LIMIT 30`)
       .all(scope.tenantId, like, like, like) as Array<Record<string, unknown>>;
     for (const row of rows) {
-      if (!entityVisible(scope, row) || !AuthorizationService.canRead(scope, {
+      if (!matchesMetadata(row, scope, options) || !entityVisible(scope, row) || !AuthorizationService.canRead(scope, {
         tenantId: String(row.tenant_id), projectId: row.project_id ? String(row.project_id) : null,
         securityLabel: String(row.security_label), status: String(row.status), ...documentResourceFromEntity(row),
       })) continue;
@@ -378,7 +401,7 @@ function entityAndPageResults(query: string, plan: QueryPlan, scope: EffectiveSc
       AND (lower(title) LIKE ? OR lower(summary) LIKE ?) LIMIT 20`)
       .all(scope.tenantId, options.wikiCategoryId || null, options.wikiCategoryId || null, options.wikiCategoryId || null, like, like) as Array<Record<string, unknown>>;
     for (const row of rows) {
-      if (!materializedPageVisible(scope, row)) continue;
+      if (!materializedPageVisible(scope, row) || !matchesMetadata(row, scope, options)) continue;
       if (options.type && options.type !== row.page_type) continue;
       results.push({
         id: String(row.id), type: String(row.page_type) as SearchResult['type'], title: String(row.title), snippet: String(row.summary),
@@ -390,7 +413,7 @@ function entityAndPageResults(query: string, plan: QueryPlan, scope: EffectiveSc
     if (!results.some((result) => result.id === entityId)) {
       const row = getDb().prepare(`SELECT e.*, ev.document_id AS source_document_id FROM entities e
         LEFT JOIN evidence ev ON ev.id = e.evidence_id WHERE e.id = ?`).get(entityId) as Record<string, unknown> | undefined;
-      if (row && entityVisible(scope, row) && AuthorizationService.canRead(scope, {
+      if (row && matchesMetadata(row, scope, options) && entityVisible(scope, row) && AuthorizationService.canRead(scope, {
         tenantId: String(row.tenant_id), projectId: row.project_id ? String(row.project_id) : null,
         securityLabel: String(row.security_label), status: String(row.status), ...documentResourceFromEntity(row),
       })) results.unshift({
@@ -447,12 +470,12 @@ export function searchKnowledge(query: string, scope: EffectiveScope, options: S
   const recentRows = visibleFragmentRows(scope, options);
   const morphTokens = morphAnalyzer.analyze(plan.expandedTerms.join(' '));
   const ngramTokens = ngramAnalyzer.analyze(query);
-  const keywordList = keywordRanks('fragment_fts_morph', ftsQuery(morphTokens), scope);
+  const keywordList = keywordRanks('fragment_fts_morph', ftsQuery(morphTokens), scope, options);
   const sparseUnknownLatin = /^[a-z0-9._-]+$/i.test(plan.normalizedQuery)
     && morphAnalyzer.analyze(query).length <= 2
     && keywordList.length === 0
     && plan.entityIds.length === 0;
-  const ngramList = sparseUnknownLatin ? [] : keywordRanks('fragment_fts_ngram', ftsQuery(ngramTokens.slice(0, 14)), scope);
+  const ngramList = sparseUnknownLatin ? [] : keywordRanks('fragment_fts_ngram', ftsQuery(ngramTokens.slice(0, 14)), scope, options);
   const matchedIds = [...new Set([...keywordList, ...ngramList, ...(options.vectorIds || [])])];
   const matchedRows = visibleFragmentRows(scope, options, Math.max(1, matchedIds.length), matchedIds);
   const rows = [...new Map([...recentRows, ...matchedRows].map((row) => [row.id, row])).values()];

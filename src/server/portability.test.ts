@@ -1,3 +1,4 @@
+import { sha256 } from './id.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -54,6 +55,7 @@ function ensureTenant(targetTenant: string, name = 'Portability test tenant'): v
 function seedPortableKnowledge(): void {
   ensureTenant(tenantId);
   const timestamp = nowIso();
+  adapterRegistry.resolve('objectStore').write(`portable/${suiteToken}.txt`, 'Agreement Alpha is owned by Vendor Beta.');
   getDb().prepare(`INSERT OR IGNORE INTO collections
     (id, tenant_id, name, description, color, document_count, updated_at)
     VALUES (?, ?, ?, '', '#3558F0', 0, ?)`).run(collectionId, tenantId, 'Portable contracts', timestamp);
@@ -67,13 +69,13 @@ function seedPortableKnowledge(): void {
      author, language, content_hash, current_version, summary, sensitivity_summary, created_at, updated_at)
     VALUES (?, ?, ?, ?, 'Portable agreement', 'upload', 'text/plain', 'published', 'internal', 'Legal',
       'en', ?, 1, 'Portable source document', '{}', ?, ?)`).run(
-    documentId, tenantId, collectionId, projectId, `hash-${suiteToken}`, timestamp, timestamp,
+    documentId, tenantId, collectionId, projectId, sha256('Agreement Alpha is owned by Vendor Beta.'), timestamp, timestamp,
   );
   getDb().prepare(`INSERT OR IGNORE INTO document_versions
     (id, tenant_id, document_id, version, content_hash, object_path, parser_id, parser_version,
      normalized_content, ocr_regions, created_at)
     VALUES (?, ?, ?, 1, ?, ?, 'plain-text', '1.0.0', 'Agreement Alpha is owned by Vendor Beta.', '[]', ?)`).run(
-    versionId, tenantId, documentId, `hash-${suiteToken}`, `portable/${suiteToken}.txt`, timestamp,
+    versionId, tenantId, documentId, sha256('Agreement Alpha is owned by Vendor Beta.'), `portable/${suiteToken}.txt`, timestamp,
   );
   getDb().prepare(`INSERT OR IGNORE INTO fragments
     (id, tenant_id, document_id, version_id, collection_id, project_id, ordinal, heading, content,
@@ -385,16 +387,17 @@ describe('Knowledge portability and vendor independence', () => {
 
   it('NFR-030 recomputes backup and package manifests and reports stored bit rot', async () => {
     await ensureExport();
+    const backupBase = adapterRegistry.resolve('objectStore');
     const backupObjects = new Map([['integrity/probe.txt', Buffer.from('healthy artifact', 'utf8')]]);
     const backupStore: ObjectStoreAdapter = {
-      exists: (key) => backupObjects.has(key),
-      read: (key) => Buffer.from(backupObjects.get(key) || Buffer.alloc(0)),
+      exists: (key) => backupObjects.has(key) || backupBase.exists(key),
+      read: (key) => Buffer.from(backupObjects.get(key) || backupBase.read(key)),
       write: (key, content) => {
         const value = Buffer.isBuffer(content) ? Buffer.from(content) : Buffer.from(content, 'utf8');
         backupObjects.set(key, value);
         return { key, bytes: value.byteLength, updatedAt: nowIso() };
       },
-      list: () => [...backupObjects.entries()].map(([key, value]) => ({ key, bytes: value.byteLength, updatedAt: nowIso() })),
+      list: () => [...backupBase.list(), ...[...backupObjects.entries()].map(([key, value]) => ({ key, bytes: value.byteLength, updatedAt: nowIso() }))],
     };
     const restoreBackupStore = adapterRegistry.override('objectStore', `backup-memory-${suiteToken}`, backupStore);
     let backup: any;

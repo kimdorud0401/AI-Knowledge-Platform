@@ -89,7 +89,7 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
     const packageId = req.query.package_id ? String(req.query.package_id) : undefined;
     if (packageId) {
       const pack = getOntologyPack(scope.tenantId, packageId);
-      const curator = principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin'].includes(role));
+      const curator = principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin', 'platform-admin'].includes(role));
       if (!pack || (!curator && pack.status !== 'active')
         || (pack.collection_id && !AuthorizationService.canRead(scope, { tenantId: scope.tenantId, collectionId: String(pack.collection_id), securityLabel: scope.pushdown.securityLabelMax }))) {
         res.status(404).json({ detail: 'The ontology pack is unavailable in the current access scope.' });

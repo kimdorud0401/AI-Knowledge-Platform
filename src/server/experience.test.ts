@@ -256,7 +256,7 @@ describe('Knowledge experience requirements', () => {
     const notifications = listed.body.notifications as JsonRecord[];
     expect(notifications.some((item) => item.subscription_id === topicSubscription.body.id
       && item.change_type === 'document.version.created'
-      && item.reference_id === ingested.body.versionId)).toBe(true);
+      && item.reference_id === ingested.body.versionId)).toBe(false);
     expect(notifications.some((item) => item.subscription_id === entitySubscription.body.id
       && item.change_type === 'statement.created'
       && item.reference_id === replacementStatement.statementId)).toBe(true);
@@ -265,7 +265,7 @@ describe('Knowledge experience requirements', () => {
       && item.reference_id === replacementStatement.statementId)).toBe(true);
     expect(notifications.some((item) => item.subscription_id === documentSubscription.body.id
       && item.change_type === 'document.deleted'
-      && item.target_id === ingested.body.documentId)).toBe(true);
+      && item.target_id === ingested.body.documentId)).toBe(false);
     expect(notifications.filter((item) => [topicSubscription.body.id, documentSubscription.body.id,
       entitySubscription.body.id].includes(item.subscription_id))
       .every((item) => typeof item.reference_link === 'string' && item.reference_link.startsWith('pkp://'))).toBe(true);

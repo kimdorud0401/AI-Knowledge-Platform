@@ -5,10 +5,12 @@
   "description": "Portable AI Knowledge Platform — evidence-first enterprise knowledge engine",
   "type": "module",
   "scripts": {
-    "dev": "concurrently -k -n api,web -c blue,magenta \"tsx watch src/server/index.ts\" \"vite\"",
-    "dev:api": "tsx watch src/server/index.ts",
+    "dev": "concurrently -k -n api,web -c blue,magenta \"npm run dev:api\" \"vite\"",
+    "dev:api": "node --env-file-if-exists=.env --env-file-if-exists=.env.codex --import tsx --watch src/server/index.ts",
     "build": "tsc -b && vite build",
-    "start": "node dist-server/server/index.js",
+    "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.codex dist-server/server/index.js",
+    "model:codex": "node --env-file-if-exists=.env --env-file-if-exists=.env.codex dist-server/server/configure-codex.js",
+    "verify:codex": "tsx scripts/verify-codex-pack.ts",
     "auth:bootstrap-admin": "node dist-server/server/bootstrap-admin.js",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
@@ -21,10 +23,10 @@
     "benchmark:ingest": "tsx scripts/ingest-spike.ts",
     "bundle:offline": "node scripts/offline-bundle.mjs create",
     "bundle:verify": "node scripts/offline-bundle.mjs verify",
-    "seed": "tsx src/server/seed.ts",
-    "clean:data": "tsx scripts/reset-data.ts"
+    "seed": "tsx src/server/seed.ts"
   },
   "dependencies": {
+    "@openai/codex": "0.159.0",
     "@vitejs/plugin-react": "^5.0.0",
     "ajv": "^8.17.1",
     "cheerio": "^1.1.0",

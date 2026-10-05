@@ -1,12 +1,19 @@
 import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { createApp } from './app.js';
 import { config } from './config.js';
 import { getDb } from './db.js';
 import { seedIfEmpty } from './seed.js';
+
+// State-machine tests use an explicit test executor. Production has no manual,
+// connector, or agent runner; audit-remediation.test.ts covers that fail-closed boundary.
+vi.mock('./workflow-runtime.js', () => ({
+  executeRegisteredStep: (_context: unknown, step: Record<string, any>, inputs: Record<string, any>) =>
+    inputs.fixture_result ?? step.output ?? step.outputs ?? { status: 'completed' },
+}));
 
 type Headers = Record<string, string>;
 type JsonRecord = Record<string, any>;
@@ -241,7 +248,7 @@ describe('Workflow requirements', () => {
     expect(verified.body.completed_at).toEqual(expect.any(String));
 
     const failedStart = await request(app).post(`/api/v1/workflows/${id}/execute`).set(headers)
-      .send({ outputs: { produce: { done: false } } }).expect(201);
+      .send({ inputs: { fixture_result: { done: false } } }).expect(201);
     const failed = await request(app).post(`/api/v1/workflow-runs/${failedStart.body.run_id}/verify`).set(headers)
       .send({ policy_check: { decision: 'allow' } }).expect(200);
     expect(failed.body).toMatchObject({
@@ -456,7 +463,7 @@ describe('Workflow requirements', () => {
       tool: 'workspace.apply_patch',
       role: 'analyst',
       arguments: { path: target, content, allowed_paths: ['reports/**'] },
-      outputs: { report_written: true },
+      outputs: { written: true },
     }]));
     const plan = await request(app).post(`/api/v1/workflows/${id}/plan`).set(requester)
       .send({ inputs: { source_query: 'Atlas' } }).expect(201);
@@ -465,7 +472,7 @@ describe('Workflow requirements', () => {
     const gated = await request(app).post(`/api/v1/workflows/${id}/execute`).set(requester).send({
       plan_id: plan.body.plan_id,
       inputs: { source_query: 'Atlas' },
-      outputs: { write_report: { report_written: true } },
+      outputs: { write_report: { written: true } },
     }).expect(201);
     expect(gated.body.pending_approval).toMatchObject({ approval_id: expect.stringMatching(/^apr_/), preview_id: expect.stringMatching(/^prv_/) });
     const runId = String(gated.body.run_id);
@@ -474,7 +481,7 @@ describe('Workflow requirements', () => {
 
     const executed = await request(app).post(`/api/v1/workflows/${id}/execute`).set(requester)
       .send({ run_id: runId, approval_id: approvalId }).expect(201);
-    expect(executed.body).toMatchObject({ status: 'verifying', outputs: { write_report: { report_written: true } } });
+    expect(executed.body).toMatchObject({ status: 'verifying', outputs: { write_report: { written: true } } });
     const completed = await request(app).post(`/api/v1/workflow-runs/${runId}/verify`).set(requester)
       .send({ policy_check: { decision: 'allow', policy_version: 'find-understand-act-govern-v1' } }).expect(200);
     expect(completed.body).toMatchObject({

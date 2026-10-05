@@ -12,7 +12,7 @@ import { encryptTenantSecret } from './enterprise.js';
 import { adapterRegistry } from './adapters.js';
 import { answerQuestion } from './search.js';
 import { buildContextPackAsync } from './context-pack.js';
-import { httpModelAdapter, httpVectorIndexAdapter } from './providers.js';
+import { httpModelAdapter, httpVectorIndexAdapter, indexProviderFragments } from './providers.js';
 import { callTool } from './mcp.js';
 import { decideApproval, getApproval } from './approvals.js';
 import { getEffectiveOntology, proposeOntologyExtension } from './ontology.js';
@@ -125,6 +125,9 @@ describe('remaining feature completion', () => {
     });
     vi.stubGlobal('fetch', fetcher);
     try {
+      await expect(httpVectorIndexAdapter.search('customer records', f.scope)).rejects.toMatchObject({ code: 'EMBEDDING_INDEX_INCOMPLETE' });
+      expect(fetcher).not.toHaveBeenCalled();
+      await indexProviderFragments(f.scope);
       const first = await httpVectorIndexAdapter.search('customer records', f.scope);
       expect(first.results.length).toBeGreaterThan(0);
       await httpVectorIndexAdapter.search('customer records', f.scope);

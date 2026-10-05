@@ -22,63 +22,67 @@ function relationInWindow(row: Record<string, unknown>, asOf?: string): boolean 
   return instant >= from && instant <= to;
 }
 
+type Row = Record<string, unknown>;
+function graphNode(row: Row): GraphNode {
+  return { id: String(row.id), type: String(row.type), label: String(row.name), summary: String(row.summary), securityLabel: row.security_label as GraphNode['securityLabel'] };
+}
+function graphEdge(row: Row): GraphEdge {
+  return { id: String(row.id), source: String(row.source_id), target: String(row.target_id), type: String(row.type), label: String(row.label), confidence: Number(row.confidence), status: row.status as GraphEdge['status'], evidenceId: row.evidence_id ? String(row.evidence_id) : undefined };
+}
+function visibleNode(scope: EffectiveScope, id: string): Row | undefined {
+  const row = getDb().prepare('SELECT * FROM entities WHERE tenant_id = ? AND id = ?').get(scope.tenantId, id) as Row | undefined;
+  return row && entityVisible(scope, row) ? row : undefined;
+}
+function adjacent(scope: EffectiveScope, nodeId: string, direction = 'both') {
+  const clause = direction === 'in' ? 'target_id = ?' : direction === 'out' ? 'source_id = ?' : '(source_id = ? OR target_id = ?)';
+  return getDb().prepare(`SELECT * FROM relations WHERE tenant_id = ? AND ${clause} ORDER BY id`).iterate(scope.tenantId, nodeId, ...(direction === 'both' ? [nodeId] : []));
+}
 export function getGraph(scope: EffectiveScope, options: GraphOptions = {}): { nodes: GraphNode[]; edges: GraphEdge[]; truncated: boolean } {
-  const db = getDb();
   const maxNodes = Number.isFinite(options.maxNodes) ? Math.min(Math.max(Math.trunc(options.maxNodes!), 1), 120) : 40;
   const depth = Number.isFinite(options.depth) ? Math.min(Math.max(Math.trunc(options.depth!), 1), 8) : 2;
-  const direction = options.direction || 'both';
-  const visibleEntities = (db.prepare('SELECT * FROM entities WHERE tenant_id = ?').all(scope.tenantId) as Array<Record<string, unknown>>)
-    .filter((row) => entityVisible(scope, row));
-  const visibleEntityIds = new Set(visibleEntities.map((row) => String(row.id)));
-  const requestedRoots = [...new Set([...(options.rootIds || []), ...(options.rootId ? [options.rootId] : [])].filter(Boolean))];
-  const roots = requestedRoots.filter((rootId) => visibleEntityIds.has(rootId));
-  if (requestedRoots.length && !roots.length) return { nodes: [], edges: [], truncated: false };
-  const allRelations = (db.prepare('SELECT * FROM relations WHERE tenant_id = ?').all(scope.tenantId) as Array<Record<string, unknown>>)
-    .filter((row) => relationVisible(scope, row))
-    .filter((row) => !options.relationTypes?.length || options.relationTypes.includes(String(row.type)))
-    .filter((row) => relationInWindow(row, options.asOf));
-  let includedIds = new Set<string>();
+  const requestedRoots = [...new Set([...(options.rootIds || []), ...(options.rootId ? [options.rootId] : [])])];
+  const nodes = new Map<string, Row>();
   let truncated = false;
-  if (roots.length) {
-    roots.forEach((rootId) => includedIds.add(rootId));
-    let frontier = new Set(roots);
-    for (let level = 0; level < depth && frontier.size; level += 1) {
-      const next = new Set<string>();
-      for (const relation of allRelations) {
-        const source = String(relation.source_id);
-        const target = String(relation.target_id);
-        if (direction !== 'in' && frontier.has(source) && visibleEntityIds.has(target) && !includedIds.has(target)) next.add(target);
-        if (direction !== 'out' && frontier.has(target) && visibleEntityIds.has(source) && !includedIds.has(source)) next.add(source);
+  const add = (row: Row) => {
+    if (nodes.has(String(row.id))) return;
+    if (nodes.size >= maxNodes) { truncated = true; return; }
+    nodes.set(String(row.id), row);
+  };
+  if (requestedRoots.length) {
+    for (const id of requestedRoots) { const row = visibleNode(scope, id); if (row) add(row); }
+    let frontier = [...nodes.keys()];
+    for (let level = 0; level < depth && frontier.length && !truncated; level += 1) {
+      const next: string[] = [];
+      for (const nodeId of frontier) {
+        for (const relation of adjacent(scope, nodeId, options.direction || 'both')) {
+          if (options.relationTypes?.length && !options.relationTypes.includes(String(relation.type))) continue;
+          if (!relationInWindow(relation, options.asOf) || !relationVisible(scope, relation)) continue;
+          const neighbor = String(relation.source_id === nodeId ? relation.target_id : relation.source_id);
+          if (nodes.has(neighbor)) continue;
+          const row = visibleNode(scope, neighbor);
+          if (row) { add(row); if (nodes.has(neighbor)) next.push(neighbor); }
+          if (truncated) break;
+        }
+        if (truncated) break;
       }
-      for (const value of next) {
-        if (includedIds.size >= maxNodes) { truncated = true; break; }
-        includedIds.add(value);
-      }
-      frontier = new Set([...next].filter((value) => includedIds.has(value)));
-      if (truncated) break;
+      frontier = next;
     }
   } else {
-    visibleEntities.slice(0, maxNodes).forEach((row) => includedIds.add(String(row.id)));
-    truncated = visibleEntities.length > maxNodes;
+    for (const row of getDb().prepare('SELECT * FROM entities WHERE tenant_id = ? ORDER BY id').iterate(scope.tenantId)) {
+      if (!entityVisible(scope, row)) continue;
+      add(row); if (truncated) break;
+    }
   }
-  if (options.nodeTypes?.length) {
-    includedIds = new Set([...includedIds].filter((entityId) => options.nodeTypes!.includes(String(visibleEntities.find((row) => row.id === entityId)?.type))));
+  const visible = [...nodes.values()].filter((row) => !options.nodeTypes?.length || options.nodeTypes.includes(String(row.type)));
+  const ids = new Set(visible.map((row) => String(row.id)));
+  const edges = new Map<string, GraphEdge>();
+  for (const id of ids) {
+    for (const row of adjacent(scope, id, 'out')) {
+      if (!ids.has(String(row.target_id)) || (options.relationTypes?.length && !options.relationTypes.includes(String(row.type)))) continue;
+      if (relationInWindow(row, options.asOf) && relationVisible(scope, row)) edges.set(String(row.id), graphEdge(row));
+    }
   }
-  const ids = [...includedIds].slice(0, maxNodes);
-  const idSet = new Set(ids);
-  const nodes: GraphNode[] = visibleEntities
-    .filter((row) => idSet.has(String(row.id)))
-    .map((row) => ({
-      id: String(row.id), type: String(row.type), label: String(row.name), summary: String(row.summary),
-      securityLabel: String(row.security_label) as GraphNode['securityLabel'],
-    }));
-  const edges = allRelations
-    .filter((row) => idSet.has(String(row.source_id)) && idSet.has(String(row.target_id)))
-    .map((row): GraphEdge => ({
-      id: String(row.id), source: String(row.source_id), target: String(row.target_id), type: String(row.type), label: String(row.label),
-      confidence: Number(row.confidence), status: String(row.status) as GraphEdge['status'], evidenceId: row.evidence_id ? String(row.evidence_id) : undefined,
-    }));
-  return { nodes, edges, truncated: truncated || includedIds.size > ids.length };
+  return { nodes: visible.map(graphNode), edges: [...edges.values()], truncated };
 }
 
 export function analyzeImpact(scope: EffectiveScope, rootId: string, depth = 4): { root: GraphNode; impacted: Array<GraphNode & { depth: number; path: string[] }>; edges: GraphEdge[]; truncated: boolean } | null {
@@ -110,48 +114,22 @@ export function analyzeImpact(scope: EffectiveScope, rootId: string, depth = 4):
 }
 
 export function findPath(scope: EffectiveScope, sourceId: string, targetId: string, maxDepth = 5): { nodes: GraphNode[]; edges: GraphEdge[] } | null {
-  // Path queries must not inherit the visualization's 120-node display limit.
-  const db = getDb();
-  const nodes = (db.prepare('SELECT * FROM entities WHERE tenant_id = ?').all(scope.tenantId) as Array<Record<string, unknown>>)
-    .filter((row) => entityVisible(scope, row)).map((row): GraphNode => ({
-      id: String(row.id), type: String(row.type), label: String(row.name), summary: String(row.summary),
-      securityLabel: row.security_label as GraphNode['securityLabel'],
-    }));
-  const edges = (db.prepare('SELECT * FROM relations WHERE tenant_id = ?').all(scope.tenantId) as Array<Record<string, unknown>>)
-    .filter((row) => relationVisible(scope, row) && relationInWindow(row)).map((row): GraphEdge => ({
-      id: String(row.id), source: String(row.source_id), target: String(row.target_id), type: String(row.type),
-      label: String(row.label), confidence: Number(row.confidence), status: row.status as GraphEdge['status'],
-      evidenceId: row.evidence_id ? String(row.evidence_id) : undefined,
-    }));
-  const graph = { nodes, edges };
+  const source = visibleNode(scope, sourceId);
+  if (!source || !visibleNode(scope, targetId)) return null;
   maxDepth = Number.isFinite(maxDepth) ? Math.max(0, Math.min(64, Math.trunc(maxDepth))) : 5;
-  const adjacency = new Map<string, string[]>();
-  for (const edge of edges) {
-    if (!adjacency.has(edge.source)) adjacency.set(edge.source, []);
-    if (!adjacency.has(edge.target)) adjacency.set(edge.target, []);
-    adjacency.get(edge.source)!.push(edge.target);
-    adjacency.get(edge.target)!.push(edge.source);
-  }
-  if (![sourceId, targetId].every((id) => graph.nodes.some((node) => node.id === id))) return null;
-  const queue: string[][] = [[sourceId]];
-  const visited = new Set([sourceId]);
-  for (let cursor = 0; cursor < queue.length; cursor++) {
-    const path = queue[cursor];
-    const current = path[path.length - 1];
-    if (current === targetId) {
-      return {
-        nodes: path.map((nodeId) => graph.nodes.find((node) => node.id === nodeId)!),
-        edges: path.slice(0, -1).map((nodeId, index) => graph.edges.find((edge) =>
-          (edge.source === nodeId && edge.target === path[index + 1]) || (edge.target === nodeId && edge.source === path[index + 1])))
-          .filter(Boolean) as GraphEdge[],
-      };
-    }
-    if (path.length > maxDepth) continue;
-    for (const next of adjacency.get(current) || []) {
-      if (next && !visited.has(next)) {
-        visited.add(next);
-        queue.push([...path, next]);
-      }
+  const queue = [{ id: sourceId, nodes: [graphNode(source)], edges: [] as GraphEdge[] }];
+  const seen = new Set([sourceId]);
+  for (let cursor = 0; cursor < queue.length; cursor += 1) {
+    const current = queue[cursor];
+    if (current.id === targetId) return { nodes: current.nodes, edges: current.edges };
+    if (current.edges.length >= maxDepth) continue;
+    for (const row of adjacent(scope, current.id)) {
+      if (!relationInWindow(row) || !relationVisible(scope, row)) continue;
+      const nextId = String(row.source_id === current.id ? row.target_id : row.source_id);
+      if (seen.has(nextId)) continue;
+      const next = visibleNode(scope, nextId); if (!next) continue;
+      seen.add(nextId);
+      queue.push({ id: nextId, nodes: [...current.nodes, graphNode(next)], edges: [...current.edges, graphEdge(row)] });
     }
   }
   return null;

@@ -1,3 +1,4 @@
+import { assertTenantActive } from './tenant-access.js';
 import { promisify } from 'node:util';
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import type { ScryptOptions } from 'node:crypto';
@@ -29,6 +30,7 @@ type LocalUser = {
   password_hash: string;
   roles_json: string;
   collection_ids_json: string;
+  project_ids_json: string;
   clearance: string;
   status: 'pending' | 'active' | 'disabled';
   must_change_password: number;
@@ -61,7 +63,7 @@ function accountPrincipal(row: LocalUser): Principal {
     displayName: row.display_name,
     roles,
     collectionIds: [...new Set(collectionIds)],
-    projectIds: [],
+    projectIds: roles.includes('admin') ? ['*'] : safeJsonArray(row.project_ids_json),
     clearance,
     locale: 'ko-KR',
   };
@@ -75,6 +77,7 @@ function serializeUser(row: LocalUser) {
     display_name: row.display_name,
     roles: safeJsonArray(row.roles_json),
     collection_ids: safeJsonArray(row.collection_ids_json),
+    project_ids: safeJsonArray(row.project_ids_json),
     clearance: row.clearance,
     status: row.status,
     must_change_password: Boolean(row.must_change_password),
@@ -177,12 +180,16 @@ export async function verifyLocalLogin(identifierValue: unknown, passwordValue: 
     }
     return null;
   }
+  try { assertTenantActive(row.tenant_id); } catch { return null; }
   getDb().prepare('UPDATE local_users SET failed_login_count = 0, locked_until = NULL, last_login_at = ?, updated_at = ? WHERE id = ?')
     .run(nowIso(), nowIso(), row.id);
   return row;
 }
 
 export function createLocalSession(userId: string): { token: string; expiresAt: string } {
+  const user = getDb().prepare('SELECT tenant_id FROM local_users WHERE id = ?').get(userId) as { tenant_id: string } | undefined;
+  if (!user) throw new Error('User not found');
+  assertTenantActive(user.tenant_id);
   const token = randomBytes(32).toString('base64url');
   const now = nowIso();
   const expiresAt = new Date(Date.now() + 12 * 60 * 60_000).toISOString();
@@ -207,6 +214,7 @@ export function getLocalPrincipal(token: string): Principal | null {
     JOIN local_users u ON u.id = s.user_id WHERE s.token_hash = ?`)
     .get(sha256(token)) as (LocalUser & { expires_at: string; last_seen_at: string }) | undefined;
   if (!row) return null;
+  try { assertTenantActive(row.tenant_id); } catch { deleteLocalSession(token); return null; }
   if (Date.parse(row.expires_at) <= Date.now() || row.status !== 'active') {
     db.prepare('DELETE FROM local_auth_sessions WHERE token_hash = ?').run(sha256(token));
     return null;
@@ -296,6 +304,10 @@ export function updateLocalUser(input: { tenantId: string; actorId: string; user
   const clearance = clearanceValue;
   const roles = input.patch.roles === undefined ? safeJsonArray(current.roles_json) : normalizeRoles(input.patch.roles);
   const collectionIds = input.patch.collection_ids === undefined ? safeJsonArray(current.collection_ids_json) : normalizeCollectionIds(input.patch.collection_ids, input.tenantId);
+  const projectIds = input.patch.project_ids === undefined ? safeJsonArray(current.project_ids_json) : input.patch.project_ids;
+  if (!Array.isArray(projectIds) || projectIds.length > 100 || projectIds.some((value) => typeof value !== 'string' || !/^[A-Za-z0-9_.-]{1,100}$/.test(value))) {
+    throw new Error('프로젝트 ID는 유효한 ID의 배열이어야 합니다.');
+  }
   const removingSelfAdmin = current.id === input.actorId && (status !== 'active' || !roles.includes('admin'));
   if (removingSelfAdmin) throw new Error('현재 관리자 계정은 비활성화하거나 관리자 역할을 해제할 수 없습니다.');
   const removesAdmin = current.status === 'active' && safeJsonArray(current.roles_json).includes('admin')
@@ -307,12 +319,12 @@ export function updateLocalUser(input: { tenantId: string; actorId: string; user
         .get(input.tenantId, current.id) as { count: number }).count;
       if (otherAdmins === 0) throw new Error('활성 관리자 계정은 최소 한 개가 필요합니다.');
     }
-    tx.prepare(`UPDATE local_users SET display_name = ?, status = ?, roles_json = ?, collection_ids_json = ?, clearance = ?, updated_at = ? WHERE id = ?`)
-      .run(displayName, status, JSON.stringify(roles), JSON.stringify(collectionIds), clearance, nowIso(), current.id);
+    tx.prepare(`UPDATE local_users SET display_name = ?, status = ?, roles_json = ?, collection_ids_json = ?, project_ids_json = ?, clearance = ?, updated_at = ? WHERE id = ?`)
+      .run(displayName, status, JSON.stringify(roles), JSON.stringify(collectionIds), JSON.stringify([...new Set(projectIds)]), clearance, nowIso(), current.id);
     if (status !== 'active') tx.prepare('DELETE FROM local_auth_sessions WHERE user_id = ?').run(current.id);
   });
   appendAudit({ tenantId: input.tenantId, principalId: input.actorId, action: 'local.auth.user_update', resourceType: 'local_user', resourceId: current.id,
-    correlationId: id('trc'), details: { display_name: displayName, status, roles, collection_ids: collectionIds, clearance } });
+    correlationId: id('trc'), details: { display_name: displayName, status, roles, collection_ids: collectionIds, project_ids: projectIds, clearance } });
   const updated = db.prepare('SELECT * FROM local_users WHERE id = ?').get(current.id) as LocalUser;
   return serializeUser(updated);
 }

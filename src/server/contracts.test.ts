@@ -5,8 +5,30 @@ import SwaggerParser from '@apidevtools/swagger-parser';
 import { config } from './config.js';
 import { getDb } from './db.js';
 import { validateContextPack } from './context-pack.js';
+import { createApp } from './app.js';
 
 describe('v1.1 source-of-contract artifacts', () => {
+  it('documents every registered API route including aliases and local authentication', () => {
+    const spec = JSON.parse(fs.readFileSync(config.openApiPath, 'utf8'));
+    const stack = (createApp().router as unknown as { stack: Array<{ route?: { path: string | string[]; methods: Record<string, boolean> } }> }).stack;
+    const actual = new Set<string>();
+    for (const layer of stack) {
+      if (!layer.route) continue;
+      for (const path of [layer.route.path].flat()) {
+        if (!/^\/(api\/v1\/|auth\/|mcp$|healthz$)/.test(path)) continue;
+        const key = path.replace(/:([A-Za-z_][\w]*)/g, '{$1}');
+        for (const method of Object.keys(layer.route.methods)) actual.add(`${method} ${key}`);
+      }
+    }
+    const documented = new Set<string>();
+    for (const [path, item] of Object.entries(spec.paths) as Array<[string, any]>) {
+      const prefix = item.servers?.[0]?.url === '/' ? '' : '/api/v1';
+      for (const method of ['get', 'post', 'put', 'patch', 'delete']) if (item[method]) documented.add(`${method} ${prefix}${path}`);
+    }
+    expect([...actual].filter((key) => !documented.has(key))).toEqual([]);
+    expect([...documented].filter((key) => !actual.has(key))).toEqual([]);
+    expect(spec.components.securitySchemes.localSession.name).toBe('paikp_session');
+  });
   it('keeps the requirement baseline complete and uniquely identified', () => {
     const catalog = JSON.parse(fs.readFileSync('spec/v1.1/requirements_catalog.json', 'utf8')) as { count: number; requirements: Array<{ id: string; milestone?: string }> };
     expect(catalog.count).toBe(182);

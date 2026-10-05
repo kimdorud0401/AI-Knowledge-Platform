@@ -8,8 +8,13 @@
 | 화면 사용과 문제 해결 | [사용자 매뉴얼](USER_MANUAL.html) |
 | 운영·복구·API 예제 | [Runbook](RUNBOOK.md) |
 | 코드 위치와 테스트 실행 | [프로젝트 구조](PROJECT_STRUCTURE.md) |
+| 2026-09-25 검수 결함 수정과 현재 제한 | [개선 결과](REMEDIATION_2026_09_25.md) |
+| 2026-09-25 설계·구현 검수와 재현된 결함 | [프로젝트 설계·구현 검수](PROJECT_AUDIT_2026_09_25.md) |
 | 외부 Agent 검색 연결 | [Agent 연결](AGENT_INTEGRATION.md) |
+| AI 생성과 JSON 문서 팩 일괄 등록 | [AI 문서 팩](DOCUMENT_PACKS.md) |
+| 기존 Codex 로그인으로 Luna/high 사용 | [Codex Luna 연결](CODEX_LUNA.md) |
 | 온톨로지와 검색 경로 | [온톨로지와 검색](ONTOLOGY_AND_SEARCH.md) |
+| JSON 없이 온톨로지 추가·수정·삭제 | [온톨로지 관리 안내](ONTOLOGY_EDITOR.md) |
 | LLM·Wiki·그래프 범위 | [기능 검수](LLM_WIKI_GRAPH_REVIEW.md) |
 | 모델·로그인 설정 및 남은 과제 완료 | [후속 구현 완료](COMPLETION_2026-09-23.md) |
 | 2026-09-23 결함 보완·사용성·검증 | [이전 검수 기록](CODEBASE_REVIEW_2026-09-23.md) |

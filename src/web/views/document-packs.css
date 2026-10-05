@@ -1,0 +1,41 @@
+@layer reset, base, components, utilities;
+
+@layer components {
+  .document-packs { display: grid; gap: 18px; }
+  .pack-intro, .pack-composer, .pack-progress { padding: 22px; }
+  .pack-intro { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+  .pack-intro p { margin-bottom: 0; color: var(--ink-soft); }
+  .pack-steps { display: flex; gap: 26px; padding-left: 20px; flex-wrap: wrap; font-size: 12px; color: var(--ink-soft); }
+  .pack-workspace { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); gap: 18px; align-items: start; }
+  .pack-composer, .pack-progress { min-width: 0; }
+  .pack-composer fieldset { display: grid; gap: 16px; margin: 0; border: 0; padding: 0; min-width: 0; }
+  .pack-composer legend { font-family: var(--display); font-weight: 700; margin-bottom: 14px; }
+  .pack-composer label { display: grid; gap: 6px; font-weight: 650; }
+  .pack-composer input:not([type=checkbox]), .pack-composer select, .pack-composer textarea { width: 100%; min-width: 0; border: 1px solid var(--line-strong); border-radius: 8px; padding: 10px 12px; color: var(--ink); background: var(--surface); }
+  .pack-composer textarea { resize: vertical; }
+  .pack-composer small, .pack-help { font-weight: 400; color: var(--ink-soft); font-size: 12px; }
+  .pack-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pack-mode, .pack-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .pack-toolbar { justify-content: space-between; margin-bottom: 12px; }
+  .pack-toolbar h2 { margin: 0; }
+  .pack-composer .pack-json { font-family: var(--mono); font-size: 12px; }
+  .pack-preview { margin-top: 22px; padding-top: 20px; border-top: 2px solid var(--cobalt); }
+  .pack-preview-item { border-top: 1px solid var(--line); padding: 12px 0; }
+  .pack-preview-item label { display: flex; align-items: baseline; gap: 9px; }
+  .pack-preview-item input { flex: none; accent-color: var(--cobalt); }
+  .pack-preview-item summary { color: var(--ink-soft); cursor: pointer; margin-top: 5px; font-size: 12px; }
+  .pack-preview-item pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; background: var(--paper); padding: 12px; font-size: 12px; }
+  .pack-history { display: grid; gap: 7px; max-height: 260px; overflow: auto; margin-bottom: 22px; }
+  .pack-history button { display: flex; justify-content: space-between; gap: 12px; text-align: left; background: var(--paper); border: 1px solid var(--line); border-radius: 7px; padding: 10px 12px; }
+  .pack-history button.selected { border-color: var(--cobalt); background: var(--surface-blue); }
+  .pack-history span, .pack-results span { white-space: nowrap; font-size: 12px; color: var(--ink-soft); }
+  .pack-progress progress { width: 100%; accent-color: var(--cobalt); }
+  .pack-results { list-style: none; margin: 12px 0 18px; padding: 0; }
+  .pack-results li { padding: 12px 0; border-top: 1px solid var(--line); }
+  .pack-results li > div { display: flex; gap: 12px; justify-content: space-between; }
+  .pack-results button { margin-top: 8px; }
+  .pack-item-error { margin: 6px 0 0; color: var(--red); font-size: 12px; overflow-wrap: anywhere; }
+  .pack-empty { padding: 20px 0; color: var(--ink-faint); }
+  @media (max-width: 1100px) { .pack-workspace { grid-template-columns: minmax(0, 1fr); } .pack-intro { display: block; } }
+  @media (max-width: 600px) { .pack-fields { grid-template-columns: 1fr; } .pack-mode > button { flex: 1; } }
+}

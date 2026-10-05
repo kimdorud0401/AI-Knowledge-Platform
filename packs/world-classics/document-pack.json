@@ -1,0 +1,510 @@
+{
+  "format": "document-pack@1",
+  "name": "세계 고전 문학 Wiki (100편)",
+  "mode": "import",
+  "collection_id": "col_product",
+  "category_id": "cat_world_classics",
+  "security_label": "public",
+  "documents": [
+    {
+      "key": "iliad",
+      "title": "일리아스",
+      "markdown": "---\ntitle: \"일리아스\"\nauthor: \"호메로스(전승상)\"\ntradition: \"그리스·로마 고전\"\nperiod: \"고대 그리스\"\ngenre: \"서사시\"\n---\n\n# 일리아스\n\n- **저자**: 호메로스(전승상)\n- **원제**: The Iliad\n- **전통·지역**: 그리스·로마 고전\n- **시대**: 고대 그리스\n- **형식**: 서사시\n\n## 줄거리\n\n트로이 전쟁 마지막 해, 아킬레우스가 아가멤논과 다툰 뒤 전투에서 물러나면서 그리스군이 위기에 빠진다. 친구 파트로클로스의 죽음은 그를 다시 전장으로 이끌고, 헥토르와의 결투와 장례를 거치며 분노와 애도의 이야기가 마무리된다.\n\n## 주요 인물·개념\n\n아킬레우스, 헥토르, 파트로클로스, 아가멤논, 프리아모스\n\n## 주요 주제\n\n분노와 명예, 전쟁의 대가, 적에 대한 연민\n\n## 함께 읽기\n\n[오디세이아](./odyssey.md) · [아이네이스](./aeneid.md) · [오이디푸스 왕](./oedipus-rex.md) · [안티고네](./antigone.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/6130)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "odyssey",
+      "title": "오디세이아",
+      "markdown": "---\ntitle: \"오디세이아\"\nauthor: \"호메로스(전승상)\"\ntradition: \"그리스·로마 고전\"\nperiod: \"고대 그리스\"\ngenre: \"서사시\"\n---\n\n# 오디세이아\n\n- **저자**: 호메로스(전승상)\n- **원제**: The Odyssey\n- **전통·지역**: 그리스·로마 고전\n- **시대**: 고대 그리스\n- **형식**: 서사시\n\n## 줄거리\n\n트로이 전쟁이 끝난 뒤 오디세우스는 고향 이타카로 돌아가는 데 십 년을 보낸다. 키클롭스와 세이렌, 칼립소 등 여러 시련을 통과하는 동안 아내 페넬로페는 구혼자들을 견디고, 귀환한 오디세우스는 정체를 드러내어 집과 왕권을 되찾는다.\n\n## 주요 인물·개념\n\n오디세우스, 페넬로페, 텔레마코스, 아테나, 포세이돈\n\n## 주요 주제\n\n귀향과 정체성, 지혜와 인내, 환대의 윤리\n\n## 함께 읽기\n\n[일리아스](./iliad.md) · [아이네이스](./aeneid.md) · [오이디푸스 왕](./oedipus-rex.md) · [안티고네](./antigone.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/1727)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "aeneid",
+      "title": "아이네이스",
+      "markdown": "---\ntitle: \"아이네이스\"\nauthor: \"베르길리우스\"\ntradition: \"그리스·로마 고전\"\nperiod: \"기원전 1세기 로마\"\ngenre: \"서사시\"\n---\n\n# 아이네이스\n\n- **저자**: 베르길리우스\n- **원제**: The Aeneid\n- **전통·지역**: 그리스·로마 고전\n- **시대**: 기원전 1세기 로마\n- **형식**: 서사시\n\n## 줄거리\n\n트로이가 함락된 뒤 아이네아스는 생존자들을 이끌고 새 터전을 찾아 지중해를 떠돈다. 카르타고의 디도와 헤어진 그는 이탈리아에 도착해 라티누스의 땅을 두고 전쟁을 치르며, 로마 건국으로 이어질 운명의 토대를 마련한다.\n\n## 주요 인물·개념\n\n아이네아스, 디도, 안키세스, 라비니아, 투르누스\n\n## 주요 주제\n\n운명과 의무, 제국의 기원, 개인의 사랑과 공공의 책임\n\n## 함께 읽기\n\n[일리아스](./iliad.md) · [오디세이아](./odyssey.md) · [오이디푸스 왕](./oedipus-rex.md) · [안티고네](./antigone.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/228)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "oedipus-rex",
+      "title": "오이디푸스 왕",
+      "markdown": "---\ntitle: \"오이디푸스 왕\"\nauthor: \"소포클레스\"\ntradition: \"그리스·로마 고전\"\nperiod: \"기원전 5세기 그리스\"\ngenre: \"비극\"\n---\n\n# 오이디푸스 왕\n\n- **저자**: 소포클레스\n- **원제**: Oedipus Rex\n- **전통·지역**: 그리스·로마 고전\n- **시대**: 기원전 5세기 그리스\n- **형식**: 비극\n\n## 줄거리\n\n테바이에 역병이 번지자 왕 오이디푸스는 옛 왕 라이오스를 죽인 범인을 찾아 도시를 정화하려 한다. 증언을 모을수록 그가 외면해 온 출생의 비밀과 예언이 드러나고, 진실을 확인한 오이디푸스는 스스로 눈을 멀게 한 뒤 왕위를 떠난다.\n\n## 주요 인물·개념\n\n오이디푸스, 이오카스테, 크레온, 테이레시아스\n\n## 주요 주제\n\n지식과 무지, 운명과 선택, 권력자의 책임\n\n## 함께 읽기\n\n[일리아스](./iliad.md) · [오디세이아](./odyssey.md) · [아이네이스](./aeneid.md) · [안티고네](./antigone.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Oedipus%20Rex) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Oedipus%20Rex)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "antigone",
+      "title": "안티고네",
+      "markdown": "---\ntitle: \"안티고네\"\nauthor: \"소포클레스\"\ntradition: \"그리스·로마 고전\"\nperiod: \"기원전 5세기 그리스\"\ngenre: \"비극\"\n---\n\n# 안티고네\n\n- **저자**: 소포클레스\n- **원제**: Antigone\n- **전통·지역**: 그리스·로마 고전\n- **시대**: 기원전 5세기 그리스\n- **형식**: 비극\n\n## 줄거리\n\n테바이의 새 왕 크레온은 반역자로 규정한 폴리네이케스의 매장을 금한다. 안티고네는 신과 가족의 의무를 왕의 명령보다 앞세워 오빠를 장례 치르고, 크레온은 처벌을 고집한 끝에 아들과 아내를 잃은 뒤 자신의 판단을 뒤늦게 깨닫는다.\n\n## 주요 인물·개념\n\n안티고네, 크레온, 이스메네, 하이몬, 테이레시아스\n\n## 주요 주제\n\n양심과 국가 권력, 법의 한계, 완고함의 결과\n\n## 함께 읽기\n\n[일리아스](./iliad.md) · [오디세이아](./odyssey.md) · [아이네이스](./aeneid.md) · [오이디푸스 왕](./oedipus-rex.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Antigone) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Antigone)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "medea",
+      "title": "메데이아",
+      "markdown": "---\ntitle: \"메데이아\"\nauthor: \"에우리피데스\"\ntradition: \"그리스·로마 고전\"\nperiod: \"기원전 5세기 그리스\"\ngenre: \"비극\"\n---\n\n# 메데이아\n\n- **저자**: 에우리피데스\n- **원제**: Medea\n- **전통·지역**: 그리스·로마 고전\n- **시대**: 기원전 5세기 그리스\n- **형식**: 비극\n\n## 줄거리\n\n남편 이아손이 왕의 딸과 재혼하자 메데이아는 배신과 추방의 위기에 놓인다. 그녀는 코린토스 왕가에 치명적인 선물을 보내 복수하고, 가장 끔찍한 선택으로 이아손에게 상실을 안긴 채 용의 전차를 타고 떠난다.\n\n## 주요 인물·개념\n\n메데이아, 이아손, 크레온, 아이게우스\n\n## 주요 주제\n\n배신과 복수, 이방인의 위치, 분노와 모성의 충돌\n\n## 함께 읽기\n\n[일리아스](./iliad.md) · [오디세이아](./odyssey.md) · [아이네이스](./aeneid.md) · [오이디푸스 왕](./oedipus-rex.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Medea) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Medea)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "oresteia",
+      "title": "오레스테이아",
+      "markdown": "---\ntitle: \"오레스테이아\"\nauthor: \"아이스킬로스\"\ntradition: \"그리스·로마 고전\"\nperiod: \"기원전 5세기 그리스\"\ngenre: \"비극 3부작\"\n---\n\n# 오레스테이아\n\n- **저자**: 아이스킬로스\n- **원제**: The Oresteia\n- **전통·지역**: 그리스·로마 고전\n- **시대**: 기원전 5세기 그리스\n- **형식**: 비극 3부작\n\n## 줄거리\n\n트로이 전쟁에서 돌아온 아가멤논은 아내 클리타임네스트라에게 살해되고, 아들 오레스테스는 아버지의 복수를 위해 어머니를 죽인다. 복수의 여신들이 그를 추격하지만 아테나가 재판을 세우면서 사적인 혈연 보복은 공동체의 법정으로 옮겨간다.\n\n## 주요 인물·개념\n\n아가멤논, 클리타임네스트라, 오레스테스, 엘렉트라, 아테나\n\n## 주요 주제\n\n복수에서 법으로의 전환, 정의의 제도화, 전쟁이 남긴 상처\n\n## 함께 읽기\n\n[일리아스](./iliad.md) · [오디세이아](./odyssey.md) · [아이네이스](./aeneid.md) · [오이디푸스 왕](./oedipus-rex.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Oresteia) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Oresteia)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "ovid-metamorphoses",
+      "title": "변신 이야기",
+      "markdown": "---\ntitle: \"변신 이야기\"\nauthor: \"오비디우스\"\ntradition: \"그리스·로마 고전\"\nperiod: \"기원전 1세기 로마\"\ngenre: \"신화 서사시\"\n---\n\n# 변신 이야기\n\n- **저자**: 오비디우스\n- **원제**: Metamorphoses\n- **전통·지역**: 그리스·로마 고전\n- **시대**: 기원전 1세기 로마\n- **형식**: 신화 서사시\n\n## 줄거리\n\n우주의 창조에서 로마의 기원까지, 신과 인간의 이야기들이 변신이라는 공통 모티프로 이어진다. 다프네가 월계수가 되고 나르키소스가 꽃으로 변하는 등 사랑·욕망·폭력·예술에 얽힌 여러 신화가 연속적으로 펼쳐진다.\n\n## 주요 인물·개념\n\n다프네, 아폴론, 나르키소스, 피그말리온 등 여러 신화 인물\n\n## 주요 주제\n\n변화와 정체성, 욕망과 권력, 이야기의 연속성\n\n## 함께 읽기\n\n[일리아스](./iliad.md) · [오디세이아](./odyssey.md) · [아이네이스](./aeneid.md) · [오이디푸스 왕](./oedipus-rex.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/21765)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "ramayana",
+      "title": "라마야나",
+      "markdown": "---\ntitle: \"라마야나\"\nauthor: \"발미키(전승상)\"\ntradition: \"인도 고전\"\nperiod: \"고대 인도 서사 전통\"\ngenre: \"서사시\"\n---\n\n# 라마야나\n\n- **저자**: 발미키(전승상)\n- **원제**: Ramayana\n- **전통·지역**: 인도 고전\n- **시대**: 고대 인도 서사 전통\n- **형식**: 서사시\n\n## 줄거리\n\n왕자 라마는 계승권을 양보하고 아내 시타, 동생 락슈마나와 숲으로 유배된다. 시타가 랑카의 왕 라바나에게 납치되자 라마는 하누만과 원숭이 군대의 도움으로 바다를 건너 싸우고, 부부는 시련 뒤 아요디야로 돌아온다.\n\n## 주요 인물·개념\n\n라마, 시타, 락슈마나, 하누만, 라바나\n\n## 주요 주제\n\n의무와 이상적 통치, 충절, 정의와 헌신\n\n## 함께 읽기\n\n[마하바라타](./mahabharata.md) · [바가바드 기타](./bhagavad-gita.md) · [판차탄트라](./panchatantra.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Ramayana) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Ramayana)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "mahabharata",
+      "title": "마하바라타",
+      "markdown": "---\ntitle: \"마하바라타\"\nauthor: \"비야사(전승상·복합 편찬)\"\ntradition: \"인도 고전\"\nperiod: \"고대 인도 서사 전통\"\ngenre: \"서사시\"\n---\n\n# 마하바라타\n\n- **저자**: 비야사(전승상·복합 편찬)\n- **원제**: Mahabharata\n- **전통·지역**: 인도 고전\n- **시대**: 고대 인도 서사 전통\n- **형식**: 서사시\n\n## 줄거리\n\n왕위 계승을 둘러싸고 판다바 형제와 카우라바 형제가 갈등한다. 주사위 도박과 추방, 평화 협상이 실패한 뒤 쿠루크셰트라에서 대전쟁이 벌어지고, 승리한 판다바들조차 전쟁의 상실과 통치의 무게를 짊어진다.\n\n## 주요 인물·개념\n\n유디슈티라, 아르주나, 크리슈나, 두료다나, 드라우파디\n\n## 주요 주제\n\n다르마와 의무, 전쟁의 비극, 권력과 가족의 충돌\n\n## 함께 읽기\n\n[라마야나](./ramayana.md) · [바가바드 기타](./bhagavad-gita.md) · [판차탄트라](./panchatantra.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Mahabharata) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Mahabharata)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "bhagavad-gita",
+      "title": "바가바드 기타",
+      "markdown": "---\ntitle: \"바가바드 기타\"\nauthor: \"마하바라타 안에 전승된 대화시(저자 미상)\"\ntradition: \"인도 고전\"\nperiod: \"고대 인도\"\ngenre: \"철학적 대화시\"\n---\n\n# 바가바드 기타\n\n- **저자**: 마하바라타 안에 전승된 대화시(저자 미상)\n- **원제**: Bhagavad Gita\n- **전통·지역**: 인도 고전\n- **시대**: 고대 인도\n- **형식**: 철학적 대화시\n\n## 줄거리\n\n전쟁이 시작되기 직전 아르주나는 친족과 스승을 상대로 싸우는 일을 주저한다. 전차를 모는 크리슈나는 행위의 의무, 결과에 대한 집착을 내려놓는 길, 지식과 헌신을 설명하고 아르주나는 자신의 역할을 받아들인다.\n\n## 주요 인물·개념\n\n아르주나, 크리슈나\n\n## 주요 주제\n\n의무와 행위, 해탈의 길, 선택과 책임\n\n## 함께 읽기\n\n[라마야나](./ramayana.md) · [마하바라타](./mahabharata.md) · [판차탄트라](./panchatantra.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Bhagavad%20Gita) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Bhagavad%20Gita)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "panchatantra",
+      "title": "판차탄트라",
+      "markdown": "---\ntitle: \"판차탄트라\"\nauthor: \"비슈누 샤르마(전승상)\"\ntradition: \"인도 고전\"\nperiod: \"고대 인도 설화 전통\"\ngenre: \"우화·액자식 이야기\"\n---\n\n# 판차탄트라\n\n- **저자**: 비슈누 샤르마(전승상)\n- **원제**: Panchatantra\n- **전통·지역**: 인도 고전\n- **시대**: 고대 인도 설화 전통\n- **형식**: 우화·액자식 이야기\n\n## 줄거리\n\n현명한 교육자가 왕자들에게 통치와 인간관계를 가르치기 위해 동물 우화를 들려준다. 친구를 얻고, 친구를 잃고, 전쟁과 평화를 다루는 이야기 속에서 사자와 황소, 자칼과 새들이 꾀와 신뢰의 결과를 보여 준다.\n\n## 주요 인물·개념\n\n사자 핑갈라카, 황소 산지바카, 자칼 다마나카 등 각 우화의 동물들\n\n## 주요 주제\n\n정치적 지혜, 신뢰와 배신, 이야기로 배우는 판단력\n\n## 함께 읽기\n\n[라마야나](./ramayana.md) · [마하바라타](./mahabharata.md) · [바가바드 기타](./bhagavad-gita.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Panchatantra) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Panchatantra)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "arabian-nights",
+      "title": "천일야화",
+      "markdown": "---\ntitle: \"천일야화\"\nauthor: \"여러 시대의 이야기꾼·편찬자(저자 미상)\"\ntradition: \"아랍·페르시아 서사\"\nperiod: \"중세 서아시아·남아시아 설화 전통\"\ngenre: \"액자식 설화집\"\n---\n\n# 천일야화\n\n- **저자**: 여러 시대의 이야기꾼·편찬자(저자 미상)\n- **원제**: The Arabian Nights\n- **전통·지역**: 아랍·페르시아 서사\n- **시대**: 중세 서아시아·남아시아 설화 전통\n- **형식**: 액자식 설화집\n\n## 줄거리\n\n왕 샤흐리야르의 폭주를 멈추기 위해 셰헤라자드는 밤마다 이야기를 시작하고 결말을 다음 날로 미룬다. 신드바드의 항해, 알라딘, 알리바바 등 여러 이야기와 이야기 속 이야기가 이어지며, 지혜와 상상력이 폭력의 시간을 바꾼다.\n\n## 주요 인물·개념\n\n셰헤라자드, 샤흐리야르, 신드바드, 알라딘 등 판본별 인물\n\n## 주요 주제\n\n이야기의 생존력, 지혜와 권력, 문화의 교류\n\n## 함께 읽기\n\n이 전통의 작품은 목록을 참고하세요.\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Arabian%20Nights) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Arabian%20Nights)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "tale-genji",
+      "title": "겐지 이야기",
+      "markdown": "---\ntitle: \"겐지 이야기\"\nauthor: \"무라사키 시키부\"\ntradition: \"일본 고전\"\nperiod: \"헤이안 시대\"\ngenre: \"궁정 장편소설\"\n---\n\n# 겐지 이야기\n\n- **저자**: 무라사키 시키부\n- **원제**: The Tale of Genji\n- **전통·지역**: 일본 고전\n- **시대**: 헤이안 시대\n- **형식**: 궁정 장편소설\n\n## 줄거리\n\n황제의 아들 히카루 겐지는 정치적 사정으로 신분이 낮아진 채 궁정에서 성장한다. 여러 관계와 사랑, 권력의 부침을 겪으며 아들 유기리와 후대 인물들의 삶으로 서사가 이어지고, 영광과 아름다움은 시간 속에서 쇠퇴한다.\n\n## 주요 인물·개념\n\n히카루 겐지, 무라사키노우에, 아오이노우에, 유기리\n\n## 주요 주제\n\n덧없음과 시간, 궁정의 감정 정치, 사랑과 사회적 지위\n\n## 함께 읽기\n\n[마쿠라노소시](./pillow-book.md) · [헤이케 이야기](./tale-heike.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Tale%20of%20Genji) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Tale%20of%20Genji)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "pillow-book",
+      "title": "마쿠라노소시",
+      "markdown": "---\ntitle: \"마쿠라노소시\"\nauthor: \"세이 쇼나곤\"\ntradition: \"일본 고전\"\nperiod: \"헤이안 시대\"\ngenre: \"수필·궁정 관찰기\"\n---\n\n# 마쿠라노소시\n\n- **저자**: 세이 쇼나곤\n- **원제**: The Pillow Book\n- **전통·지역**: 일본 고전\n- **시대**: 헤이안 시대\n- **형식**: 수필·궁정 관찰기\n\n## 줄거리\n\n궁녀 세이 쇼나곤은 데이시 중궁을 섬기며 궁정의 계절과 의례, 사람들의 말과 행동을 짧은 단상으로 기록한다. 사물의 목록, 재치 있는 일화, 풍경에 대한 감상이 이어져 당시 궁정 생활의 감각과 화자의 취향을 드러낸다.\n\n## 주요 인물·개념\n\n세이 쇼나곤, 데이시 중궁, 궁정의 동료와 방문객\n\n## 주요 주제\n\n관찰과 기억, 미적 취향, 궁정 문화의 일상\n\n## 함께 읽기\n\n[겐지 이야기](./tale-genji.md) · [헤이케 이야기](./tale-heike.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Pillow%20Book) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Pillow%20Book)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "tale-heike",
+      "title": "헤이케 이야기",
+      "markdown": "---\ntitle: \"헤이케 이야기\"\nauthor: \"무명 비파 법사들의 구전·편찬\"\ntradition: \"일본 고전\"\nperiod: \"중세 일본\"\ngenre: \"전쟁 서사·군기물\"\n---\n\n# 헤이케 이야기\n\n- **저자**: 무명 비파 법사들의 구전·편찬\n- **원제**: The Tale of the Heike\n- **전통·지역**: 일본 고전\n- **시대**: 중세 일본\n- **형식**: 전쟁 서사·군기물\n\n## 줄거리\n\n강성한 다이라 가문은 권세의 절정에 오른 뒤 미나모토 가문과의 전쟁에서 패한다. 이세 평에서의 패배와 단노우라 해전, 인물들의 몰락을 통해 한 가문의 흥망이 반복되는 무상함을 그린다.\n\n## 주요 인물·개념\n\n다이라노 기요모리, 다이라노 아쓰모리, 미나모토노 요리토모, 겐레이몬인\n\n## 주요 주제\n\n무상과 권력의 덧없음, 전쟁과 애도, 충성과 명예\n\n## 함께 읽기\n\n[겐지 이야기](./tale-genji.md) · [마쿠라노소시](./pillow-book.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Tale%20of%20the%20Heike) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Tale%20of%20the%20Heike)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "journey-west",
+      "title": "서유기",
+      "markdown": "---\ntitle: \"서유기\"\nauthor: \"오승은(전통적 귀속)\"\ntradition: \"중국 고전\"\nperiod: \"명대 중국\"\ngenre: \"신마·모험소설\"\n---\n\n# 서유기\n\n- **저자**: 오승은(전통적 귀속)\n- **원제**: Journey to the West\n- **전통·지역**: 중국 고전\n- **시대**: 명대 중국\n- **형식**: 신마·모험소설\n\n## 줄거리\n\n현장 삼장은 불경을 구하러 서쪽으로 떠나고 손오공·저팔계·사오정이 제자가 되어 동행한다. 일행은 요괴와 유혹, 난관을 거듭 만나며 삼장의 자비와 손오공의 힘을 시험받고, 긴 여정 끝에 경전을 얻는다.\n\n## 주요 인물·개념\n\n삼장, 손오공, 저팔계, 사오정\n\n## 주요 주제\n\n수행과 자기 절제, 동료애, 욕망을 넘어서는 여정\n\n## 함께 읽기\n\n[삼국지연의](./three-kingdoms.md) · [수호전](./water-margin.md) · [홍루몽](./dream-red-chamber.md) · [논어](./analects.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Journey%20to%20the%20West) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Journey%20to%20the%20West)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "three-kingdoms",
+      "title": "삼국지연의",
+      "markdown": "---\ntitle: \"삼국지연의\"\nauthor: \"나관중(전통적 귀속)\"\ntradition: \"중국 고전\"\nperiod: \"명대 중국\"\ngenre: \"역사소설\"\n---\n\n# 삼국지연의\n\n- **저자**: 나관중(전통적 귀속)\n- **원제**: Romance of the Three Kingdoms\n- **전통·지역**: 중국 고전\n- **시대**: 명대 중국\n- **형식**: 역사소설\n\n## 줄거리\n\n후한 말 황건적의 난을 배경으로 유비·관우·장비가 의형제를 맺고 천하를 바로잡으려 한다. 조조와 손권을 비롯한 군웅들이 세력을 다투고, 적벽대전과 촉·위·오의 전쟁을 거쳐 위진 교체로 향한다.\n\n## 주요 인물·개념\n\n유비, 관우, 장비, 조조, 제갈량, 손권\n\n## 주요 주제\n\n충의와 권모술수, 통일과 분열, 이상과 현실 정치\n\n## 함께 읽기\n\n[서유기](./journey-west.md) · [수호전](./water-margin.md) · [홍루몽](./dream-red-chamber.md) · [논어](./analects.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Romance%20of%20the%20Three%20Kingdoms) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Romance%20of%20the%20Three%20Kingdoms)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "water-margin",
+      "title": "수호전",
+      "markdown": "---\ntitle: \"수호전\"\nauthor: \"시내암(전통적 귀속·편찬 과정 논쟁)\"\ntradition: \"중국 고전\"\nperiod: \"명대 중국\"\ngenre: \"영웅 군담소설\"\n---\n\n# 수호전\n\n- **저자**: 시내암(전통적 귀속·편찬 과정 논쟁)\n- **원제**: Water Margin\n- **전통·지역**: 중국 고전\n- **시대**: 명대 중국\n- **형식**: 영웅 군담소설\n\n## 줄거리\n\n부패한 관료와 억울한 처지에 몰린 인물들이 양산박으로 모여 108명의 호걸을 이룬다. 이들은 관군과 맞서며 의리를 나누지만, 조정의 귀순을 받아들인 뒤에는 외적 토벌과 내부 갈등으로 세력이 흩어진다.\n\n## 주요 인물·개념\n\n송강, 노지심, 무송, 임충, 이규\n\n## 주요 주제\n\n부패에 대한 저항, 의리와 폭력, 반란의 한계\n\n## 함께 읽기\n\n[서유기](./journey-west.md) · [삼국지연의](./three-kingdoms.md) · [홍루몽](./dream-red-chamber.md) · [논어](./analects.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Water%20Margin) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Water%20Margin)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "dream-red-chamber",
+      "title": "홍루몽",
+      "markdown": "---\ntitle: \"홍루몽\"\nauthor: \"조설근(후반부 편찬·저자 논쟁 포함)\"\ntradition: \"중국 고전\"\nperiod: \"청대 중국\"\ngenre: \"가문·풍속 장편소설\"\n---\n\n# 홍루몽\n\n- **저자**: 조설근(후반부 편찬·저자 논쟁 포함)\n- **원제**: Dream of the Red Chamber\n- **전통·지역**: 중국 고전\n- **시대**: 청대 중국\n- **형식**: 가문·풍속 장편소설\n\n## 줄거리\n\n영화로운 가씨 집안의 젊은 보옥은 사촌 대옥과 보채 사이에서 애정과 가문의 기대에 얽힌다. 대관원의 생활과 여러 여성의 운명이 펼쳐지는 동안 가문은 경제·정치적 쇠락을 맞고, 화려했던 세계는 해체된다.\n\n## 주요 인물·개념\n\n가보옥, 임대옥, 설보채, 왕희봉\n\n## 주요 주제\n\n가문의 흥망, 여성의 삶, 욕망과 무상\n\n## 함께 읽기\n\n[서유기](./journey-west.md) · [삼국지연의](./three-kingdoms.md) · [수호전](./water-margin.md) · [논어](./analects.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Dream%20of%20the%20Red%20Chamber) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Dream%20of%20the%20Red%20Chamber)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "analects",
+      "title": "논어",
+      "markdown": "---\ntitle: \"논어\"\nauthor: \"공자와 제자들의 어록·후대 편집\"\ntradition: \"중국 고전\"\nperiod: \"춘추 시대 이후 편찬\"\ngenre: \"철학 어록집\"\n---\n\n# 논어\n\n- **저자**: 공자와 제자들의 어록·후대 편집\n- **원제**: The Analects\n- **전통·지역**: 중국 고전\n- **시대**: 춘추 시대 이후 편찬\n- **형식**: 철학 어록집\n\n## 줄거리\n\n공자와 제자들의 문답, 행적, 짧은 가르침을 엮어 배움과 인(仁), 예, 정치의 원리를 다룬다. 한 줄의 말과 일화가 반복되며 군자다운 삶과 통치의 기준을 탐구한다.\n\n## 주요 인물·개념\n\n공자, 안회, 자공, 자로 등 제자들\n\n## 주요 주제\n\n배움과 수양, 인과 예, 덕에 기반한 정치\n\n## 함께 읽기\n\n[서유기](./journey-west.md) · [삼국지연의](./three-kingdoms.md) · [수호전](./water-margin.md) · [홍루몽](./dream-red-chamber.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Analects) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Analects)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "chunhyangjeon",
+      "title": "춘향전",
+      "markdown": "---\ntitle: \"춘향전\"\nauthor: \"작자 미상\"\ntradition: \"한국 고전\"\nperiod: \"조선 후기 판소리·소설 전통\"\ngenre: \"판소리계 애정소설\"\n---\n\n# 춘향전\n\n- **저자**: 작자 미상\n- **원제**: The Tale of Chunhyang\n- **전통·지역**: 한국 고전\n- **시대**: 조선 후기 판소리·소설 전통\n- **형식**: 판소리계 애정소설\n\n## 줄거리\n\n남원 부사의 아들 이몽룡과 기생의 딸 성춘향은 신분의 차이를 넘어 사랑을 약속한다. 새 사또 변학도가 춘향에게 수청을 강요하고 옥에 가두지만, 과거에 급제한 몽룡이 암행어사로 돌아와 부패한 권력을 벌하고 두 사람은 다시 만난다.\n\n## 주요 인물·개념\n\n성춘향, 이몽룡, 변학도, 월매, 방자\n\n## 주요 주제\n\n사랑과 신의, 신분 질서의 긴장, 탐관오리 비판\n\n## 함께 읽기\n\n[홍길동전](./hong-gildong.md) · [구운몽](./cloud-dream-nine.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Tale%20of%20Chunhyang) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Tale%20of%20Chunhyang)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "hong-gildong",
+      "title": "홍길동전",
+      "markdown": "---\ntitle: \"홍길동전\"\nauthor: \"허균(전통적 귀속)\"\ntradition: \"한국 고전\"\nperiod: \"조선 후기\"\ngenre: \"한글 영웅소설\"\n---\n\n# 홍길동전\n\n- **저자**: 허균(전통적 귀속)\n- **원제**: The Tale of Hong Gildong\n- **전통·지역**: 한국 고전\n- **시대**: 조선 후기\n- **형식**: 한글 영웅소설\n\n## 줄거리\n\n홍 판서의 서자로 태어난 길동은 신분 차별로 집안에서 뜻을 펴지 못한다. 집을 떠난 그는 활빈당을 이끌어 탐관오리의 재물을 빼앗아 나누고, 조선을 떠나 율도국을 세워 새로운 질서를 꿈꾼다.\n\n## 주요 인물·개념\n\n홍길동, 홍 판서, 춘섬, 활빈당 동료들\n\n## 주요 주제\n\n적서 차별 비판, 정의로운 분배, 이상 국가의 상상\n\n## 함께 읽기\n\n[춘향전](./chunhyangjeon.md) · [구운몽](./cloud-dream-nine.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Tale%20of%20Hong%20Gildong) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Tale%20of%20Hong%20Gildong)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "cloud-dream-nine",
+      "title": "구운몽",
+      "markdown": "---\ntitle: \"구운몽\"\nauthor: \"김만중\"\ntradition: \"한국 고전\"\nperiod: \"조선 후기\"\ngenre: \"몽자류 한문소설\"\n---\n\n# 구운몽\n\n- **저자**: 김만중\n- **원제**: The Cloud Dream of the Nine\n- **전통·지역**: 한국 고전\n- **시대**: 조선 후기\n- **형식**: 몽자류 한문소설\n\n## 줄거리\n\n승려 성진은 속세의 욕망을 품었다가 꿈속에서 양소유가 되어 높은 관직과 부귀, 여덟 여성과의 인연을 모두 누린다. 생애의 절정에서 꿈에서 깨어난 그는 화려한 삶의 덧없음을 깨닫고 수행의 의미를 돌아본다.\n\n## 주요 인물·개념\n\n성진, 양소유, 팔선녀\n\n## 주요 주제\n\n꿈과 현실, 욕망과 무상, 유교적 성공과 불교적 깨달음\n\n## 함께 읽기\n\n[춘향전](./chunhyangjeon.md) · [홍길동전](./hong-gildong.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Cloud%20Dream%20of%20the%20Nine) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Cloud%20Dream%20of%20the%20Nine)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "gilgamesh",
+      "title": "길가메시 서사시",
+      "markdown": "---\ntitle: \"길가메시 서사시\"\nauthor: \"고대 메소포타미아의 무명 시인·필경사들\"\ntradition: \"메소포타미아 고전\"\nperiod: \"수메르·바빌로니아 고대\"\ngenre: \"영웅 서사시\"\n---\n\n# 길가메시 서사시\n\n- **저자**: 고대 메소포타미아의 무명 시인·필경사들\n- **원제**: The Epic of Gilgamesh\n- **전통·지역**: 메소포타미아 고전\n- **시대**: 수메르·바빌로니아 고대\n- **형식**: 영웅 서사시\n\n## 줄거리\n\n우루크의 왕 길가메시는 야생에서 온 엔키두와 싸운 뒤 친구가 된다. 엔키두의 죽음에 충격을 받은 길가메시는 불멸을 찾아 여행하지만 영생을 얻지 못하고, 인간의 유한성과 도시를 세운 자신의 흔적을 받아들인다.\n\n## 주요 인물·개념\n\n길가메시, 엔키두, 우트나피쉬팀, 이슈타르\n\n## 주요 주제\n\n우정과 애도, 죽음과 불멸, 인간의 한계\n\n## 함께 읽기\n\n이 전통의 작품은 목록을 참고하세요.\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Epic%20of%20Gilgamesh) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Epic%20of%20Gilgamesh)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "beowulf",
+      "title": "베오울프",
+      "markdown": "---\ntitle: \"베오울프\"\nauthor: \"작자 미상\"\ntradition: \"유럽 중세·르네상스\"\nperiod: \"고대 영어 서사 전통\"\ngenre: \"영웅 서사시\"\n---\n\n# 베오울프\n\n- **저자**: 작자 미상\n- **원제**: Beowulf\n- **전통·지역**: 유럽 중세·르네상스\n- **시대**: 고대 영어 서사 전통\n- **형식**: 영웅 서사시\n\n## 줄거리\n\n게아트족의 용사 베오울프는 덴마크 왕 흐로스가르의 궁전을 괴롭히는 괴물 그렌델과 그 어미를 물리친다. 훗날 왕이 된 그는 백성을 위협하는 용과 마지막 전투를 벌이며, 승리 뒤 치른 대가와 영웅의 죽음을 남긴다.\n\n## 주요 인물·개념\n\n베오울프, 흐로스가르, 그렌델, 용\n\n## 주요 주제\n\n영웅적 명예, 공동체의 수호, 죽음과 기억\n\n## 함께 읽기\n\n[니벨룽겐의 노래](./nibelungenlied.md) · [롤랑의 노래](./song-of-roland.md) · [캔터베리 이야기](./canterbury-tales.md) · [신곡](./divine-comedy.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/16328)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "nibelungenlied",
+      "title": "니벨룽겐의 노래",
+      "markdown": "---\ntitle: \"니벨룽겐의 노래\"\nauthor: \"작자 미상\"\ntradition: \"유럽 중세·르네상스\"\nperiod: \"중세 독일\"\ngenre: \"영웅 서사시\"\n---\n\n# 니벨룽겐의 노래\n\n- **저자**: 작자 미상\n- **원제**: The Nibelungenlied\n- **전통·지역**: 유럽 중세·르네상스\n- **시대**: 중세 독일\n- **형식**: 영웅 서사시\n\n## 줄거리\n\n지크프리트는 크림힐트와 혼인하지만 브륀힐트와의 갈등, 궁정의 기만 속에서 살해된다. 남편의 죽음과 보물의 탈취를 겪은 크림힐트는 훈족의 궁정에서 복수를 계획하고, 연회는 여러 영웅이 죽는 참극으로 끝난다.\n\n## 주요 인물·개념\n\n지크프리트, 크림힐트, 하겐, 브륀힐트\n\n## 주요 주제\n\n복수와 명예, 궁정의 배신, 영웅 서사의 비극\n\n## 함께 읽기\n\n[베오울프](./beowulf.md) · [롤랑의 노래](./song-of-roland.md) · [캔터베리 이야기](./canterbury-tales.md) · [신곡](./divine-comedy.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Nibelungenlied) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Nibelungenlied)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "song-of-roland",
+      "title": "롤랑의 노래",
+      "markdown": "---\ntitle: \"롤랑의 노래\"\nauthor: \"작자 미상\"\ntradition: \"유럽 중세·르네상스\"\nperiod: \"중세 프랑스\"\ngenre: \"무훈시\"\n---\n\n# 롤랑의 노래\n\n- **저자**: 작자 미상\n- **원제**: The Song of Roland\n- **전통·지역**: 유럽 중세·르네상스\n- **시대**: 중세 프랑스\n- **형식**: 무훈시\n\n## 줄거리\n\n샤를마뉴의 군대가 이베리아 원정에서 돌아가던 중 후위대장 롤랑은 론스보 전투에서 적군에 포위된다. 그는 지원 요청을 늦게 한 뒤 뿔피리를 불고 끝까지 싸우며, 황제는 전사들의 죽음에 대한 응징과 애도를 수행한다.\n\n## 주요 인물·개념\n\n롤랑, 올리비에, 샤를마뉴, 가늘롱\n\n## 주요 주제\n\n봉건적 충성, 명예와 오만, 전쟁의 희생\n\n## 함께 읽기\n\n[베오울프](./beowulf.md) · [니벨룽겐의 노래](./nibelungenlied.md) · [캔터베리 이야기](./canterbury-tales.md) · [신곡](./divine-comedy.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Song%20of%20Roland) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Song%20of%20Roland)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "canterbury-tales",
+      "title": "캔터베리 이야기",
+      "markdown": "---\ntitle: \"캔터베리 이야기\"\nauthor: \"제프리 초서\"\ntradition: \"유럽 중세·르네상스\"\nperiod: \"14세기 영국\"\ngenre: \"순례자 이야기 모음\"\n---\n\n# 캔터베리 이야기\n\n- **저자**: 제프리 초서\n- **원제**: The Canterbury Tales\n- **전통·지역**: 유럽 중세·르네상스\n- **시대**: 14세기 영국\n- **형식**: 순례자 이야기 모음\n\n## 줄거리\n\n캔터베리로 순례하는 다양한 계층의 여행자들이 여관 주인의 제안에 따라 길 위에서 이야기를 겨룬다. 기사·방앗간 주인·수녀원장 등 화자들의 이야기와 말투가 교회, 결혼, 계급, 탐욕을 다채롭게 비춘다.\n\n## 주요 인물·개념\n\n바스의 여인, 기사, 밀러, 사면사 등 순례자들\n\n## 주요 주제\n\n계층과 권위, 욕망과 도덕, 이야기꾼의 목소리\n\n## 함께 읽기\n\n[베오울프](./beowulf.md) · [니벨룽겐의 노래](./nibelungenlied.md) · [롤랑의 노래](./song-of-roland.md) · [신곡](./divine-comedy.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/2383)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "divine-comedy",
+      "title": "신곡",
+      "markdown": "---\ntitle: \"신곡\"\nauthor: \"단테 알리기에리\"\ntradition: \"유럽 중세·르네상스\"\nperiod: \"14세기 이탈리아\"\ngenre: \"알레고리 서사시\"\n---\n\n# 신곡\n\n- **저자**: 단테 알리기에리\n- **원제**: The Divine Comedy\n- **전통·지역**: 유럽 중세·르네상스\n- **시대**: 14세기 이탈리아\n- **형식**: 알레고리 서사시\n\n## 줄거리\n\n화자 단테는 어두운 숲에서 길을 잃고 베르길리우스의 안내로 지옥과 연옥을 지난다. 베아트리체와 함께 천국을 오르며 죄와 구원, 사랑과 우주의 질서를 탐색하고 신의 빛을 마주한다.\n\n## 주요 인물·개념\n\n단테, 베르길리우스, 베아트리체\n\n## 주요 주제\n\n죄와 구원, 정의와 자비, 인간의 영적 여정\n\n## 함께 읽기\n\n[베오울프](./beowulf.md) · [니벨룽겐의 노래](./nibelungenlied.md) · [롤랑의 노래](./song-of-roland.md) · [캔터베리 이야기](./canterbury-tales.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Divine%20Comedy) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Divine%20Comedy)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "decameron",
+      "title": "데카메론",
+      "markdown": "---\ntitle: \"데카메론\"\nauthor: \"조반니 보카치오\"\ntradition: \"유럽 중세·르네상스\"\nperiod: \"14세기 이탈리아\"\ngenre: \"액자식 단편집\"\n---\n\n# 데카메론\n\n- **저자**: 조반니 보카치오\n- **원제**: The Decameron\n- **전통·지역**: 유럽 중세·르네상스\n- **시대**: 14세기 이탈리아\n- **형식**: 액자식 단편집\n\n## 줄거리\n\n흑사병을 피해 피렌체 교외로 물러난 열 명의 젊은이들이 열흘 동안 하루 한 주제를 정해 이야기를 들려준다. 사랑·재치·속임수·운명의 역전이 귀족부터 상인과 성직자까지 다양한 인물의 삶을 비춘다.\n\n## 주요 인물·개념\n\n일곱 여성과 세 남성 이야기꾼, 각 이야기의 인물들\n\n## 주요 주제\n\n재치와 욕망, 운명의 변화, 현실 사회의 풍자\n\n## 함께 읽기\n\n[베오울프](./beowulf.md) · [니벨룽겐의 노래](./nibelungenlied.md) · [롤랑의 노래](./song-of-roland.md) · [캔터베리 이야기](./canterbury-tales.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Decameron) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Decameron)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "morte-arthur",
+      "title": "아서 왕의 죽음",
+      "markdown": "---\ntitle: \"아서 왕의 죽음\"\nauthor: \"토머스 맬러리\"\ntradition: \"유럽 중세·르네상스\"\nperiod: \"15세기 영국\"\ngenre: \"기사도 로맨스\"\n---\n\n# 아서 왕의 죽음\n\n- **저자**: 토머스 맬러리\n- **원제**: Le Morte d'Arthur\n- **전통·지역**: 유럽 중세·르네상스\n- **시대**: 15세기 영국\n- **형식**: 기사도 로맨스\n\n## 줄거리\n\n아서가 왕위를 세우고 원탁의 기사들이 모험을 떠나 성배를 찾는다. 랜슬롯과 귀네비어의 사랑, 모드레드의 반란이 기사단의 신뢰를 무너뜨리고, 아서는 치명상을 입은 채 아발론으로 향하며 왕국은 무너진다.\n\n## 주요 인물·개념\n\n아서 왕, 랜슬롯, 귀네비어, 가웨인, 모드레드\n\n## 주요 주제\n\n기사도와 충성, 사랑과 배신, 이상적 왕국의 붕괴\n\n## 함께 읽기\n\n[베오울프](./beowulf.md) · [니벨룽겐의 노래](./nibelungenlied.md) · [롤랑의 노래](./song-of-roland.md) · [캔터베리 이야기](./canterbury-tales.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Le%20Morte%20d'Arthur) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Le%20Morte%20d'Arthur)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "don-quixote",
+      "title": "돈키호테",
+      "markdown": "---\ntitle: \"돈키호테\"\nauthor: \"미겔 데 세르반테스\"\ntradition: \"유럽 중세·르네상스\"\nperiod: \"17세기 스페인\"\ngenre: \"풍자·모험소설\"\n---\n\n# 돈키호테\n\n- **저자**: 미겔 데 세르반테스\n- **원제**: Don Quixote\n- **전통·지역**: 유럽 중세·르네상스\n- **시대**: 17세기 스페인\n- **형식**: 풍자·모험소설\n\n## 줄거리\n\n기사도 이야기에 빠진 알론소 키하노는 돈키호테라 이름 짓고 산초 판사와 모험을 떠난다. 풍차를 거인으로 착각하는 등 현실과 환상을 뒤섞지만, 두 사람의 여정은 이상을 좇는 마음과 세상의 냉혹함을 함께 보여 준다.\n\n## 주요 인물·개념\n\n돈키호테, 산초 판사, 둘시네아\n\n## 주요 주제\n\n이상과 현실, 책과 독자의 영향, 우정과 자기 인식\n\n## 함께 읽기\n\n[베오울프](./beowulf.md) · [니벨룽겐의 노래](./nibelungenlied.md) · [롤랑의 노래](./song-of-roland.md) · [캔터베리 이야기](./canterbury-tales.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/996)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "hamlet",
+      "title": "햄릿",
+      "markdown": "---\ntitle: \"햄릿\"\nauthor: \"윌리엄 셰익스피어\"\ntradition: \"영국 르네상스극\"\nperiod: \"17세기 초 영국\"\ngenre: \"비극\"\n---\n\n# 햄릿\n\n- **저자**: 윌리엄 셰익스피어\n- **원제**: Hamlet\n- **전통·지역**: 영국 르네상스극\n- **시대**: 17세기 초 영국\n- **형식**: 비극\n\n## 줄거리\n\n덴마크 왕자 햄릿은 아버지의 유령에게 숙부 클로디어스가 왕을 살해했다는 말을 듣는다. 그는 복수를 확신하지 못해 연극으로 진실을 떠보고, 오필리어와 어머니의 관계까지 파국으로 몰아간 끝에 궁정의 결투에서 모두를 잃는다.\n\n## 주요 인물·개념\n\n햄릿, 클로디어스, 거트루드, 오필리어, 호레이쇼\n\n## 주요 주제\n\n복수와 망설임, 권력의 부패, 행동과 도덕\n\n## 함께 읽기\n\n[맥베스](./macbeth.md) · [리어왕](./king-lear.md) · [로미오와 줄리엣](./romeo-juliet.md) · [오셀로](./othello.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/1524)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "macbeth",
+      "title": "맥베스",
+      "markdown": "---\ntitle: \"맥베스\"\nauthor: \"윌리엄 셰익스피어\"\ntradition: \"영국 르네상스극\"\nperiod: \"17세기 초 영국\"\ngenre: \"비극\"\n---\n\n# 맥베스\n\n- **저자**: 윌리엄 셰익스피어\n- **원제**: Macbeth\n- **전통·지역**: 영국 르네상스극\n- **시대**: 17세기 초 영국\n- **형식**: 비극\n\n## 줄거리\n\n마녀들의 예언을 들은 맥베스는 왕이 될 욕망에 사로잡혀 아내의 부추김 속에 덩컨 왕을 살해한다. 왕좌를 지키려는 폭력은 더 많은 희생을 부르고, 환영과 죄책감에 시달리는 부부는 결국 반란군에게 무너진다.\n\n## 주요 인물·개념\n\n맥베스, 맥베스 부인, 덩컨, 뱅코, 세 마녀\n\n## 주요 주제\n\n권력욕과 죄책감, 예언과 선택, 폭력의 연쇄\n\n## 함께 읽기\n\n[햄릿](./hamlet.md) · [리어왕](./king-lear.md) · [로미오와 줄리엣](./romeo-juliet.md) · [오셀로](./othello.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/1533)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "king-lear",
+      "title": "리어왕",
+      "markdown": "---\ntitle: \"리어왕\"\nauthor: \"윌리엄 셰익스피어\"\ntradition: \"영국 르네상스극\"\nperiod: \"17세기 초 영국\"\ngenre: \"비극\"\n---\n\n# 리어왕\n\n- **저자**: 윌리엄 셰익스피어\n- **원제**: King Lear\n- **전통·지역**: 영국 르네상스극\n- **시대**: 17세기 초 영국\n- **형식**: 비극\n\n## 줄거리\n\n늙은 리어 왕은 딸들에게 사랑의 말을 요구하고 아첨한 두 딸에게 영토를 나누며 진실하게 말한 코델리아를 내친다. 배신과 내전, 폭풍 속에서 리어는 권력과 판단력을 잃고 뒤늦게 가족을 이해하지만 화해는 비극으로 끝난다.\n\n## 주요 인물·개념\n\n리어, 코델리아, 고너릴, 리건, 글로스터\n\n## 주요 주제\n\n권력과 가족, 진실과 아첨, 인간의 취약성\n\n## 함께 읽기\n\n[햄릿](./hamlet.md) · [맥베스](./macbeth.md) · [로미오와 줄리엣](./romeo-juliet.md) · [오셀로](./othello.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/1532)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "romeo-juliet",
+      "title": "로미오와 줄리엣",
+      "markdown": "---\ntitle: \"로미오와 줄리엣\"\nauthor: \"윌리엄 셰익스피어\"\ntradition: \"영국 르네상스극\"\nperiod: \"16세기 말 영국\"\ngenre: \"비극\"\n---\n\n# 로미오와 줄리엣\n\n- **저자**: 윌리엄 셰익스피어\n- **원제**: Romeo and Juliet\n- **전통·지역**: 영국 르네상스극\n- **시대**: 16세기 말 영국\n- **형식**: 비극\n\n## 줄거리\n\n베로나의 원수 집안에서 자란 로미오와 줄리엣은 무도회에서 만나 사랑을 맹세하고 비밀리에 혼인한다. 싸움과 추방, 잘못 전달된 계획이 두 사람을 갈라놓고, 연인의 죽음 뒤에야 몬태규와 캐풀렛 가문은 오랜 원한을 멈춘다.\n\n## 주요 인물·개념\n\n로미오, 줄리엣, 유모, 머큐쇼, 티볼트\n\n## 주요 주제\n\n사랑과 적대, 충동과 우연, 세대 갈등\n\n## 함께 읽기\n\n[햄릿](./hamlet.md) · [맥베스](./macbeth.md) · [리어왕](./king-lear.md) · [오셀로](./othello.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/1513)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "othello",
+      "title": "오셀로",
+      "markdown": "---\ntitle: \"오셀로\"\nauthor: \"윌리엄 셰익스피어\"\ntradition: \"영국 르네상스극\"\nperiod: \"17세기 초 영국\"\ngenre: \"비극\"\n---\n\n# 오셀로\n\n- **저자**: 윌리엄 셰익스피어\n- **원제**: Othello\n- **전통·지역**: 영국 르네상스극\n- **시대**: 17세기 초 영국\n- **형식**: 비극\n\n## 줄거리\n\n베네치아 장군 오셀로는 데스데모나와 결혼하지만 기수 이아고의 조작으로 아내의 정절을 의심한다. 손수건 하나가 거짓 증거가 되고 질투가 판단을 잠식해 오셀로는 돌이킬 수 없는 폭력을 저지른다.\n\n## 주요 인물·개념\n\n오셀로, 데스데모나, 이아고, 에밀리아, 카시오\n\n## 주요 주제\n\n질투와 조작, 인종·권력의 편견, 증거와 오판\n\n## 함께 읽기\n\n[햄릿](./hamlet.md) · [맥베스](./macbeth.md) · [리어왕](./king-lear.md) · [로미오와 줄리엣](./romeo-juliet.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/1531)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "tempest",
+      "title": "폭풍우",
+      "markdown": "---\ntitle: \"폭풍우\"\nauthor: \"윌리엄 셰익스피어\"\ntradition: \"영국 르네상스극\"\nperiod: \"17세기 초 영국\"\ngenre: \"희비극·로맨스\"\n---\n\n# 폭풍우\n\n- **저자**: 윌리엄 셰익스피어\n- **원제**: The Tempest\n- **전통·지역**: 영국 르네상스극\n- **시대**: 17세기 초 영국\n- **형식**: 희비극·로맨스\n\n## 줄거리\n\n밀라노 공작 자리에서 쫓겨난 프로스페로는 딸 미란다와 섬에서 마법을 익힌다. 그는 난파를 일으켜 원수들을 섬으로 불러들여 배신의 내막을 드러내고, 딸의 사랑과 용서를 거쳐 권력을 내려놓는다.\n\n## 주요 인물·개념\n\n프로스페로, 미란다, 아리엘, 칼리번, 퍼디난드\n\n## 주요 주제\n\n권력과 용서, 지배와 자유, 환상과 연극\n\n## 함께 읽기\n\n[햄릿](./hamlet.md) · [맥베스](./macbeth.md) · [리어왕](./king-lear.md) · [로미오와 줄리엣](./romeo-juliet.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/23042)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "paradise-lost",
+      "title": "실낙원",
+      "markdown": "---\ntitle: \"실낙원\"\nauthor: \"존 밀턴\"\ntradition: \"영국 르네상스극\"\nperiod: \"17세기 영국\"\ngenre: \"종교 서사시\"\n---\n\n# 실낙원\n\n- **저자**: 존 밀턴\n- **원제**: Paradise Lost\n- **전통·지역**: 영국 르네상스극\n- **시대**: 17세기 영국\n- **형식**: 종교 서사시\n\n## 줄거리\n\n사탄과 반역한 천사들이 천국에서 패한 뒤 지옥에서 새 계획을 세운다. 사탄은 에덴에 침입해 아담과 이브를 유혹하고, 두 사람은 금단의 열매를 먹은 뒤 낙원에서 추방되지만 미래의 구원에 대한 전망을 얻는다.\n\n## 주요 인물·개념\n\n사탄, 아담, 이브, 미카엘\n\n## 주요 주제\n\n자유의지와 복종, 타락과 구원, 반역과 권력\n\n## 함께 읽기\n\n[햄릿](./hamlet.md) · [맥베스](./macbeth.md) · [리어왕](./king-lear.md) · [로미오와 줄리엣](./romeo-juliet.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/20)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "pilgrims-progress",
+      "title": "천로역정",
+      "markdown": "---\ntitle: \"천로역정\"\nauthor: \"존 버니언\"\ntradition: \"영국 르네상스극\"\nperiod: \"17세기 영국\"\ngenre: \"기독교 우의소설\"\n---\n\n# 천로역정\n\n- **저자**: 존 버니언\n- **원제**: The Pilgrim's Progress\n- **전통·지역**: 영국 르네상스극\n- **시대**: 17세기 영국\n- **형식**: 기독교 우의소설\n\n## 줄거리\n\n기독교인은 멸망의 도시를 떠나 등에 진 짐을 벗고 천성에 도달하려고 순례길에 오른다. 절망의 늪, 허영의 시장, 의심의 성 같은 상징적 장소에서 동료를 만나고 유혹과 두려움을 통과한다.\n\n## 주요 인물·개념\n\n기독교인, 신실, 소망, 거인 절망\n\n## 주요 주제\n\n신앙의 여정, 유혹과 인내, 우의적 자기 성찰\n\n## 함께 읽기\n\n[햄릿](./hamlet.md) · [맥베스](./macbeth.md) · [리어왕](./king-lear.md) · [로미오와 줄리엣](./romeo-juliet.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/131)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "faust",
+      "title": "파우스트",
+      "markdown": "---\ntitle: \"파우스트\"\nauthor: \"요한 볼프강 폰 괴테\"\ntradition: \"근세 유럽\"\nperiod: \"19세기 독일\"\ngenre: \"비극·극시\"\n---\n\n# 파우스트\n\n- **저자**: 요한 볼프강 폰 괴테\n- **원제**: Faust\n- **전통·지역**: 근세 유럽\n- **시대**: 19세기 독일\n- **형식**: 비극·극시\n\n## 줄거리\n\n학문에 만족하지 못한 파우스트는 메피스토펠레스와 계약하고 삶의 경험을 새로 얻는다. 그 대가로 그레트헨의 비극을 초래하고, 후속부에서는 권력·예술·사업의 세계를 거쳐 인간의 노력과 구원의 문제를 만난다.\n\n## 주요 인물·개념\n\n파우스트, 메피스토펠레스, 그레트헨\n\n## 주요 주제\n\n지식과 욕망, 책임과 구원, 끊임없는 노력\n\n## 함께 읽기\n\n[타르튀프](./tartuffe.md) · [캉디드](./candide.md) · [로빈슨 크루소](./robinson-crusoe.md) · [걸리버 여행기](./gullivers-travels.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Faust) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Faust)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "tartuffe",
+      "title": "타르튀프",
+      "markdown": "---\ntitle: \"타르튀프\"\nauthor: \"몰리에르\"\ntradition: \"근세 유럽\"\nperiod: \"17세기 프랑스\"\ngenre: \"풍자 희극\"\n---\n\n# 타르튀프\n\n- **저자**: 몰리에르\n- **원제**: Tartuffe\n- **전통·지역**: 근세 유럽\n- **시대**: 17세기 프랑스\n- **형식**: 풍자 희극\n\n## 줄거리\n\n독실한 체하는 타르튀프에게 속은 오르공은 그를 집에 들이고 재산과 딸의 혼인까지 맡기려 한다. 가족은 위선을 폭로하려 애쓰지만 오르공은 믿지 않고, 타르튀프의 본색이 드러나며 권력의 개입으로 집안이 구해진다.\n\n## 주요 인물·개념\n\n타르튀프, 오르공, 엘미르, 도린, 클레앙트\n\n## 주요 주제\n\n종교적 위선, 권위와 판단, 가족의 연대\n\n## 함께 읽기\n\n[파우스트](./faust.md) · [캉디드](./candide.md) · [로빈슨 크루소](./robinson-crusoe.md) · [걸리버 여행기](./gullivers-travels.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Tartuffe) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Tartuffe)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "candide",
+      "title": "캉디드",
+      "markdown": "---\ntitle: \"캉디드\"\nauthor: \"볼테르\"\ntradition: \"근세 유럽\"\nperiod: \"18세기 프랑스\"\ngenre: \"철학적 풍자소설\"\n---\n\n# 캉디드\n\n- **저자**: 볼테르\n- **원제**: Candide\n- **전통·지역**: 근세 유럽\n- **시대**: 18세기 프랑스\n- **형식**: 철학적 풍자소설\n\n## 줄거리\n\n낙관주의를 배운 캉디드는 전쟁·재난·종교재판을 잇달아 겪으며 세계가 최선의 상태라는 주장을 시험한다. 그는 퀴네공드와 동료들을 찾아 여러 나라를 떠돈 뒤, 거대한 이론보다 각자의 작은 일을 돌보는 삶을 택한다.\n\n## 주요 인물·개념\n\n캉디드, 팡글로스, 퀴네공드, 마르틴\n\n## 주요 주제\n\n맹목적 낙관 비판, 전쟁과 종교 권력, 실천적 삶\n\n## 함께 읽기\n\n[파우스트](./faust.md) · [타르튀프](./tartuffe.md) · [로빈슨 크루소](./robinson-crusoe.md) · [걸리버 여행기](./gullivers-travels.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Candide) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Candide)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "robinson-crusoe",
+      "title": "로빈슨 크루소",
+      "markdown": "---\ntitle: \"로빈슨 크루소\"\nauthor: \"대니얼 디포\"\ntradition: \"근세 유럽\"\nperiod: \"18세기 영국\"\ngenre: \"모험소설\"\n---\n\n# 로빈슨 크루소\n\n- **저자**: 대니얼 디포\n- **원제**: Robinson Crusoe\n- **전통·지역**: 근세 유럽\n- **시대**: 18세기 영국\n- **형식**: 모험소설\n\n## 줄거리\n\n항해를 꿈꾸던 로빈슨은 난파 뒤 무인도에 홀로 남아 집과 도구를 만들고 생존의 질서를 세운다. 여러 해 뒤 섬을 찾은 프라이데이를 만나고, 구조되어 고향으로 돌아간 뒤 섬에서 보낸 시간과 식민지 확장을 돌아본다.\n\n## 주요 인물·개념\n\n로빈슨 크루소, 프라이데이\n\n## 주요 주제\n\n생존과 노동, 고립과 신앙, 식민지적 시선\n\n## 함께 읽기\n\n[파우스트](./faust.md) · [타르튀프](./tartuffe.md) · [캉디드](./candide.md) · [걸리버 여행기](./gullivers-travels.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Robinson%20Crusoe) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Robinson%20Crusoe)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "gullivers-travels",
+      "title": "걸리버 여행기",
+      "markdown": "---\ntitle: \"걸리버 여행기\"\nauthor: \"조너선 스위프트\"\ntradition: \"근세 유럽\"\nperiod: \"18세기 영국\"\ngenre: \"풍자 모험소설\"\n---\n\n# 걸리버 여행기\n\n- **저자**: 조너선 스위프트\n- **원제**: Gulliver's Travels\n- **전통·지역**: 근세 유럽\n- **시대**: 18세기 영국\n- **형식**: 풍자 모험소설\n\n## 줄거리\n\n의사 걸리버는 항해 도중 소인국과 거인국, 학자들의 섬 라퓨타, 이성적인 말들의 나라를 차례로 여행한다. 낯선 사회를 거울삼아 유럽의 정치·과학·전쟁·인간의 오만을 우스꽝스럽고 때로는 씁쓸하게 비춘다.\n\n## 주요 인물·개념\n\n레뮤얼 걸리버, 릴리퍼트 주민, 브롭딩낵 왕, 후이늠\n\n## 주요 주제\n\n정치와 과학의 풍자, 인간 중심주의, 관점의 상대성\n\n## 함께 읽기\n\n[파우스트](./faust.md) · [타르튀프](./tartuffe.md) · [캉디드](./candide.md) · [로빈슨 크루소](./robinson-crusoe.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Gulliver's%20Travels) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Gulliver's%20Travels)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "werther",
+      "title": "젊은 베르테르의 슬픔",
+      "markdown": "---\ntitle: \"젊은 베르테르의 슬픔\"\nauthor: \"요한 볼프강 폰 괴테\"\ntradition: \"근세 유럽\"\nperiod: \"18세기 독일\"\ngenre: \"서간체 소설\"\n---\n\n# 젊은 베르테르의 슬픔\n\n- **저자**: 요한 볼프강 폰 괴테\n- **원제**: The Sorrows of Young Werther\n- **전통·지역**: 근세 유럽\n- **시대**: 18세기 독일\n- **형식**: 서간체 소설\n\n## 줄거리\n\n젊은 베르테르는 시골에서 로테를 만나 깊이 사랑하지만 그녀는 알베르트와 약혼한 상태다. 편지 속 감정은 점점 고립과 절망으로 기울고, 베르테르는 친구에게 작별을 고한 뒤 비극적 결말을 맞는다.\n\n## 주요 인물·개념\n\n베르테르, 로테, 알베르트\n\n## 주요 주제\n\n감정과 사회적 규범, 짝사랑, 개인의 고립\n\n## 함께 읽기\n\n[파우스트](./faust.md) · [타르튀프](./tartuffe.md) · [캉디드](./candide.md) · [로빈슨 크루소](./robinson-crusoe.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Sorrows%20of%20Young%20Werther) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Sorrows%20of%20Young%20Werther)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "dangerous-liaisons",
+      "title": "위험한 관계",
+      "markdown": "---\ntitle: \"위험한 관계\"\nauthor: \"피에르 쇼데를로 드 라클로\"\ntradition: \"근세 유럽\"\nperiod: \"18세기 프랑스\"\ngenre: \"서간체 소설\"\n---\n\n# 위험한 관계\n\n- **저자**: 피에르 쇼데를로 드 라클로\n- **원제**: Les Liaisons dangereuses\n- **전통·지역**: 근세 유럽\n- **시대**: 18세기 프랑스\n- **형식**: 서간체 소설\n\n## 줄거리\n\n후작 부인 메르테유와 자작 발몽은 타인의 사랑과 명예를 조종하는 내기를 벌인다. 어린 세실과 정숙한 투르벨 부인이 그들의 계획에 휘말리고, 편지에 드러난 계략과 욕망은 복수와 평판의 파멸로 돌아온다.\n\n## 주요 인물·개념\n\n메르테유 후작 부인, 발몽 자작, 투르벨 부인, 세실\n\n## 주요 주제\n\n권력과 성별 정치, 유혹과 조종, 평판과 도덕\n\n## 함께 읽기\n\n[파우스트](./faust.md) · [타르튀프](./tartuffe.md) · [캉디드](./candide.md) · [로빈슨 크루소](./robinson-crusoe.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Les%20Liaisons%20dangereuses) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Les%20Liaisons%20dangereuses)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "pride-prejudice",
+      "title": "오만과 편견",
+      "markdown": "---\ntitle: \"오만과 편견\"\nauthor: \"제인 오스틴\"\ntradition: \"영국 소설\"\nperiod: \"19세기 초 영국\"\ngenre: \"사회·연애소설\"\n---\n\n# 오만과 편견\n\n- **저자**: 제인 오스틴\n- **원제**: Pride and Prejudice\n- **전통·지역**: 영국 소설\n- **시대**: 19세기 초 영국\n- **형식**: 사회·연애소설\n\n## 줄거리\n\n베넷 가문의 둘째 딸 엘리자베스는 부유한 다아시를 오만한 사람으로 여기고, 다아시는 그녀를 계급 차이로 판단한다. 오해와 위기, 편견을 깨는 사건들을 거치며 두 사람은 서로의 성품을 다시 보고 사랑을 선택한다.\n\n## 주요 인물·개념\n\n엘리자베스 베넷, 피츠윌리엄 다아시, 제인 베넷, 리디아\n\n## 주요 주제\n\n계급과 결혼, 첫인상의 오류, 자기 인식\n\n## 함께 읽기\n\n[이성과 감성](./sense-sensibility.md) · [엠마](./emma.md) · [설득](./persuasion.md) · [프랑켄슈타인](./frankenstein.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/1342)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "sense-sensibility",
+      "title": "이성과 감성",
+      "markdown": "---\ntitle: \"이성과 감성\"\nauthor: \"제인 오스틴\"\ntradition: \"영국 소설\"\nperiod: \"19세기 초 영국\"\ngenre: \"사회·연애소설\"\n---\n\n# 이성과 감성\n\n- **저자**: 제인 오스틴\n- **원제**: Sense and Sensibility\n- **전통·지역**: 영국 소설\n- **시대**: 19세기 초 영국\n- **형식**: 사회·연애소설\n\n## 줄거리\n\n아버지를 잃고 재산 상속에서 밀려난 대시우드 자매는 새 집에서 각기 다른 사랑의 경험을 한다. 감정에 솔직한 메리앤은 실망을 겪고, 신중한 엘리너는 비밀스러운 약혼을 견디며, 두 자매는 상실 뒤에 관계를 새로 꾸린다.\n\n## 주요 인물·개념\n\n엘리너와 메리앤 대시우드, 에드워드 페러스, 윌러비 대령\n\n## 주요 주제\n\n감정과 절제, 여성의 경제적 취약성, 가족애\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [엠마](./emma.md) · [설득](./persuasion.md) · [프랑켄슈타인](./frankenstein.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/161)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "emma",
+      "title": "엠마",
+      "markdown": "---\ntitle: \"엠마\"\nauthor: \"제인 오스틴\"\ntradition: \"영국 소설\"\nperiod: \"19세기 초 영국\"\ngenre: \"사회·연애소설\"\n---\n\n# 엠마\n\n- **저자**: 제인 오스틴\n- **원제**: Emma\n- **전통·지역**: 영국 소설\n- **시대**: 19세기 초 영국\n- **형식**: 사회·연애소설\n\n## 줄거리\n\n부유하고 자신감 넘치는 엠마 우드하우스는 친구 해리엇의 짝을 찾아 주려다 주변 사람들의 마음을 오해하고 일을 꼬이게 만든다. 실수와 질투, 솔직한 충고를 거쳐 엠마는 자신이 사랑하는 사람이 누구인지 깨닫는다.\n\n## 주요 인물·개념\n\n엠마 우드하우스, 조지 나이틀리, 해리엇 스미스, 프랭크 처칠\n\n## 주요 주제\n\n자기기만과 성장, 계급과 중매, 공동체의 관찰\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [이성과 감성](./sense-sensibility.md) · [설득](./persuasion.md) · [프랑켄슈타인](./frankenstein.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/158)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "persuasion",
+      "title": "설득",
+      "markdown": "---\ntitle: \"설득\"\nauthor: \"제인 오스틴\"\ntradition: \"영국 소설\"\nperiod: \"19세기 초 영국\"\ngenre: \"사회·연애소설\"\n---\n\n# 설득\n\n- **저자**: 제인 오스틴\n- **원제**: Persuasion\n- **전통·지역**: 영국 소설\n- **시대**: 19세기 초 영국\n- **형식**: 사회·연애소설\n\n## 줄거리\n\n앤 엘리엇은 젊은 시절 가족의 설득으로 가난한 해군 장교 웬트워스와의 약혼을 깼다. 수년 뒤 성공한 함장으로 돌아온 그를 다시 만난 앤은 과거의 후회와 주변의 결혼 계산을 넘어 서로의 마음을 확인한다.\n\n## 주요 인물·개념\n\n앤 엘리엇, 프레더릭 웬트워스, 러셀 부인\n\n## 주요 주제\n\n후회와 두 번째 기회, 계급 이동, 여성의 판단력\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [이성과 감성](./sense-sensibility.md) · [엠마](./emma.md) · [프랑켄슈타인](./frankenstein.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/105)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "frankenstein",
+      "title": "프랑켄슈타인",
+      "markdown": "---\ntitle: \"프랑켄슈타인\"\nauthor: \"메리 셸리\"\ntradition: \"영국 소설\"\nperiod: \"19세기 초 영국\"\ngenre: \"고딕·과학소설\"\n---\n\n# 프랑켄슈타인\n\n- **저자**: 메리 셸리\n- **원제**: Frankenstein; or, The Modern Prometheus\n- **전통·지역**: 영국 소설\n- **시대**: 19세기 초 영국\n- **형식**: 고딕·과학소설\n\n## 줄거리\n\n과학자 빅터 프랑켄슈타인은 생명을 만들지만 창조물을 혐오하며 버린다. 홀로 살아가던 피조물은 인간의 거부와 폭력을 겪고 복수를 택하며, 빅터와 피조물은 북극까지 서로를 쫓아간다.\n\n## 주요 인물·개념\n\n빅터 프랑켄슈타인, 이름 없는 피조물, 엘리자베스, 월턴\n\n## 주요 주제\n\n창조자의 책임, 타자화와 고립, 지식의 윤리\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [이성과 감성](./sense-sensibility.md) · [엠마](./emma.md) · [설득](./persuasion.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/84)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "jane-eyre",
+      "title": "제인 에어",
+      "markdown": "---\ntitle: \"제인 에어\"\nauthor: \"샬럿 브론테\"\ntradition: \"영국 소설\"\nperiod: \"19세기 영국\"\ngenre: \"성장·고딕소설\"\n---\n\n# 제인 에어\n\n- **저자**: 샬럿 브론테\n- **원제**: Jane Eyre\n- **전통·지역**: 영국 소설\n- **시대**: 19세기 영국\n- **형식**: 성장·고딕소설\n\n## 줄거리\n\n고아 제인은 학대받던 어린 시절과 기숙학교를 지나 손필드 저택의 가정교사가 된다. 고용주 로체스터와 사랑에 빠지지만 그의 숨겨진 결혼을 알고 떠나며, 독립과 상속을 거친 뒤 자신이 선택한 방식으로 관계를 맺는다.\n\n## 주요 인물·개념\n\n제인 에어, 에드워드 로체스터, 버사 메이슨, 세인트 존 리버스\n\n## 주요 주제\n\n여성의 독립, 계급과 양심, 사랑과 자기 존엄\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [이성과 감성](./sense-sensibility.md) · [엠마](./emma.md) · [설득](./persuasion.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/1260)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "wuthering-heights",
+      "title": "폭풍의 언덕",
+      "markdown": "---\ntitle: \"폭풍의 언덕\"\nauthor: \"에밀리 브론테\"\ntradition: \"영국 소설\"\nperiod: \"19세기 영국\"\ngenre: \"고딕·세대소설\"\n---\n\n# 폭풍의 언덕\n\n- **저자**: 에밀리 브론테\n- **원제**: Wuthering Heights\n- **전통·지역**: 영국 소설\n- **시대**: 19세기 영국\n- **형식**: 고딕·세대소설\n\n## 줄거리\n\n히스클리프는 캐서린 언쇼와 깊은 유대를 맺지만 계급과 결혼 선택이 두 사람을 갈라놓는다. 모욕당한 히스클리프는 복수를 위해 두 집안의 재산과 다음 세대까지 얽어매고, 젊은 캐시와 헤어턴의 관계가 원한의 고리를 느슨하게 한다.\n\n## 주요 인물·개념\n\n히스클리프, 캐서린 언쇼, 에드거 린턴, 캐시, 헤어턴\n\n## 주요 주제\n\n사랑과 복수, 계급과 상속, 세대를 잇는 폭력\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [이성과 감성](./sense-sensibility.md) · [엠마](./emma.md) · [설득](./persuasion.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/768)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "scarlet-letter",
+      "title": "주홍 글자",
+      "markdown": "---\ntitle: \"주홍 글자\"\nauthor: \"너새니얼 호손\"\ntradition: \"미국 소설\"\nperiod: \"17세기 청교도 사회·19세기 집필\"\ngenre: \"역사·심리소설\"\n---\n\n# 주홍 글자\n\n- **저자**: 너새니얼 호손\n- **원제**: The Scarlet Letter\n- **전통·지역**: 미국 소설\n- **시대**: 17세기 청교도 사회·19세기 집필\n- **형식**: 역사·심리소설\n\n## 줄거리\n\n청교도 사회에서 헤스터 프린은 간통의 낙인인 A자를 달고 딸 펄을 홀로 키운다. 목사 딤스데일은 비밀을 숨긴 채 쇠약해지고, 헤스터의 남편 칠링워스는 복수에 매달리며 세 사람은 공개적 고백과 죽음에 이른다.\n\n## 주요 인물·개념\n\n헤스터 프린, 아서 딤스데일, 로저 칠링워스, 펄\n\n## 주요 주제\n\n죄와 위선, 공개적 낙인, 양심과 용서\n\n## 함께 읽기\n\n[모비딕](./moby-dick.md) · [작은 아씨들](./little-women.md) · [톰 소여의 모험](./tom-sawyer.md) · [허클베리 핀의 모험](./huckleberry-finn.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/33)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "moby-dick",
+      "title": "모비딕",
+      "markdown": "---\ntitle: \"모비딕\"\nauthor: \"허먼 멜빌\"\ntradition: \"미국 소설\"\nperiod: \"19세기 미국\"\ngenre: \"해양 모험·철학소설\"\n---\n\n# 모비딕\n\n- **저자**: 허먼 멜빌\n- **원제**: Moby-Dick; or, The Whale\n- **전통·지역**: 미국 소설\n- **시대**: 19세기 미국\n- **형식**: 해양 모험·철학소설\n\n## 줄거리\n\n선원 이슈메일은 포경선 피쿼드호에 올라타 선장 에이허브와 함께 거대한 흰 고래 모비딕을 쫓는다. 고래에 대한 복수심이 항해의 모든 목적을 삼키고, 마지막 추격에서 배와 선원들은 파괴되며 이슈메일만 살아남는다.\n\n## 주요 인물·개념\n\n이슈메일, 에이허브, 퀴퀘그, 스타벅\n\n## 주요 주제\n\n집착과 복수, 인간과 자연, 지식의 한계\n\n## 함께 읽기\n\n[주홍 글자](./scarlet-letter.md) · [작은 아씨들](./little-women.md) · [톰 소여의 모험](./tom-sawyer.md) · [허클베리 핀의 모험](./huckleberry-finn.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/2701)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "count-monte-cristo",
+      "title": "몬테크리스토 백작",
+      "markdown": "---\ntitle: \"몬테크리스토 백작\"\nauthor: \"알렉상드르 뒤마(오귀스트 마케 협업)\"\ntradition: \"프랑스 소설\"\nperiod: \"19세기 프랑스\"\ngenre: \"복수·모험소설\"\n---\n\n# 몬테크리스토 백작\n\n- **저자**: 알렉상드르 뒤마(오귀스트 마케 협업)\n- **원제**: The Count of Monte Cristo\n- **전통·지역**: 프랑스 소설\n- **시대**: 19세기 프랑스\n- **형식**: 복수·모험소설\n\n## 줄거리\n\n젊은 선원 에드몽 당테스는 배신으로 누명을 쓰고 샤토 디프 감옥에 갇힌다. 탈옥 뒤 막대한 보물과 새 신분을 얻은 그는 몬테크리스토 백작으로 돌아와 원수들에게 복수하지만, 계획이 무고한 이들에게 미치는 결과도 마주한다.\n\n## 주요 인물·개념\n\n에드몽 당테스, 파리아 신부, 메르세데스, 페르낭, 당글라르\n\n## 주요 주제\n\n정의와 복수, 희망과 시간, 권력의 도덕적 한계\n\n## 함께 읽기\n\n[삼총사](./three-musketeers.md) · [레 미제라블](./les-miserables.md) · [노트르담 드 파리](./notre-dame-paris.md) · [보바리 부인](./madame-bovary.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/1184)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "three-musketeers",
+      "title": "삼총사",
+      "markdown": "---\ntitle: \"삼총사\"\nauthor: \"알렉상드르 뒤마(오귀스트 마케 협업)\"\ntradition: \"프랑스 소설\"\nperiod: \"19세기 프랑스\"\ngenre: \"역사·모험소설\"\n---\n\n# 삼총사\n\n- **저자**: 알렉상드르 뒤마(오귀스트 마케 협업)\n- **원제**: The Three Musketeers\n- **전통·지역**: 프랑스 소설\n- **시대**: 19세기 프랑스\n- **형식**: 역사·모험소설\n\n## 줄거리\n\n가스코뉴 출신 달타냥은 파리에서 아토스·포르토스·아라미스와 친구가 되어 왕실 근위대의 총사가 된다. 네 사람은 왕비의 명예를 둘러싼 음모와 리슐리외 추기경의 계략에 맞서며 우정과 충성을 시험받는다.\n\n## 주요 인물·개념\n\n달타냥, 아토스, 포르토스, 아라미스, 밀라디\n\n## 주요 주제\n\n우정과 충성, 정치적 음모, 명예와 선택\n\n## 함께 읽기\n\n[몬테크리스토 백작](./count-monte-cristo.md) · [레 미제라블](./les-miserables.md) · [노트르담 드 파리](./notre-dame-paris.md) · [보바리 부인](./madame-bovary.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/1257)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "les-miserables",
+      "title": "레 미제라블",
+      "markdown": "---\ntitle: \"레 미제라블\"\nauthor: \"빅토르 위고\"\ntradition: \"프랑스 소설\"\nperiod: \"19세기 프랑스\"\ngenre: \"역사·사회소설\"\n---\n\n# 레 미제라블\n\n- **저자**: 빅토르 위고\n- **원제**: Les Misérables\n- **전통·지역**: 프랑스 소설\n- **시대**: 19세기 프랑스\n- **형식**: 역사·사회소설\n\n## 줄거리\n\n빵을 훔쳐 오랜 형을 산 장 발장은 미리엘 주교의 자비를 계기로 새 삶을 결심하지만 경감 자베르에게 계속 쫓긴다. 그는 코제트를 돌보고, 파리 봉기 속에서 마리우스와 청년들의 운명에 개입하며 법·자비·사회적 빈곤의 갈등을 겪는다.\n\n## 주요 인물·개념\n\n장 발장, 자베르, 코제트, 팡틴, 마리우스\n\n## 주요 주제\n\n정의와 자비, 빈곤과 사회 개혁, 구원과 책임\n\n## 함께 읽기\n\n[몬테크리스토 백작](./count-monte-cristo.md) · [삼총사](./three-musketeers.md) · [노트르담 드 파리](./notre-dame-paris.md) · [보바리 부인](./madame-bovary.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/135)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "notre-dame-paris",
+      "title": "노트르담 드 파리",
+      "markdown": "---\ntitle: \"노트르담 드 파리\"\nauthor: \"빅토르 위고\"\ntradition: \"프랑스 소설\"\nperiod: \"15세기 파리·19세기 집필\"\ngenre: \"역사·고딕소설\"\n---\n\n# 노트르담 드 파리\n\n- **저자**: 빅토르 위고\n- **원제**: The Hunchback of Notre-Dame\n- **전통·지역**: 프랑스 소설\n- **시대**: 15세기 파리·19세기 집필\n- **형식**: 역사·고딕소설\n\n## 줄거리\n\n파리의 광장에서 춤추는 에스메랄다는 성직자 프롤로의 욕망과 군인 페뷔스에 대한 사랑 사이에 놓인다. 종지기 콰지모도는 그녀를 구하려다 성당의 권력과 군중의 폭력에 맞서고, 사랑과 편견은 비극적 결말로 모인다.\n\n## 주요 인물·개념\n\n에스메랄다, 콰지모도, 클로드 프롤로, 페뷔스\n\n## 주요 주제\n\n아름다움과 추함, 권력과 욕망, 도시와 배제\n\n## 함께 읽기\n\n[몬테크리스토 백작](./count-monte-cristo.md) · [삼총사](./three-musketeers.md) · [레 미제라블](./les-miserables.md) · [보바리 부인](./madame-bovary.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Hunchback%20of%20Notre-Dame) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Hunchback%20of%20Notre-Dame)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "madame-bovary",
+      "title": "보바리 부인",
+      "markdown": "---\ntitle: \"보바리 부인\"\nauthor: \"귀스타브 플로베르\"\ntradition: \"프랑스 소설\"\nperiod: \"19세기 프랑스\"\ngenre: \"사실주의 소설\"\n---\n\n# 보바리 부인\n\n- **저자**: 귀스타브 플로베르\n- **원제**: Madame Bovary\n- **전통·지역**: 프랑스 소설\n- **시대**: 19세기 프랑스\n- **형식**: 사실주의 소설\n\n## 줄거리\n\n수도원 교육과 낭만소설의 기대를 품은 엠마는 의사 샤를 보바리와 결혼하지만 지방 생활에 권태를 느낀다. 연애와 사치로 이상을 좇고 빚에 몰린 그녀는 도움을 구하지 못한 채 파국을 맞고, 남겨진 가족도 몰락한다.\n\n## 주요 인물·개념\n\n엠마 보바리, 샤를 보바리, 로돌프, 레옹\n\n## 주요 주제\n\n낭만적 환상과 현실, 소비와 부채, 여성의 사회적 제약\n\n## 함께 읽기\n\n[몬테크리스토 백작](./count-monte-cristo.md) · [삼총사](./three-musketeers.md) · [레 미제라블](./les-miserables.md) · [노트르담 드 파리](./notre-dame-paris.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Madame%20Bovary) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Madame%20Bovary)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "red-and-black",
+      "title": "적과 흑",
+      "markdown": "---\ntitle: \"적과 흑\"\nauthor: \"스탕달\"\ntradition: \"프랑스 소설\"\nperiod: \"19세기 프랑스\"\ngenre: \"사회·심리소설\"\n---\n\n# 적과 흑\n\n- **저자**: 스탕달\n- **원제**: The Red and the Black\n- **전통·지역**: 프랑스 소설\n- **시대**: 19세기 프랑스\n- **형식**: 사회·심리소설\n\n## 줄거리\n\n목수의 아들 쥘리앵 소렐은 군대와 성직자의 길을 발판 삼아 신분 상승을 꿈꾼다. 레날 부인과 마틸드 드 라 몰과의 관계, 귀족 사회의 계산을 거치며 그는 야망과 진실한 감정 사이에서 무너지고 공개 재판을 맞는다.\n\n## 주요 인물·개념\n\n쥘리앵 소렐, 레날 부인, 마틸드 드 라 몰\n\n## 주요 주제\n\n계급 상승과 야망, 위선과 사랑, 개인과 사회\n\n## 함께 읽기\n\n[몬테크리스토 백작](./count-monte-cristo.md) · [삼총사](./three-musketeers.md) · [레 미제라블](./les-miserables.md) · [노트르담 드 파리](./notre-dame-paris.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Red%20and%20the%20Black) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Red%20and%20the%20Black)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "fathers-and-sons",
+      "title": "아버지와 아들",
+      "markdown": "---\ntitle: \"아버지와 아들\"\nauthor: \"이반 투르게네프\"\ntradition: \"러시아 소설\"\nperiod: \"19세기 러시아\"\ngenre: \"사회·세대소설\"\n---\n\n# 아버지와 아들\n\n- **저자**: 이반 투르게네프\n- **원제**: Fathers and Sons\n- **전통·지역**: 러시아 소설\n- **시대**: 19세기 러시아\n- **형식**: 사회·세대소설\n\n## 줄거리\n\n의대생 바자로프는 전통과 권위를 부정하는 허무주의자로 친구 아르카디와 시골 영지를 방문한다. 세대 갈등과 정치 논쟁을 벌이는 그는 안나 오딘초바를 사랑하며 자신의 이론이 설명하지 못하는 감정과 마주한다.\n\n## 주요 인물·개념\n\n예브게니 바자로프, 아르카디, 니콜라이, 파벨, 안나 오딘초바\n\n## 주요 주제\n\n세대 갈등, 허무주의와 변화, 사상과 감정\n\n## 함께 읽기\n\n[전쟁과 평화](./war-and-peace.md) · [안나 카레니나](./anna-karenina.md) · [죄와 벌](./crime-and-punishment.md) · [카라마조프가의 형제들](./brothers-karamazov.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Fathers%20and%20Sons) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Fathers%20and%20Sons)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "war-and-peace",
+      "title": "전쟁과 평화",
+      "markdown": "---\ntitle: \"전쟁과 평화\"\nauthor: \"레프 톨스토이\"\ntradition: \"러시아 소설\"\nperiod: \"19세기 러시아\"\ngenre: \"역사·가족소설\"\n---\n\n# 전쟁과 평화\n\n- **저자**: 레프 톨스토이\n- **원제**: War and Peace\n- **전통·지역**: 러시아 소설\n- **시대**: 19세기 러시아\n- **형식**: 역사·가족소설\n\n## 줄거리\n\n나폴레옹 전쟁을 배경으로 볼콘스키와 로스토프 가문, 피에르 베주호프의 삶이 전투와 사교계 사이에서 교차한다. 안드레이·나타샤·피에르는 사랑과 상실, 전쟁의 혼란을 겪으며 역사 속 개인의 선택과 삶의 의미를 묻는다.\n\n## 주요 인물·개념\n\n피에르 베주호프, 안드레이 볼콘스키, 나타샤 로스토바, 니콜라이 로스토프\n\n## 주요 주제\n\n역사와 개인, 전쟁의 허상, 사랑과 삶의 의미\n\n## 함께 읽기\n\n[아버지와 아들](./fathers-and-sons.md) · [안나 카레니나](./anna-karenina.md) · [죄와 벌](./crime-and-punishment.md) · [카라마조프가의 형제들](./brothers-karamazov.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/2600)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "anna-karenina",
+      "title": "안나 카레니나",
+      "markdown": "---\ntitle: \"안나 카레니나\"\nauthor: \"레프 톨스토이\"\ntradition: \"러시아 소설\"\nperiod: \"19세기 러시아\"\ngenre: \"사회·가족소설\"\n---\n\n# 안나 카레니나\n\n- **저자**: 레프 톨스토이\n- **원제**: Anna Karenina\n- **전통·지역**: 러시아 소설\n- **시대**: 19세기 러시아\n- **형식**: 사회·가족소설\n\n## 줄거리\n\n귀족 여성 안나는 브론스키 백작과의 사랑을 택하며 남편과 사교계의 규범에 맞선다. 그녀의 삶과 병렬로 레빈은 키티와 가정을 이루고 농촌에서 신앙과 노동의 의미를 찾으며, 두 서사는 사랑과 사회적 판단의 다른 결과를 보여 준다.\n\n## 주요 인물·개념\n\n안나 카레니나, 알렉세이 브론스키, 레빈, 키티\n\n## 주요 주제\n\n사랑과 사회적 낙인, 가족과 선택, 삶의 의미\n\n## 함께 읽기\n\n[아버지와 아들](./fathers-and-sons.md) · [전쟁과 평화](./war-and-peace.md) · [죄와 벌](./crime-and-punishment.md) · [카라마조프가의 형제들](./brothers-karamazov.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/1399)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "crime-and-punishment",
+      "title": "죄와 벌",
+      "markdown": "---\ntitle: \"죄와 벌\"\nauthor: \"표도르 도스토옙스키\"\ntradition: \"러시아 소설\"\nperiod: \"19세기 러시아\"\ngenre: \"심리·철학소설\"\n---\n\n# 죄와 벌\n\n- **저자**: 표도르 도스토옙스키\n- **원제**: Crime and Punishment\n- **전통·지역**: 러시아 소설\n- **시대**: 19세기 러시아\n- **형식**: 심리·철학소설\n\n## 줄거리\n\n가난한 학생 라스콜니코프는 특별한 사람은 도덕의 경계를 넘을 수 있다는 생각으로 전당포 노파를 살해한다. 범죄 뒤 불안과 죄책감에 시달리는 그는 소냐와 포르피리의 영향 속에서 자백하고 시베리아 유형지에서 속죄의 가능성을 마주한다.\n\n## 주요 인물·개념\n\n라스콜니코프, 소냐, 포르피리, 두냐, 스비드리가일로프\n\n## 주요 주제\n\n도덕과 범죄, 이념의 위험, 죄책감과 속죄\n\n## 함께 읽기\n\n[아버지와 아들](./fathers-and-sons.md) · [전쟁과 평화](./war-and-peace.md) · [안나 카레니나](./anna-karenina.md) · [카라마조프가의 형제들](./brothers-karamazov.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/2554)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "brothers-karamazov",
+      "title": "카라마조프가의 형제들",
+      "markdown": "---\ntitle: \"카라마조프가의 형제들\"\nauthor: \"표도르 도스토옙스키\"\ntradition: \"러시아 소설\"\nperiod: \"19세기 러시아\"\ngenre: \"가족·철학소설\"\n---\n\n# 카라마조프가의 형제들\n\n- **저자**: 표도르 도스토옙스키\n- **원제**: The Brothers Karamazov\n- **전통·지역**: 러시아 소설\n- **시대**: 19세기 러시아\n- **형식**: 가족·철학소설\n\n## 줄거리\n\n방탕한 표도르 카라마조프와 성격이 다른 세 아들 드미트리·이반·알료샤는 유산과 사랑, 신앙을 두고 충돌한다. 아버지가 살해되자 드미트리가 기소되고 재판은 실제 범행뿐 아니라 각자의 도덕적 책임과 믿음을 드러낸다.\n\n## 주요 인물·개념\n\n표도르, 드미트리, 이반, 알료샤 카라마조프, 스메르자코프\n\n## 주요 주제\n\n신앙과 회의, 자유와 책임, 가족의 죄와 연대\n\n## 함께 읽기\n\n[아버지와 아들](./fathers-and-sons.md) · [전쟁과 평화](./war-and-peace.md) · [안나 카레니나](./anna-karenina.md) · [죄와 벌](./crime-and-punishment.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/28054)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "idiot",
+      "title": "백치",
+      "markdown": "---\ntitle: \"백치\"\nauthor: \"표도르 도스토옙스키\"\ntradition: \"러시아 소설\"\nperiod: \"19세기 러시아\"\ngenre: \"사회·심리소설\"\n---\n\n# 백치\n\n- **저자**: 표도르 도스토옙스키\n- **원제**: The Idiot\n- **전통·지역**: 러시아 소설\n- **시대**: 19세기 러시아\n- **형식**: 사회·심리소설\n\n## 줄거리\n\n순수하고 선한 미슈킨 공작은 치료를 마치고 러시아 사회로 돌아와 나스타샤 필리포브나와 로고진, 아글라야의 관계에 휘말린다. 그의 연민은 주변의 탐욕과 질투를 누그러뜨리기보다 드러내고, 사랑의 삼각관계는 비극으로 치닫는다.\n\n## 주요 인물·개념\n\n레프 미슈킨, 나스타샤 필리포브나, 로고진, 아글라야\n\n## 주요 주제\n\n선함과 사회적 냉소, 연민과 소유욕, 순수성의 취약함\n\n## 함께 읽기\n\n[아버지와 아들](./fathers-and-sons.md) · [전쟁과 평화](./war-and-peace.md) · [안나 카레니나](./anna-karenina.md) · [죄와 벌](./crime-and-punishment.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Idiot) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Idiot)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "dead-souls",
+      "title": "죽은 혼",
+      "markdown": "---\ntitle: \"죽은 혼\"\nauthor: \"니콜라이 고골\"\ntradition: \"러시아 소설\"\nperiod: \"19세기 러시아\"\ngenre: \"풍자소설\"\n---\n\n# 죽은 혼\n\n- **저자**: 니콜라이 고골\n- **원제**: Dead Souls\n- **전통·지역**: 러시아 소설\n- **시대**: 19세기 러시아\n- **형식**: 풍자소설\n\n## 줄거리\n\n사기꾼 치치코프는 이미 죽었지만 장부에는 남아 있는 농노들의 이름을 지주들에게서 사들여 담보로 쓰려 한다. 지방 관료와 지주들을 차례로 만나는 여정은 제국의 관료주의, 허영, 도덕적 공허를 풍자한다.\n\n## 주요 인물·개념\n\n파벨 치치코프, 마닐로프, 소바케비치, 플류시킨\n\n## 주요 주제\n\n관료제와 탐욕, 인간의 도덕적 공허, 사회 풍자\n\n## 함께 읽기\n\n[아버지와 아들](./fathers-and-sons.md) · [전쟁과 평화](./war-and-peace.md) · [안나 카레니나](./anna-karenina.md) · [죄와 벌](./crime-and-punishment.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Dead%20Souls) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Dead%20Souls)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "tale-two-cities",
+      "title": "두 도시 이야기",
+      "markdown": "---\ntitle: \"두 도시 이야기\"\nauthor: \"찰스 디킨스\"\ntradition: \"영국 소설\"\nperiod: \"프랑스 혁명기·19세기 집필\"\ngenre: \"역사소설\"\n---\n\n# 두 도시 이야기\n\n- **저자**: 찰스 디킨스\n- **원제**: A Tale of Two Cities\n- **전통·지역**: 영국 소설\n- **시대**: 프랑스 혁명기·19세기 집필\n- **형식**: 역사소설\n\n## 줄거리\n\n런던과 파리를 오가며 루시 마네트와 프랑스 귀족 출신 찰스 다네이, 변호사 시드니 카턴의 삶이 얽힌다. 혁명이 다네이를 위험에 빠뜨리자 카턴은 자신을 희생해 가족을 구하고, 폭력과 희생의 시대에 속죄를 택한다.\n\n## 주요 인물·개념\n\n루시 마네트, 찰스 다네이, 시드니 카턴, 닥터 마네트\n\n## 주요 주제\n\n혁명과 복수, 희생과 재생, 정의와 폭력\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [이성과 감성](./sense-sensibility.md) · [엠마](./emma.md) · [설득](./persuasion.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=A%20Tale%20of%20Two%20Cities) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=A%20Tale%20of%20Two%20Cities)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "great-expectations",
+      "title": "위대한 유산",
+      "markdown": "---\ntitle: \"위대한 유산\"\nauthor: \"찰스 디킨스\"\ntradition: \"영국 소설\"\nperiod: \"19세기 영국\"\ngenre: \"성장소설\"\n---\n\n# 위대한 유산\n\n- **저자**: 찰스 디킨스\n- **원제**: Great Expectations\n- **전통·지역**: 영국 소설\n- **시대**: 19세기 영국\n- **형식**: 성장소설\n\n## 줄거리\n\n고아 핍은 탈옥수 매그위치에게 음식을 건넨 뒤 익명의 후원으로 신사가 될 기회를 얻는다. 그는 에스텔라에게 인정받으려 런던으로 가지만 후원자의 정체와 자신의 허영을 알게 되고, 충성과 연민을 새롭게 배운다.\n\n## 주요 인물·개념\n\n핍, 에스텔라, 매그위치, 미스 해비셤, 조 가저리\n\n## 주요 주제\n\n계급과 신분 상승, 죄와 감사, 성장과 자기기만\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [이성과 감성](./sense-sensibility.md) · [엠마](./emma.md) · [설득](./persuasion.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Great%20Expectations) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Great%20Expectations)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "oliver-twist",
+      "title": "올리버 트위스트",
+      "markdown": "---\ntitle: \"올리버 트위스트\"\nauthor: \"찰스 디킨스\"\ntradition: \"영국 소설\"\nperiod: \"19세기 영국\"\ngenre: \"사회소설\"\n---\n\n# 올리버 트위스트\n\n- **저자**: 찰스 디킨스\n- **원제**: Oliver Twist\n- **전통·지역**: 영국 소설\n- **시대**: 19세기 영국\n- **형식**: 사회소설\n\n## 줄거리\n\n구빈원에서 자란 올리버는 더 달라고 말했다가 매매되고 런던으로 도망친다. 소매치기 소년들과 페이긴의 범죄 조직에 휘말리지만, 브라운로 씨와 낸시의 도움으로 출생의 비밀과 안전한 삶을 찾는다.\n\n## 주요 인물·개념\n\n올리버, 페이긴, 낸시, 브라운로 씨, 빌 사이크스\n\n## 주요 주제\n\n빈곤과 아동 착취, 범죄와 사회 환경, 연민과 개혁\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [이성과 감성](./sense-sensibility.md) · [엠마](./emma.md) · [설득](./persuasion.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Oliver%20Twist) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Oliver%20Twist)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "david-copperfield",
+      "title": "데이비드 코퍼필드",
+      "markdown": "---\ntitle: \"데이비드 코퍼필드\"\nauthor: \"찰스 디킨스\"\ntradition: \"영국 소설\"\nperiod: \"19세기 영국\"\ngenre: \"자전적 성장소설\"\n---\n\n# 데이비드 코퍼필드\n\n- **저자**: 찰스 디킨스\n- **원제**: David Copperfield\n- **전통·지역**: 영국 소설\n- **시대**: 19세기 영국\n- **형식**: 자전적 성장소설\n\n## 줄거리\n\n데이비드는 어머니의 재혼 뒤 학대와 노동을 겪고 도망쳐 이모 베시에게 의탁한다. 학교와 직업, 사랑과 우정을 거치며 작가로 성장하고, 도라와의 결혼과 상실을 지나 아그네스와 새로운 삶을 꾸린다.\n\n## 주요 인물·개념\n\n데이비드, 베시 트로트우드, 미코버, 도라, 아그네스\n\n## 주요 주제\n\n성장과 기억, 계급과 노동, 사랑과 상실\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [이성과 감성](./sense-sensibility.md) · [엠마](./emma.md) · [설득](./persuasion.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=David%20Copperfield) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=David%20Copperfield)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "middlemarch",
+      "title": "미들마치",
+      "markdown": "---\ntitle: \"미들마치\"\nauthor: \"조지 엘리엇\"\ntradition: \"영국 소설\"\nperiod: \"19세기 영국\"\ngenre: \"사회·심리소설\"\n---\n\n# 미들마치\n\n- **저자**: 조지 엘리엇\n- **원제**: Middlemarch\n- **전통·지역**: 영국 소설\n- **시대**: 19세기 영국\n- **형식**: 사회·심리소설\n\n## 줄거리\n\n지방 도시 미들마치에서 이상을 품은 도로시아는 학자 캐소본과 결혼하지만 그의 한계와 마주한다. 의사 리드게이트와 로자먼드, 불런드 가문 등 여러 인물의 결혼·개혁·재정 문제가 얽히며 공동체의 변화를 그린다.\n\n## 주요 인물·개념\n\n도로시아 브룩, 윌 래드슬로, 리드게이트, 로자먼드\n\n## 주요 주제\n\n결혼과 자기실현, 개혁과 공동체, 선의와 현실의 간극\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [이성과 감성](./sense-sensibility.md) · [엠마](./emma.md) · [설득](./persuasion.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Middlemarch) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Middlemarch)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "vanity-fair",
+      "title": "허영의 시장",
+      "markdown": "---\ntitle: \"허영의 시장\"\nauthor: \"윌리엄 메이크피스 새커리\"\ntradition: \"영국 소설\"\nperiod: \"19세기 영국\"\ngenre: \"사회 풍자소설\"\n---\n\n# 허영의 시장\n\n- **저자**: 윌리엄 메이크피스 새커리\n- **원제**: Vanity Fair\n- **전통·지역**: 영국 소설\n- **시대**: 19세기 영국\n- **형식**: 사회 풍자소설\n\n## 줄거리\n\n영리하고 야심찬 베키 샤프와 선량하지만 수동적인 아멜리아 세들리는 학교를 나온 뒤 계급 사회에서 각자의 길을 찾는다. 결혼과 재산, 워털루 전쟁이 두 여인의 운명을 흔들고, 화자는 허영과 위선을 냉소적으로 비춘다.\n\n## 주요 인물·개념\n\n베키 샤프, 아멜리아 세들리, 조지 오즈번, 도빈\n\n## 주요 주제\n\n계급과 야망, 성별과 결혼, 사회적 허영\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [이성과 감성](./sense-sensibility.md) · [엠마](./emma.md) · [설득](./persuasion.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Vanity%20Fair) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Vanity%20Fair)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "alice-wonderland",
+      "title": "이상한 나라의 앨리스",
+      "markdown": "---\ntitle: \"이상한 나라의 앨리스\"\nauthor: \"루이스 캐럴\"\ntradition: \"영국 소설\"\nperiod: \"19세기 영국\"\ngenre: \"환상·아동문학\"\n---\n\n# 이상한 나라의 앨리스\n\n- **저자**: 루이스 캐럴\n- **원제**: Alice's Adventures in Wonderland\n- **전통·지역**: 영국 소설\n- **시대**: 19세기 영국\n- **형식**: 환상·아동문학\n\n## 줄거리\n\n앨리스는 토끼를 따라 굴속으로 들어가 몸의 크기가 바뀌고 말이 뒤틀리는 이상한 나라를 여행한다. 체셔 고양이와 모자 장수, 하트 여왕을 만나 논리와 권위가 뒤집힌 세계를 경험한 뒤 법정의 소동 속에서 깨어난다.\n\n## 주요 인물·개념\n\n앨리스, 흰 토끼, 체셔 고양이, 모자 장수, 하트 여왕\n\n## 주요 주제\n\n언어와 논리, 성장과 정체성, 권위에 대한 풍자\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [이성과 감성](./sense-sensibility.md) · [엠마](./emma.md) · [설득](./persuasion.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/11)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "little-women",
+      "title": "작은 아씨들",
+      "markdown": "---\ntitle: \"작은 아씨들\"\nauthor: \"루이자 메이 올컷\"\ntradition: \"미국 소설\"\nperiod: \"19세기 미국\"\ngenre: \"가족·성장소설\"\n---\n\n# 작은 아씨들\n\n- **저자**: 루이자 메이 올컷\n- **원제**: Little Women\n- **전통·지역**: 미국 소설\n- **시대**: 19세기 미국\n- **형식**: 가족·성장소설\n\n## 줄거리\n\n마치 네 자매 메그·조·베스·에이미는 남북전쟁 시기 아버지가 집을 비운 동안 어머니와 함께 성장한다. 가난과 병, 사랑, 직업 선택을 지나 각자 다른 삶을 꾸리며 자매애와 여성의 독립을 배운다.\n\n## 주요 인물·개념\n\n메그, 조, 베스, 에이미 마치, 마미\n\n## 주요 주제\n\n자매애와 성장, 여성의 일과 선택, 가정과 독립\n\n## 함께 읽기\n\n[주홍 글자](./scarlet-letter.md) · [모비딕](./moby-dick.md) · [톰 소여의 모험](./tom-sawyer.md) · [허클베리 핀의 모험](./huckleberry-finn.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/37106)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "tom-sawyer",
+      "title": "톰 소여의 모험",
+      "markdown": "---\ntitle: \"톰 소여의 모험\"\nauthor: \"마크 트웨인\"\ntradition: \"미국 소설\"\nperiod: \"19세기 미국\"\ngenre: \"성장·모험소설\"\n---\n\n# 톰 소여의 모험\n\n- **저자**: 마크 트웨인\n- **원제**: The Adventures of Tom Sawyer\n- **전통·지역**: 미국 소설\n- **시대**: 19세기 미국\n- **형식**: 성장·모험소설\n\n## 줄거리\n\n미시시피 강변의 소년 톰은 학교와 집안의 규칙을 피해 허클베리 핀과 모험을 벌인다. 공동묘지의 살인을 목격한 뒤 재판에서 진실을 말하고, 동굴에 갇힌 베키와 함께 탈출하며 보물까지 발견한다.\n\n## 주요 인물·개념\n\n톰 소여, 허클베리 핀, 베키 대처, 인준 조\n\n## 주요 주제\n\n어린 시절의 자유, 양심과 용기, 공동체의 규칙\n\n## 함께 읽기\n\n[주홍 글자](./scarlet-letter.md) · [모비딕](./moby-dick.md) · [작은 아씨들](./little-women.md) · [허클베리 핀의 모험](./huckleberry-finn.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/74)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "huckleberry-finn",
+      "title": "허클베리 핀의 모험",
+      "markdown": "---\ntitle: \"허클베리 핀의 모험\"\nauthor: \"마크 트웨인\"\ntradition: \"미국 소설\"\nperiod: \"19세기 미국\"\ngenre: \"강 여행·성장소설\"\n---\n\n# 허클베리 핀의 모험\n\n- **저자**: 마크 트웨인\n- **원제**: Adventures of Huckleberry Finn\n- **전통·지역**: 미국 소설\n- **시대**: 19세기 미국\n- **형식**: 강 여행·성장소설\n\n## 줄거리\n\n폭력적인 아버지를 피해 달아난 헉은 노예 신분에서 벗어나려는 짐과 뗏목을 타고 미시시피강을 내려간다. 여러 사기꾼과 마을 사람을 만나며 헉은 사회가 가르친 규범과 짐에 대한 우정 사이에서 도덕적 결정을 내린다.\n\n## 주요 인물·개념\n\n헉 핀, 짐, 톰 소여, 공작과 왕\n\n## 주요 주제\n\n인종주의와 자유, 양심과 우정, 사회 규범의 위선\n\n## 함께 읽기\n\n[주홍 글자](./scarlet-letter.md) · [모비딕](./moby-dick.md) · [작은 아씨들](./little-women.md) · [톰 소여의 모험](./tom-sawyer.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/76)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "treasure-island",
+      "title": "보물섬",
+      "markdown": "---\ntitle: \"보물섬\"\nauthor: \"로버트 루이스 스티븐슨\"\ntradition: \"영국 소설\"\nperiod: \"19세기 영국\"\ngenre: \"해적·모험소설\"\n---\n\n# 보물섬\n\n- **저자**: 로버트 루이스 스티븐슨\n- **원제**: Treasure Island\n- **전통·지역**: 영국 소설\n- **시대**: 19세기 영국\n- **형식**: 해적·모험소설\n\n## 줄거리\n\n소년 짐 호킨스는 해적의 보물 지도를 발견하고 스콰이어 트릴로니와 함께 항해에 나선다. 배의 요리사 롱 존 실버가 반란을 꾸미며 선원들 사이에 편이 갈리고, 짐은 섬에서 보물과 생존을 놓고 위험한 선택을 한다.\n\n## 주요 인물·개념\n\n짐 호킨스, 롱 존 실버, 닥터 리브지, 벤 건\n\n## 주요 주제\n\n모험과 성장, 충성과 배신, 탐욕의 대가\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [이성과 감성](./sense-sensibility.md) · [엠마](./emma.md) · [설득](./persuasion.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/120)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "jekyll-hyde",
+      "title": "지킬 박사와 하이드 씨",
+      "markdown": "---\ntitle: \"지킬 박사와 하이드 씨\"\nauthor: \"로버트 루이스 스티븐슨\"\ntradition: \"영국 소설\"\nperiod: \"19세기 영국\"\ngenre: \"고딕·심리소설\"\n---\n\n# 지킬 박사와 하이드 씨\n\n- **저자**: 로버트 루이스 스티븐슨\n- **원제**: Strange Case of Dr Jekyll and Mr Hyde\n- **전통·지역**: 영국 소설\n- **시대**: 19세기 영국\n- **형식**: 고딕·심리소설\n\n## 줄거리\n\n변호사 어터슨은 친구 지킬 박사의 유언과 연결된 폭력적인 하이드의 정체를 조사한다. 편지와 증언이 쌓이며 지킬이 약물로 자신의 억눌린 면을 분리하려 했음이 밝혀지고, 하이드는 통제할수록 강해진다.\n\n## 주요 인물·개념\n\n헨리 지킬, 에드워드 하이드, 어터슨\n\n## 주요 주제\n\n선악의 분열, 억압과 욕망, 과학의 책임\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [이성과 감성](./sense-sensibility.md) · [엠마](./emma.md) · [설득](./persuasion.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/43)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "dracula",
+      "title": "드라큘라",
+      "markdown": "---\ntitle: \"드라큘라\"\nauthor: \"브램 스토커\"\ntradition: \"영국 소설\"\nperiod: \"19세기 말 영국\"\ngenre: \"고딕·흡혈귀소설\"\n---\n\n# 드라큘라\n\n- **저자**: 브램 스토커\n- **원제**: Dracula\n- **전통·지역**: 영국 소설\n- **시대**: 19세기 말 영국\n- **형식**: 고딕·흡혈귀소설\n\n## 줄거리\n\n변호사 조너선 하커는 트란실바니아의 드라큘라 백작에게 붙잡혔다가 탈출한다. 백작이 영국으로 건너와 루시와 미나를 위협하자 반 헬싱과 동료들은 일기·편지·전보를 모아 그의 이동을 추적하고 성으로 향한다.\n\n## 주요 인물·개념\n\n드라큘라, 미나 하커, 조너선 하커, 반 헬싱, 루시 웨스턴라\n\n## 주요 주제\n\n공포와 근대성, 기록과 지식, 타자와 감염의 은유\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [이성과 감성](./sense-sensibility.md) · [엠마](./emma.md) · [설득](./persuasion.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/345)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "picture-dorian-gray",
+      "title": "도리언 그레이의 초상",
+      "markdown": "---\ntitle: \"도리언 그레이의 초상\"\nauthor: \"오스카 와일드\"\ntradition: \"영국 소설\"\nperiod: \"19세기 말 영국\"\ngenre: \"고딕·심리소설\"\n---\n\n# 도리언 그레이의 초상\n\n- **저자**: 오스카 와일드\n- **원제**: The Picture of Dorian Gray\n- **전통·지역**: 영국 소설\n- **시대**: 19세기 말 영국\n- **형식**: 고딕·심리소설\n\n## 줄거리\n\n젊고 아름다운 도리언 그레이는 자신의 초상화가 대신 늙고 죄를 기록하길 바라며 쾌락을 좇는다. 초상화는 그의 잔혹함과 타락을 드러내지만 그는 비밀을 숨기고, 끝내 그림을 파괴하려는 순간 자신의 운명을 맞는다.\n\n## 주요 인물·개념\n\n도리언 그레이, 바질 홀워드, 헨리 워턴, 시빌 베인\n\n## 주요 주제\n\n미와 도덕, 쾌락과 책임, 예술과 자기기만\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [이성과 감성](./sense-sensibility.md) · [엠마](./emma.md) · [설득](./persuasion.md)\n\n## 참고 자료\n\n[Project Gutenberg 원문·서지](https://www.gutenberg.org/ebooks/174)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "call-of-wild",
+      "title": "야성의 부름",
+      "markdown": "---\ntitle: \"야성의 부름\"\nauthor: \"잭 런던\"\ntradition: \"미국 소설\"\nperiod: \"19세기 말 북미\"\ngenre: \"동물·모험소설\"\n---\n\n# 야성의 부름\n\n- **저자**: 잭 런던\n- **원제**: The Call of the Wild\n- **전통·지역**: 미국 소설\n- **시대**: 19세기 말 북미\n- **형식**: 동물·모험소설\n\n## 줄거리\n\n캘리포니아에서 살던 개 벅은 납치되어 북극의 썰매개가 된다. 학대와 생존 경쟁 속에서 원초적 본능을 되찾고 존 손턴과 유대를 맺지만, 주인이 죽은 뒤 야생 늑대 무리에 합류한다.\n\n## 주요 인물·개념\n\n벅, 존 손턴, 스피츠, 프랑수아\n\n## 주요 주제\n\n문명과 본능, 생존과 적응, 인간과 동물의 유대\n\n## 함께 읽기\n\n[주홍 글자](./scarlet-letter.md) · [모비딕](./moby-dick.md) · [작은 아씨들](./little-women.md) · [톰 소여의 모험](./tom-sawyer.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Call%20of%20the%20Wild) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Call%20of%20the%20Wild)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "white-fang",
+      "title": "화이트 팽",
+      "markdown": "---\ntitle: \"화이트 팽\"\nauthor: \"잭 런던\"\ntradition: \"미국 소설\"\nperiod: \"19세기 말 북미\"\ngenre: \"동물·성장소설\"\n---\n\n# 화이트 팽\n\n- **저자**: 잭 런던\n- **원제**: White Fang\n- **전통·지역**: 미국 소설\n- **시대**: 19세기 말 북미\n- **형식**: 동물·성장소설\n\n## 줄거리\n\n늑대와 개 사이에서 태어난 화이트 팽은 북부 황야의 폭력과 인간의 잔혹함 속에서 살아남는다. 스미스의 학대 아래 싸움개가 되지만 위든 스콧이 그를 구하고, 인내와 돌봄을 통해 신뢰와 가정생활을 배운다.\n\n## 주요 인물·개념\n\n화이트 팽, 그레이 비버, 뷰티 스미스, 위든 스콧\n\n## 주요 주제\n\n폭력과 돌봄, 본능과 학습, 신뢰의 회복\n\n## 함께 읽기\n\n[주홍 글자](./scarlet-letter.md) · [모비딕](./moby-dick.md) · [작은 아씨들](./little-women.md) · [톰 소여의 모험](./tom-sawyer.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=White%20Fang) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=White%20Fang)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "war-of-worlds",
+      "title": "우주 전쟁",
+      "markdown": "---\ntitle: \"우주 전쟁\"\nauthor: \"허버트 조지 웰스\"\ntradition: \"영국 소설\"\nperiod: \"19세기 말 영국\"\ngenre: \"과학소설\"\n---\n\n# 우주 전쟁\n\n- **저자**: 허버트 조지 웰스\n- **원제**: The War of the Worlds\n- **전통·지역**: 영국 소설\n- **시대**: 19세기 말 영국\n- **형식**: 과학소설\n\n## 줄거리\n\n화성에서 온 기계들이 영국에 상륙해 도시와 군대를 압도한다. 이름 없는 화자는 가족과 헤어져 피란하며 침략의 공포와 사회 질서의 붕괴를 목격하고, 외계 생명체는 인간의 무기가 아니라 지상의 미생물에 의해 쓰러진다.\n\n## 주요 인물·개념\n\n이름 없는 화자, 화성인, 포병, 성직자\n\n## 주요 주제\n\n제국주의의 역전, 문명의 취약성, 과학과 생존\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [이성과 감성](./sense-sensibility.md) · [엠마](./emma.md) · [설득](./persuasion.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20War%20of%20the%20Worlds) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20War%20of%20the%20Worlds)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "invisible-man-wells",
+      "title": "투명인간",
+      "markdown": "---\ntitle: \"투명인간\"\nauthor: \"허버트 조지 웰스\"\ntradition: \"영국 소설\"\nperiod: \"19세기 말 영국\"\ngenre: \"과학소설\"\n---\n\n# 투명인간\n\n- **저자**: 허버트 조지 웰스\n- **원제**: The Invisible Man\n- **전통·지역**: 영국 소설\n- **시대**: 19세기 말 영국\n- **형식**: 과학소설\n\n## 줄거리\n\n몸을 투명하게 만드는 실험에 성공한 과학자 그리핀은 사회에서 숨고자 하지만 의복과 생존을 해결하지 못한다. 통제력을 잃은 그는 절도와 폭력으로 마을을 공포에 빠뜨리고, 옛 동료 켐프가 그의 계획을 막으려 한다.\n\n## 주요 인물·개념\n\n그리핀, 켐프 박사, 마블, 미스터리 씨\n\n## 주요 주제\n\n과학자의 책임, 권력과 고립, 보이지 않음의 사회적 대가\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [이성과 감성](./sense-sensibility.md) · [엠마](./emma.md) · [설득](./persuasion.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Invisible%20Man) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Invisible%20Man)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "twenty-thousand-leagues",
+      "title": "해저 2만 리",
+      "markdown": "---\ntitle: \"해저 2만 리\"\nauthor: \"쥘 베른\"\ntradition: \"프랑스 소설\"\nperiod: \"19세기 프랑스\"\ngenre: \"과학·해양 모험소설\"\n---\n\n# 해저 2만 리\n\n- **저자**: 쥘 베른\n- **원제**: Twenty Thousand Leagues Under the Seas\n- **전통·지역**: 프랑스 소설\n- **시대**: 19세기 프랑스\n- **형식**: 과학·해양 모험소설\n\n## 줄거리\n\n해양 괴물을 조사하던 아로낙스 교수와 동료들은 그것이 네모 선장의 잠수함 노틸러스호임을 알게 된다. 세계의 바다를 여행하며 경이로운 생물과 난파, 전쟁의 흔적을 목격하고, 자유와 복수 사이에서 선장의 비밀을 지켜본다.\n\n## 주요 인물·개념\n\n아로낙스 교수, 네모 선장, 콩세유, 네드 랜드\n\n## 주요 주제\n\n과학과 탐험, 자유와 복수, 기술의 윤리\n\n## 함께 읽기\n\n[몬테크리스토 백작](./count-monte-cristo.md) · [삼총사](./three-musketeers.md) · [레 미제라블](./les-miserables.md) · [노트르담 드 파리](./notre-dame-paris.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Twenty%20Thousand%20Leagues%20Under%20the%20Seas) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Twenty%20Thousand%20Leagues%20Under%20the%20Seas)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "around-world-eighty-days",
+      "title": "80일간의 세계 일주",
+      "markdown": "---\ntitle: \"80일간의 세계 일주\"\nauthor: \"쥘 베른\"\ntradition: \"프랑스 소설\"\nperiod: \"19세기 프랑스\"\ngenre: \"여행·모험소설\"\n---\n\n# 80일간의 세계 일주\n\n- **저자**: 쥘 베른\n- **원제**: Around the World in Eighty Days\n- **전통·지역**: 프랑스 소설\n- **시대**: 19세기 프랑스\n- **형식**: 여행·모험소설\n\n## 줄거리\n\n런던 신사 필리어스 포그는 80일 안에 세계를 돌 수 있다고 내기하고 하인 파스파르투와 여행을 시작한다. 형사 픽스는 그를 은행 강도로 오인해 뒤쫓고, 두 사람은 기차·배·코끼리를 이용해 시한과 오해를 헤쳐 나간다.\n\n## 주요 인물·개념\n\n필리어스 포그, 파스파르투, 픽스, 아우다\n\n## 주요 주제\n\n시간과 근대 교통, 약속과 우정, 세계화의 낙관\n\n## 함께 읽기\n\n[몬테크리스토 백작](./count-monte-cristo.md) · [삼총사](./three-musketeers.md) · [레 미제라블](./les-miserables.md) · [노트르담 드 파리](./notre-dame-paris.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Around%20the%20World%20in%20Eighty%20Days) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Around%20the%20World%20in%20Eighty%20Days)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "journey-center-earth",
+      "title": "지구 속 여행",
+      "markdown": "---\ntitle: \"지구 속 여행\"\nauthor: \"쥘 베른\"\ntradition: \"프랑스 소설\"\nperiod: \"19세기 프랑스\"\ngenre: \"과학·모험소설\"\n---\n\n# 지구 속 여행\n\n- **저자**: 쥘 베른\n- **원제**: Journey to the Center of the Earth\n- **전통·지역**: 프랑스 소설\n- **시대**: 19세기 프랑스\n- **형식**: 과학·모험소설\n\n## 줄거리\n\n광물학자 리덴브로크 교수는 암호문에서 지구 중심으로 이어지는 길을 찾아 조카 악셀과 안내자 한스와 아이슬란드 화산으로 향한다. 지하 바다와 선사 생물, 지질학적 위험을 통과한 세 사람은 화산 분출을 통해 지상으로 돌아온다.\n\n## 주요 인물·개념\n\n리덴브로크 교수, 악셀, 한스\n\n## 주요 주제\n\n과학적 호기심, 용기와 협력, 인간 지식의 경계\n\n## 함께 읽기\n\n[몬테크리스토 백작](./count-monte-cristo.md) · [삼총사](./three-musketeers.md) · [레 미제라블](./les-miserables.md) · [노트르담 드 파리](./notre-dame-paris.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Journey%20to%20the%20Center%20of%20the%20Earth) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Journey%20to%20the%20Center%20of%20the%20Earth)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "scarlet-pimpernel",
+      "title": "주홍 별꽃",
+      "markdown": "---\ntitle: \"주홍 별꽃\"\nauthor: \"에머시나 오르치\"\ntradition: \"영국 소설\"\nperiod: \"프랑스 혁명기·20세기 초 집필\"\ngenre: \"역사·모험소설\"\n---\n\n# 주홍 별꽃\n\n- **저자**: 에머시나 오르치\n- **원제**: The Scarlet Pimpernel\n- **전통·지역**: 영국 소설\n- **시대**: 프랑스 혁명기·20세기 초 집필\n- **형식**: 역사·모험소설\n\n## 줄거리\n\n정체를 숨긴 영국 귀족 퍼시 블레이크니는 주홍 별꽃을 표식으로 삼아 프랑스 혁명기의 처형 위기 귀족들을 구출한다. 아내 마거릿은 퍼시의 비밀을 알아내려는 쇼블랭에게 압박받고, 남편의 계획과 가족의 안전 사이에서 선택한다.\n\n## 주요 인물·개념\n\n퍼시 블레이크니, 마거릿, 쇼블랭\n\n## 주요 주제\n\n정체와 위장, 혁명과 복수, 용기와 신뢰\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [이성과 감성](./sense-sensibility.md) · [엠마](./emma.md) · [설득](./persuasion.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Scarlet%20Pimpernel) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Scarlet%20Pimpernel)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "tess-durbervilles",
+      "title": "더버빌가의 테스",
+      "markdown": "---\ntitle: \"더버빌가의 테스\"\nauthor: \"토머스 하디\"\ntradition: \"영국 소설\"\nperiod: \"19세기 영국\"\ngenre: \"비극·사회소설\"\n---\n\n# 더버빌가의 테스\n\n- **저자**: 토머스 하디\n- **원제**: Tess of the d'Urbervilles\n- **전통·지역**: 영국 소설\n- **시대**: 19세기 영국\n- **형식**: 비극·사회소설\n\n## 줄거리\n\n가난한 테스 더비필드는 오래된 귀족 혈통을 내세우는 친척 집에 보내지고, 알렉의 폭력으로 삶이 크게 바뀐다. 그녀는 농장에서 에인절 클레어와 사랑하지만 과거를 고백한 뒤 버림받고, 계급·성 규범의 불공정 속에서 비극적 선택을 한다.\n\n## 주요 인물·개념\n\n테스, 에인절 클레어, 알렉 더버빌\n\n## 주요 주제\n\n성별 이중 기준, 계급과 운명, 사회적 정의\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [이성과 감성](./sense-sensibility.md) · [엠마](./emma.md) · [설득](./persuasion.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Tess%20of%20the%20d'Urbervilles) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Tess%20of%20the%20d'Urbervilles)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "far-from-madding-crowd",
+      "title": "성난 군중으로부터 멀리",
+      "markdown": "---\ntitle: \"성난 군중으로부터 멀리\"\nauthor: \"토머스 하디\"\ntradition: \"영국 소설\"\nperiod: \"19세기 영국\"\ngenre: \"농촌·연애소설\"\n---\n\n# 성난 군중으로부터 멀리\n\n- **저자**: 토머스 하디\n- **원제**: Far from the Madding Crowd\n- **전통·지역**: 영국 소설\n- **시대**: 19세기 영국\n- **형식**: 농촌·연애소설\n\n## 줄거리\n\n독립적인 지주 배스시바 에버딘은 양치기 오크, 부유한 볼드우드, 매력적인 트로이 병장의 구애를 받는다. 농장 경영과 결혼 선택이 얽히면서 충동적인 결정의 대가를 치르고, 오크의 꾸준한 도움 속에서 삶을 다시 세운다.\n\n## 주요 인물·개념\n\n배스시바 에버딘, 가브리엘 오크, 윌리엄 볼드우드, 프랭크 트로이\n\n## 주요 주제\n\n여성의 독립, 사랑과 판단, 농촌 공동체와 책임\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [이성과 감성](./sense-sensibility.md) · [엠마](./emma.md) · [설득](./persuasion.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Far%20from%20the%20Madding%20Crowd) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Far%20from%20the%20Madding%20Crowd)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "heart-of-darkness",
+      "title": "어둠의 심연",
+      "markdown": "---\ntitle: \"어둠의 심연\"\nauthor: \"조지프 콘래드\"\ntradition: \"영국 소설\"\nperiod: \"19세기 말 콩고·20세기 초 집필\"\ngenre: \"액자식 중편소설\"\n---\n\n# 어둠의 심연\n\n- **저자**: 조지프 콘래드\n- **원제**: Heart of Darkness\n- **전통·지역**: 영국 소설\n- **시대**: 19세기 말 콩고·20세기 초 집필\n- **형식**: 액자식 중편소설\n\n## 줄거리\n\n선원 말로는 콩고 강을 거슬러 올라가 상아 무역상 커츠를 찾아간 경험을 동료들에게 들려준다. 식민지 사업의 폭력과 탐욕을 목격하고, 문명이라는 명분 아래 드러난 인간의 어두운 면과 커츠의 붕괴를 마주한다.\n\n## 주요 인물·개념\n\n말로, 커츠, 러시아 상인, 커츠의 약혼녀\n\n## 주요 주제\n\n식민주의와 폭력, 문명과 야만의 경계, 증언과 침묵\n\n## 함께 읽기\n\n[오만과 편견](./pride-prejudice.md) · [이성과 감성](./sense-sensibility.md) · [엠마](./emma.md) · [설득](./persuasion.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=Heart%20of%20Darkness) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=Heart%20of%20Darkness)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "metamorphosis-kafka",
+      "title": "변신",
+      "markdown": "---\ntitle: \"변신\"\nauthor: \"프란츠 카프카\"\ntradition: \"독일어권 근대문학\"\nperiod: \"20세기 초 오스트리아-헝가리\"\ngenre: \"중편소설\"\n---\n\n# 변신\n\n- **저자**: 프란츠 카프카\n- **원제**: The Metamorphosis\n- **전통·지역**: 독일어권 근대문학\n- **시대**: 20세기 초 오스트리아-헝가리\n- **형식**: 중편소설\n\n## 줄거리\n\n외판원 그레고르 잠자는 어느 날 거대한 벌레 같은 존재로 변한 채 잠에서 깬다. 가족은 처음 그를 돌보지만 생계와 수치심이 쌓이며 방에 가두고, 그레고르는 가족에게 짐이 되었다는 감각 속에서 쇠약해진다.\n\n## 주요 인물·개념\n\n그레고르 잠자, 그레테, 아버지와 어머니\n\n## 주요 주제\n\n소외와 노동, 가족의 의무, 인간성의 인정\n\n## 함께 읽기\n\n[심판](./trial-kafka.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Metamorphosis) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Metamorphosis)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "trial-kafka",
+      "title": "심판",
+      "markdown": "---\ntitle: \"심판\"\nauthor: \"프란츠 카프카\"\ntradition: \"독일어권 근대문학\"\nperiod: \"20세기 초 오스트리아-헝가리\"\ngenre: \"미완성 소설\"\n---\n\n# 심판\n\n- **저자**: 프란츠 카프카\n- **원제**: The Trial\n- **전통·지역**: 독일어권 근대문학\n- **시대**: 20세기 초 오스트리아-헝가리\n- **형식**: 미완성 소설\n\n## 줄거리\n\n은행원 요제프 K.는 이유도 모른 채 체포되지만 일상생활은 계속하고, 설명을 얻으려 법정과 관리들을 찾아다닌다. 법의 절차는 미로처럼 더 불투명해지고, 그는 보이지 않는 권력에 맞서지 못한 채 최종 판결을 기다린다.\n\n## 주요 인물·개념\n\n요제프 K., 변호사 훌트, 레니, 성직자\n\n## 주요 주제\n\n관료제와 불안, 죄와 책임의 모호성, 개인의 무력감\n\n## 함께 읽기\n\n[변신](./metamorphosis-kafka.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Trial) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Trial)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "dolls-house",
+      "title": "인형의 집",
+      "markdown": "---\ntitle: \"인형의 집\"\nauthor: \"헨리크 입센\"\ntradition: \"북유럽 근대극\"\nperiod: \"19세기 노르웨이\"\ngenre: \"사회극\"\n---\n\n# 인형의 집\n\n- **저자**: 헨리크 입센\n- **원제**: A Doll's House\n- **전통·지역**: 북유럽 근대극\n- **시대**: 19세기 노르웨이\n- **형식**: 사회극\n\n## 줄거리\n\n노라 헬메르는 남편의 치료비를 마련하려 몰래 빚을 지고 서명을 위조했다. 대출 사실이 폭로되자 남편 토르발은 체면과 직위를 먼저 걱정하고, 노라는 아내와 어머니의 역할을 떠나 자기 자신을 알아가기 위해 집을 나선다.\n\n## 주요 인물·개념\n\n노라, 토르발 헬메르, 크로그스타, 린데 부인\n\n## 주요 주제\n\n결혼과 성별 권력, 경제적 독립, 자기실현\n\n## 함께 읽기\n\n이 전통의 작품은 목록을 참고하세요.\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=A%20Doll's%20House) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=A%20Doll's%20House)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "cherry-orchard",
+      "title": "벚꽃 동산",
+      "markdown": "---\ntitle: \"벚꽃 동산\"\nauthor: \"안톤 체호프\"\ntradition: \"러시아 소설\"\nperiod: \"20세기 초 러시아\"\ngenre: \"희비극·희곡\"\n---\n\n# 벚꽃 동산\n\n- **저자**: 안톤 체호프\n- **원제**: The Cherry Orchard\n- **전통·지역**: 러시아 소설\n- **시대**: 20세기 초 러시아\n- **형식**: 희비극·희곡\n\n## 줄거리\n\n빚에 몰린 류보프 라네프스카야는 고향 영지로 돌아오지만 벚꽃 동산은 경매에 부쳐질 위기다. 상인 로파힌은 동산을 별장 부지로 나누자고 제안하나 가족은 결정을 미루고, 새 시대의 경제 질서가 옛 귀족 가문을 밀어낸다.\n\n## 주요 인물·개념\n\n라네프스카야, 가예프, 로파힌, 아냐, 피르스\n\n## 주요 주제\n\n계급 변화, 과거에 대한 향수, 변화 앞의 무력감\n\n## 함께 읽기\n\n[아버지와 아들](./fathers-and-sons.md) · [전쟁과 평화](./war-and-peace.md) · [안나 카레니나](./anna-karenina.md) · [죄와 벌](./crime-and-punishment.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Cherry%20Orchard) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Cherry%20Orchard)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    },
+    {
+      "key": "seagull",
+      "title": "갈매기",
+      "markdown": "---\ntitle: \"갈매기\"\nauthor: \"안톤 체호프\"\ntradition: \"러시아 소설\"\nperiod: \"19세기 말 러시아\"\ngenre: \"희곡·심리극\"\n---\n\n# 갈매기\n\n- **저자**: 안톤 체호프\n- **원제**: The Seagull\n- **전통·지역**: 러시아 소설\n- **시대**: 19세기 말 러시아\n- **형식**: 희곡·심리극\n\n## 줄거리\n\n호숫가 영지에서 젊은 작가 트레플료프는 새 연극을 선보이지만 배우 어머니와 작가 트리고린에게 조롱당한다. 니나는 무대와 사랑을 꿈꾸다 트리고린을 따라 떠나고, 몇 년 뒤 인물들은 이루지 못한 예술적 야망과 감정을 다시 마주한다.\n\n## 주요 인물·개념\n\n콘스탄틴 트레플료프, 니나, 아르카디나, 트리고린\n\n## 주요 주제\n\n예술과 인정 욕구, 엇갈린 사랑, 세대와 창작의 갈등\n\n## 함께 읽기\n\n[아버지와 아들](./fathers-and-sons.md) · [전쟁과 평화](./war-and-peace.md) · [안나 카레니나](./anna-karenina.md) · [죄와 벌](./crime-and-punishment.md)\n\n## 참고 자료\n\n[Project Gutenberg 서지 검색](https://www.gutenberg.org/ebooks/search/?query=The%20Seagull) · [미국 의회도서관 카탈로그](https://catalog.loc.gov/vwebv/search?searchArg=The%20Seagull)\n\n줄거리는 작품의 핵심 전개를 한국어로 새로 요약한 안내문이며 원문 번역이나 인용이 아닙니다. 판본·번역에 따라 고유명사 표기와 세부 해석이 달라질 수 있습니다.\n"
+    }
+  ]
+}

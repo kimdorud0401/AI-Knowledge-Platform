@@ -1,7 +1,9 @@
 import path from 'node:path';
+import { resolveProjectAi } from '../shared/project-ai.js';
 
 const rootDir = process.cwd();
 const dataDir = path.resolve(rootDir, process.env.PAIKP_DATA_DIR || '.data');
+const projectAi = resolveProjectAi(process.env);
 
 function integerSetting(name: string, fallback: number, minimum: number): number {
   const raw = process.env[name];
@@ -34,7 +36,7 @@ export const config = {
   objectStorePath: path.join(dataDir, 'objects'),
   backupPath: path.join(dataDir, 'backups'),
   adapterNames: {
-    model: process.env.PAIKP_MODEL_ADAPTER || 'builtin',
+    model: projectAi.adapter,
     vectorIndex: process.env.PAIKP_VECTOR_INDEX_ADAPTER || 'builtin',
     graphStore: process.env.PAIKP_GRAPH_STORE_ADAPTER || 'builtin',
     objectStore: process.env.PAIKP_OBJECT_STORE_ADAPTER || 'builtin',
@@ -46,8 +48,10 @@ export const config = {
     .split(',').map((origin) => origin.trim()).filter(Boolean),
   defaultTenant: process.env.PAIKP_DEFAULT_TENANT || 'acme',
   maxUploadBytes: Number(process.env.PAIKP_MAX_UPLOAD_MB || 25) * 1024 * 1024,
-  offline: process.env.PAIKP_OFFLINE !== 'false',
+  offline: projectAi.offline,
   seedDemo: process.env.PAIKP_SEED_DEMO !== 'false' && process.env.NODE_ENV !== 'production',
+  seedWorldClassics: process.env.PAIKP_SEED_WORLD_CLASSICS === 'true'
+    || (process.env.NODE_ENV !== 'test' && process.env.PAIKP_SEED_WORLD_CLASSICS !== 'false'),
   authMode: process.env.PAIKP_AUTH_MODE || 'demo',
   publicOrigin: process.env.PAIKP_PUBLIC_ORIGIN || process.env.PAIKP_OIDC_REDIRECT_URI || '',
   localSignupEnabled: booleanSetting('PAIKP_LOCAL_SIGNUP_ENABLED', true),
@@ -66,6 +70,9 @@ export const config = {
   oidcTokenEndpoint: process.env.PAIKP_OIDC_TOKEN_ENDPOINT || '',
   providerOrigins: (process.env.PAIKP_PROVIDER_ORIGINS || '').split(',').map((v) => v.trim()).filter(Boolean),
   providerTimeoutMs: integerSetting('PAIKP_PROVIDER_TIMEOUT_MS', 30000, 1),
+  codexEnabled: projectAi.codexEnabled,
+  codexExecutable: process.env.PAIKP_CODEX_BIN || '',
+  codexTimeoutMs: integerSetting('PAIKP_CODEX_TIMEOUT_MS', 180000, 1000),
   quotaWindowSeconds: integerSetting('PAIKP_QUOTA_WINDOW_SECONDS', 60, 1),
   principalCallLimit: integerSetting('PAIKP_PRINCIPAL_CALL_LIMIT', 10_000, 0),
   tenantCallLimit: integerSetting('PAIKP_TENANT_CALL_LIMIT', 100_000, 0),

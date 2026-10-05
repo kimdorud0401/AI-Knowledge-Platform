@@ -1,4 +1,4 @@
-import fs from 'node:fs';
+import { assertTenantActive } from './tenant-access.js';
 import path from 'node:path';
 import * as cheerio from 'cheerio';
 import mammoth from 'mammoth';
@@ -7,7 +7,7 @@ import JSZip from 'jszip';
 import WordExtractor from 'word-extractor';
 import { config } from './config.js';
 import { getDb, relativeObjectPath, transaction } from './db.js';
-import { buildVector, builtinOcrAdapter, morphAnalyzer, ngramAnalyzer, type OcrRegion } from './analyzers.js';
+import { buildVector, getOcrAdapter, morphAnalyzer, ngramAnalyzer, type OcrRegion } from './analyzers.js';
 import { appendAudit } from './audit.js';
 import { id, nowIso, sha256, stableId } from './id.js';
 import { acquireJobLane } from './quota.js';
@@ -29,6 +29,8 @@ export const CURRENT_EMBEDDING_VERSION = 'builtin-hash-192@1.0.0';
 export interface IngestInput {
   tenantId: string;
   principalId: string;
+  /** Internal stable identity for versioned baseline documents. */
+  documentId?: string;
   title: string;
   filename: string;
   mimeType: string;
@@ -213,7 +215,13 @@ async function parseWithSelectiveOcr(filename: string, mimeType: string, buffer:
   if (parsed.text || (!ocrExtensions.has(extension) && !/^image\//i.test(mimeType) && mimeType !== 'application/pdf')) {
     return { ...parsed, ocrConfidence: null, ocrRegions: [] };
   }
-  const ocr = await builtinOcrAdapter.recognize({ filename, mimeType, buffer });
+  let ocr;
+  const adapter = getOcrAdapter();
+  try { ocr = await adapter.recognize({ filename, mimeType, buffer }); }
+  catch (error) { throw new IngestError('OCR_UNAVAILABLE', error instanceof Error ? error.message : 'OCR unavailable', 503); }
+  if (!ocr.text.trim() || !ocr.regions.length || ocr.regions.some((region) => !Number.isFinite(region.confidence) || region.confidence < 0 || region.confidence > 1)) {
+    throw new IngestError('OCR_RESULT_INVALID', 'OCR 결과에 텍스트와 유효한 영역 신뢰도가 필요합니다.', 422);
+  }
   const text = ocr.text.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   const regions = ocr.regions.map((region) => ({
     ...region,
@@ -227,7 +235,7 @@ async function parseWithSelectiveOcr(filename: string, mimeType: string, buffer:
   const language = koreanChars > latinChars * 0.3 ? (latinChars > koreanChars * 0.2 ? 'ko-en' : 'ko') : 'en';
   return {
     text,
-    parserId: `${parsed.parserId}+${builtinOcrAdapter.adapterId}@${builtinOcrAdapter.version}`,
+    parserId: `${parsed.parserId}+${adapter.adapterId}@${adapter.version}`,
     language,
     ocrConfidence,
     ocrRegions: regions,
@@ -328,17 +336,22 @@ function summaryOf(text: string): string {
   return (first || text).slice(0, 280);
 }
 
-function writeObjectAtomic(relativePath: string, buffer: Buffer): void {
-  const absolute = path.join(config.objectStorePath, relativePath);
-  fs.mkdirSync(path.dirname(absolute), { recursive: true });
-  if (fs.existsSync(absolute)) return;
-  const temp = `${absolute}.${process.pid}.tmp`;
-  fs.writeFileSync(temp, buffer, { flag: 'wx' });
-  fs.renameSync(temp, absolute);
+async function objectStore() { return (await import('./adapters.js')).adapterRegistry.resolve('objectStore'); }
+
+function assertIngestAccess(input: IngestInput): void {
+  assertTenantActive(input.tenantId);
+  const collection = getDb().prepare('SELECT tenant_id FROM collections WHERE id = ?').get(input.collectionId) as { tenant_id: string } | undefined;
+  if (collection && collection.tenant_id !== input.tenantId) throw new IngestError('RESOURCE_NOT_FOUND', '요청한 리소스를 찾을 수 없습니다.', 404);
+  if (input.accessScope && !AuthorizationService.canRead(input.accessScope, {
+    tenantId: input.tenantId, collectionId: input.collectionId, projectId: input.projectId,
+    securityLabel: input.securityLabel || 'internal',
+  })) throw new IngestError('RESOURCE_NOT_FOUND', '요청한 리소스를 찾을 수 없습니다.', 404);
 }
 
 export async function ingestDocument(input: IngestInput): Promise<IngestResult> {
+  assertIngestAccess(input);
   assertSafeUpload(input.filename, input.mimeType, input.buffer);
+  if (input.documentId && !/^[A-Za-z0-9_-]{1,100}$/u.test(input.documentId)) throw new IngestError('INVALID_DOCUMENT_ID', '내부 문서 ID 형식이 올바르지 않습니다.', 400);
   await assertSafeArchive(input.filename, input.buffer);
   const db = getDb();
   const contentHash = sha256(input.buffer);
@@ -363,23 +376,27 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
   const jobId = id('job');
   const createdAt = nowIso();
   const extension = path.extname(input.filename).toLowerCase();
-  const objectPath = relativeObjectPath(contentHash, extension || '.bin');
-  writeObjectAtomic(objectPath, input.buffer);
+  const objectPath = relativeObjectPath(contentHash, extension || '.bin').replaceAll('\\', '/');
+  const store = await objectStore();
+  assertIngestAccess(input);
+  if (!store.exists(objectPath)) store.write(objectPath, input.buffer, { overwrite: false });
   const ingestCheckpoint = {
     contentHash, objectPath,
     input: {
       title: input.title, filename: input.filename, mimeType: input.mimeType, collectionId: input.collectionId,
       projectId: input.projectId || null, securityLabel: input.securityLabel || 'internal', author: input.author || input.principalId,
-      language: input.language || null, bulk: Boolean(input.bulk),
+      language: input.language || null, bulk: Boolean(input.bulk), documentId: input.documentId || null,
     },
   };
   const lane = input.bulk ? 'batch' : 'interactive';
   const releaseLane = input.batchLeaseHeld ? () => undefined : await acquireJobLane(lane);
   try {
+    assertIngestAccess(input);
     db.prepare(`INSERT INTO jobs (id, tenant_id, job_type, lane, status, stage, progress, attempts, checkpoint_json, created_at, updated_at)
       VALUES (?, ?, 'ingest', ?, 'running', 'security_scan', 0.05, 1, ?, ?, ?)`)
       .run(jobId, input.tenantId, lane, JSON.stringify(ingestCheckpoint), createdAt, createdAt);
     const parsed = await parseWithSelectiveOcr(input.filename, input.mimeType, input.buffer);
+    assertIngestAccess(input);
     if (!parsed.text) throw new IngestError('PARSER_EMPTY', '문서에서 검색 가능한 텍스트를 추출하지 못했습니다.', 422);
     db.prepare("UPDATE jobs SET stage = 'chunk', progress = 0.35, checkpoint_json = ?, updated_at = ? WHERE id = ?")
       .run(JSON.stringify({ ...ingestCheckpoint, parsedChars: parsed.text.length, parserId: parsed.parserId }), nowIso(), jobId);
@@ -387,16 +404,21 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
     const chunkFindings = chunks.map((chunk) => detectSensitivityFindings(chunk.content));
     const allFindings = chunkFindings.flat();
     // Recheck after parsing awaits: another upload may already have published these bytes.
-    const existing = findExisting();
-    assertExistingAccess(existing);
-    if (existing && existing.status !== 'deleted') {
-      const version = db.prepare('SELECT id FROM document_versions WHERE document_id = ? AND version = ?').get(existing.id, existing.current_version) as { id: string };
-      const count = db.prepare('SELECT count(*) AS count FROM fragments WHERE document_id = ?').get(existing.id) as { count: number };
-      db.prepare("UPDATE jobs SET resource_id = ?, status = 'completed', stage = 'duplicate', progress = 1, updated_at = ? WHERE id = ?").run(existing.id, nowIso(), jobId);
-      return { documentId: existing.id, versionId: version.id, jobId, status: 'duplicate', fragmentCount: count.count, contentHash };
+    const existingByHash = findExisting();
+    assertExistingAccess(existingByHash);
+    if (existingByHash && existingByHash.status !== 'deleted') {
+      const version = db.prepare('SELECT id FROM document_versions WHERE document_id = ? AND version = ?').get(existingByHash.id, existingByHash.current_version) as { id: string };
+      const count = db.prepare('SELECT count(*) AS count FROM fragments WHERE document_id = ?').get(existingByHash.id) as { count: number };
+      db.prepare("UPDATE jobs SET resource_id = ?, status = 'completed', stage = 'duplicate', progress = 1, updated_at = ? WHERE id = ?").run(existingByHash.id, nowIso(), jobId);
+      return { documentId: existingByHash.id, versionId: version.id, jobId, status: 'duplicate', fragmentCount: count.count, contentHash };
     }
+    const existingById = input.documentId
+      ? db.prepare('SELECT * FROM documents WHERE tenant_id = ? AND id = ?').get(input.tenantId, input.documentId) as Existing | undefined
+      : undefined;
+    assertExistingAccess(existingById);
+    const existing = existingById || existingByHash;
     if (existing) input = { ...input, collectionId: existing.collection_id, projectId: existing.project_id || undefined };
-    const documentId = existing?.id || id('doc');
+    const documentId = existing?.id || input.documentId || id('doc');
     const versionNumber = (existing?.current_version || 0) + 1;
     const versionId = id('ver');
     let securityLabel: SecurityLabel = allFindings.some((finding) => finding.category === 'secret')
@@ -448,8 +470,8 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
           .run(fragmentId, input.tenantId, input.collectionId, securityLabel, input.title, ngrams.join(' '));
         tx.prepare(`INSERT INTO evidence
           (id, tenant_id, document_id, fragment_id, quote, location, confidence, security_label, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, 1.0, ?, ?)`)
-          .run(evidenceId, input.tenantId, documentId, fragmentId, chunk.content.slice(0, 700), chunk.location, securityLabel, createdAt);
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+          .run(evidenceId, input.tenantId, documentId, fragmentId, chunk.content.slice(0, 700), chunk.location, parsed.ocrConfidence ?? 1, securityLabel, createdAt);
         for (const finding of chunkFindings[chunkIndex]) {
           tx.prepare(`INSERT INTO sensitivity_findings
             (id, tenant_id, document_id, fragment_id, category, pattern_name, masked_sample, created_at)
@@ -508,21 +530,28 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
   }
 }
 
-export async function retryIngestJob(jobId: string, tenantId: string, principalId: string): Promise<IngestResult> {
+export async function retryIngestJob(jobId: string, tenantId: string, principalId: string, accessScope?: EffectiveScope): Promise<IngestResult> {
   const db = getDb();
   const row = db.prepare("SELECT * FROM jobs WHERE id = ? AND tenant_id = ? AND job_type = 'ingest' AND status = 'failed'")
     .get(jobId, tenantId) as { checkpoint_json: string; attempts: number } | undefined;
   if (!row) throw new IngestError('JOB_NOT_RETRYABLE', '실패 상태의 수집 Job을 찾을 수 없습니다.', 409);
   const checkpoint = JSON.parse(row.checkpoint_json) as { objectPath?: string; input?: Record<string, unknown> };
   if (!checkpoint.objectPath || !checkpoint.input) throw new IngestError('JOB_CHECKPOINT_INCOMPLETE', '재시도에 필요한 원본과 Checkpoint가 없습니다.', 409);
-  const absoluteObject = path.join(config.objectStorePath, checkpoint.objectPath);
-  if (!fs.existsSync(absoluteObject)) throw new IngestError('JOB_SOURCE_MISSING', 'Checkpoint가 가리키는 불변 원본을 찾을 수 없습니다.', 409);
+  assertTenantActive(tenantId);
+  if (accessScope && !AuthorizationService.canRead(accessScope, {
+    tenantId, collectionId: String(checkpoint.input.collectionId),
+    projectId: checkpoint.input.projectId ? String(checkpoint.input.projectId) : null,
+    securityLabel: String(checkpoint.input.securityLabel || 'internal'),
+  })) throw new IngestError('RESOURCE_NOT_FOUND', '요청한 리소스를 찾을 수 없습니다.', 404);
+  const store = await objectStore();
+  if (!store.exists(checkpoint.objectPath)) throw new IngestError('JOB_SOURCE_MISSING', 'Checkpoint가 가리키는 불변 원본을 찾을 수 없습니다.', 409);
   db.prepare("UPDATE jobs SET stage = 'retrying', attempts = attempts + 1, updated_at = ? WHERE id = ?").run(nowIso(), jobId);
   try {
     const input = checkpoint.input;
     const result = await ingestDocument({
-      tenantId, principalId, title: String(input.title), filename: String(input.filename), mimeType: String(input.mimeType),
-      buffer: fs.readFileSync(absoluteObject), collectionId: String(input.collectionId), projectId: input.projectId ? String(input.projectId) : undefined,
+      tenantId, principalId, documentId: input.documentId ? String(input.documentId) : undefined,
+      title: String(input.title), filename: String(input.filename), mimeType: String(input.mimeType),
+      buffer: store.read(checkpoint.objectPath), collectionId: String(input.collectionId), projectId: input.projectId ? String(input.projectId) : undefined, accessScope,
       securityLabel: String(input.securityLabel || 'internal') as SecurityLabel, author: String(input.author || principalId),
       language: input.language ? String(input.language) : undefined, bulk: Boolean(input.bulk),
     });
@@ -851,9 +880,10 @@ export async function reprocessDocuments(input: {
       .all(input.tenantId, input.version) as Array<{ id: string; object_path: string; mime_type: string }>;
     const updates: Array<{ id: string; parsed: ParsedForIngest }> = [];
     for (const row of rows) {
-      const absoluteObject = path.join(config.objectStorePath, row.object_path);
-      if (!fs.existsSync(absoluteObject)) throw new IngestError('JOB_SOURCE_MISSING', `Stored source is missing for version ${row.id}.`, 409);
-      const parsed = await parseWithSelectiveOcr(path.basename(row.object_path), row.mime_type, fs.readFileSync(absoluteObject));
+      assertTenantActive(input.tenantId);
+      const store = await objectStore();
+      if (!store.exists(row.object_path)) throw new IngestError('JOB_SOURCE_MISSING', `Stored source is missing for version ${row.id}.`, 409);
+      const parsed = await parseWithSelectiveOcr(path.basename(row.object_path), row.mime_type, store.read(row.object_path));
       if (!parsed.text) throw new IngestError('PARSER_EMPTY', `Reprocessing produced no text for version ${row.id}.`, 422);
       updates.push({ id: row.id, parsed });
     }

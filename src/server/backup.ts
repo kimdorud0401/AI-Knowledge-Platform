@@ -141,6 +141,13 @@ export function verifyBackup(input: string): BackupVerification {
         probe = new DatabaseSync(databaseFile, { readOnly: true });
         const integrity = probe.prepare('PRAGMA integrity_check').get() as Record<string, unknown>;
         const smoke = probe.prepare('SELECT count(*) AS count FROM documents').get() as { count: number };
+        const versions = probe.prepare('SELECT object_path, content_hash FROM document_versions').all() as Array<{ object_path: string; content_hash: string }>;
+        const manifestObjects = new Map(manifest.objects.filter(Boolean).map((entry) => [entry.path, entry]));
+        for (const version of versions) {
+          const entry = manifestObjects.get(version.object_path.replaceAll('\\', '/'));
+          if (!entry) finding('BACKUP_REFERENCE_MISSING', 'A document version references an object absent from the manifest.', { object_path: version.object_path });
+          else if (entry.sha256 !== version.content_hash) finding('BACKUP_REFERENCE_HASH_INVALID', 'Document version and object hashes disagree.', { object_path: version.object_path });
+        }
         if (!Object.values(integrity).includes('ok') || smoke.count < 0) {
           finding('BACKUP_DATABASE_INTEGRITY_INVALID', 'SQLite integrity verification failed.');
         }

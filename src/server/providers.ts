@@ -1,4 +1,7 @@
+import { AuthorizationService } from './authz.js';
+import { assertTenantActive } from './tenant-access.js';
 import { config } from './config.js';
+import { CodexProviderError, generateWithCodex } from './codex-provider.js';
 import { getDb } from './db.js';
 import { sha256 } from './id.js';
 import { resolveActiveModelId } from './quota.js';
@@ -26,6 +29,19 @@ async function request(model: Model, scope: EffectiveScope, suffix: string, body
   assertModelCredentialsUsable(scope.tenantId, [model.id]);
   if (!getDb().prepare("SELECT 1 FROM model_registry WHERE tenant_id = ? AND id = ? AND status = 'active' AND health <> 'unhealthy'").get(scope.tenantId, model.id)) {
     throw new ProviderError('MODEL_UNAVAILABLE', '모델이 비활성화되었습니다.', 503);
+  }
+  if (model.endpoint === 'codex://local') {
+    const capabilities = JSON.parse(model.capabilities_json);
+    if (suffix !== 'chat/completions' || model.data_policy !== 'external_allowed' || capabilities.model !== 'gpt-6-luna' || capabilities.reasoning_effort !== 'high') {
+      throw new ProviderError('CODEX_CONFIG_INVALID', 'Codex 연결에는 GPT-6 Luna, high 추론 설정과 외부 전송 허용 정책이 필요합니다.', 403);
+    }
+    try {
+      const content = await generateWithCodex((body as { messages: Array<{ role: string; content: string }> }).messages);
+      return { choices: [{ message: { content } }] };
+    } catch (error) {
+      if (error instanceof CodexProviderError) throw new ProviderError(error.code, error.message, error.status);
+      throw error;
+    }
   }
   let url: URL;
   try { url = new URL(`${model.endpoint.replace(/\/$/, '')}/${suffix}`); } catch { throw new ProviderError('MODEL_ENDPOINT_INVALID', '모델 endpoint에는 HTTP API 기본 주소가 필요합니다.'); }
@@ -59,12 +75,53 @@ async function request(model: Model, scope: EffectiveScope, suffix: string, body
 function remoteName(model: Model): string {
   return String((JSON.parse(model.capabilities_json) || {}).model || model.name);
 }
+async function embed(model: Model, scope: EffectiveScope, input: string[], signal: AbortSignal): Promise<number[][]> {
+  const response = await request(model, scope, 'embeddings', { model: remoteName(model), input }, signal);
+  const data = response.data;
+  if (!Array.isArray(data) || data.length !== input.length || data.some((item) => !item || typeof item !== 'object')) throw new ProviderError('EMBEDDING_INVALID', '임베딩 개수가 입력과 다르거나 형식이 잘못되었습니다.');
+  const ordered = data.slice().sort((a, b) => a.index - b.index);
+  const result = ordered.map((item, index) => {
+    if (item.index !== index || !Array.isArray(item.embedding) || !item.embedding.length || item.embedding.length > 65536
+      || !item.embedding.every((n: unknown) => typeof n === 'number' && Number.isFinite(n))) throw new ProviderError('EMBEDDING_INVALID', '임베딩 응답 형식이 잘못되었습니다.');
+    return item.embedding as number[];
+  });
+  if (result.some((v) => v.length !== result[0].length)) throw new ProviderError('EMBEDDING_INVALID', '임베딩 차원이 일치하지 않습니다.');
+  return result;
+}
+
+export async function indexProviderFragments(scope: EffectiveScope, options: { after?: string; limit?: number } = {}) {
+  assertTenantActive(scope.tenantId);
+  if (options.limit !== undefined && (!Number.isInteger(options.limit) || options.limit < 1 || options.limit > 128)
+    || options.after !== undefined && (typeof options.after !== 'string' || options.after.length > 200)) {
+    throw new ProviderError('INDEX_OPTIONS_INVALID', 'limit must be 1–128 and after must be a fragment ID.', 400);
+  }
+  const model = modelFor(scope, 'embedding');
+  const key = sha256(JSON.stringify([model.id, model.endpoint, remoteName(model), model.content_sha256]));
+  const acl = AuthorizationService.documentPushdown(scope, 'd');
+  const limit = Math.min(Math.max(Math.trunc(options.limit || 32), 1), 128);
+  const rows = getDb().prepare(`SELECT f.id, f.content FROM fragments f JOIN documents d ON d.id = f.document_id AND d.tenant_id = f.tenant_id
+    WHERE ${acl.clause} AND f.id > ? ORDER BY f.id LIMIT ?`).all(...acl.params as string[], options.after || '', limit) as Array<{ id: string; content: string }>;
+  for (let start = 0; start < rows.length; start += 32) {
+    const batch = rows.slice(start, start + 32);
+    const vectors = await embed(model, scope, batch.map((row) => row.content), AbortSignal.timeout(config.providerTimeoutMs));
+    assertTenantActive(scope.tenantId);
+    batch.forEach((row, index) => {
+      const current = visibleFragmentRows(scope, {}, 1, [row.id])[0];
+      if (!current || current.content !== row.content) return;
+      getDb().prepare('INSERT OR REPLACE INTO provider_vectors VALUES (?, ?, ?, ?, ?)').run(scope.tenantId, row.id, key, sha256(row.content), JSON.stringify(vectors[index]));
+    });
+  }
+  return { processed: rows.length, next_cursor: rows.length === limit ? rows.at(-1)!.id : null, provider_key: key };
+}
 export const httpVectorIndexAdapter: VectorIndexAdapter = {
   async search(query, scope, options = {}) {
     const model = modelFor(scope, 'embedding');
     const signal = AbortSignal.timeout(config.providerTimeoutMs);
     const key = sha256(JSON.stringify([model.id, model.endpoint, remoteName(model), model.content_sha256]));
-    const rows = visibleFragmentRows(scope, options, 2147483647);
+    // Bounded reranking: never embed the corpus during an interactive query.
+    const candidates = searchKnowledge(query, scope, { ...options, type: 'fragment', limit: 160, noCache: true });
+    const candidateIds = [...new Set([...candidates.results.map((row) => row.evidence?.fragmentId || row.id), ...visibleFragmentRows(scope, options, 240).map((row) => row.id)])];
+    const rows = visibleFragmentRows(scope, options, 400, candidateIds);
     const vectors = new Map<string, number[]>();
     const pending = rows.filter((row) => {
       const stored = getDb().prepare('SELECT vector_json FROM provider_vectors WHERE tenant_id = ? AND fragment_id = ? AND provider_key = ? AND content_hash = ?')
@@ -72,33 +129,8 @@ export const httpVectorIndexAdapter: VectorIndexAdapter = {
       if (stored) vectors.set(row.id, JSON.parse(stored.vector_json));
       return !stored;
     });
-    const embed = async (input: string[]): Promise<number[][]> => {
-      const response = await request(model, scope, 'embeddings', { model: remoteName(model), input }, signal);
-      const data = response.data;
-      if (!Array.isArray(data) || data.length !== input.length || data.some((item) => !item || typeof item !== 'object')) throw new ProviderError('EMBEDDING_INVALID', '임베딩 개수가 입력과 다르거나 형식이 잘못되었습니다.');
-      const ordered = data.slice().sort((a, b) => a.index - b.index);
-      const result = ordered.map((item, index) => {
-        if (item.index !== index || !Array.isArray(item.embedding) || !item.embedding.length || item.embedding.length > 65536
-          || !item.embedding.every((n: unknown) => typeof n === 'number' && Number.isFinite(n))) throw new ProviderError('EMBEDDING_INVALID', '임베딩 응답 형식이 잘못되었습니다.');
-        return item.embedding as number[];
-      });
-      if (result.some((v) => v.length !== result[0].length)) throw new ProviderError('EMBEDDING_INVALID', '임베딩 차원이 일치하지 않습니다.');
-      return result;
-    };
-    for (let start = 0; start < pending.length; start += 32) {
-      const batch = pending.slice(start, start + 32).filter((row) => evidenceVisible(scope, row.evidence_id));
-      if (!batch.length) continue;
-      const result = await embed(batch.map((row) => row.content));
-      batch.forEach((row, index) => {
-        // Recheck after network I/O: deletion/reindexing may have removed this fragment.
-        if (!evidenceVisible(scope, row.evidence_id)) return;
-        const exists = getDb().prepare('SELECT content FROM fragments WHERE tenant_id = ? AND id = ?').get(scope.tenantId, row.id) as { content: string } | undefined;
-        if (exists?.content !== row.content) return;
-        getDb().prepare('INSERT OR REPLACE INTO provider_vectors VALUES (?, ?, ?, ?, ?)').run(scope.tenantId, row.id, key, sha256(row.content), JSON.stringify(result[index]));
-        vectors.set(row.id, result[index]);
-      });
-    }
-    const [queryVector] = await embed([query]);
+    if (pending.length) throw new ProviderError('EMBEDDING_INDEX_INCOMPLETE', '검색 후보의 임베딩 색인이 필요합니다. 관리자 색인 작업을 실행하세요.', 409);
+    const [queryVector] = await embed(model, scope, [query], signal);
     if ([...vectors.values()].some((v) => v.length !== queryVector.length)) throw new ProviderError('EMBEDDING_DIMENSION_CHANGED', '모델 차원이 변경되었습니다. 모델 버전을 갱신한 뒤 다시 색인하세요.');
     const ranked = rows.filter((row) => vectors.has(row.id)).map((row) => ({ id: row.id, score: cosine(queryVector, vectors.get(row.id)!) }))
       .filter((row) => row.score > 0.1).sort((a, b) => b.score - a.score).slice(0, 160).map((row) => row.id);
@@ -141,5 +173,13 @@ export const httpModelAdapter: ModelAdapter = {
     });
     return { answerStatus: sentences.length ? 'supported' : 'insufficient', summary: sentences.map((s: { text: string }) => s.text).join(' ') || '현재 근거만으로 답변할 수 없습니다.',
       sentences, evidence: evidence.filter((e) => used.has(e.evidenceId)), related, plan: buildQueryPlan(query, scope, options), stages: search.stages, correlationId: search.correlationId };
+  },
+};
+
+export const codexModelAdapter: ModelAdapter = {
+  async answer(query, scope, options) {
+    const model = modelFor(scope, 'llm');
+    if (model.endpoint !== 'codex://local') throw new ProviderError('CODEX_MODEL_NOT_SELECTED', '활성 모델을 Codex Luna/high로 설정하세요. npm run model:codex로 연결을 검증할 수 있습니다.', 409);
+    return httpModelAdapter.answer(query, scope, options);
   },
 };

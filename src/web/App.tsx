@@ -3,7 +3,7 @@ import type { PortalIdentity } from './Portal';
 import { ManagementView } from './views/management';
 import type { AccessProfile } from './api';
 import { api, getProfile, setProfile } from './api';
-import { Activity, Bell, BookOpen, Boxes, Braces, Check, ChevronDown, FileArchive, Globe2, Home, KeyRound, Layers3, Network, Search, ShieldCheck, UserRound, UsersRound } from './components/icons';
+import { Activity, BookOpen, Boxes, Braces, Check, ChevronDown, FileArchive, Globe2, Home, KeyRound, Layers3, Network, Search, ShieldCheck, UserRound, UsersRound } from './components/icons';
 import { ErrorNotice, PageHeading } from './components/ui';
 import type { View } from './types';
 import { AgentView } from './views/agent';
@@ -17,6 +17,7 @@ import { SearchView } from './views/search';
 import { UsersView } from './views/users';
 import { AccountView } from './views/account';
 import { OntologyPacksView } from './views/ontology-packs';
+import { NotificationCenter, QuickLauncher } from './components/workspace-tools';
 
 const navItems: Array<{ id: View; label: string; icon: React.ElementType }> = [
   { id: 'home', label: '오늘의 지식', icon: Home },
@@ -70,21 +71,13 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
     media.addEventListener('change', changed);
     return () => media.removeEventListener('change', changed);
   }, []);
-  const [notificationCount, setNotificationCount] = useState(0);
+
   const [sessionError, setSessionError] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
   useEffect(() => {
     document.title = `${navItems.find((item) => item.id === view)?.label || '지식 플랫폼'} · PAIKP`;
     document.getElementById('main-content')?.focus({ preventScroll: true });
   }, [view]);
-
-  useEffect(() => {
-    let active = true;
-    api<{ total: number }>('/api/v1/notifications')
-      .then((data) => { if (active) setNotificationCount(Number(data.total || 0)); })
-      .catch(() => { if (active) setNotificationCount(0); });
-    return () => { active = false; };
-  }, [profile, view]);
 
   useEffect(() => {
     let active = true;
@@ -120,6 +113,12 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
   const canOperate = identity?.principal.roles.some((role) => ['knowledge-admin', 'admin', 'platform-admin'].includes(role)) === true;
   const canManageUsers = identity?.mode === 'local' && identity.principal.roles.includes('admin');
 
+  const visibleNavItems = navItems.filter((item) => ['management', 'ontology'].includes(item.id)
+          ? canManageKnowledge
+          : item.id === 'operations' ? canOperate
+            : item.id === 'users' ? canManageUsers
+            : item.id === 'account' ? identity?.mode === 'local' : true);
+
   return <div className="app-shell">
     <a className="skip-link" href="#main-content">본문으로 건너뛰기</a>
     <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`} inert={compactNav && !mobileNav}>
@@ -129,11 +128,7 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
       </button>
       <nav aria-label="주요 메뉴">
         <span className="nav-eyebrow">Find · understand · govern</span>
-        {navItems.filter((item) => ['management', 'ontology'].includes(item.id)
-          ? canManageKnowledge
-          : item.id === 'operations' ? canOperate
-            : item.id === 'users' ? canManageUsers
-            : item.id === 'account' ? identity?.mode === 'local' : true).map(({ id: itemId, label, icon: Icon }) => <button key={itemId} type="button" aria-current={view === itemId ? 'page' : undefined} className={view === itemId ? 'active' : ''} onClick={() => { navigate(itemId); setMobileNav(false); }}>
+        {visibleNavItems.map(({ id: itemId, label, icon: Icon }) => <button key={itemId} type="button" aria-current={view === itemId ? 'page' : undefined} className={view === itemId ? 'active' : ''} onClick={() => { navigate(itemId); setMobileNav(false); }}>
           <Icon size={18} strokeWidth={1.8} /><span>{label}</span>{view === itemId && <i aria-hidden="true" />}
         </button>)}
       </nav>
@@ -153,7 +148,7 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
         </div>
         <div className="top-actions">
           <span className="offline-pill"><Globe2 size={14} /> {identity?.offline === false ? '허용된 모델 연결' : '외부 전송 차단'}</span>
-          <span className="notification-pill" aria-label={`알림 ${notificationCount}개`}><Bell size={14} /><span>알림</span><b>{notificationCount}</b></span>
+          <QuickLauncher items={visibleNavItems} navigate={navigate} onSearch={goSearch} /><NotificationCenter scopeKey={profile} view={view} />
           <div className="profile-select">{identity && identity.mode !== 'demo' ? <><span>{identity.principal.email || identity.principal.displayName}</span><button type="button" disabled={loggingOut} onClick={async () => {
             setLoggingOut(true); setSessionError('');
             try { await api('/auth/logout', { method: 'POST' }); location.reload(); }

@@ -10,6 +10,8 @@ import {
   issueCredential, redeemCredential, sanitizeExecutionOutput, sanitizeWorkflowArtifact,
 } from './secrets.js';
 import { WorkspaceGuard, WorkspaceGuardError } from './workspace.js';
+import { assertTenantActive } from './tenant-access.js';
+import { executeRegisteredStep } from './workflow-runtime.js';
 
 export type JsonRecord = Record<string, unknown>;
 
@@ -450,14 +452,6 @@ export function simulateWorkflow(context: WorkflowContext, workflowId: string, i
   return report;
 }
 
-function defaultOutput(step: JsonRecord): unknown {
-  const expected = step.outputs;
-  if (Array.isArray(expected)) return Object.fromEntries(expected.filter((item): item is string => typeof item === 'string').map((key) => [key, null]));
-  if (isRecord(expected) && Array.isArray(expected.required)) {
-    return Object.fromEntries(expected.required.filter((item): item is string => typeof item === 'string').map((key) => [key, null]));
-  }
-  return { status: 'completed' };
-}
 
 function parseJsonRecord(value: unknown): JsonRecord {
   try { return asRecord(JSON.parse(String(value))); } catch { return {}; }
@@ -854,6 +848,7 @@ function completeWorkspaceMutation(
     ...base,
     status: 'completed',
     artifact_id: artifactId,
+    written: true,
     path: mutation.target,
     content_hash: contentHash,
     preview_id: previewId,
@@ -926,7 +921,7 @@ function executeStepCompensation(
     for (const url of mutation.outboundUrls) guard.checkEgress(url);
     guard.writeFile(mutation.target, mutation.content);
   }
-  const output = compensation.output ?? compensation.outputs ?? defaultOutput(compensationStep);
+  const output = mutation ? { status: 'completed', target: mutation.target } : executeRegisteredStep(context, compensationStep, inputs);
   appendAudit({
     tenantId: context.tenantId,
     principalId: context.principalId,
@@ -960,6 +955,7 @@ function recoverWorkflowExecution(
   let recoveryAttempted = 0;
 
   try {
+    assertTenantActive(context.tenantId);
     snapshots.push(...restoreWorkflowSnapshots(context, runId));
     recoveryAttempted += snapshots.length;
     const restoredStepIds = new Set(snapshots.map((snapshot) => String(snapshot.step_id)));
@@ -1078,6 +1074,7 @@ function executeWorkflowSteps(
   startIndex: number,
   approved?: { stepId: string; approvalId: string; previewId: string; mutation: WorkspaceMutation },
 ): JsonRecord {
+  assertTenantActive(context.tenantId);
   const steps = workflow.steps as JsonRecord[];
   let stepState = initialStepState;
   const outputs = initialOutputs;
@@ -1099,13 +1096,11 @@ function executeWorkflowSteps(
         ...requestedMutation,
         content: sanitizeWorkflowArtifact(context.tenantId, requestedMutation.content),
       } : null;
-      const suppliedOutput = Object.prototype.hasOwnProperty.call(suppliedOutputs, stepId)
-        ? suppliedOutputs[stepId] : undefined;
       let output: unknown;
       if (mutation && approved?.stepId === stepId) {
         output = completeWorkspaceMutation(
           context, runId, step, mutation, approved.previewId, approved.approvalId,
-          suppliedOutput === undefined ? defaultOutput(step) : suppliedOutput,
+          { status: 'completed' },
         );
         approved = undefined;
       } else if (mutation) {
@@ -1152,7 +1147,7 @@ function executeWorkflowSteps(
           const guard = workspaceGuard(context, runId, { allowedPaths: [], egressAllowlist: stepEgressAllowlist(step, inputs) });
           for (const url of outboundUrls) guard.checkEgress(url);
         }
-        output = suppliedOutput === undefined ? defaultOutput(step) : suppliedOutput;
+        output = executeRegisteredStep(context, step, inputs);
       }
 
       output = sanitizeExecutionOutput(context.tenantId, output);
@@ -1227,8 +1222,7 @@ function startWorkflowRunForChannel(
     if (!plan) throw new WorkflowError(409, 'WORKFLOW_PLAN_INVALID', 'The plan does not belong to this workflow.');
   }
   const inputs = sanitizeExecutionOutput(context.tenantId, asRecord(input.inputs));
-  const suppliedOutputs = sanitizeExecutionOutput(context.tenantId,
-    isRecord(input.outputs) ? input.outputs : isRecord(input.step_outputs) ? input.step_outputs : {});
+  const suppliedOutputs: JsonRecord = {}; // Results come only from a trusted executor.
   const evidenceReferences = asArray(input.evidence_references);
   const steps = workflow.steps as JsonRecord[];
   const runId = makeId('wfr');
@@ -1307,10 +1301,7 @@ function resumeWorkflowRunForChannel(
     throw new WorkflowError(409, approval ? 'WORKFLOW_APPROVAL_INVALID' : 'APPROVAL_NOT_FOUND',
       approval ? 'The approval is not valid for this workflow mutation.' : 'The approval request was not found.');
   }
-  const verification = parseJsonRecord(row.verification_json);
-  const executionRequest = asRecord(verification.execution_request);
-  const suppliedOutputs = sanitizeExecutionOutput(context.tenantId, isRecord(input.outputs) ? input.outputs
-    : isRecord(input.step_outputs) ? input.step_outputs : asRecord(executionRequest.step_outputs));
+  const suppliedOutputs: JsonRecord = {};
   return executeWorkflowSteps(
     context,
     workflow,

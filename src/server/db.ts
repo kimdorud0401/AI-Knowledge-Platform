@@ -471,6 +471,21 @@ CREATE TABLE IF NOT EXISTS page_revisions (
   snapshot_json TEXT NOT NULL, created_by TEXT NOT NULL, created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS document_packs (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  created_by TEXT NOT NULL,
+  collection_id TEXT NOT NULL,
+  security_label TEXT NOT NULL,
+  name TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'draft',
+  manifest_json TEXT NOT NULL,
+  items_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_document_packs_owner ON document_packs(tenant_id, created_by, updated_at DESC);
+
 CREATE TABLE IF NOT EXISTS wiki_categories (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,
@@ -1207,6 +1222,12 @@ CREATE TABLE IF NOT EXISTS storage_reservations (
 
 CREATE INDEX IF NOT EXISTS idx_documents_scope ON documents(tenant_id, collection_id, security_label, status);
 CREATE INDEX IF NOT EXISTS idx_fragments_scope ON fragments(tenant_id, collection_id, security_label);
+CREATE INDEX IF NOT EXISTS idx_fragments_tenant_recent ON fragments(tenant_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_fragments_tenant_id ON fragments(tenant_id, id);
+CREATE INDEX IF NOT EXISTS idx_fragments_project_recent ON fragments(tenant_id, project_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_fragments_document ON fragments(tenant_id, document_id);
+CREATE INDEX IF NOT EXISTS idx_evidence_fragment ON evidence(tenant_id, fragment_id);
+CREATE INDEX IF NOT EXISTS idx_evidence_document ON evidence(tenant_id, document_id);
 CREATE INDEX IF NOT EXISTS idx_fragments_scope_recent ON fragments(tenant_id, collection_id, security_label, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_sensitivity_findings_document ON sensitivity_findings(tenant_id, document_id);
 CREATE INDEX IF NOT EXISTS idx_sensitivity_findings_fragment ON sensitivity_findings(fragment_id);
@@ -1350,6 +1371,10 @@ function migrateWorkflowRunsForRecovery(db: DatabaseSync): void {
 }
 
 function applyDefensiveMigrations(db: DatabaseSync): void {
+  const userColumns = db.prepare('PRAGMA table_info(local_users)').all() as Array<{ name: string }>;
+  if (!userColumns.some((column) => column.name === 'project_ids_json')) {
+    db.exec("ALTER TABLE local_users ADD COLUMN project_ids_json TEXT NOT NULL DEFAULT '[]'");
+  }
   migrateWorkflowRunsForRecovery(db);
   const pageColumns = new Set((db.prepare('PRAGMA table_info(materialized_pages)').all() as Array<{ name: string }>).map((column) => column.name));
   if (!pageColumns.has('category_id')) {

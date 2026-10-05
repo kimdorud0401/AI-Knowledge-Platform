@@ -63,11 +63,30 @@ python3 -c 'import getpass,json; print(json.dumps({"email":"admin@graph.cratos11
 ```powershell
 docker build -t paikp:1.1.0 .
 docker save -o paikp-image.tar paikp:1.1.0
-npm.cmd run bundle:offline -- paikp-image.tar C:\staging\paikp-1.1.0-bundle C:\staging\approved-models
+npm.cmd run bundle:offline -- paikp-image.tar C:\staging\paikp-1.1.0-bundle C:\staging\approved-models paikp:1.1.0
 npm.cmd run bundle:verify -- C:\staging\paikp-1.1.0-bundle
 ```
 
 Bundle은 이미지, Compose, 오프라인 환경 예제, v1.1 계약, 선택적 승인 모델과 파일별 SHA-256 manifest를 포함한다. 폐쇄망 반입 후 먼저 `bundle:verify`를 통과시키고 `docker load -i paikp-image.tar`로 적용한다. Manifest의 `app_version`과 DB 백업 버전을 맞춘 뒤 Health와 restore smoke를 실행한다. 해시 불일치 파일이 하나라도 있으면 적용하지 않는다.
+
+번들의 `compose.yaml`은 `image: paikp:1.1.0`, `pull_policy: never`, `env_file: deploy/offline.env`를 사용한다. 다른 이미지 태그는 생성 명령의 마지막 인자로 지정하며 `docker save`한 태그와 같아야 한다. 모델 폴더를 생략하고 태그만 지정할 때는 세 번째 인자로 빈 문자열을 전달한다. 반입 후 환경파일에 운영 설정을 채우고 다음을 실행한다.
+
+```powershell
+docker compose --env-file deploy/offline.env config --quiet
+docker compose --env-file deploy/offline.env up -d --no-build --pull never
+```
+
+해시 검증은 이미지 실행이나 인증 서버 연결 성공을 보증하지 않는다. 별도 설치 환경에서 Health·로그인·복원 수용시험을 한다.
+
+## 2026-09-25 권한·실행 정책 변경
+
+- 로컬 계정의 `project_ids` 기본값은 빈 배열이다. 비어 있으면 프로젝트가 지정된 문서를 읽거나 업로드할 수 없다. 사용자 관리에서 프로젝트 ID를 부여한다. 서비스 관리자(`admin`)만 명시적으로 전체 프로젝트에 접근하며 보안 등급은 별도로 적용된다.
+- 삭제된 테넌트는 기존 로컬·OIDC 인증으로 접근할 수 없다. 로컬/MCP 세션과 대기·실행 Task는 취소된다. 테넌트 레지스트리 도입 전 데이터 호환을 위해 등록 행이 없는 기존 테넌트는 유지한다.
+- 이미지·텍스트 없는 PDF는 실제 OCR 엔진을 `selectOcrAdapter`로 등록해야 한다. 기본 구현은 `OCR_UNAVAILABLE`을 반환한다. 등록된 엔진의 영역 신뢰도가 Evidence에 반영된다.
+- Workflow의 파일 변경은 기존 preview·승인 절차로 실행한다. 다른 단계와 보상은 `registerStepExecutor`로 등록한 동기 실행기가 필요하다. 미지원 wait·manual·connector·agent를 자동 완료하지 않는다. 요청의 `outputs`/`step_outputs`는 실행 결과로 사용하지 않는다. 프로세스 재시작 시 중단 작업은 실패로 표시되며, 파일 승인 대기는 재개 가능하다.
+- HTTP 벡터 어댑터 전환 후 관리자가 `POST /api/v1/models/embeddings/index`에 `{ "limit": 32 }`를 보내고 반환된 `next_cursor`를 `after`에 넣어 끝까지 반복한다. 모델 버전이 바뀌면 다시 색인한다. 검색 시 미색인 후보가 있으면 `EMBEDDING_INDEX_INCOMPLETE`로 실패한다. 재정렬 후보는 최대 400개로, 대규모 전역 ANN 검색을 제공하는 구현은 아니다.
+- Context Pack은 최종 JSON 크기/3.6으로 Token 수를 추정한다. 모델 tokenizer의 실제 Token 수와 다르다. 필수 메타데이터조차 담을 수 없는 예산은 `CONTEXT_BUDGET_TOO_SMALL`로 거절된다.
+- 기존 데이터에서 원본이 누락된 백업은 이제 `verified=false`가 된다. `BACKUP_REFERENCE_MISSING` 또는 `BACKUP_REFERENCE_HASH_INVALID`를 확인하고 원본을 복구한 후 다시 백업한다.
 
 ## 보안 운용
 

@@ -4,9 +4,9 @@
 
 기업 문서와 시스템 데이터를 연결된 지식(Ontology·Knowledge Graph·Evidence)으로 변환하고, 임직원의 검색·질의응답과 Agent(MCP Client)의 통제된 업무 수행을 하나의 Knowledge Engine 위에서 제공하는 플랫폼. 단일 노드·폐쇄망(Portable)에서 시작해 Enterprise/Federated로 확장한다.
 
-## 현재 상태
+## 설계 기준선 작성 당시 상태
 
-**설계 단계** — 요구사항·설계 기준선 v1.1 (Proposed) 완료, 구현 착수 전.
+**과거 설계 기준선** — 아래 표는 구현 착수 전 기록이다. 현재 구현과 검증 상태는 [README](README.md)와 [2026-09-25 개선 결과](docs/REMEDIATION_2026_09_25.md)를 따른다.
 
 | 단계 | 상태 |
 |---|---|

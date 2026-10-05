@@ -45,10 +45,13 @@ export async function buildContextPackAsync(scope: EffectiveScope, options: Buil
  }
  return buildContextPack(scope, options, answer);
 }
-export class ContextPackError extends Error { readonly status = 409; readonly code = 'SESSION_CONTEXT_UNAVAILABLE'; }
+export class ContextPackError extends Error {
+  constructor(message: string, readonly code = 'SESSION_CONTEXT_UNAVAILABLE', readonly status = 409) { super(message); }
+}
 export function buildContextPack(scope: EffectiveScope, options: BuildContextOptions, suppliedAnswer?: AnswerResponse): JsonRecord {
   const db = getDb();
-  const tokenBudget = Math.min(Math.max(options.tokenBudget || 2400, 400), 16000);
+  const tokenBudget = options.tokenBudget ?? 2400;
+  if (!Number.isInteger(tokenBudget) || tokenBudget < 400 || tokenBudget > 16000) throw new ContextPackError('token_budget must be an integer between 400 and 16000.', 'CONTEXT_BUDGET_INVALID', 400);
   const answer = suppliedAnswer ?? answerQuestion(options.query || options.objective, scope, { locale: options.locale });
   const packId = id('ctx');
   const evidenceLimit = Math.max(1, Math.min(answer.evidence.length, Math.floor(tokenBudget / 450)));
@@ -192,11 +195,30 @@ export function buildContextPack(scope: EffectiveScope, options: BuildContextOpt
     evidence: [answer.evidence.length, evidence.length], relationships: [relationRows.length, relationships.length],
     workflows: [workflows.length, workflows.length], conflicts: [0, 0], knowledge_gaps: [gaps.length, gaps.length],
   };
-  const estimated = Math.ceil(JSON.stringify(pack).length / 3.6);
-  for (const [name, [total, included]] of Object.entries(counts)) {
-    (pack.sections as JsonRecord)[name] = sectionMeta(total, included, Math.ceil((estimated * Math.max(included, 1)) / Math.max(evidence.length + statements.length + relationships.length, 1)), packId);
+  const budget = pack.token_budget as JsonRecord;
+  const updateSize = () => {
+    for (const [name, [total]] of Object.entries(counts)) {
+      const items = pack[name] as unknown[];
+      (pack.sections as JsonRecord)[name] = sectionMeta(total, items.length, Math.ceil(JSON.stringify(items).length / 3.6), packId);
+    }
+    // Include section metadata and the serialized size field itself.
+    for (let i = 0; i < 4; i += 1) budget.used = Math.ceil(JSON.stringify(pack).length / 3.6);
+    return Number(budget.used);
+  };
+  for (const name of ['workflows', 'relationships', 'hypotheses', 'claims', 'decisions', 'rules', 'facts', 'entities', 'knowledge_gaps', 'evidence']) {
+    if (updateSize() <= tokenBudget) break;
+    if (name === 'entities') { pack.entities = {}; continue; }
+    const items = pack[name] as JsonRecord[];
+    while (items.length && updateSize() > tokenBudget) items.pop();
   }
-  (pack.token_budget as JsonRecord).used = Math.min(estimated, tokenBudget);
+  // Drop dangling references whenever evidence or entities were trimmed.
+  const retainedEvidence = new Set((pack.evidence as JsonRecord[]).map((item) => item.evidence_id));
+  for (const name of ['facts', 'claims', 'decisions', 'hypotheses', 'rules', 'relationships']) {
+    pack[name] = (pack[name] as JsonRecord[]).filter((item) => ((item.evidence_ids || []) as string[]).every((value) => retainedEvidence.has(value)));
+  }
+  const retainedEntities = new Set(Object.values(pack.entities as Record<string, JsonRecord[]>).flat().map((item) => item.entity_id));
+  pack.relationships = (pack.relationships as JsonRecord[]).filter((item) => retainedEntities.has(item.from_entity_id) && retainedEntities.has(item.to_entity_id));
+  if (updateSize() > tokenBudget) throw new ContextPackError(`Context Pack metadata requires at least ${budget.used} estimated tokens.`, 'CONTEXT_BUDGET_TOO_SMALL', 422);
   if (!validate(pack)) {
     const message = (validate.errors as ErrorObject[] | null | undefined)?.map((error) => `${error.instancePath || '/'} ${error.message}`).join('; ');
     throw new Error(`Context Pack schema validation failed: ${message}`);

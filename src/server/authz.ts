@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Request } from 'express';
 import type { EffectiveScope, Principal, SecurityLabel } from '../shared/types.js';
 import { getDb } from './db.js';
+import { assertTenantActive } from './tenant-access.js';
 
 const labelRank: Record<SecurityLabel, number> = {
   public: 0,
@@ -33,6 +34,7 @@ export function principalFromRequest(req: Request): Principal {
 
 export class AuthorizationService {
   static resolveScope(principal: Principal): EffectiveScope {
+    assertTenantActive(principal.tenantId);
     const collections = principal.collectionIds.includes('*') && principal.roles.includes('admin')
       ? (getDb().prepare('SELECT id FROM collections WHERE tenant_id = ? ORDER BY id').all(principal.tenantId) as Array<{ id: string }>).map((row) => row.id)
       : principal.collectionIds.filter((id) => id !== '*');
@@ -41,9 +43,9 @@ export class AuthorizationService {
       principalId: principal.principalId,
       roles: [...principal.roles].sort(),
       collections: [...collections].sort(),
-      projects: [...principal.projectIds].sort(),
+      projects: [...principal.projectIds].filter((id) => id !== '*' || principal.roles.includes('admin')).sort(),
       clearance: principal.clearance,
-      policyVersions: ['knowledge-access@1.1.0', 'existence-leak@1.0.0'],
+      policyVersions: ['knowledge-access@1.2.0', 'existence-leak@1.1.0'],
     };
     const aclFingerprint = createHash('sha256').update(JSON.stringify(normalized)).digest('hex');
     return {
@@ -74,11 +76,12 @@ export class AuthorizationService {
     },
   ): boolean {
     try {
+      assertTenantActive(scope.tenantId);
       if (resource.tenantId !== scope.tenantId) return false;
       const label = resource.securityLabel as SecurityLabel;
       if (!(label in labelRank) || labelRank[label] > labelRank[scope.pushdown.securityLabelMax]) return false;
       if (resource.collectionId && !scope.pushdown.collectionIds.includes(resource.collectionId)) return false;
-      if (resource.projectId && scope.pushdown.projectIds.length > 0 && !scope.pushdown.projectIds.includes(resource.projectId)) return false;
+      if (resource.projectId && !scope.pushdown.projectIds.includes('*') && !scope.pushdown.projectIds.includes(resource.projectId)) return false;
       if (resource.status && !scope.pushdown.statuses.includes(resource.status)) return false;
       if (resource.resourceId && resource.resourceType?.toLocaleLowerCase() === 'document') {
         const acl = getDb().prepare(`SELECT
@@ -125,9 +128,23 @@ export class AuthorizationService {
       .filter(([, rank]) => rank <= labelRank[scope.pushdown.securityLabelMax])
       .map(([label]) => label);
     const collections = scope.pushdown.collectionIds;
+    const projects = scope.pushdown.projectIds;
+    const projectClause = projects.includes('*') ? '1 = 1'
+      : `(${p}project_id IS NULL OR ${p}project_id = ''${projects.length ? ` OR ${p}project_id IN (${projects.map(() => '?').join(',')})` : ''})`;
     return {
-      clause: `${p}tenant_id = ? AND ${p}collection_id IN (${collections.map(() => '?').join(',')}) AND ${p}security_label IN (${labels.map(() => '?').join(',')})`,
-      params: [scope.tenantId, ...collections, ...labels],
+      clause: `${p}tenant_id = ? AND ${p}collection_id IN (${collections.map(() => '?').join(',')}) AND ${p}security_label IN (${labels.map(() => '?').join(',')}) AND ${projectClause}`,
+      params: [scope.tenantId, ...collections, ...labels, ...(projects.includes('*') ? [] : projects)],
+    };
+  }
+
+  static documentPushdown(scope: EffectiveScope, alias = 'd'): { clause: string; params: unknown[] } {
+    const base = this.sqlPushdown(scope, alias);
+    return {
+      clause: `${base.clause} AND ${alias}.status IN (${scope.pushdown.statuses.map(() => '?').join(',')})
+        AND (NOT EXISTS (SELECT 1 FROM connector_items ci WHERE ci.tenant_id = ${alias}.tenant_id AND ci.document_id = ${alias}.id AND ci.permission_managed = 1)
+          OR EXISTS (SELECT 1 FROM resource_acl ra WHERE ra.tenant_id = ${alias}.tenant_id AND ra.resource_type = 'document'
+            AND ra.resource_id = ${alias}.id AND ra.principal_id = ? AND ra.permission = 'read'))`,
+      params: [...base.params, ...scope.pushdown.statuses, scope.principalId],
     };
   }
 }

@@ -1,5 +1,7 @@
+import { indexProviderFragments } from './providers.js';
 import { ProviderError } from './providers.js';
 import { registerKnowledgeManagement } from './routes/knowledge-management.js';
+import { registerDocumentPackRoutes } from './document-packs.js';
 import { registerPortalAuth } from './portal-auth.js';
 import { context, featureFlagScope, problem, type RequestContext } from './http/context.js';
 import { registerMcpRoutes } from './routes/mcp.js';
@@ -101,6 +103,17 @@ function resourceVisible(scope: EffectiveScope, row: JsonRecord): boolean {
     status: row.status ? String(row.status) : undefined,
     resourceId: documentId, resourceType: documentId ? 'document' : undefined,
   });
+}
+
+function visibleJobs(scope: EffectiveScope, principal?: Principal): JsonRecord[] {
+  if (principal && hasAdminRole(principal)) return getDb().prepare('SELECT * FROM jobs WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 100').all(scope.tenantId) as JsonRecord[];
+  // Check the target before pagination; failed checkpoints may contain private input.
+  return (getDb().prepare(`SELECT j.* FROM jobs j JOIN documents d ON d.id = j.resource_id AND d.tenant_id = j.tenant_id
+    WHERE j.tenant_id = ? ORDER BY j.created_at DESC`).all(scope.tenantId) as JsonRecord[])
+    .filter((job) => {
+      const doc = getDb().prepare('SELECT * FROM documents WHERE id = ? AND tenant_id = ?').get(String(job.resource_id), scope.tenantId) as JsonRecord;
+      return resourceVisible(scope, doc);
+    }).slice(0, 100).map(({ checkpoint_json, error, ...job }) => job);
 }
 
 function ontologyPackCollectionVisible(scope: EffectiveScope, pack: JsonRecord | undefined): boolean {
@@ -572,7 +585,11 @@ export function createApp() {
   });
 
   app.get('/api/v1/health', (_req, res) => {
-    const { scope } = context(res);
+    const { scope, principal } = context(res);
+    if (!hasAdminRole(principal)) {
+      res.json({ status: 'healthy', version: '1.1.0', protocol: 'MCP 2025-11-25', mode: config.offline ? 'offline' : 'connected', checked_at: nowIso() });
+      return;
+    }
     const db = getDb();
     const counts = db.prepare(`SELECT
       (SELECT count(*) FROM documents WHERE tenant_id = ?) documents,
@@ -798,8 +815,8 @@ export function createApp() {
     const collections = (db.prepare('SELECT * FROM collections WHERE tenant_id = ? ORDER BY name').all(scope.tenantId) as JsonRecord[])
       .filter((collection) => scope.pushdown.collectionIds.includes(String(collection.id)))
       .map((collection) => ({ ...collection, document_count: documents.filter((document) => document.collection_id === collection.id).length }));
-    const jobs = db.prepare('SELECT * FROM jobs WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 8').all(scope.tenantId);
-    const queryCount = (db.prepare("SELECT count(*) AS count FROM audit_log WHERE tenant_id = ? AND action IN ('search','ask','tool.call')").get(scope.tenantId) as { count: number }).count;
+    const jobs = visibleJobs(scope).slice(0, 8);
+    const queryCount = (db.prepare("SELECT count(*) AS count FROM audit_log WHERE tenant_id = ? AND principal_id = ? AND action IN ('search','ask','tool.call')").get(scope.tenantId, scope.principalId) as { count: number }).count;
     res.json({
       counts: { documents: documents.length, fragments: fragments.length, entities: entities.length, collections: collections.length, searches: queryCount },
       collections,
@@ -2184,7 +2201,12 @@ export function createApp() {
     const rows = getDb().prepare(`SELECT * FROM notifications
       WHERE tenant_id = ? AND principal_id = ? ORDER BY created_at DESC, id DESC`)
       .all(scope.tenantId, scope.principalId) as JsonRecord[];
-    const notifications = rows.map((row) => ({
+    const notifications = rows.filter((row) => {
+      const table = row.target_type === 'document' ? 'documents' : row.target_type === 'entity' ? 'entities' : null;
+      if (!table) return false;
+      const target = getDb().prepare(`SELECT * FROM ${table} WHERE tenant_id = ? AND id = ?`).get(scope.tenantId, String(row.target_id)) as JsonRecord | undefined;
+      return target && resourceVisible(scope, target);
+    }).map((row) => ({
       ...row,
       payload: JSON.parse(String(row.payload_json || '{}')),
       payload_json: undefined,
@@ -2675,6 +2697,7 @@ export function createApp() {
   });
 
   registerKnowledgeManagement(app, upload.array('files', 100));
+  registerDocumentPackRoutes(app);
 
   app.get('/api/v1/pages', (req, res) => {
     const { scope } = context(res);
@@ -2774,15 +2797,15 @@ export function createApp() {
   });
 
   app.get('/api/v1/jobs', (_req, res) => {
-    const { scope } = context(res);
-    res.json({ jobs: getDb().prepare('SELECT * FROM jobs WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 100').all(scope.tenantId) });
+    const { scope, principal } = context(res);
+    res.json({ jobs: visibleJobs(scope, principal) });
   });
 
   app.post('/api/v1/jobs/:id/retry', async (req, res, next) => {
     try {
       const { scope, principal, correlationId } = context(res);
       if (!principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin'].includes(role))) { res.status(403).json(problem(403, 'CURATOR_REQUIRED', 'Curator role required', '실패 Job 재시도에는 knowledge-curator 역할이 필요합니다.', correlationId)); return; }
-      const result = await retryIngestJob(req.params.id, scope.tenantId, scope.principalId);
+      const result = await retryIngestJob(req.params.id, scope.tenantId, scope.principalId, scope);
       appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'job.retry', resourceType: 'job', resourceId: req.params.id, correlationId, details: { retryJobId: result.jobId, documentId: result.documentId } });
       res.status(202).json(result);
     } catch (error) { next(error); }
@@ -2790,7 +2813,7 @@ export function createApp() {
 
   app.get('/api/v1/gaps', (_req, res) => {
     const { scope } = context(res);
-    res.json({ gaps: getDb().prepare('SELECT * FROM knowledge_gaps WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 100').all(scope.tenantId) });
+    res.json({ gaps: getDb().prepare('SELECT * FROM knowledge_gaps WHERE tenant_id = ? AND principal_id = ? ORDER BY created_at DESC LIMIT 100').all(scope.tenantId, scope.principalId) });
   });
 
   app.get('/api/v1/conflicts', (_req, res) => {
@@ -3212,8 +3235,17 @@ export function createApp() {
     } catch (error) { next(error); }
   });
 
+  app.post('/api/v1/models/embeddings/index', async (req, res, next) => {
+    try {
+      const { scope, principal, correlationId } = context(res);
+      if (!requireSecurityAdmin(principal, correlationId, res)) return;
+      res.json(await indexProviderFragments(scope, { after: req.body.after, limit: Number(req.body.limit || 32) }));
+    } catch (error) { next(error); }
+  });
+
   app.get('/api/v1/telemetry', (_req, res) => {
-    const { scope } = context(res);
+    const { scope, principal, correlationId } = context(res);
+    if (!requireSecurityAdmin(principal, correlationId, res)) return;
     const auditCounts = getDb().prepare('SELECT action, count(*) AS count FROM audit_log WHERE tenant_id = ? GROUP BY action').all(scope.tenantId);
     const answerStatuses = getDb().prepare("SELECT json_extract(details_json, '$.answerStatus') AS status, count(*) AS count FROM audit_log WHERE tenant_id = ? AND action = 'ask' GROUP BY status").all(scope.tenantId);
     const askEvents = getDb().prepare("SELECT details_json FROM audit_log WHERE tenant_id = ? AND action = 'ask' ORDER BY seq DESC LIMIT 5000")
@@ -3240,7 +3272,8 @@ export function createApp() {
   });
 
   app.get('/api/v1/telemetry/export', (req, res) => {
-    const { scope } = context(res);
+    const { scope, principal, correlationId } = context(res);
+    if (!requireSecurityAdmin(principal, correlationId, res)) return;
     const entries = getDb().prepare('SELECT * FROM audit_log WHERE tenant_id = ? ORDER BY seq DESC LIMIT ?')
       .all(scope.tenantId, Math.min(Number(req.query.limit || 250), 1000)) as JsonRecord[];
     const attributes = (values: JsonRecord) => Object.entries(values).map(([key, value]) => ({ key, value: typeof value === 'number' ? { intValue: String(value) } : { stringValue: String(value) } }));

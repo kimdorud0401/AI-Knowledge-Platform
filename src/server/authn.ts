@@ -4,6 +4,13 @@ import { config } from './config.js';
 import { principalFromRequest } from './authz.js';
 import type { Principal, SecurityLabel } from '../shared/types.js';
 import { getLocalPrincipal } from './local-auth.js';
+import { assertTenantActive } from './tenant-access.js';
+
+function activePrincipal(principal: Principal): Principal {
+  try { assertTenantActive(principal.tenantId); }
+  catch { throw new AuthenticationError('TENANT_INACTIVE', '사용할 수 없는 테넌트입니다.'); }
+  return principal;
+}
 
 const jwksSets = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 
@@ -31,7 +38,7 @@ function principalFromClaims(payload: JWTPayload): Principal {
 }
 
 export async function authenticate(req: Request): Promise<Principal> {
-  if (config.authMode === 'demo') return principalFromRequest(req);
+  if (config.authMode === 'demo') return activePrincipal(principalFromRequest(req));
   if (config.authMode === 'local') {
     const rawToken = req.headers.cookie?.split(';').map((part) => part.trim())
       .find((part) => part.startsWith('paikp_session='))?.slice('paikp_session='.length) || '';
@@ -39,7 +46,7 @@ export async function authenticate(req: Request): Promise<Principal> {
     try { token = decodeURIComponent(rawToken); } catch { token = ''; }
     const principal = getLocalPrincipal(token);
     if (!principal) throw new AuthenticationError('AUTHENTICATION_REQUIRED', '이메일 계정으로 로그인하세요.');
-    return principal;
+    return activePrincipal(principal);
   }
   if (config.authMode !== 'oidc') throw new AuthenticationError('AUTH_MODE_INVALID', '지원하지 않는 인증 모드입니다.');
   const authorization = req.header('authorization');
@@ -49,7 +56,7 @@ export async function authenticate(req: Request): Promise<Principal> {
   if (!jwks) { jwks = createRemoteJWKSet(new URL(config.oidcJwksUri)); jwksSets.set(config.oidcJwksUri, jwks); }
   try {
     const verified = await jwtVerify(authorization.slice(7), jwks, { issuer: config.oidcIssuer, audience: config.oidcAudience });
-    return principalFromClaims(verified.payload);
+    return activePrincipal(principalFromClaims(verified.payload));
   } catch {
     throw new AuthenticationError('TOKEN_INVALID', 'Access token 검증에 실패했습니다.');
   }

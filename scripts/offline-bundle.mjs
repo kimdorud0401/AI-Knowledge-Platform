@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(scriptDir, '..');
@@ -19,15 +19,16 @@ function filesBelow(root) {
   });
 }
 
-export function createBundle(imageTar, outputDir, modelsDir) {
+export function createBundle(imageTar, outputDir, modelsDir, imageReference = 'paikp:1.1.0') {
   const image = path.resolve(imageTar);
   const output = path.resolve(outputDir);
   if (!fs.existsSync(image) || !fs.statSync(image).isFile()) throw new Error(`Docker image tar not found: ${image}`);
   if (fs.existsSync(output)) throw new Error(`Refusing to overwrite existing bundle: ${output}`);
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._/:@-]*$/.test(imageReference)) throw new Error('Invalid image reference');
   fs.mkdirSync(path.join(output, 'deploy'), { recursive: true });
   fs.mkdirSync(path.join(output, 'contracts'), { recursive: true });
   fs.copyFileSync(image, path.join(output, 'paikp-image.tar'));
-  fs.copyFileSync(path.join(projectRoot, 'compose.yaml'), path.join(output, 'compose.yaml'));
+  fs.writeFileSync(path.join(output, 'compose.yaml'), JSON.stringify({ services: { paikp: { image: imageReference, pull_policy: 'never', ports: ['4310:4310'], env_file: ['deploy/offline.env'], volumes: ['paikp-data:/var/lib/paikp'], restart: 'unless-stopped' } }, volumes: { 'paikp-data': {} } }, null, 2));
   fs.copyFileSync(path.join(projectRoot, 'deploy', 'offline.env.example'), path.join(output, 'deploy', 'offline.env'));
   for (const name of ['context_pack.schema.json', 'workflow_definition.schema.json', 'mcp_tool_catalog_84.json', 'paikp_openapi_3.1.1.json']) {
     fs.copyFileSync(path.join(projectRoot, 'spec', 'v1.1', name), path.join(output, 'contracts', name));
@@ -43,7 +44,7 @@ export function createBundle(imageTar, outputDir, modelsDir) {
   })).sort((left, right) => left.path.localeCompare(right.path));
   const manifest = {
     schema_version: '1.0.0', kind: 'paikp.offline-update-bundle', app_version: packageJson.version,
-    created_at: new Date().toISOString(), files,
+    created_at: new Date().toISOString(), image_reference: imageReference, files,
     apply: ['sha256 manifest 검증', 'docker load -i paikp-image.tar', 'deploy/offline.env의 OIDC·경로 설정', 'docker compose --env-file deploy/offline.env up -d', 'GET /healthz 및 restore smoke'],
   };
   fs.writeFileSync(path.join(output, 'manifest.json'), JSON.stringify(manifest, null, 2), { flag: 'wx' });
@@ -64,10 +65,11 @@ export function verifyBundle(bundleDir) {
   return { bundle: root, schema_version: manifest.schema_version, app_version: manifest.app_version, files: manifest.files.length, failures, verified: failures.length === 0 };
 }
 
-const [mode, first, second, third] = process.argv.slice(2);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+const [mode, first, second, third, fourth] = process.argv.slice(2);
 if (mode === 'create') {
-  if (!first || !second) throw new Error('Usage: npm run bundle:offline -- <paikp-image.tar> <output-dir> [models-dir]');
-  console.log(JSON.stringify(createBundle(first, second, third), null, 2));
+  if (!first || !second) throw new Error('Usage: npm run bundle:offline -- <paikp-image.tar> <output-dir> [models-dir] [image-reference; default paikp:1.1.0]');
+  console.log(JSON.stringify(createBundle(first, second, third || undefined, fourth), null, 2));
 } else if (mode === 'verify') {
   if (!first) throw new Error('Usage: npm run bundle:verify -- <bundle-dir>');
   const result = verifyBundle(first);
@@ -75,4 +77,6 @@ if (mode === 'create') {
   if (!result.verified) process.exitCode = 1;
 } else {
   throw new Error('Mode must be create or verify');
+}
+
 }

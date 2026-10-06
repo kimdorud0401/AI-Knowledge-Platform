@@ -212,20 +212,23 @@ function seedControlPlane(now: string): void {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .run(modelId, tenantId, name, kind, endpoint, JSON.stringify(capabilities), JSON.stringify(cost), dataPolicy, health, now);
   }
-  db.prepare(`INSERT OR IGNORE INTO agent_registry
+  db.prepare(`INSERT INTO agent_registry
     (id, tenant_id, name, agent_type, profile, credential_ref, default_scope_json, callback_metadata_json, created_at, updated_at)
-    VALUES ('agt_codex_demo', ?, 'Codex knowledge client', 'mcp-client', 'knowledge-reader', 'env:PAIKP_AGENT_TOKEN', ?, ?, ?, ?)`)
-    .run(tenantId, JSON.stringify({ collections: ['col_policies', 'col_projects', 'col_product'], clearance: 'confidential' }), JSON.stringify({ protocol: 'MCP 2025-11-25' }), now, now);
-  db.prepare(`INSERT OR IGNORE INTO agent_registry
+    VALUES ('agt_codex_demo', ?, 'Codex knowledge client', 'mcp-client', 'knowledge-reader', 'env:PAIKP_AGENT_TOKEN', ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET default_scope_json = excluded.default_scope_json, updated_at = excluded.updated_at`)
+    .run(tenantId, JSON.stringify({ collections: ['col_policies', 'col_projects', 'col_product', 'col_world_history'], clearance: 'confidential' }), JSON.stringify({ protocol: 'MCP 2025-11-25' }), now, now);
+  db.prepare(`INSERT INTO agent_registry
     (id, tenant_id, name, agent_type, profile, credential_ref, status, default_scope_json, callback_metadata_json, created_at, updated_at)
     VALUES ('agt_hermes_demo', ?, 'Hermes knowledge orchestrator', 'hermes-orchestrator', 'knowledge-orchestrator',
-      'env:PAIKP_HERMES_AGENT_TOKEN', 'active', ?, ?, ?, ?)`)
-    .run(tenantId, JSON.stringify({ collections: ['col_policies', 'col_projects', 'col_product'], clearance: 'confidential' }),
+      'env:PAIKP_HERMES_AGENT_TOKEN', 'active', ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET default_scope_json = excluded.default_scope_json, updated_at = excluded.updated_at`)
+    .run(tenantId, JSON.stringify({ collections: ['col_policies', 'col_projects', 'col_product', 'col_world_history'], clearance: 'confidential' }),
       JSON.stringify({ protocol: 'MCP 2025-11-25', orchestration: 'hermes' }), now, now);
   const policies: Record<string, { domain: string; project?: string; source: string; policy: Record<string, unknown> }> = {
     col_policies: { domain: 'Corporate Governance', project: 'prj_portable', source: 'upload', policy: { parser_profile: 'strict', malware_scan: true, publish: 'owner-approved' } },
     col_projects: { domain: 'Project Delivery', project: 'prj_atlas', source: 'upload', policy: { parser_profile: 'standard', malware_scan: true, publish: 'validated' } },
     col_product: { domain: 'Product Knowledge', project: 'prj_portable', source: 'filesystem', policy: { parser_profile: 'standard', malware_scan: true, publish: 'validated' } },
+    col_world_history: { domain: 'World History', source: 'bundled-document-pack', policy: { parser_profile: 'standard', malware_scan: true, publish: 'curated' } },
     col_security: { domain: 'Security', source: 'upload', policy: { parser_profile: 'strict', malware_scan: true, publish: 'owner-approved' } },
   };
   for (const [collectionId, value] of Object.entries(policies)) {

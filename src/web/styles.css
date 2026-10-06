@@ -426,6 +426,9 @@
   .context-builder, .tool-registry { padding: 21px; }
   .context-builder label { display: block; color: var(--ink-soft); font-size: 9px; font-weight: 700; }
   .context-builder textarea { width: 100%; margin: 6px 0 10px; padding: 11px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--paper); font-size: 11px; }
+  .context-builder .builder-domain { display: grid; gap: 6px; margin: 0 0 12px; }
+  .context-builder .builder-domain select { width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: #fff; font: inherit; }
+  .context-builder .builder-domain small { color: var(--ink-faint); font-size: 8px; font-weight: 400; }
   .context-builder textarea:focus { border-color: #aebbf5; }
   .builder-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
   .builder-options > div { padding: 9px; border-radius: 6px; background: var(--paper); }.builder-options small, .builder-options b { display: block; }.builder-options small { color: var(--ink-faint); font-size: 7px; }.builder-options b { margin-top: 2px; font: 8px var(--mono); }

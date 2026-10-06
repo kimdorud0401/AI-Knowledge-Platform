@@ -3023,7 +3023,7 @@ export function createApp() {
 
   app.post('/api/v1/context-packs', async (req, res, next) => {
     try {
-      const { scope, principal } = context(res);
+      const { scope, principal, correlationId } = context(res);
       if (req.body.session_id) {
         const session = getDb().prepare("SELECT * FROM sessions WHERE id = ? AND tenant_id = ? AND principal_id = ? AND status = 'active' AND expires_at > ?")
           .get(String(req.body.session_id), scope.tenantId, scope.principalId, nowIso()) as JsonRecord | undefined;
@@ -3039,7 +3039,36 @@ export function createApp() {
       for (const modelId of [llmModelId, embeddingModelId, rerankerModelId]) {
         quotaService.enforceBudgets({ tenantId: scope.tenantId, modelId });
       }
-      const pack = await buildContextPackAsync(scope, { objective: String(req.body.objective || req.body.query || ''), query: req.body.query, sessionId: req.body.session_id, locale: req.body.locale || principal.locale, tokenBudget: Number(req.body.token_budget || 2400) });
+      const requestedPackageId = req.body.ontology_package_id ? String(req.body.ontology_package_id) : undefined;
+      const selectedPack = requestedPackageId ? getOntologyPack(scope.tenantId, requestedPackageId) : undefined;
+      if (requestedPackageId && (!selectedPack || selectedPack.status !== 'active'
+        || (selectedPack.collection_id && !AuthorizationService.canRead(scope, {
+          tenantId: scope.tenantId, collectionId: String(selectedPack.collection_id), securityLabel: scope.pushdown.securityLabelMax,
+        })))) {
+        res.status(404).type('application/problem+json').json(problem(404, 'ONTOLOGY_PACK_UNAVAILABLE', 'Ontology pack unavailable',
+          'The selected ontology pack is not available in the current access scope.', correlationId));
+        return;
+      }
+      const requestedCollectionId = req.body.collection_id ? String(req.body.collection_id) : undefined;
+      if (selectedPack?.collection_id && requestedCollectionId && selectedPack.collection_id !== requestedCollectionId) {
+        res.status(400).type('application/problem+json').json(problem(400, 'ONTOLOGY_PACK_COLLECTION_MISMATCH', 'Pack collection mismatch',
+          'The selected ontology pack is linked to a different collection.', correlationId));
+        return;
+      }
+      if (requestedCollectionId && !AuthorizationService.canRead(scope, {
+        tenantId: scope.tenantId, collectionId: requestedCollectionId, securityLabel: scope.pushdown.securityLabelMax,
+      })) {
+        res.status(404).type('application/problem+json').json(problem(404, 'COLLECTION_UNAVAILABLE', 'Collection unavailable',
+          'The selected collection is not available in the current access scope.', correlationId));
+        return;
+      }
+      const collectionId = requestedCollectionId || (selectedPack?.collection_id ? String(selectedPack.collection_id) : undefined);
+      const ontologyPackageId = requestedPackageId || (collectionId ? activeOntologyPackForCollection(scope.tenantId, collectionId) : undefined);
+      const pack = await buildContextPackAsync(scope, {
+        objective: String(req.body.objective || req.body.query || ''), query: req.body.query, sessionId: req.body.session_id,
+        locale: req.body.locale || principal.locale, collectionId, ontologyPackageId,
+        tokenBudget: Number(req.body.token_budget || 2400),
+      });
       const usage = usageUnits(usageQuery, pack);
       quotaService.recordUsage({ tenantId: scope.tenantId, principalId: scope.principalId, tool: 'agent.build_context_pack', operationType: 'model', modelId: llmModelId, calls: 1, characters: usage.characters, tokens: usage.tokens, bytes: usage.bytes });
       quotaService.recordUsage({ tenantId: scope.tenantId, principalId: scope.principalId, tool: 'agent.build_context_pack', operationType: 'embedding', modelId: embeddingModelId, calls: 1, characters: usage.characters, tokens: usage.tokens, bytes: usage.bytes });

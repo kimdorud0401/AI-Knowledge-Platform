@@ -18,6 +18,8 @@ interface BuildContextOptions {
   query?: string;
   sessionId?: string;
   locale?: string;
+  collectionId?: string;
+  ontologyPackageId?: string;
   tokenBudget?: number;
   refreshedFrom?: string;
 }
@@ -37,7 +39,9 @@ function sectionMeta(total: number, included: number, estimatedTokens: number, p
 }
 
 export async function buildContextPackAsync(scope: EffectiveScope, options: BuildContextOptions): Promise<JsonRecord> {
- const answer = await adapterRegistry.resolve('model').answer(options.query || options.objective, scope, { locale: options.locale });
+ const answer = await adapterRegistry.resolve('model').answer(options.query || options.objective, scope, {
+   locale: options.locale, collectionId: options.collectionId, ontologyPackageId: options.ontologyPackageId,
+ });
  if (options.sessionId) {
    const session = getDb().prepare("SELECT context_pack_count FROM sessions WHERE id = ? AND tenant_id = ? AND principal_id = ? AND status = 'active' AND expires_at > ?")
      .get(options.sessionId, scope.tenantId, scope.principalId, nowIso()) as { context_pack_count: number } | undefined;
@@ -52,7 +56,9 @@ export function buildContextPack(scope: EffectiveScope, options: BuildContextOpt
   const db = getDb();
   const tokenBudget = options.tokenBudget ?? 2400;
   if (!Number.isInteger(tokenBudget) || tokenBudget < 400 || tokenBudget > 16000) throw new ContextPackError('token_budget must be an integer between 400 and 16000.', 'CONTEXT_BUDGET_INVALID', 400);
-  const answer = suppliedAnswer ?? answerQuestion(options.query || options.objective, scope, { locale: options.locale });
+  const answer = suppliedAnswer ?? answerQuestion(options.query || options.objective, scope, {
+    locale: options.locale, collectionId: options.collectionId, ontologyPackageId: options.ontologyPackageId,
+  });
   const packId = id('ctx');
   const evidenceLimit = Math.max(1, Math.min(answer.evidence.length, Math.floor(tokenBudget / 450)));
   const answerEvidence = answer.evidence.slice(0, evidenceLimit);

@@ -2,7 +2,7 @@
   "format": "document-pack@1",
   "name": "세계사 Wiki (100개 주제)",
   "mode": "import",
-  "collection_id": "col_product",
+  "collection_id": "col_world_history",
   "category_id": "cat_world_history",
   "security_label": "public",
   "documents": [

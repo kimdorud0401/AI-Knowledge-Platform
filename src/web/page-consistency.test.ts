@@ -53,6 +53,27 @@ it.each([
   expect(host.querySelectorAll('h1')).toHaveLength(1);
 });
 
+it('sends the selected ontology pack when building an Agent context pack', async () => {
+  const contextPack = { context_pack_id: 'ctx_world_history', evidence: [], entities: {}, relationships: [],
+    token_budget: { used: 120 }, acl_fingerprint: 'a'.repeat(64) };
+  vi.mocked(api).mockImplementation(async (url) => {
+    if (url === '/api/v1/tools') return { tools: [] };
+    if (url === '/api/v1/models') return { models: [] };
+    if (url === '/api/v1/agents') return { agents: [] };
+    if (url === '/api/v1/sessions') return { session_id: 'session_world_history' };
+    if (url === '/api/v1/context-packs') return contextPack;
+    return {};
+  });
+  await act(async () => root.render(React.createElement(AgentView, { ontologyPacks: [
+    { id: 'ontology_world_history_v1', name: '세계사 온톨로지', version: '1.0.0', collection_id: 'col_world_history' },
+  ] })));
+  await input('[aria-label="Agent 지식 영역과 온톨로지 팩"]', 'ontology_world_history_v1');
+  await act(async () => button('Context Pack 생성').click());
+  const call = vi.mocked(api).mock.calls.find(([url]) => url === '/api/v1/context-packs')!;
+  expect(JSON.parse(String(call[1]?.body))).toMatchObject({ ontology_package_id: 'ontology_world_history_v1' });
+  expect(host.textContent).toContain('Pack이 계약 검증을 통과했습니다');
+});
+
 it('preserves sequential edits and other users drafts when saving an account', async () => {
   const users = ['one', 'two'].map((id) => ({ id, email: `${id}@example.test`, username: id, display_name: id,
     roles: ['employee'], status: 'pending', clearance: 'internal', collection_ids: [], created_at: '2026-09-24' }));

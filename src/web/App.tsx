@@ -171,7 +171,7 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
         {view === 'knowledge' && <KnowledgeView />}
         {view === 'management' && (canManageKnowledge ? <ManagementView /> : <ManagementAccessNotice />)}
         {view === 'ontology' && (canManageKnowledge ? <OntologyPacksView /> : <ManagementAccessNotice />)}
-        {view === 'agent' && <AgentView />}
+        {view === 'agent' && <AgentView ontologyPacks={ontologyPacks} />}
         {view === 'approvals' && <ApprovalsView />}
         {view === 'operations' && (canOperate ? <OperationsView /> : <ManagementAccessNotice description="운영·감사·백업은 관리자 권한이 필요합니다." />)}
         {view === 'users' && (canManageUsers ? <UsersView /> : <ManagementAccessNotice description="사용자 관리는 이메일 로그인 서비스의 관리자에게 제공됩니다." />)}

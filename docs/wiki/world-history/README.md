@@ -1,0 +1,133 @@
+# 세계사 Wiki 문서 팩
+
+인류의 기원에서 디지털 시대까지 세계사를 **100개 주제**로 정리했습니다. 사건 연표에 그치지 않고 국가·교역·종교·기술·노동·환경·이주가 어떻게 연결됐는지 살펴봅니다. 각 페이지에는 대략적 시기, 지역, 맥락, 해석상 유의점, 관련 문서 링크와 더 읽을 기관 자료가 들어 있습니다.
+
+## 사용과 범위
+
+- 원문을 복제하지 않고 새로 쓴 한국어 개요입니다. 날짜와 고대 인명 표기는 지역·학설에 따라 달라질 수 있습니다.
+- 유럽·국가사 중심의 단선적 진보 서사를 피하고 아프리카·아메리카·아시아·태평양의 지역사와 연결을 포함했습니다.
+- 출처는 상세 참고문헌이 아니라 기관의 주제 개설·자료 모음 링크입니다. 특정한 사실·연대는 각 기관의 추가 자료와 전문 연구로 대조하세요.
+- 세계사는 100개 문서에 모두 담을 수 없으므로 이 팩은 검색·학습의 출발점이며 완결된 백과사전이 아닙니다.
+
+## 색인
+
+- [인류의 기원과 아프리카](./human-origins.md) — 약 700만 년 전~현재 · 아프리카에서 전 지구로
+- [인류의 장거리 이동과 정착](./human-migrations.md) — 약 200만 년 전~기원전 1만 년 무렵 · 아프리카·유라시아·오세아니아·아메리카
+- [구석기 세계: 수렵·채집과 문화](./paleolithic-world.md) — 약 300만 년 전~기원전 1만 년 무렵 · 전 지구
+- [농경 전환과 정착 생활](./neolithic-transition.md) — 약 기원전 1만 년 이후, 지역별로 상이 · 서남아시아·중국·아프리카·아메리카 등
+- [도시와 국가의 출현](./first-cities.md) — 기원전 4천~3천 년대 · 메소포타미아·나일강·인더스·중국 등
+- [메소포타미아 도시와 제국](./mesopotamian-cities.md) — 기원전 4천~1천 년대 · 티그리스·유프라테스 유역
+- [나일강 문명과 고대 이집트](./nile-kingdoms.md) — 기원전 4천 년대~기원전 1세기 · 나일강 유역과 동북아프리카
+- [인더스 도시 문명](./indus-cities.md) — 기원전 2600~1900년 무렵 · 인더스강·현재의 파키스탄과 인도 북서부
+- [초기 중국 국가와 주 왕조](./early-china.md) — 기원전 2천~1천 년대 · 황허·장강 유역
+- [아메리카의 초기 정착과 독립 문명](./americas-early.md) — 기원전 1만 년대~기원후 1천 년대 · 북·중앙·남아메리카
+- [누비아와 쿠시 왕국](./nubia-kush.md) — 기원전 3천 년대~기원후 4세기 · 나일강 중류·수단
+- [청동기 시대의 국제 교역과 붕괴](./bronze-age-networks.md) — 기원전 2천 년대~기원전 12세기 · 동지중해·서아시아
+- [철기 시대 제국과 아시리아](./iron-age-empires.md) — 기원전 1200~500년 무렵 · 서아시아·동지중해
+- [페니키아와 지중해 해상 네트워크](./phoenician-mediterranean.md) — 기원전 1200~300년 무렵 · 레반트·북아프리카·지중해 섬들
+- [아케메네스 페르시아 제국의 통치](./persian-imperial-governance.md) — 기원전 550~330년 · 이란 고원에서 동지중해·중앙아시아까지
+- [베다 전통과 남아시아의 정치·사회](./vedic-south-asia.md) — 기원전 2천~기원전 6세기 · 인도 북부·갠지스 평원
+- [고대 그리스의 폴리스와 시민권](./early-greece.md) — 기원전 8~4세기 · 에게해·그리스 본토·지중해 식민 거점
+- [헬레니즘 세계와 문화의 혼합](./hellenistic-world.md) — 기원전 323~기원전 30년 · 동지중해·이집트·서아시아·중앙아시아
+- [마우리아 제국과 아소카의 통치](./mauryan-empire.md) — 기원전 4~2세기 · 남아시아 아대륙
+- [진·한 제국과 동아시아 국가 형성](./qin-han-state.md) — 기원전 221년~기원후 220년 · 중국·동아시아
+- [로마 공화정과 지중해 팽창](./roman-republic.md) — 기원전 509~27년 · 이탈리아에서 지중해 전역으로
+- [로마 제국의 확장과 일상](./roman-empire.md) — 기원전 27년~기원후 5세기 서방 · 지중해·유럽·북아프리카·서아시아
+- [초기 기독교와 지중해 세계](./christianities.md) — 기원후 1~5세기 · 동지중해에서 유라시아·아프리카로
+- [굽타 시대와 남아시아의 다중 중심성](./gupta-south-asia.md) — 4~6세기 · 남아시아
+- [마야 도시국가와 지식 체계](./maya-cities.md) — 기원전 1천 년대~기원후 16세기 · 메소아메리카
+- [고대 지중해: 교역·전쟁·도시 연결망](./mediterranean-networks.md) — 기원전 1천 년대~기원후 1천 년대 · 지중해 연안 전역
+- [불교의 형성과 아시아 확산](./buddhist-networks.md) — 기원전 5세기 무렵~중세 · 남아시아에서 중앙·동·동남아시아로
+- [유교 사상과 동아시아 정치 질서](./confucian-thought.md) — 기원전 6세기~근대 · 중국·한반도·일본·베트남
+- [비잔티움과 사산 왕조의 경쟁](./sasanian-byzantine.md) — 3~7세기 · 동지중해·서아시아·이란
+- [이슬람의 형성과 초기 공동체](./islam-emergence.md) — 7세기 · 아라비아 반도와 서아시아
+- [우마이야·압바스 칼리프국과 광역 사회](./islamic-caliphates.md) — 7~13세기 · 서아시아·북아프리카·이베리아·중앙아시아
+- [악숨과 홍해 세계](./red-sea-kingdoms.md) — 1~10세기 · 에티오피아 고원·홍해·아라비아 남부
+- [실크로드: 여러 길과 중개자의 역사](./silk-roads.md) — 기원전 2세기~16세기, 네트워크는 더 오래 지속 · 중국·중앙아시아·서아시아·지중해·인도양
+- [인도양 세계와 계절풍 교역](./indian-ocean-world.md) — 1천 년대~근대 초기 · 동아프리카·아라비아·남아시아·동남아시아·중국
+- [사하라 교역과 서아프리카 제국](./west-african-empires.md) — 8~16세기 · 사헬·서아프리카
+- [아프리카의 초기 농경·언어 이동·지역사](./ancient-african-networks.md) — 기원전 1천 년대~기원후 1천 년대 · 사하라 이남 아프리카 여러 지역
+- [스와힐리 해안 도시와 아프리카-인도양 교류](./swahili-coast.md) — 8~16세기 · 동아프리카 해안·잔지바르·모잠비크 해협
+- [삼국·가야와 동아시아 교류](./korean-kingdoms.md) — 기원전 1세기~기원후 7세기 · 한반도
+- [일본 열도의 고대 국가 형성](./japan-state-formation.md) — 기원전 1천 년대~8세기 · 일본 열도
+- [촐라 왕조와 남인도 해상력](./chola-maritime-power.md) — 9~13세기 · 남인도·스리랑카·동남아시아 해역
+- [크메르 제국과 앙코르의 수리 경관](./khmer-angkor.md) — 9~15세기 · 메콩 유역·캄보디아
+- [헤이안 시대와 일본 궁정 문화](./heian-court.md) — 794~1185년 · 일본 열도
+- [송나라의 상업·기술·도시 변화](./song-economy.md) — 960~1279년 · 중국
+- [몽골 제국과 유라시아 연결](./mongol-empire.md) — 13~14세기 · 동아시아·중앙아시아·서아시아·동유럽
+- [말리 제국과 팀북투의 학문 세계](./mali-sankore.md) — 13~16세기 · 서아프리카 사헬
+- [그레이트짐바브웨와 남부 아프리카](./great-zimbabwe.md) — 11~15세기 · 남부 아프리카 고원
+- [흑사병과 유라시아 사회의 재편](./black-death.md) — 1340~1350년대와 이후 유행 · 중앙아시아·서아시아·유럽·북아프리카
+- [중세 유럽의 권력·교회·도시](./medieval-europe.md) — 5~15세기 · 유럽
+- [안데스의 국가와 잉카 제국](./andean-states.md) — 기원전 1천 년대~16세기 · 안데스 산맥·남아메리카 서부
+- [아즈텍 삼국동맹과 테노치티틀란](./aztec-triple-alliance.md) — 1428~1521년 · 멕시코 분지·메소아메리카
+- [미시시피 문화와 북아메리카 도시 중심](./mississippian-centers.md) — 800~1600년 무렵 · 북아메리카 미시시피강 유역
+- [폴리네시아 항해와 태평양 정착](./polynesian-navigation.md) — 약 기원전 1천 년대~기원후 13세기 · 동남아시아 섬들에서 태평양 전역
+- [오스만 제국과 다종교 제국 질서](./ottoman-world.md) — 14~20세기 초 · 아나톨리아·발칸·서아시아·북아프리카
+- [사파비·무굴 제국과 이슬람 세계의 다양성](./safavid-mughal-world.md) — 16~18세기 · 이란·남아시아
+- [명 왕조와 동아시아의 해상 교류](./ming-maritime-world.md) — 1368~1644년 · 중국·동남아시아·인도양
+- [르네상스·인쇄·지식 교류](./renaissance-print.md) — 14~17세기 · 이탈리아에서 유럽·지중해로
+- [종교개혁과 유럽의 분열](./reformation-confessionalism.md) — 16~17세기 · 유럽
+- [대서양 횡단과 콜럼버스 교환](./early-global-exchange.md) — 15~17세기 · 아메리카·유럽·아프리카
+- [아메리카 식민지와 토착 공동체의 생존](./colonial-americas.md) — 16~18세기 · 아메리카 대륙
+- [대서양 노예무역과 아프리카 디아스포라](./atlantic-slavery.md) — 15~19세기 · 서아프리카·대서양·아메리카
+- [설탕·면화 플랜테이션과 세계 경제](./atlantic-plantations.md) — 16~19세기 · 카리브·브라질·남부 북아메리카·인도양
+- [과학혁명과 지식 제도의 변화](./scientific-practices.md) — 16~18세기 · 유럽·지중해·아시아 교류권
+- [청 제국과 아시아의 광역 경제](./qing-global-trade.md) — 1644~1912년 · 중국·중앙아시아·동아시아·태평양
+- [아이티 혁명과 노예제 세계의 균열](./haitian-revolution.md) — 1791~1804년 · 생도맹그·카리브해
+- [라틴아메리카 독립과 공화국 형성](./latin-american-independence.md) — 1808~1830년대 · 멕시코·중앙아메리카·남아메리카
+- [산업혁명과 에너지·노동의 전환](./industrial-revolution.md) — 18세기 후반~19세기 · 영국에서 시작해 유럽·아메리카·세계로
+- [세계 자본주의와 원료·금융의 연결](./global-capitalism.md) — 16~20세기 · 대서양·인도양·유라시아
+- [노예제 폐지와 해방의 불완전성](./abolition-and-emancipation.md) — 18~19세기 · 대서양 세계·인도양 식민지
+- [민족주의와 국민국가의 형성](./nationalism.md) — 18세기 말~20세기 · 유럽·아시아·아프리카·아메리카
+- [아편전쟁과 동아시아 조약 체제](./opium-wars.md) — 1839~1860년대 · 중국·영국·유럽 열강
+- [메이지 유신과 일본의 제국화](./japan-modernization.md) — 1868~1912년 · 일본·동아시아
+- [19세기 제국주의와 아프리카·아시아](./imperialism-africa-asia.md) — 1870~1914년 · 아프리카·아시아·태평양
+- [에티오피아와 아프리카의 식민지 저항](./ethiopian-resistance.md) — 19세기 후반~1930년대 · 에티오피아·아프리카의 여러 지역
+- [인도 반식민 운동과 분할 독립](./indian-independence.md) — 1857~1947년 · 남아시아
+- [제1차 세계대전과 제국의 위기](./world-war-one.md) — 1914~1918년 · 유럽·중동·아프리카·아시아 전장
+- [러시아 혁명과 사회주의 국가의 형성](./russian-revolution.md) — 1905~1920년대 · 러시아 제국·유라시아
+- [중국 혁명과 공화국·사회주의 국가](./chinese-revolution.md) — 1911~1949년 · 중국
+- [대공황과 세계 정치경제의 위기](./great-depression.md) — 1929~1939년 · 북아메리카·유럽·아시아·식민지 경제
+- [제2차 세계대전: 여러 전선의 세계 전쟁](./world-war-two.md) — 1931/1937~1945년 · 동아시아·유럽·아프리카·태평양
+- [홀로코스트와 나치 박해 체계](./holocaust.md) — 1933~1945년 · 독일·점령 유럽
+- [유엔·인권 선언과 전후 국제 질서](./united-nations.md) — 1945년~현재 · 전 세계
+- [탈식민화와 아시아·아프리카 독립](./decolonization.md) — 1945~1970년대 · 아시아·아프리카·카리브
+- [냉전과 비동맹 운동](./cold-war-nonalignment.md) — 1947~1991년 · 전 세계·특히 아시아·아프리카·라틴아메리카
+- [한국전쟁과 분단 체제](./korean-war.md) — 1945~1953년 정전 · 한반도·동북아시아
+- [베트남 전쟁과 반식민·냉전 투쟁](./vietnam-war.md) — 1945~1975년 · 베트남·인도차이나
+- [아프리카 독립과 탈식민 국가의 과제](./african-independence.md) — 1950~1980년대 · 아프리카 대륙
+- [시민권·인종차별 철폐와 세계적 연대](./civil-rights-global.md) — 19세기 후반~현재 · 미국·아프리카·아시아·유럽·카리브
+- [20세기 과학기술과 원자력·우주 시대](./global-science.md) — 1900년대~현재 · 전 세계
+- [여성의 노동·가족·정치 참여](./women-and-work.md) — 고대~현재, 지역별 변화 · 전 세계
+- [세계화·디지털 네트워크와 불평등](./globalization-digital-age.md) — 1970년대~현재 · 전 세계
+- [기후 변화·환경사와 인류 사회](./climate-history.md) — 고대~현재 · 전 지구
+- [세계사를 읽는 법: 사료·연대·관점](./historical-methods.md) — 모든 시대 · 전 지구
+- [델리 술탄국과 북인도의 다원 정치](./delhi-sultanate.md) — 1206~1526년 · 북인도
+- [근세 아프리카 국가와 대서양 접촉](./early-modern-africa.md) — 15~18세기 · 서·중·동·남부 아프리카
+- [도쿠가와 일본의 질서와 세계 교역](./japan-tokugawa.md) — 1603~1868년 · 일본 열도·동아시아
+- [미국 독립혁명과 새 국가의 모순](./american-revolution.md) — 1763~1783년 · 북아메리카 대서양 연안
+- [프랑스 혁명과 시민·국가의 재구성](./french-revolution.md) — 1789~1799년 · 프랑스·유럽·카리브
+- [노동운동·사회주의와 복지 국가](./industrial-labor-movements.md) — 19~20세기 · 유럽·아메리카·아시아
+- [이주·디아스포라와 세계의 형성](./migration-diaspora.md) — 고대~현재 · 전 지구
+- [역사 기억·박물관·문화유산의 정치](./global-memory-heritage.md) — 근대~현재 · 전 세계
+
+## 조사에 활용한 공개 기관 자료
+
+- [Smithsonian 인간 진화 개설](https://humanorigins.si.edu/education/introduction-human-evolution)
+- [Smithsonian 인간 진화 증거 자료](https://humanorigins.si.edu/evidence)
+- [Smithsonian 인간과 농경의 전환](https://humanorigins.si.edu/human-characteristics/humans-change-world)
+- [UNESCO 아프리카 일반사](https://www.unesco.org/en/general-history-africa?hub=180364)
+- [UNESCO 실크로드 교류사](https://www.unesco.org/en/silk-roads/about-silk-roads?hub=196704)
+- [UNESCO 실크로드 프로그램·중앙아시아 교류 자료](https://www.unesco.org/en/silkroads)
+- [UNESCO 라틴아메리카 일반사](https://www.unesco.org/es/node/187315)
+- [UNESCO 카리브 일반사 자료 목록](https://shop.unesco.org/en/collections/histoires-generales-de-lamerique-latine-et-caraibes)
+- [메트로폴리탄 미술관 Heilbrunn 미술사 연대표](https://www.metmuseum.org/ko/toah/chronology)
+- [메트로폴리탄 미술관 Heilbrunn 연대표 소개](https://www.metmuseum.org/de/met-publications/heilbrunn-timeline-of-art-history)
+- [미국 의회도서관 미국 혁명 1차 사료](https://www.loc.gov/classroom-materials/american-revolution/)
+- [미국 의회도서관 주제별 1차 사료 모음](https://www.loc.gov/programs/teachers/classroom-materials/primary-source-sets/)
+- [미국 의회도서관 산업혁명 사료 모음](https://www.loc.gov/programs/teachers/classroom-materials/primary-source-sets/)
+- [미국 의회도서관 대공황·제2차 세계대전 사료 모음](https://www.loc.gov/programs/teachers/classroom-materials/primary-source-sets/)
+- [미국 국무부 역사관 아시아·아프리카 탈식민화 개설](https://history.state.gov/milestones/1945-1952/asia-and-africa)
+- [미국 국립문서기록관리청 냉전 자료](https://www.archives.gov/research/foreign-policy/cold-war)
+- [UNESCO 세계사·지역사 편찬 프로젝트 개관](https://courier.unesco.org/en/articles/history-peoples-recasting-past)

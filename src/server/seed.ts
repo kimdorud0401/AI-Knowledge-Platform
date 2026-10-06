@@ -5,6 +5,7 @@ import { id, nowIso, stableId } from './id.js';
 import { config } from './config.js';
 import { recordStatement } from './knowledge.js';
 import { seedWorldClassics } from './world-classics-seed.js';
+import { seedWorldHistory } from './world-history-seed.js';
 
 const tenantId = 'acme';
 
@@ -238,6 +239,7 @@ function seedControlPlane(now: string): void {
 export async function seedIfEmpty(): Promise<void> {
   if (!config.seedDemo) {
     if (config.seedWorldClassics) await seedWorldClassics();
+    if (config.seedWorldHistory) await seedWorldHistory();
     return;
   }
   const db = getDb();
@@ -248,6 +250,7 @@ export async function seedIfEmpty(): Promise<void> {
     const hasDemo = db.prepare("SELECT 1 AS present FROM documents WHERE tenant_id = ? AND title = 'Atlas 프로젝트 운영 헌장'").get(tenantId) as { present: number } | undefined;
     if (hasDemo) await expandPilotCorpus(count.count);
     if (config.seedWorldClassics) await seedWorldClassics();
+    if (config.seedWorldHistory) await seedWorldHistory();
     return;
   }
   db.prepare('INSERT OR IGNORE INTO tenants (id, name, created_at) VALUES (?, ?, ?)').run(tenantId, 'Acme Knowledge Lab', now);
@@ -353,6 +356,7 @@ export async function seedIfEmpty(): Promise<void> {
     .run(workflow.workflow_id, tenantId, workflow.version, workflow.title, workflow.description, workflow.risk, JSON.stringify(workflow), now);
   await expandPilotCorpus(seedDocuments.length);
   if (config.seedWorldClassics) await seedWorldClassics();
+  if (config.seedWorldHistory) await seedWorldHistory();
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

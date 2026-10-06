@@ -19,7 +19,7 @@ type Row = Record<string, any>;
 type PackItem = DocumentPackEntry & { status: 'pending' | 'running' | 'completed' | 'failed';
   error?: string; page_id?: string; document_id?: string; evidence_ids?: string[]; engine?: string };
 const labels: SecurityLabel[] = ['public', 'internal', 'confidential', 'restricted'];
-const baselinePackOwner = 'system:world-classics';
+const baselinePackOwners = ['system:world-classics', 'system:world-history'] as const;
 const jobs = new Map<string, Promise<void>>();
 class PackError extends Error {
   constructor(message: string, public status = 422) { super(message); }
@@ -82,8 +82,8 @@ function liveScope(original: Principal): EffectiveScope {
   return AuthorizationService.resolveScope(principal);
 }
 function readPack(scope: EffectiveScope, packId: string): Row {
-  const row = getDb().prepare('SELECT * FROM document_packs WHERE tenant_id = ? AND id = ? AND (created_by = ? OR created_by = ?)')
-    .get(scope.tenantId, packId, scope.principalId, baselinePackOwner) as Row | undefined;
+  const row = getDb().prepare('SELECT * FROM document_packs WHERE tenant_id = ? AND id = ? AND (created_by = ? OR created_by IN (?, ?))')
+    .get(scope.tenantId, packId, scope.principalId, ...baselinePackOwners) as Row | undefined;
   if (!row || !AuthorizationService.canRead(scope, { tenantId: scope.tenantId, collectionId: row.collection_id, securityLabel: row.security_label })) throw new PackError('문서 팩을 찾을 수 없습니다.', 404);
   return row;
 }
@@ -244,8 +244,8 @@ export function registerDocumentPackRoutes(app: Express): void {
   });
   app.get('/api/v1/document-packs', (_req, res) => {
     const { scope } = context(res);
-    const rows = getDb().prepare(`SELECT * FROM document_packs WHERE tenant_id = ? AND (created_by = ? OR created_by = ?)
-      ORDER BY updated_at DESC LIMIT 100`).all(scope.tenantId, scope.principalId, baselinePackOwner) as Row[];
+    const rows = getDb().prepare(`SELECT * FROM document_packs WHERE tenant_id = ? AND (created_by = ? OR created_by IN (?, ?))
+      ORDER BY updated_at DESC LIMIT 100`).all(scope.tenantId, scope.principalId, ...baselinePackOwners) as Row[];
     res.json({ engine: adapterRegistry.selectedName('model'), packs: rows.filter((row) => AuthorizationService.canRead(scope,
       { tenantId: scope.tenantId, collectionId: row.collection_id, securityLabel: row.security_label })).map((row) => serialize(scope, row)) });
   });

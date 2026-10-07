@@ -362,7 +362,9 @@ function packageSections(tenantId: string, collectionId?: string): Record<Sectio
       key_version, status, created_at, updated_at FROM tenants WHERE id = ?`).get(tenantId) as StoredRow | undefined;
   return {
     ontology: {
-      current_version: String(ontology.current_version || current.version),
+      // The signed manifest identifies the tenant ontology version. The
+      // collection pack version is recorded separately in effective.
+      current_version: String(current.version),
       compatibility_grade: String(current.compatibility_grade),
       current_change_kind: current.change_kind,
       state: effectiveOntology.extension_state,

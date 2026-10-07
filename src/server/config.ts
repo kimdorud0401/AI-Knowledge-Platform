@@ -54,6 +54,8 @@ export const config = {
     || (process.env.NODE_ENV !== 'test' && process.env.PAIKP_SEED_WORLD_CLASSICS !== 'false'),
   seedWorldHistory: process.env.PAIKP_SEED_WORLD_HISTORY === 'true'
     || (process.env.NODE_ENV !== 'test' && process.env.PAIKP_SEED_WORLD_HISTORY !== 'false'),
+  seedAncientPhilosophy: process.env.PAIKP_SEED_ANCIENT_PHILOSOPHY === 'true'
+    || (process.env.NODE_ENV !== 'test' && process.env.PAIKP_SEED_ANCIENT_PHILOSOPHY !== 'false'),
   authMode: process.env.PAIKP_AUTH_MODE || 'demo',
   publicOrigin: process.env.PAIKP_PUBLIC_ORIGIN || process.env.PAIKP_OIDC_REDIRECT_URI || '',
   localSignupEnabled: booleanSetting('PAIKP_LOCAL_SIGNUP_ENABLED', true),

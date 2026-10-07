@@ -1120,6 +1120,9 @@ export function createOntologyPack(
   const packageId = id('opk');
   const createdAt = nowIso();
   transaction((db) => {
+    if (collectionId && status === 'active') db.prepare(`UPDATE ontology_packs SET status = 'paused', updated_at = ?
+      WHERE tenant_id = ? AND collection_id = ? AND created_by = 'system:document-knowledge' AND status = 'active'`)
+      .run(createdAt, tenantId, collectionId);
     db.prepare(`INSERT INTO ontology_packs
       (id, tenant_id, name, description, collection_id, version, status, state_json, created_by, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, '0.0.0', ?, ?, ?, ?, ?)`)
@@ -1163,8 +1166,15 @@ export function updateOntologyPack(
     throw new OntologyError(404, 'ONTOLOGY_PACK_COLLECTION_NOT_FOUND', 'The selected collection was not found in this tenant.');
   }
   const updatedAt = nowIso();
-  getDb().prepare(`UPDATE ontology_packs SET name = ?, description = ?, collection_id = ?, status = ?, updated_at = ?
-    WHERE tenant_id = ? AND id = ?`).run(name, description, collectionId, status, updatedAt, tenantId, packageId);
+  transaction((db) => {
+    if (collectionId && status === 'active' && current.created_by !== 'system:document-knowledge') {
+      db.prepare(`UPDATE ontology_packs SET status = 'paused', updated_at = ?
+        WHERE tenant_id = ? AND collection_id = ? AND created_by = 'system:document-knowledge' AND status = 'active'`)
+        .run(updatedAt, tenantId, collectionId);
+    }
+    db.prepare(`UPDATE ontology_packs SET name = ?, description = ?, collection_id = ?, status = ?, updated_at = ?
+      WHERE tenant_id = ? AND id = ?`).run(name, description, collectionId, status, updatedAt, tenantId, packageId);
+  });
   appendAudit({ tenantId, principalId, action: 'ontology.pack.update', resourceType: 'ontology_pack',
     resourceId: packageId, correlationId, details: { collection_id: collectionId, status } });
   return listOntologyPacks(tenantId).packs.find((pack) => pack.id === packageId) as JsonRecord;

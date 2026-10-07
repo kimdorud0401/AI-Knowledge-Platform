@@ -20,7 +20,9 @@ export default defineConfig({
     // sequential on a single worker so native connections remain isolated
     // from concurrent connector cycles and test databases stay deterministic.
     fileParallelism: false,
-    pool: 'threads',
+    // Isolate native SQLite connections in separate processes. Reusing a
+    // thread across module resets can abort Node on Windows during cleanup.
+    pool: 'forks',
     maxWorkers: 1,
     coverage: {
       provider: 'v8',

@@ -21,6 +21,7 @@ import { AuthorizationService } from './authz.js';
 import { assertOntologyEntity } from './ontology.js';
 import { reconcileDocumentOntologyRelations, refreshAutoEntityEvidence } from './ontology-relations.js';
 import { indexDocumentLinks } from './document-links.js';
+import { syncCollectionKnowledgePack, syncDocumentKnowledge } from './automatic-knowledge.js';
 import type { EffectiveScope, SecurityLabel } from '../shared/types.js';
 
 export const CURRENT_PARSER_VERSION = '1.0.0';
@@ -43,6 +44,8 @@ export interface IngestInput {
   bulk?: boolean;
   /** Internal: the caller already owns the batch semaphore for this cycle. */
   batchLeaseHeld?: boolean;
+  /** Internal: a bundled corpus assembles its collection pack after the batch. */
+  deferKnowledgePackSync?: boolean;
   accessScope?: EffectiveScope;
   allowRestore?: boolean;
 }
@@ -368,6 +371,8 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
   const duplicate = findExisting();
   assertExistingAccess(duplicate);
   if (duplicate && duplicate.status !== 'deleted') {
+    transaction(() => syncDocumentKnowledge(input.tenantId, duplicate.id, !input.deferKnowledgePackSync));
+    invalidateSearchCache();
     const version = db.prepare('SELECT id FROM document_versions WHERE document_id = ? AND version = ?').get(duplicate.id, duplicate.current_version) as { id: string };
     const count = db.prepare('SELECT count(*) AS count FROM fragments WHERE document_id = ?').get(duplicate.id) as { count: number };
     return { documentId: duplicate.id, versionId: version.id, jobId: '', status: 'duplicate', fragmentCount: count.count, contentHash };
@@ -407,6 +412,8 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
     const existingByHash = findExisting();
     assertExistingAccess(existingByHash);
     if (existingByHash && existingByHash.status !== 'deleted') {
+      transaction(() => syncDocumentKnowledge(input.tenantId, existingByHash.id, !input.deferKnowledgePackSync));
+      invalidateSearchCache();
       const version = db.prepare('SELECT id FROM document_versions WHERE document_id = ? AND version = ?').get(existingByHash.id, existingByHash.current_version) as { id: string };
       const count = db.prepare('SELECT count(*) AS count FROM fragments WHERE document_id = ?').get(existingByHash.id) as { count: number };
       db.prepare("UPDATE jobs SET resource_id = ?, status = 'completed', stage = 'duplicate', progress = 1, updated_at = ? WHERE id = ?").run(existingByHash.id, nowIso(), jobId);
@@ -437,6 +444,7 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
          language, content_hash, current_version, summary, sensitivity_summary, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, 'upload', ?, 'published', ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET status = 'published', current_version = excluded.current_version,
+          content_hash = excluded.content_hash,
           security_label = excluded.security_label, title = excluded.title, summary = excluded.summary,
           sensitivity_summary = excluded.sensitivity_summary, updated_at = excluded.updated_at`)
         .run(documentId, input.tenantId, input.collectionId, input.projectId || null, input.title, input.mimeType,
@@ -497,6 +505,7 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
         tx.prepare('INSERT OR IGNORE INTO entity_aliases (tenant_id, entity_id, alias, normalized_alias) VALUES (?, ?, ?, ?)')
           .run(input.tenantId, documentEntityId, alias, alias.normalize('NFKC').toLocaleLowerCase().replace(/\s+/g, ''));
       }
+      syncDocumentKnowledge(input.tenantId, documentId, !input.deferKnowledgePackSync);
       indexDocumentLinks(tx, input.tenantId, documentId, createdAt);
       reconcileDocumentOntologyRelations({ tenantId: input.tenantId, documentId, db: tx, invalidateCache: false });
       tx.prepare(`INSERT INTO outbox (id, tenant_id, event_type, aggregate_id, payload_json, created_at)
@@ -690,6 +699,10 @@ export function deleteDocumentCascade(input: DeleteDocumentCascadeInput): Delete
       .run(input.tenantId, input.documentId, input.tenantId, input.tenantId, input.documentId,
         input.tenantId, input.documentId, input.tenantId, input.documentId).changes);
     refreshAutoEntityEvidence(tx, input.tenantId, [...deletedEvidenceIds], deletedAt);
+    tx.prepare(`UPDATE entities SET status = 'deprecated', evidence_id = NULL, updated_at = ?
+      WHERE tenant_id = ? AND external_id LIKE 'document-knowledge:%'
+        AND evidence_id IN (SELECT id FROM evidence WHERE tenant_id = ? AND document_id = ?)`)
+      .run(deletedAt, input.tenantId, input.tenantId, input.documentId);
     tx.prepare(`UPDATE entities SET evidence_id = NULL, updated_at = ?
       WHERE tenant_id = ? AND evidence_id IN (SELECT id FROM evidence WHERE tenant_id = ? AND document_id = ?)`)
       .run(deletedAt, input.tenantId, input.tenantId, input.documentId);
@@ -709,6 +722,7 @@ export function deleteDocumentCascade(input: DeleteDocumentCascadeInput): Delete
     tx.prepare('DELETE FROM fragments WHERE tenant_id = ? AND document_id = ?').run(input.tenantId, input.documentId);
     tx.prepare("UPDATE documents SET status = 'deleted', updated_at = ? WHERE tenant_id = ? AND id = ?")
       .run(deletedAt, input.tenantId, input.documentId);
+    syncCollectionKnowledgePack(input.tenantId, document.collection_id);
     tx.prepare(`UPDATE collections SET document_count = (
       SELECT count(*) FROM documents WHERE tenant_id = ? AND collection_id = ? AND status <> 'deleted'
     ), updated_at = ? WHERE tenant_id = ? AND id = ?`)
@@ -926,15 +940,18 @@ export async function reprocessDocuments(input: {
   let relationsUpdated = 0;
   let relationsDeprecated = 0;
   for (const [index, row] of rows.entries()) {
-    const result = transaction((tx) => reconcileDocumentOntologyRelations({
-      tenantId: input.tenantId, documentId: row.id, extractorVersion: input.version, db: tx, invalidateCache: false,
-    }));
+    const result = transaction((tx) => {
+      syncDocumentKnowledge(input.tenantId, row.id, false);
+      return reconcileDocumentOntologyRelations({
+        tenantId: input.tenantId, documentId: row.id, extractorVersion: input.version, db: tx, invalidateCache: false,
+      });
+    });
     relationsCreated += result.relationsCreated;
     relationsUpdated += result.relationsUpdated;
     relationsDeprecated += result.relationsDeprecated;
     if ((index + 1) % 10 === 0) await new Promise<void>((resolve) => setImmediate(resolve));
   }
-  if (relationsCreated || relationsUpdated || relationsDeprecated) invalidateSearchCache();
+  if (rows.length || relationsCreated || relationsUpdated || relationsDeprecated) invalidateSearchCache();
   return {
     scope: input.scope, version: input.version, processed: rows.length, skipped: total - rows.length,
     resourceIds: rows.map((row) => row.id), relationsCreated, relationsUpdated, relationsDeprecated,

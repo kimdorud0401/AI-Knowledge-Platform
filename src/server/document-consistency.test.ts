@@ -62,21 +62,22 @@ describe('document consistency', () => {
     const sourceText = `# Source ${f.token}\n[Target](pkp://document/${target.body.documentId})\n[Missing](pkp://document/missing)\nhttps://example.com`;
     const source = await f.upload(sourceText).expect(201);
     const sourceEntity = f.entity(source.body.documentId), targetEntity = f.entity(target.body.documentId);
-    expect(getGraph(f.scope, { rootId: sourceEntity }).edges).toHaveLength(1);
+    expect(getGraph(f.scope, { rootId: sourceEntity }).nodes.filter((node) => node.type === 'DocumentSection')).toHaveLength(2);
+    expect(getGraph(f.scope, { rootId: sourceEntity, relationTypes: ['REFERENCES'] }).edges).toHaveLength(1);
     const hiddenScope = AuthorizationService.resolveScope({ ...f.principal, collectionIds: ['other'] });
     expect(getGraph(hiddenScope, { rootId: sourceEntity }).nodes).toEqual([]);
     expect(readResource(hiddenScope, `pkp://document/${source.body.documentId}`)).toBeNull();
     const hidden = await request(app).get('/api/v1/entities').set({ ...f.headers, 'x-collections': 'other' }).expect(200);
     expect(hidden.body.entities).toEqual([]);
     await f.remove(target.body.documentId).expect(200);
-    expect(getGraph(f.scope, { rootId: sourceEntity }).edges).toEqual([]);
+    expect(getGraph(f.scope, { rootId: sourceEntity, relationTypes: ['REFERENCES'] }).edges).toEqual([]);
     expect(findPath(f.scope, sourceEntity, targetEntity)).toBeNull();
     await f.upload(targetText).expect(201);
-    expect(getGraph(f.scope, { rootId: sourceEntity }).edges).toHaveLength(1);
+    expect(getGraph(f.scope, { rootId: sourceEntity, relationTypes: ['REFERENCES'] }).edges).toHaveLength(1);
     await f.remove(source.body.documentId).expect(200);
-    expect(getGraph(f.scope, { rootId: targetEntity }).edges).toEqual([]);
+    expect(getGraph(f.scope, { rootId: targetEntity, relationTypes: ['REFERENCES'] }).edges).toEqual([]);
     await f.upload(sourceText).expect(201);
-    expect(getGraph(f.scope, { rootId: targetEntity }).edges).toHaveLength(1);
+    expect(getGraph(f.scope, { rootId: targetEntity, relationTypes: ['REFERENCES'] }).edges).toHaveLength(1);
   });
 
   it('requires curator deletion while preserving unrelated context packs', async () => {

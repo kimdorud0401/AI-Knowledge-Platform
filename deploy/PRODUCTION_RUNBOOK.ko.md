@@ -1,0 +1,289 @@
+# 운영 배포 방법
+
+최종 확인: 2026-10-07. `https://graph.cratos112.com`에 고대철학 Wiki를 배포할 때 사용한 절차를 정리했다. 아래 명령은 실행 위치를 구분해서 사용한다. 명령이 실패하면 다음 단계로 넘어가지 않고 원인을 확인한다.
+
+## 운영 환경
+
+| 항목 | 값 |
+|---|---|
+| 서비스 URL | https://graph.cratos112.com |
+| SSH 접속 | `root@46.250.249.9` |
+| 로컬 작업 폴더 | `C:\workspace_codex\AI Knowledge Platform` |
+| 서버 작업 폴더 | `/opt/paikp` |
+| Compose 파일 | `/opt/paikp/compose.yaml` |
+| 애플리케이션 소스 | `/opt/paikp/app` |
+| 영구 데이터 | `/opt/paikp/data` |
+| 컨테이너 데이터 경로 | `/var/lib/paikp` |
+| Compose 서비스 / 컨테이너 | `paikp` / `paikp-paikp-1` |
+| 애플리케이션 포트 | `127.0.0.1:4310` |
+| 인증 방식 | `local` |
+| 실행 환경 | Docker 이미지의 Node.js 24 |
+
+접속에는 기존 SSH 자격 증명을 사용한다. 비밀번호·개인 키·실제 `.env` 값은 이 문서나 배포 압축 파일에 넣지 않는다. 서버의 `/opt/paikp/.env`와 영구 데이터는 소스 교체와 별도로 유지한다. TLS·암호화 키 관리 설명은 [배포 환경 안내](README.md)를 참고한다.
+
+## 1. 로컬 검증과 배포 묶음 생성
+
+Windows PowerShell에서 실행한다.
+
+```powershell
+Set-Location -LiteralPath 'C:\workspace_codex\AI Knowledge Platform'
+npm run check
+if ($LASTEXITCODE -ne 0) { throw '검사 실패: 배포를 중단합니다.' }
+npm run build
+if ($LASTEXITCODE -ne 0) { throw '빌드 실패: 배포를 중단합니다.' }
+```
+
+고대철학 편집 원본을 바꿨다면 검사 전에 `npm run pack:ancient-philosophy`로 Markdown과 `packs/ancient-philosophy/document-pack.json`을 재생성한다. Docker 빌드는 서버에서 다시 수행하므로 로컬 `dist`, `dist-server`, `node_modules`를 전송할 필요는 없다.
+
+검증한 변경을 먼저 검토·커밋한 뒤 해당 커밋으로 배포 묶음을 만든다. 아래 명령은 미커밋 변경이 있으면 중단하며, Git 커밋의 파일만 압축한다. `output`, 비밀 설정, 실행 데이터와 빌드 산출물은 커밋하지 않는다.
+
+```powershell
+@'
+import datetime, hashlib, json, pathlib, subprocess
+
+root = pathlib.Path.cwd().resolve()
+output = root / 'output'
+if subprocess.check_output(['git', 'status', '--porcelain']).strip():
+    raise RuntimeError('검토·커밋하지 않은 변경이 있습니다')
+commit = subprocess.check_output(['git', 'rev-parse', 'HEAD']).decode().strip()
+output.mkdir(exist_ok=True)
+release = 'knowledge-' + datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d-%H%M%S')
+files = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', '-z', commit]).decode('utf8').split('\0')
+files = [name for name in files if name]
+archive = output / (release + '.tar.gz')
+if archive.exists():
+    raise RuntimeError('Release already exists')
+subprocess.run(['git', 'archive', '--format=tar.gz', '--output=' + str(archive), commit], check=True)
+manifest = {'release': release, 'archive': str(archive), 'files': len(files),
+            'sha256': hashlib.sha256(archive.read_bytes()).hexdigest(),
+            'git_commit': commit}
+(output / 'deployment-latest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf8')
+print(json.dumps(manifest))
+'@ | python -
+if ($LASTEXITCODE -ne 0) { throw '배포 묶음 생성 실패' }
+```
+
+릴리스 이름은 매번 새로 만든다. manifest의 Git SHA는 압축한 커밋을, SHA-256은 실제 전송 파일을 식별한다. Docker 빌드의 `.dockerignore`는 Git 커밋에서 배포 압축 파일을 만드는 절차와 별도로 작동한다.
+
+## 2. 전송과 SSH 접속
+
+같은 PowerShell에서 전송한다. 비밀번호가 필요하면 SSH/SCP의 비밀번호 입력창에 입력한다.
+
+```powershell
+$releaseInfo = Get-Content -LiteralPath 'output/deployment-latest.json' -Raw | ConvertFrom-Json
+scp -o ConnectTimeout=10 -o PreferredAuthentications=password -o PubkeyAuthentication=no -o StrictHostKeyChecking=yes $releaseInfo.archive "root@46.250.249.9:/opt/paikp/$($releaseInfo.release).tar.gz"
+if ($LASTEXITCODE -ne 0) { throw '전송 실패' }
+ssh -tt -o ConnectTimeout=10 -o PreferredAuthentications=password -o PubkeyAuthentication=no -o StrictHostKeyChecking=yes root@46.250.249.9
+```
+
+이 명령은 이미 확인된 호스트 키를 사용한다. 새로운 장비에서 접속한다면 별도의 신뢰할 수 있는 경로로 서버 지문을 확인하고 `known_hosts`에 등록한다. `oci-a1` 별칭은 이 운영 서버의 배포 대상으로 사용하지 않는다.
+
+## 3. 서버에서 사전 확인·압축 해제·이미지 빌드
+
+이후 명령은 서버의 Bash에서 실행한다. 아래 두 값은 방금 생성한 로컬 manifest에서 가져온다. `<...>`를 실제 값으로 바꾼다.
+
+```bash
+cd /opt/paikp
+export RELEASE='<새 릴리스 이름>'
+export ARCHIVE_SHA256='<로컬 manifest의 sha256>'
+docker inspect --format '{{.Config.Image}} {{.State.Status}} {{.State.Health.Status}}' paikp-paikp-1
+df -h /opt/paikp
+```
+
+현재 이미지·실행 상태·여유 공간과 데이터 마운트를 확인한다. 컨테이너 전체 설정이나 `.env`를 출력하면 비밀 값이 노출될 수 있으므로 필요한 항목만 조회한다. 새 이미지와 백업을 함께 보관할 공간이 필요하다.
+
+```bash
+python3 - <<'PY'
+import hashlib, json, os, pathlib, re, subprocess, tarfile
+base = pathlib.Path('/opt/paikp').resolve()
+release, expected = os.environ['RELEASE'], os.environ['ARCHIVE_SHA256']
+assert re.fullmatch(r'[a-z0-9][a-z0-9-]{0,100}', release)
+assert re.fullmatch(r'[a-f0-9]{64}', expected)
+archive = base / (release + '.tar.gz')
+assert hashlib.sha256(archive.read_bytes()).hexdigest() == expected
+stage = base / ('app-next-' + release)
+assert not stage.exists()
+container = json.loads(subprocess.check_output(['docker', 'inspect', 'paikp-paikp-1']))[0]
+assert container['State']['Status'] == 'running'
+assert any(m.get('Source') == str(base/'data') and m.get('Destination') == '/var/lib/paikp' for m in container['Mounts'])
+record = {'release': release, 'archive_sha256': expected,
+          'previous_image': container['Config']['Image'], 'previous_image_id': container['Image']}
+record_path = base / ('release-' + release + '.json')
+assert not record_path.exists()
+record_path.write_text(json.dumps(record, indent=2) + '\n')
+stage.mkdir()
+with tarfile.open(archive, 'r:gz') as tar:
+    for member in tar.getmembers():
+        assert (stage/member.name).resolve().is_relative_to(stage)
+        assert member.isfile() or member.isdir()
+    tar.extractall(stage)
+assert (stage/'Dockerfile').is_file()
+assert (stage/'package-lock.json').is_file()
+print('압축 파일 검증 및 배포 준비 완료')
+PY
+```
+
+서비스를 실행한 상태에서 새 이미지를 빌드한다.
+
+```bash
+docker build -t "paikp:$RELEASE" "/opt/paikp/app-next-$RELEASE" > "/opt/paikp/build-$RELEASE.log" 2>&1
+docker image inspect --format '{{.Id}}' "paikp:$RELEASE"
+```
+
+빌드가 실패하면 `/opt/paikp/build-<릴리스>.log`를 확인한다. 실패한 이미지를 활성화하지 않는다. 이 단계까지는 기존 서비스가 계속 실행된다.
+
+## 4. 일관된 백업과 서비스 교체
+
+아래 스크립트는 이전 이미지와 Compose 파일을 보존하고, `paikp`만 중지한 상태에서 데이터 전체를 백업한다. 이후 준비한 소스와 이미지로 교체한다. 준비한 경로와 백업 경로가 `/opt/paikp` 안에 있는지 검사한다.
+
+```bash
+python3 - <<'PY'
+import json, os, pathlib, re, shutil, subprocess, tarfile
+base = pathlib.Path('/opt/paikp').resolve()
+release = os.environ['RELEASE']
+assert re.fullmatch(r'[a-z0-9][a-z0-9-]{0,100}', release)
+app, data, compose = base/'app', base/'data', base/'compose.yaml'
+stage, old_app = base/('app-next-'+release), base/('app-before-'+release)
+old_compose = base/('compose-before-'+release+'.yaml')
+old_data = base/('data-before-'+release+'.tar.gz')
+for target in (app, data, compose, stage, old_app, old_compose, old_data):
+    assert target.resolve().is_relative_to(base)
+assert app.is_dir() and data.is_dir() and stage.is_dir()
+assert not any(p.exists() for p in (old_app, old_compose, old_data))
+record_path = base/('release-'+release+'.json')
+record = json.loads(record_path.read_text())
+current = json.loads(subprocess.check_output(['docker','inspect','paikp-paikp-1']))[0]
+assert current['Image'] == record['previous_image_id']
+subprocess.run(['docker','image','inspect','paikp:'+release], stdout=subprocess.DEVNULL, check=True)
+text = compose.read_text()
+assert text.count('image: '+record['previous_image']) == 1
+command = ['docker','compose','--project-directory',str(base),'-f',str(compose),'--ansi','never']
+subprocess.run(['docker','tag',record['previous_image_id'],'paikp:before-'+release], check=True)
+shutil.copy2(compose,old_compose)
+old_compose.chmod(0o600)
+subprocess.run(command+['stop','paikp'], check=True)
+with tarfile.open(old_data,'w:gz') as tar:
+    tar.add(data,arcname='data',recursive=True)
+old_data.chmod(0o600)
+record.update({'source_backup':str(old_app),'compose_backup':str(old_compose),
+               'data_backup':str(old_data),'previous_image_alias':'paikp:before-'+release,
+               'image':'paikp:'+release})
+record_path.write_text(json.dumps(record,indent=2)+'\n')
+app.rename(old_app)
+stage.rename(app)
+compose.write_text(text.replace('image: '+record['previous_image'],'image: paikp:'+release))
+subprocess.run(command+['up','-d','--no-build','--pull','never','paikp'],check=True)
+PY
+```
+
+교체 중 서비스가 잠시 중단된다. 새 컨테이너는 기존 `/opt/paikp/data`를 그대로 사용하며, 애플리케이션 시작 시 기본 문서 팩과 자동 지식 구성을 반영한다. `PAIKP_SEED_DEMO=false`, `PAIKP_AUTH_MODE=local`, 기존 포트·마운트·런타임 비밀 설정을 유지한다. 위 재사용 예시는 실패 시 자동 복구를 실행하지 않으므로, 교체 단계에서 오류가 발생하면 아래 복구 절차를 사용한다.
+
+## 5. 배포 검증
+
+서버에서 헬스 응답과 컨테이너 상태를 확인한다. 시작 직후에는 초기 자료 등록과 Docker 헬스 검사 주기를 기다려야 할 수 있다.
+
+```bash
+curl --fail --silent --show-error http://127.0.0.1:4310/healthz
+docker inspect --format '{{.Config.Image}} {{.State.Health.Status}}' paikp-paikp-1
+```
+
+공개 HTTPS 경로는 Windows PowerShell에서도 확인할 수 있다.
+
+```powershell
+Invoke-RestMethod 'https://graph.cratos112.com/healthz'
+(Invoke-WebRequest 'https://graph.cratos112.com/').StatusCode
+```
+
+`/healthz`가 정상이어도 자료 등록·화면 변경까지 확인해야 한다. 공개 HTML이 참조하는 JavaScript/CSS 자산을 열어 새 빌드가 제공되는지 확인하고, 로그인 후 Wiki 카테고리·지식팩·온톨로지 목록과 검색을 확인한다. `1.1.0` 같은 앱 버전 문자열만으로 릴리스를 구분하지 않는다. 컨테이너 이미지 태그, 이미지 ID, manifest와 자산 파일 이름을 함께 사용한다.
+
+SQLite는 컨테이너의 Node.js 24에서 읽기 전용으로 확인한다. 서버 호스트의 Node.js 버전에 의존하지 않는다.
+
+```bash
+docker exec -i paikp-paikp-1 node --input-type=module <<'JS'
+import {DatabaseSync} from 'node:sqlite';
+const db=new DatabaseSync('/var/lib/paikp/paikp.sqlite',{readOnly:true});
+console.log(JSON.stringify({
+  collections:db.prepare("SELECT collection_id,count(*) AS documents FROM documents WHERE status<>'deleted' GROUP BY collection_id").all(),
+  wiki:db.prepare("SELECT category_id,count(*) AS pages FROM materialized_pages WHERE status='published' AND stale=0 GROUP BY category_id").all(),
+  integrity:db.prepare('PRAGMA integrity_check').get()
+},null,2));
+db.close();
+JS
+```
+
+2026-10-07 고대철학 릴리스의 검증 기준은 다음과 같다. 이후 문서가 추가됐다면 그때의 사전 기록과 비교한다.
+
+| 검증 항목 | 확인 결과 |
+|---|---|
+| 전체 회귀 검사 | 275개 통과 |
+| 공개 홈페이지·헬스 응답 | HTTP 200 |
+| 고대철학 문서 / 게시 Wiki / 지식팩 항목 | 각각 50개 |
+| 고대철학 온톨로지 | 활성, 정의 20개 |
+| 고대철학 그래프 | 노드 1,265개, 관계 1,416개 |
+| 검색 | 맹자·에피쿠로스·상키야·나가르주나 정상 |
+| 권한 | 다른 컬렉션 권한으로 고대철학 Wiki가 노출되지 않음 |
+| 기존 자료 | 고전문학 100개·세계사 100개·기존 운영 자료 23개 유지 |
+| SQLite | `integrity_check: ok` |
+| 자동 구성 | 문서 추가·프로필 확장·중복 수집·삭제 동기화 정상 |
+
+배포된 코드의 추가·삭제 검증은 `/tmp/paikp-...` 안의 별도 데이터베이스로 실행한다. 운영 데이터에 검증용 문서를 넣지 않는다. 당시 운영 검증 스크립트 `output/verify-philosophy-production.mjs`와 격리 검증 스크립트 `output/philosophy-deployed-smoke.mjs`는 로컬에 보관했다. `output`은 Git·배포 묶음에서 제외되므로, 다음 배포에서도 이 파일이 필요하면 별도로 보관하거나 문서의 절차로 검증한다.
+
+## 6. 이전 버전 복구
+
+새 이미지가 시작되지 않거나 자료 검증이 실패하면 이전 Compose 파일·소스·데이터 백업을 기준으로 복구한다. 데이터 복구는 배포 후 변경 사항도 백업 시점으로 되돌리므로, 복구 전 데이터를 별도 폴더에 보존한다. 아래 예시는 4단계의 소스 교체까지 진행돼 `app-before-<릴리스>`가 만들어진 경우에 사용한다. 그 전에 실패했다면 기존 소스가 그대로 있는지 확인하고, 백업 Compose를 복원한 뒤 기존 서비스를 시작한다.
+
+```bash
+python3 - <<'PY'
+import datetime, json, os, pathlib, re, shutil, subprocess, tarfile
+base=pathlib.Path('/opt/paikp').resolve()
+release=os.environ['RELEASE']
+assert re.fullmatch(r'[a-z0-9][a-z0-9-]{0,100}',release)
+record=json.loads((base/('release-'+release+'.json')).read_text())
+old_app=base/('app-before-'+release)
+old_compose=base/('compose-before-'+release+'.yaml')
+backup=base/('data-before-'+release+'.tar.gz')
+assert old_app.is_dir() and old_compose.is_file() and backup.is_file()
+previous=json.loads(subprocess.check_output(['docker','image','inspect',record['previous_image']]))[0]
+assert previous['Id']==record['previous_image_id']
+with tarfile.open(backup,'r:gz') as tar:
+    for member in tar.getmembers():
+        assert (base/member.name).resolve().is_relative_to(base/'data')
+        assert member.isfile() or member.isdir()
+stamp=datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d-%H%M%S')
+failed_app=base/('app-failed-'+release+'-'+stamp)
+failed_data=base/('data-failed-'+release+'-'+stamp)
+for target in (old_app,old_compose,backup,failed_app,failed_data,base/'app',base/'data'):
+    assert target.resolve().is_relative_to(base)
+assert not failed_app.exists() and not failed_data.exists()
+command=['docker','compose','--project-directory',str(base),'-f',str(base/'compose.yaml'),'--ansi','never']
+subprocess.run(command+['stop','paikp'],check=True)
+if (base/'app').exists():
+    (base/'app').rename(failed_app)
+old_app.rename(base/'app')
+shutil.copy2(old_compose,base/'compose.yaml')
+(base/'data').rename(failed_data)
+with tarfile.open(backup,'r:gz') as tar:
+    tar.extractall(base)
+subprocess.run(command+['up','-d','--no-build','--pull','never','paikp'],check=True)
+print(json.dumps({'restored_image':record['previous_image'],
+                  'preserved_data':str(failed_data),'preserved_source':str(failed_app)}))
+PY
+```
+
+복구 후에도 5단계의 헬스·자료·검색 검증을 수행한다. 데이터 백업만으로 암호화 키가 복구되는 것은 아니므로, 해당 데이터의 키 버전에 맞는 `PAIKP_MASTER_KEY`와 `PAIKP_KEY_REGISTRY`를 유지해야 한다. 실패 자료·이전 이미지·백업 파일은 복구 확인 후 보존 정책에 따라 정리한다.
+
+## 이번 배포 기록
+
+- 릴리스: `ancient-philosophy-20261007-130628`
+- 배포 이미지: `paikp:ancient-philosophy-20261007-130628`
+- 이전 이미지: `paikp:auto-knowledge-20261006-095441`
+- 전송 파일 SHA-256: `15fa9ee3c829fb65abb36320e680c75261514e9184fafb9d2a183281aeb6fde5`
+- 서버 manifest: `/opt/paikp/release-ancient-philosophy-20261007-130628.json`
+- 소스 백업: `/opt/paikp/app-before-ancient-philosophy-20261007-130628`
+- Compose 백업: `/opt/paikp/compose-before-ancient-philosophy-20261007-130628.yaml`
+- 데이터 백업: `/opt/paikp/data-before-ancient-philosophy-20261007-130628.tar.gz`
+- 이전 이미지 별칭: `paikp:before-ancient-philosophy-20261007-130628`
+- 공개 JavaScript 자산: `/assets/index-DPvRAYq_.js`
+- 로컬 릴리스 기록: `output/ancient-philosophy-20261007-130628.json` (Git에 포함하지 않는 운영 산출물)
+
+다음 배포에서는 manifest에 검사 결과·실제 이미지·백업 경로·배포 시각·검증 결과를 기록하고, 이 문서와 [현재 운영 배포 정보](README.md#current-production-deployment)를 갱신한다.

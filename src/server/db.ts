@@ -485,6 +485,7 @@ CREATE TABLE IF NOT EXISTS document_packs (
   updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_document_packs_owner ON document_packs(tenant_id, created_by, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_evidence_fragment_anchor ON evidence(tenant_id, fragment_id, created_at, id);
 
 CREATE TABLE IF NOT EXISTS wiki_categories (
   id TEXT PRIMARY KEY,

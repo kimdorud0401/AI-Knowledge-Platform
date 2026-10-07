@@ -41,7 +41,7 @@ const manifest = {
   format: 'document-pack@1',
   name: `세계 고전 문학 Wiki (${catalog.length}편)`,
   mode: 'import',
-  collection_id: 'col_product',
+  collection_id: 'col_world_classics',
   category_id: 'cat_world_classics',
   security_label: 'public',
   documents: entries,

@@ -7,6 +7,7 @@ import { adapterRegistry } from './adapters.js';
 import { recoverDocumentPackJobs, waitForDocumentPack } from './document-packs.js';
 import type { AnswerResponse } from '../shared/types.js';
 import { quotaService } from './quota.js';
+import { ingestDocument } from './ingest.js';
 
 const app = createApp();
 const headers = { 'x-principal-id': 'pack-curator', 'x-roles': 'knowledge-curator', 'x-clearance': 'confidential', 'x-collections': 'col_product', 'x-projects': 'prj_atlas' };
@@ -57,6 +58,8 @@ describe('AI document packs', () => {
     }
     expect((await create(input)).id).toBe(pack.id);
     expect((await run(pack.id)).items.map((i: any) => i.page_id)).toEqual(result.items.map((i: any) => i.page_id));
+    const automatic = (await request(app).get(base).set(headers).expect(200)).body.packs.find((p: any) => p.automatic);
+    for (const item of result.items) expect(automatic.items.find((i: any) => i.document_id === item.document_id)?.page_id).toBe(item.page_id);
     await request(app).get(`${base}/${pack.id}`).set({ ...headers, 'x-principal-id': 'another-curator' }).expect(404);
     await request(app).get(`${base}/${pack.id}`).set({ ...headers, 'x-collections': 'col_policies' }).expect(404);
   });
@@ -86,6 +89,31 @@ describe('AI document packs', () => {
       expect(answer).toHaveBeenCalledTimes(3);
       expect(getDb().prepare('SELECT count(*) AS n FROM documents').get()).toEqual(count);
     } finally { restore(); }
+  });
+
+  it('anchors imported pack and Wiki drafts only to the current source version', async () => {
+    const suffix = crypto.randomUUID();
+    const input = { tenantId: 'acme', principalId: 'pack-curator', collectionId: 'col_product',
+      title: '버전 근거 검사', filename: 'versioned.md', mimeType: 'text/markdown', securityLabel: 'internal' as const };
+    const first = await ingestDocument({ ...input, buffer: Buffer.from(`# 이전 판본\n\n${suffix}`) });
+    const markdown = `# 현재 판본\n\n현재 자료 ${suffix}`;
+    await ingestDocument({ ...input, documentId: first.documentId, buffer: Buffer.from(markdown) });
+    const duplicate = await ingestDocument({ ...input, documentId: first.documentId, buffer: Buffer.from(markdown) });
+    expect(duplicate).toMatchObject({ documentId: first.documentId, status: 'duplicate' });
+    const pack = await run((await create(manifest({ documents: [{ key: 'versioned', title: input.title, markdown }] }))).id);
+    expect(pack.status).toBe('completed');
+    expect(pack.items[0].document_id).toBe(first.documentId);
+    const wiki = await request(app).post('/api/v1/page-management/import-markdown').set(headers)
+      .field('collection_id', input.collectionId).field('security_label', input.securityLabel)
+      .attach('files', Buffer.from(markdown), { filename: 'versioned.md', contentType: 'text/markdown' }).expect(202);
+    expect(wiki.body.failed).toBe(0);
+    for (const pageId of [pack.items[0].page_id, wiki.body.results[0].page_id]) {
+      const versions = getDb().prepare(`SELECT DISTINCT dv.version FROM materialized_pages p
+        JOIN json_each(p.evidence_ids_json) j JOIN evidence e ON e.id = j.value
+        JOIN fragments f ON f.id = e.fragment_id JOIN document_versions dv ON dv.id = f.version_id
+        WHERE p.id = ?`).all(pageId);
+      expect(versions).toEqual([expect.objectContaining({ version: 2 })]);
+    }
   });
 
   it('rechecks original ACL after model I/O and hides inaccessible results', async () => {

@@ -5,7 +5,7 @@ dist-server/
 coverage/
 *.tsbuildinfo
 .playwright-cli/
-output/playwright/
+output/
 *.log
 .env
 .env.*

@@ -10,16 +10,17 @@ import { getDb, transaction } from './db.js';
 import { context } from './http/context.js';
 import { id, nowIso, sha256, stableId } from './id.js';
 import { ingestDocument } from './ingest.js';
-import { documentVisible, evidenceVisible } from './knowledge-visibility.js';
+import { documentVisible, evidenceVisible, materializedPageVisible } from './knowledge-visibility.js';
 import { acquireJobLane, quotaService, resolveActiveModelId } from './quota.js';
 import { assertModelCredentialsUsable } from './security-ops.js';
 import { invalidateSearchCache } from './search.js';
+import { AUTOMATIC_KNOWLEDGE_OWNER, syncKnowledgePacksForEvidence } from './automatic-knowledge.js';
 
 type Row = Record<string, any>;
 type PackItem = DocumentPackEntry & { status: 'pending' | 'running' | 'completed' | 'failed';
   error?: string; page_id?: string; document_id?: string; evidence_ids?: string[]; engine?: string };
 const labels: SecurityLabel[] = ['public', 'internal', 'confidential', 'restricted'];
-const baselinePackOwners = ['system:world-classics', 'system:world-history'] as const;
+const baselinePackOwners = ['system:world-classics', 'system:world-history', AUTOMATIC_KNOWLEDGE_OWNER] as const;
 const jobs = new Map<string, Promise<void>>();
 class PackError extends Error {
   constructor(message: string, public status = 422) { super(message); }
@@ -82,21 +83,34 @@ function liveScope(original: Principal): EffectiveScope {
   return AuthorizationService.resolveScope(principal);
 }
 function readPack(scope: EffectiveScope, packId: string): Row {
-  const row = getDb().prepare('SELECT * FROM document_packs WHERE tenant_id = ? AND id = ? AND (created_by = ? OR created_by IN (?, ?))')
+  const row = getDb().prepare('SELECT * FROM document_packs WHERE tenant_id = ? AND id = ? AND (created_by = ? OR created_by IN (?, ?, ?))')
     .get(scope.tenantId, packId, scope.principalId, ...baselinePackOwners) as Row | undefined;
   if (!row || !AuthorizationService.canRead(scope, { tenantId: scope.tenantId, collectionId: row.collection_id, securityLabel: row.security_label })) throw new PackError('문서 팩을 찾을 수 없습니다.', 404);
+  if (JSON.parse(row.manifest_json).automatic && serialize(scope, row).total === 0) throw new PackError('문서 팩을 찾을 수 없습니다.', 404);
   return row;
 }
 function serialize(scope: EffectiveScope, row: Row): Row {
-  const items = (JSON.parse(row.items_json) as PackItem[]).map((item) => {
+  const manifest = JSON.parse(row.manifest_json);
+  const visibleItems = (JSON.parse(row.items_json) as PackItem[]).filter((item) => !manifest.automatic
+    || Boolean(item.document_id && documentVisible(scope, item.document_id)));
+  const items = visibleItems.map((item) => {
     if (item.evidence_ids?.some((eid) => !evidenceVisible(scope, eid)) || item.document_id && !documentVisible(scope, item.document_id)) {
       return { key: item.key, title: item.title, status: item.status, unavailable: true };
     }
     const { markdown: _markdown, ...result } = item;
+    if (manifest.automatic && result.page_id) {
+      const page = getDb().prepare('SELECT * FROM materialized_pages WHERE tenant_id = ? AND id = ?')
+        .get(scope.tenantId, result.page_id) as Row | undefined;
+      // Curators can open drafts, but the linked page and all its sources
+      // still need their own authorization check.
+      if (!page || !['draft', 'rework', 'pending_approval', 'published', 'approved', 'validated'].includes(page.status)
+        || !materializedPageVisible(scope, { ...page, status: undefined })) delete result.page_id;
+    }
     return result;
   });
-  return { id: row.id, name: row.name, status: row.status, collection_id: row.collection_id, created_at: row.created_at,
-    updated_at: row.updated_at, mode: JSON.parse(row.manifest_json).mode, items,
+  const name = manifest.automatic ? String(row.name).replace(/\(\d+(편|개 주제)\)/u, `(${items.length}$1)`) : row.name;
+  return { id: row.id, name, status: row.status, collection_id: row.collection_id, created_at: row.created_at,
+    updated_at: row.updated_at, mode: manifest.mode, automatic: Boolean(manifest.automatic), items,
     total: items.length, completed: items.filter((item) => item.status === 'completed').length,
     failed: items.filter((item) => item.status === 'failed').length };
 }
@@ -186,7 +200,8 @@ async function executePack(principal: Principal, packId: string, correlationId: 
           for (const char of item.markdown!) { if (part.length + char.length > 20000) { sections.push(part); part = ''; } part += char; }
           if (part) sections.push(part);
           evidenceIds = (getDb().prepare(`SELECT e.id FROM evidence e JOIN fragments f ON f.id = e.fragment_id AND f.tenant_id = e.tenant_id
-            WHERE e.tenant_id = ? AND e.document_id = ? ORDER BY f.ordinal, e.id LIMIT 100`).all(scope.tenantId, document.documentId) as { id: string }[]).map((e) => e.id);
+            WHERE e.tenant_id = ? AND e.document_id = ? AND f.version_id = ? ORDER BY f.ordinal, e.id LIMIT 100`)
+            .all(scope.tenantId, document.documentId, document.versionId) as { id: string }[]).map((e) => e.id);
         }
         scope = liveScope(principal); assertDestination(scope, manifest);
         // Revalidate source scope after model I/O; never promote generated text to source evidence.
@@ -198,6 +213,7 @@ async function executePack(principal: Principal, packId: string, correlationId: 
         transaction(() => {
           item.page_id = savePage(scope, manifest, item, sections, evidenceIds, packId);
           item.evidence_ids = evidenceIds; item.status = 'completed'; storeItems(packId, items);
+          syncKnowledgePacksForEvidence(scope.tenantId, evidenceIds);
           appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'document_pack.item_complete', resourceType: 'page', resourceId: item.page_id, correlationId,
             details: { packId, key: item.key, documentId: item.document_id || null, mode: manifest.mode } });
         });
@@ -215,6 +231,7 @@ async function executePack(principal: Principal, packId: string, correlationId: 
 }
 export function startDocumentPack(principal: Principal, packId: string, correlationId: string): Row {
   const scope = liveScope(principal); const row = readPack(scope, packId);
+  if (JSON.parse(row.manifest_json).automatic) return serialize(scope, row);
   assertDestination(scope, JSON.parse(row.manifest_json));
   if (row.status === 'completed' || jobs.has(packId) || row.status === 'running') return serialize(scope, row);
   getDb().prepare("UPDATE document_packs SET status = 'running', updated_at = ? WHERE id = ?").run(nowIso(), packId);
@@ -244,10 +261,11 @@ export function registerDocumentPackRoutes(app: Express): void {
   });
   app.get('/api/v1/document-packs', (_req, res) => {
     const { scope } = context(res);
-    const rows = getDb().prepare(`SELECT * FROM document_packs WHERE tenant_id = ? AND (created_by = ? OR created_by IN (?, ?))
+    const rows = getDb().prepare(`SELECT * FROM document_packs WHERE tenant_id = ? AND (created_by = ? OR created_by IN (?, ?, ?))
       ORDER BY updated_at DESC LIMIT 100`).all(scope.tenantId, scope.principalId, ...baselinePackOwners) as Row[];
     res.json({ engine: adapterRegistry.selectedName('model'), packs: rows.filter((row) => AuthorizationService.canRead(scope,
-      { tenantId: scope.tenantId, collectionId: row.collection_id, securityLabel: row.security_label })).map((row) => serialize(scope, row)) });
+      { tenantId: scope.tenantId, collectionId: row.collection_id, securityLabel: row.security_label }))
+      .map((row) => serialize(scope, row)).filter((pack) => !pack.automatic || pack.total > 0) });
   });
   app.get('/api/v1/document-packs/template', (_req, res) => res.json({ example: documentPackExample, prompt: documentPackPrompt }));
   app.post('/api/v1/document-packs/preview', (req, res, next) => {

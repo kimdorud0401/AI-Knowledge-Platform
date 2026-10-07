@@ -6,6 +6,7 @@ import { config } from './config.js';
 import { recordStatement } from './knowledge.js';
 import { seedWorldClassics } from './world-classics-seed.js';
 import { seedWorldHistory } from './world-history-seed.js';
+import { seedAncientPhilosophy } from './ancient-philosophy-seed.js';
 
 const tenantId = 'acme';
 
@@ -216,13 +217,13 @@ function seedControlPlane(now: string): void {
     (id, tenant_id, name, agent_type, profile, credential_ref, default_scope_json, callback_metadata_json, created_at, updated_at)
     VALUES ('agt_codex_demo', ?, 'Codex knowledge client', 'mcp-client', 'knowledge-reader', 'env:PAIKP_AGENT_TOKEN', ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET default_scope_json = excluded.default_scope_json, updated_at = excluded.updated_at`)
-    .run(tenantId, JSON.stringify({ collections: ['col_policies', 'col_projects', 'col_product', 'col_world_history'], clearance: 'confidential' }), JSON.stringify({ protocol: 'MCP 2025-11-25' }), now, now);
+    .run(tenantId, JSON.stringify({ collections: ['col_policies', 'col_projects', 'col_product', 'col_world_history', 'col_world_classics', 'col_ancient_philosophy'], clearance: 'confidential' }), JSON.stringify({ protocol: 'MCP 2025-11-25' }), now, now);
   db.prepare(`INSERT INTO agent_registry
     (id, tenant_id, name, agent_type, profile, credential_ref, status, default_scope_json, callback_metadata_json, created_at, updated_at)
     VALUES ('agt_hermes_demo', ?, 'Hermes knowledge orchestrator', 'hermes-orchestrator', 'knowledge-orchestrator',
       'env:PAIKP_HERMES_AGENT_TOKEN', 'active', ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET default_scope_json = excluded.default_scope_json, updated_at = excluded.updated_at`)
-    .run(tenantId, JSON.stringify({ collections: ['col_policies', 'col_projects', 'col_product', 'col_world_history'], clearance: 'confidential' }),
+    .run(tenantId, JSON.stringify({ collections: ['col_policies', 'col_projects', 'col_product', 'col_world_history', 'col_world_classics', 'col_ancient_philosophy'], clearance: 'confidential' }),
       JSON.stringify({ protocol: 'MCP 2025-11-25', orchestration: 'hermes' }), now, now);
   const policies: Record<string, { domain: string; project?: string; source: string; policy: Record<string, unknown> }> = {
     col_policies: { domain: 'Corporate Governance', project: 'prj_portable', source: 'upload', policy: { parser_profile: 'strict', malware_scan: true, publish: 'owner-approved' } },
@@ -243,10 +244,19 @@ export async function seedIfEmpty(): Promise<void> {
   if (!config.seedDemo) {
     if (config.seedWorldClassics) await seedWorldClassics();
     if (config.seedWorldHistory) await seedWorldHistory();
+    if (config.seedAncientPhilosophy) await seedAncientPhilosophy();
     return;
   }
   const db = getDb();
   const now = nowIso();
+  db.prepare('INSERT OR IGNORE INTO tenants (id, name, created_at) VALUES (?, ?, ?)').run(tenantId, 'Acme Knowledge Lab', now);
+  for (const [collectionId, name, description] of [
+    ['col_policies', '정책과 규정', '승인된 사내 규정과 운영 프로세스'],
+    ['col_projects', '프로젝트 허브', '진행 중인 프로젝트의 결정·위험·업무 흐름'],
+    ['col_product', '제품 지식', 'PAIKP 제품 설계와 운영 가이드'],
+    ['col_security', '제한 자료', '이사회와 전략기획실 제한 문서'],
+  ]) db.prepare(`INSERT OR IGNORE INTO collections (id, tenant_id, name, description, updated_at)
+    VALUES (?, ?, ?, ?, ?)`).run(collectionId, tenantId, name, description, now);
   seedControlPlane(now);
   const count = db.prepare('SELECT count(*) AS count FROM documents WHERE tenant_id = ?').get(tenantId) as { count: number };
   if (count.count > 0) {
@@ -254,6 +264,7 @@ export async function seedIfEmpty(): Promise<void> {
     if (hasDemo) await expandPilotCorpus(count.count);
     if (config.seedWorldClassics) await seedWorldClassics();
     if (config.seedWorldHistory) await seedWorldHistory();
+    if (config.seedAncientPhilosophy) await seedAncientPhilosophy();
     return;
   }
   db.prepare('INSERT OR IGNORE INTO tenants (id, name, created_at) VALUES (?, ?, ?)').run(tenantId, 'Acme Knowledge Lab', now);
@@ -360,6 +371,7 @@ export async function seedIfEmpty(): Promise<void> {
   await expandPilotCorpus(seedDocuments.length);
   if (config.seedWorldClassics) await seedWorldClassics();
   if (config.seedWorldHistory) await seedWorldHistory();
+  if (config.seedAncientPhilosophy) await seedAncientPhilosophy();
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -9,6 +9,7 @@ import { verifyBackup } from './backup.js';
 import { getDb } from './db.js';
 import { id, nowIso } from './id.js';
 import { getEffectiveOntology } from './ontology.js';
+import { verifyKnowledgePackage } from './packages.js';
 
 type Headers = Record<string, string>;
 type JsonRecord = Record<string, any>;
@@ -234,6 +235,9 @@ describe('Knowledge portability and vendor independence', () => {
     expect(collectionExport.body.package.manifest.scope).toEqual({
       type: 'collection', collection_id: collectionId,
     });
+    expect(collectionExport.body.package.sections.ontology.current_version)
+      .toBe(collectionExport.body.package.manifest.ontology_version);
+    expect(verifyKnowledgePackage(collectionExport.body.package).valid).toBe(true);
   });
 
   it('ADM-009 validates before import, reports conflicts, rejects tampering/incompatible majors, and executes overwrite with dual control', async () => {
@@ -457,7 +461,7 @@ describe('Knowledge portability and vendor independence', () => {
       .set('idempotency-key', idempotency('integrity-recovery-sweep'))
       .send({})
       .expect(200);
-    expect(recovered.body.valid).toBe(true);
+    expect(recovered.body.valid, JSON.stringify(recovered.body)).toBe(true);
   }, 60_000);
 
   it('BR-010 substitutes the configured object store through the adapter registry', async () => {

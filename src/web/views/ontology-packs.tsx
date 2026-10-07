@@ -167,7 +167,7 @@ export function OntologyPacksView() {
     <div className="ontology-packs">
     {error && <ErrorNotice message={error} />}{notice && <SuccessNotice message={notice} />}
     <section className="panel ontology-pack-create">
-      <div><h2>새 지식 묶음 만들기</h2><p>온톨로지 팩은 한 업무 영역의 용어와 규칙을 담는 묶음입니다. 적용할 문서 모음(컬렉션)을 선택하세요.</p></div>
+      <div><h2>새 지식 묶음 만들기</h2><p>문서를 수집하면 문서 모음별 기본 팩이 자동 구성됩니다. 이곳에서 용어와 규칙을 관리하거나 새 업무 팩을 만들 수 있습니다.</p></div>
       <div className="management-actions">
         <label>팩 이름<input disabled={busy} aria-label="새 온톨로지 팩 이름" maxLength={160} value={newPack.name} onChange={(event) => setNewPack({ ...newPack, name: event.target.value })} placeholder="예: 고객 지원" /></label>
         <label>연결 컬렉션<select disabled={busy} aria-label="팩 연결 컬렉션" value={newPack.collection_id} onChange={(event) => setNewPack({ ...newPack, collection_id: event.target.value })}><option value="">전체 지식</option>{collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}</select></label>

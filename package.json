@@ -23,7 +23,9 @@
     "benchmark:ingest": "tsx scripts/ingest-spike.ts",
     "bundle:offline": "node scripts/offline-bundle.mjs create",
     "bundle:verify": "node scripts/offline-bundle.mjs verify",
-    "seed": "tsx src/server/seed.ts"
+    "seed": "tsx src/server/seed.ts",
+    "pack:ancient-philosophy": "node scripts/build-ancient-philosophy-pack.mjs",
+    "knowledge:sync": "node --env-file-if-exists=.env --env-file-if-exists=.env.codex --import tsx scripts/sync-knowledge.ts"
   },
   "dependencies": {
     "@openai/codex": "0.159.0",

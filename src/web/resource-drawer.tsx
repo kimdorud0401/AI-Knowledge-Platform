@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from './api';
 import type { SearchResult } from '../shared/types';
+import { WikiMarkdown } from './components/wiki-markdown';
 
 export interface ResourceTarget {
   type: SearchResult['type'];
@@ -19,7 +20,9 @@ interface ResourceDetail {
   body?: { sections?: Array<string | { heading: string; text?: string; content?: string }> };
 }
 
-export function ResourceDrawer({ target, onClose }: { target: ResourceTarget; onClose: () => void }) {
+export function ResourceDrawer({ target: initialTarget, onClose }: { target: ResourceTarget; onClose: () => void }) {
+  const [target, setTarget] = useState(initialTarget);
+  useEffect(() => { setTarget(initialTarget); }, [initialTarget]);
   const dialog = useRef<HTMLDialogElement>(null);
   const selectedFragment = useRef<HTMLElement>(null);
   const [data, setData] = useState<ResourceDetail | null>(null);
@@ -56,7 +59,7 @@ export function ResourceDrawer({ target, onClose }: { target: ResourceTarget; on
     };
     void load();
     return () => controller.abort();
-  }, [target.id, target.type, attempt]);
+  }, [target.id, target.type, target.draft, attempt]);
 
   useEffect(() => { selectedFragment.current?.scrollIntoView({ block: 'nearest' }); }, [data]);
 
@@ -70,7 +73,7 @@ export function ResourceDrawer({ target, onClose }: { target: ResourceTarget; on
           {fragment.id === target.fragmentId && <small>선택한 검색 근거</small>}
           <h3>{fragment.heading || fragment.location}</h3><p>{fragment.content}</p>
         </section>)}
-        {data.body?.sections?.map((section, index) => <section className="resource-fragment" key={index}>{typeof section === 'string' ? <p>{section}</p> : <><h3>{section.heading}</h3><p>{section.text || section.content}</p></>}</section>)}
+        {data.body?.sections?.map((section, index) => <section className="resource-fragment" key={index}>{typeof section === 'string' ? <WikiMarkdown text={section} onOpen={setTarget} /> : <><h3>{section.heading}</h3><p>{section.text || section.content}</p></>}</section>)}
       </>}
     </div>
   </dialog>;

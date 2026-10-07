@@ -1,0 +1,73 @@
+{
+  "format": "ontology-definition-pack@1",
+  "name": "반도체 제조 8대 공정",
+  "description": "웨이퍼·공정 모듈·박막·패턴·결함·계측·시험·배선·패키지의 관계를 검색과 근거 그래프로 표현하는 컬렉션 전용 정의입니다.",
+  "collection_id": "col_semiconductor_processes",
+  "status": "active",
+  "version": "0.1.0",
+  "state": {
+    "classes": [
+      { "name": "ProcessStage", "label": "공정 단계", "aliases": ["반도체 8대 공정", "semiconductor process stage", "공정군"], "description": "웨이퍼 제조부터 패키징까지의 교육용 상위 제조 범주. 고정된 단일 생산 순서를 뜻하지 않는다." },
+      { "name": "WaferSubstrate", "label": "웨이퍼 기판", "aliases": ["silicon wafer", "bare wafer", "실리콘 웨이퍼", "기판 웨이퍼"], "description": "결정 방향·저항·치수·불순물·결함 특성이 명시된 반도체 제조 기판." },
+      { "name": "SemiconductorMaterial", "label": "반도체 재료", "aliases": ["semiconductor material", "공정 재료", "반도체 소재"], "description": "실리콘, 절연체, 도체, 전구체, 도펀트 등 제조 중 사용·형성되는 재료." },
+      { "name": "ThinFilm", "label": "박막", "aliases": ["thin film", "막질", "박막층", "절연막", "도전막"], "description": "증착·산화·에피택시 등으로 형성된 기능성 재료층." },
+      { "name": "PatternFeature", "label": "패턴 형상", "aliases": ["lithographic feature", "포토 패턴", "회로 패턴", "선폭", "콘택트 홀"], "description": "마스크·리소그래피·식각으로 규정되는 선, 홀, 트렌치 등의 형상." },
+      { "name": "EtchProfile", "label": "식각 프로파일", "aliases": ["etch profile", "식각 형상", "측벽 프로파일", "고종횡비 식각"], "description": "식각 깊이·CD·측벽·거칠기·잔류물로 특징지어지는 패턴 전사 결과." },
+      { "name": "DopantSpecies", "label": "도펀트 종", "aliases": ["dopant species", "도펀트", "주입 이온", "붕소 주입", "인 주입", "비소 주입"], "description": "이온주입 또는 다른 도핑 방식으로 반도체의 전기 특성을 바꾸는 불순물 원소·종." },
+      { "name": "ManufacturingTool", "label": "제조 장비", "aliases": ["fab equipment", "공정 장비", "제조 설비", "노광 장비", "프로버"], "description": "웨이퍼 제조·검사·조립 공정을 수행하거나 계측하는 장비 시스템." },
+      { "name": "ProcessDefect", "label": "공정 결함", "aliases": ["process defect", "killer defect", "공정 불량", "브리지 결함", "보이드", "dishing", "erosion"], "description": "공정 또는 검사에서 관측된 구조·재료·전기적 결함 유형. 원인과 관측 증거는 구분한다." },
+      { "name": "MetrologyMethod", "label": "계측 방법", "aliases": ["metrology method", "측정법", "계측 기법", "CD-SEM", "SIMS", "산란계"], "description": "막·패턴·재료·결함·전기 특성을 측정하는 방법." },
+      { "name": "MetrologyResult", "label": "계측 결과", "aliases": ["metrology result", "측정 결과", "측정값", "계측 데이터"], "description": "측정값·공간 분포·불확도·단위·방법이 결합된 공정 관측 결과." },
+      { "name": "YieldMetric", "label": "수율 지표", "aliases": ["yield metric", "양품률", "수율 지표", "수율 분석"], "description": "분모·검사 시점·bin 기준이 명시된 웨이퍼·패키지·전기 테스트 수율 지표." },
+      { "name": "InterconnectLevel", "label": "배선 계층", "aliases": ["interconnect level", "금속 배선층", "BEOL 배선", "로컬 인터커넥트", "비아 층"], "description": "금속선·비아·절연막으로 회로 소자를 연결하는 배선 계층." },
+      { "name": "TestMethod", "label": "반도체 시험 방법", "aliases": ["semiconductor test", "wafer sort", "EDS 검사", "패키지 테스트", "ATE 테스트"], "description": "웨이퍼 또는 패키지의 전기·기능·타이밍 특성을 판정하는 검사 방법." },
+      { "name": "TestResult", "label": "시험 결과", "aliases": ["test result", "전기 검사 결과", "bin 결과", "웨이퍼맵 결과"], "description": "다이 좌표·조건·프로그램·bin 기준을 포함하는 반도체 시험 결과." },
+      { "name": "PackageArchitecture", "label": "패키지 구조", "aliases": ["package architecture", "패키징 구조", "칩렛 패키지", "2.5D 패키지", "3D 적층 패키지", "HBM 패키지"], "description": "다이·기판·인터포저·범프·본딩·열 경로의 패키지 구성." },
+      { "name": "DeviceStructure", "label": "소자 구조", "aliases": ["device architecture", "트랜지스터 구조", "FinFET", "GAA 나노시트", "3D NAND 구조"], "description": "채널·게이트·접합·격리·콘택으로 구성된 반도체 소자 형상." }
+    ],
+    "properties": [
+      { "name": "stage_order", "label": "공정군 번호", "domain": ["ProcessStage"], "value_type": "integer", "description": "교육용 8대 공정 분류 안에서의 순서(1–8). 실제 fab route의 작업 순번으로 사용하지 않는다." },
+      { "name": "process_family", "label": "공정군", "domain": ["ProcessStage"], "value_type": "string", "description": "웨이퍼·산화·포토·식각·증착/주입·배선·EDS·패키징 중 상위 범주." },
+      { "name": "wafer_diameter_mm", "label": "웨이퍼 직경(mm)", "domain": ["WaferSubstrate"], "value_type": "number", "description": "규격과 제조 lot에 연결되는 웨이퍼 직경." },
+      { "name": "crystal_orientation", "label": "결정 방향", "domain": ["WaferSubstrate"], "value_type": "string", "description": "예: (100), (110). 표기 관례와 방향 편차를 함께 확인한다." },
+      { "name": "resistivity_ohm_cm", "label": "비저항(Ω·cm)", "domain": ["WaferSubstrate"], "value_type": "number", "description": "온도·측정법·위치가 명시된 웨이퍼 비저항." },
+      { "name": "material_formula", "label": "재료 화학식", "domain": ["SemiconductorMaterial", "ThinFilm"], "value_type": "string", "description": "조성·도핑·비화학양론을 구분해 표현하는 재료 식별자." },
+      { "name": "target_thickness_nm", "label": "목표 막두께(nm)", "domain": ["ThinFilm"], "value_type": "number", "description": "측정법과 위치 분포가 결합된 목표 막두께." },
+      { "name": "critical_dimension_nm", "label": "중요 선폭(nm)", "domain": ["PatternFeature", "EtchProfile"], "value_type": "number", "description": "측정 단계와 방향성이 명시된 critical dimension." },
+      { "name": "etch_depth_nm", "label": "식각 깊이(nm)", "domain": ["EtchProfile"], "value_type": "number", "description": "단면 위치·측정법과 결합된 목표 또는 실측 깊이." },
+      { "name": "implant_dose_cm2", "label": "주입량(cm⁻²)", "domain": ["Process"], "value_type": "number", "description": "공정 문서에 출처·이온종과 함께 기록된 면적당 이온 주입량." },
+      { "name": "implant_energy_kev", "label": "주입 에너지(keV)", "domain": ["Process"], "value_type": "number", "description": "주입 깊이와 분포에 관련된 명시 에너지." },
+      { "name": "process_temperature_c", "label": "공정 온도(°C)", "domain": ["Process"], "value_type": "number", "description": "위치·시간·측정 기준이 명시된 웨이퍼/공정 온도." },
+      { "name": "process_pressure_pa", "label": "공정 압력(Pa)", "domain": ["Process"], "value_type": "number", "description": "장비 챔버 공정 압력과 측정 기준." },
+      { "name": "measurement_uncertainty", "label": "측정 불확도", "domain": ["MetrologyResult"], "value_type": "number", "description": "계측값 해석에 함께 보존하는 불확도와 단위." },
+      { "name": "test_phase", "label": "시험 단계", "domain": ["TestResult"], "value_type": "string", "description": "wafer sort/EDS, 패키지 최종 시험 등 명확한 검사 단계." },
+      { "name": "bin_code", "label": "시험 bin", "domain": ["TestResult"], "value_type": "string", "description": "프로그램 revision과 bin 정의 버전에 연결된 판정 코드." },
+      { "name": "yield_fraction", "label": "수율 비율", "domain": ["YieldMetric"], "value_type": "number", "description": "분자·분모·검사 단계·repair/재검사 처리 방식이 명시된 비율." },
+      { "name": "interconnect_material", "label": "배선 재료", "domain": ["InterconnectLevel"], "value_type": "string", "description": "라인·비아·배리어/라이너별 금속 조성." },
+      { "name": "package_topology", "label": "패키지 토폴로지", "domain": ["PackageArchitecture"], "value_type": "string", "description": "예: wire-bond, flip-chip, fan-out, 2.5D, 3D; 연결 구조의 개략 분류." }
+    ],
+    "relation_types": [
+      { "name": "HAS_STAGE", "label": "공정 단계로 분류", "aliases": ["classified as process stage", "공정 단계에 속함"], "domain": ["Process"], "range": ["ProcessStage"], "description": "문서에서 명시적으로 분류한 단위 공정과 교육용 상위 공정군의 관계." },
+      { "name": "STARTS_FROM_WAFER", "label": "웨이퍼 기판에서 시작", "aliases": ["starts from wafer", "기판 웨이퍼에서 출발"], "domain": ["ProcessStage"], "range": ["WaferSubstrate"], "description": "공정 설명에서 명시한 공정군과 시작 기판의 관계." },
+      { "name": "FORMS_FILM", "label": "박막을 형성", "aliases": ["forms thin film", "막을 형성", "박막을 성장"], "domain": ["Process"], "range": ["ThinFilm"], "description": "증착·산화·에피택시 공정과 원문에 명시된 박막 결과의 관계." },
+      { "name": "PATTERNS_FEATURE", "label": "패턴 형상을 기록", "aliases": ["patterns feature", "패턴을 형성", "회로 패턴을 전사"], "domain": ["Process"], "range": ["PatternFeature"], "description": "포토리소그래피 등 공정이 명시적으로 형성하는 패턴 형상." },
+      { "name": "ETCHES_PROFILE", "label": "식각 프로파일을 형성", "aliases": ["etches profile", "선택적으로 식각", "패턴을 식각"], "domain": ["Process"], "range": ["EtchProfile"], "description": "식각 공정과 문서에 명시된 프로파일 결과의 관계." },
+      { "name": "IMPLANTS_DOPANT", "label": "도펀트를 주입", "aliases": ["implants dopant", "이온 주입", "도펀트를 주입"], "domain": ["Process"], "range": ["DopantSpecies"], "description": "주입 공정과 출처에 제시된 도펀트 종의 관계." },
+      { "name": "USES_TOOL", "label": "공정 장비를 사용", "aliases": ["uses equipment", "장비에서 처리", "장비를 사용"], "domain": ["Process"], "range": ["ManufacturingTool"], "description": "원문이 명시한 공정–장비 관계. 일반 장비 유형과 고객 fab의 실장 장비를 구분한다." },
+      { "name": "MEASURED_BY", "label": "계측 방법으로 측정", "aliases": ["measured by", "계측한다", "측정법으로 확인"], "domain": ["Process", "ThinFilm", "PatternFeature", "EtchProfile"], "range": ["MetrologyMethod"], "description": "특정 measurand와 계측 방법 사이의 명시된 관계." },
+      { "name": "GENERATES_RESULT", "label": "계측 결과를 생성", "aliases": ["generates measurement result", "측정 결과를 생성"], "domain": ["MetrologyMethod"], "range": ["MetrologyResult"], "description": "계측 방법으로 얻어진 결과 기록의 연결." },
+      { "name": "DETECTS_DEFECT", "label": "결함을 검출", "aliases": ["detects defect", "결함을 검출", "불량을 찾아냄"], "domain": ["MetrologyMethod", "TestMethod"], "range": ["ProcessDefect"], "description": "검사 방법이 실제로 검출/분류할 수 있다고 명시된 결함 유형." },
+      { "name": "MAY_CAUSE_DEFECT", "label": "결함 원인이 될 수 있음", "aliases": ["may cause defect", "결함을 유발할 수 있음", "불량 원인"], "domain": ["Process"], "range": ["ProcessDefect"], "description": "근거 문서에서 원인 관계를 제시한 공정 조건과 결함 유형. 단순 상관관계는 등록하지 않는다." },
+      { "name": "IMPACTS_YIELD", "label": "수율 지표에 영향", "aliases": ["impacts yield", "수율에 영향을 줌", "수율 저하"], "domain": ["ProcessDefect"], "range": ["YieldMetric"], "description": "결함 유형과 범위·분모가 정의된 수율 지표 사이의 근거 관계." },
+      { "name": "CREATES_INTERCONNECT", "label": "배선 계층을 형성", "aliases": ["forms interconnect", "금속 배선을 형성", "배선층을 만든다"], "domain": ["Process"], "range": ["InterconnectLevel"], "description": "배선 공정과 문서에 특정된 금속/비아 계층의 관계." },
+      { "name": "TESTS_PRODUCT", "label": "제품을 시험", "aliases": ["tests die", "전기적 특성을 검사", "다이를 선별"], "domain": ["TestMethod"], "range": ["Product"], "description": "시험 방법과 제품/다이 사이의 검사 관계." },
+      { "name": "PRODUCES_TEST_RESULT", "label": "시험 결과를 생성", "aliases": ["produces test result", "bin 결과를 기록"], "domain": ["TestMethod"], "range": ["TestResult"], "description": "웨이퍼·패키지 검사에서 생성한 버전이 지정된 시험 결과." },
+      { "name": "PACKAGED_AS", "label": "패키지 구조로 조립", "aliases": ["packaged as", "패키징 구조로 조립", "다이를 적층"], "domain": ["Product"], "range": ["PackageArchitecture"], "description": "제품과 원문에 기술된 패키지 아키텍처의 관계." },
+      { "name": "INTEGRATED_WITH", "label": "공정 통합에서 연결", "aliases": ["integrated with", "공정 통합", "연계 공정"], "domain": ["ProcessStage"], "range": ["ProcessStage"], "description": "공정군 사이의 명시된 통합 의존성. 순차적 제조 전부를 나타내는 관계로 확대하지 않는다." }
+    ],
+    "constraints": [
+      { "name": "ProcessStageOrderSchema", "entity_type": "ProcessStage", "description": "교육용 8대 분류의 단계 번호는 1에서 8까지 정수이며 fab route 작업 순번과 구별한다.", "schema": { "type": "object", "properties": { "properties": { "type": "object", "properties": { "stage_order": { "type": "integer", "minimum": 1, "maximum": 8 } } } } } }
+    ],
+    "tool_aliases": {}
+  }
+}

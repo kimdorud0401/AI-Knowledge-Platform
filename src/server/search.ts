@@ -257,7 +257,9 @@ export function visibleFragmentRows(scope: EffectiveScope, options: SearchOption
       e.id AS evidence_id, e.quote AS evidence_quote, e.confidence AS evidence_confidence
     FROM fragments f ${ids ? 'INDEXED BY idx_fragments_tenant_id' : projects ? 'INDEXED BY idx_fragments_project_recent' : ''}
     JOIN documents d ON d.id = f.document_id AND d.tenant_id = f.tenant_id
-    JOIN evidence e ON e.fragment_id = f.id AND e.tenant_id = f.tenant_id
+    JOIN evidence e ON e.id = (SELECT anchor.id FROM evidence anchor
+      WHERE anchor.fragment_id = f.id AND anchor.tenant_id = f.tenant_id
+      ORDER BY anchor.created_at, anchor.id LIMIT 1)
     WHERE ${clauses.join(' AND ')} ${projects ? 'AND f.project_id IS ?' : ''} ORDER BY f.created_at DESC LIMIT ?`);
   const rows = (projects ? projects.flatMap((project) => statement.all(...params, project, cap)) : statement.all(...params, cap)) as unknown as FragmentRow[];
   rows.sort((a, b) => b.created_at.localeCompare(a.created_at));

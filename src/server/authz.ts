@@ -25,7 +25,7 @@ export function principalFromRequest(req: Request): Principal {
     principalId: req.header('x-principal-id') || 'user_minseo',
     displayName: decodeURIComponent(req.header('x-principal-name') || '%EA%B9%80%EB%AF%BC%EC%84%9C'),
     roles: listHeader(req, 'x-roles', ['employee']),
-    collectionIds: listHeader(req, 'x-collections', ['col_policies', 'col_projects', 'col_product', 'col_world_history']),
+    collectionIds: listHeader(req, 'x-collections', ['col_policies', 'col_projects', 'col_product', 'col_world_history', 'col_world_classics', 'col_ancient_philosophy']),
     projectIds: listHeader(req, 'x-projects', ['prj_atlas', 'prj_portable']),
     clearance: safeClearance,
     locale: req.header('x-locale') || 'ko-KR',

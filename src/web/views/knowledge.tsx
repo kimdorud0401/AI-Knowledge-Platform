@@ -5,6 +5,7 @@ import { Badge, Empty, ErrorNotice, handleTabKey, Loading, PageHeading, RefreshB
 import { typeLabels } from '../labels';
 import { ResourceDrawer, type ResourceTarget } from '../resource-drawer';
 import type { Json } from '../types';
+import { WikiMarkdown } from '../components/wiki-markdown';
 
 export function KnowledgeView() {
   const [pages, setPages] = useState<Json[]>([]);
@@ -83,7 +84,7 @@ export function KnowledgeView() {
       <aside className="knowledge-preview">{selected ? <>
         <span className="eyebrow">{selected.page_type ? `게시된 지식${selected.category_id ? ` · ${categories.find((category) => category.id === selected.category_id)?.name || 'Wiki 카테고리'}` : ' · 미분류'}` : '관련 정보'}</span><h2>{selected.title || selected.name}</h2><p className="lead">{selected.summary}</p>
         {selected.body?.sections && <div className="section-list" role="list">{selected.body.sections.map((section: string | Json, index: number) =>
-          <div role="listitem" key={index}><span>{String(index + 1).padStart(2, '0')}</span><div>{typeof section === 'string' ? section : <><b>{section.heading}</b><p>{section.text || section.content}</p></>}</div></div>)}</div>}
+          <div role="listitem" key={index}><span>{String(index + 1).padStart(2, '0')}</span><div>{typeof section === 'string' ? <WikiMarkdown text={section} onOpen={setSource} /> : <><b>{section.heading}</b><p>{section.text || section.content}</p></>}</div></div>)}</div>}
         <div className="source-block"><Link2 size={17} /><div><b>{evidenceIds.length}개 원문 근거</b><small>{evidenceIds.length ? '아래 근거를 선택하면 해당 원문 위치를 엽니다.' : '연결된 원문 근거가 없습니다.'}</small></div></div>
         {sourceError && <ErrorNotice message={sourceError} />}
         {evidenceIds.map((evidenceId, index) => <button type="button" className="outline-button" key={evidenceId}

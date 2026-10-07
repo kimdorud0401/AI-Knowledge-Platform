@@ -408,6 +408,12 @@
   .knowledge-preview { min-height: 460px; padding: 23px; border: 1px solid var(--line); border-radius: 11px; background: #fff; }
   .knowledge-preview h2 { margin: 8px 0; font: 730 22px var(--display); }
   .knowledge-preview .lead { color: var(--ink-soft); }
+  .wiki-article { font-size: 13px; line-height: 1.8; overflow-wrap: anywhere; }
+  .wiki-article h2, .wiki-article h3, .wiki-article h4 { margin: 20px 0 8px; font-family: var(--display); }
+  .wiki-article ul, .wiki-article ol { padding-left: 22px; }
+  .wiki-article li { margin: 6px 0; }
+  .wiki-article a, .wiki-inline-link { color: var(--cobalt); text-decoration: underline; text-underline-offset: 3px; }
+  .wiki-inline-link { border: 0; padding: 0; background: transparent; font: inherit; cursor: pointer; text-align: left; }
   .section-list { margin: 21px 0; border-top: 1px solid var(--line); }
   .section-list > div { display: grid; grid-template-columns: 32px 1fr; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .section-list span { color: var(--cobalt); font: 9px var(--mono); }.section-list b { font-size: 11px; }

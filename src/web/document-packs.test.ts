@@ -58,3 +58,14 @@ it('invalidates preview when source input changes, preventing stale bulk inserti
   await type('문서 팩 JSON', JSON.stringify({ ...input, name: 'Changed pack' }));
   expect(host.querySelector('[aria-label="문서 팩 미리보기"]')).toBeNull();
 });
+it('shows an automatically assembled pack and gives source access without a draft page', async () => {
+  const automatic = { ...pack, automatic: true, status: 'completed', completed: 1,
+    items: [{ key: 'doc1', title: 'Uploaded guide', status: 'completed', document_id: 'doc1', evidence_ids: ['ev1'] }] };
+  vi.mocked(api).mockImplementation(async (path) => path.endsWith('/p1') ? automatic : { engine: 'builtin', packs: [automatic] });
+  await mount();
+  const entry = [...host.querySelectorAll('.pack-history button')][0] as HTMLButtonElement;
+  expect(entry.textContent).toContain('자동 구성');
+  await act(async () => entry.click());
+  expect(host.textContent).toContain('원문 보기');
+  expect(host.textContent).not.toContain('미완료 항목 계속 처리');
+});

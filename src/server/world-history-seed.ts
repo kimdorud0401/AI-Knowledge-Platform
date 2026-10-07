@@ -7,6 +7,7 @@ import { id, nowIso, sha256, stableId } from './id.js';
 import { ingestDocument } from './ingest.js';
 import { invalidateSearchCache } from './search.js';
 import { connectWorldHistoryTopics, ensureWorldHistoryOntology, seedWorldHistoryTopic } from './world-history-ontology.js';
+import { syncCollectionKnowledgePack } from './automatic-knowledge.js';
 
 type SeedPack = Omit<DocumentPackManifest, 'documents'> & { documents: Array<{ key: string; title: string; markdown: string }> };
 type SeedItem = { key: string; title: string; status: 'completed'; document_id: string; page_id: string; evidence_ids: string[] };
@@ -62,9 +63,12 @@ export function moveLegacyWorldHistoryCollection(tenantId: string): void {
     tx.prepare(`UPDATE collections SET document_count = (SELECT count(*) FROM documents
       WHERE tenant_id = ? AND collection_id = ? AND status <> 'deleted'), updated_at = ?
       WHERE tenant_id = ? AND id = ?`).run(tenantId, collectionId, nowIso(), tenantId, collectionId);
-    for (const oldCollectionId of oldCollectionIds) tx.prepare(`UPDATE collections SET document_count = (
-      SELECT count(*) FROM documents WHERE tenant_id = ? AND collection_id = ? AND status <> 'deleted'), updated_at = ?
-      WHERE tenant_id = ? AND id = ?`).run(tenantId, oldCollectionId, nowIso(), tenantId, oldCollectionId);
+    for (const oldCollectionId of oldCollectionIds) {
+      tx.prepare(`UPDATE collections SET document_count = (
+        SELECT count(*) FROM documents WHERE tenant_id = ? AND collection_id = ? AND status <> 'deleted'), updated_at = ?
+        WHERE tenant_id = ? AND id = ?`).run(tenantId, oldCollectionId, nowIso(), tenantId, oldCollectionId);
+      syncCollectionKnowledgePack(tenantId, oldCollectionId);
+    }
   });
   invalidateSearchCache();
 }
@@ -127,7 +131,7 @@ export async function seedWorldHistory(): Promise<void> {
       tenantId, principalId: ownerId, documentId,
       title: entry.title, filename: `${entry.key}.md`, mimeType: 'text/markdown',
       buffer: Buffer.from(entry.markdown, 'utf8'), collectionId,
-      securityLabel: 'public', author: 'PAIKP 세계사 편집팀', language: 'ko', bulk: true,
+      securityLabel: 'public', author: 'PAIKP 세계사 편집팀', language: 'ko', bulk: true, deferKnowledgePackSync: true,
     });
     topicKeysByDocumentId.set(ingest.documentId, entry.key);
     const evidenceIds = (db.prepare(`SELECT e.id FROM evidence e
@@ -174,6 +178,7 @@ export async function seedWorldHistory(): Promise<void> {
       status = 'completed', manifest_json = excluded.manifest_json, items_json = excluded.items_json, updated_at = excluded.updated_at`)
     .run(packId, tenantId, ownerId, collectionId, manifest.name, manifestJson, JSON.stringify(packItems), packTimestamp, packTimestamp);
   connectWorldHistoryTopics(tenantId, topicKeysByDocumentId);
+  transaction(() => syncCollectionKnowledgePack(tenantId, collectionId));
   db.prepare(`UPDATE collections SET document_count = (SELECT count(*) FROM documents
     WHERE tenant_id = ? AND collection_id = ? AND status <> 'deleted'), updated_at = ?
     WHERE tenant_id = ? AND id = ?`).run(tenantId, collectionId, nowIso(), tenantId, collectionId);

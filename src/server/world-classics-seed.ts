@@ -2,16 +2,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { DocumentPackManifest } from '../shared/document-packs.js';
 import { config } from './config.js';
-import { getDb } from './db.js';
+import { getDb, transaction } from './db.js';
 import { id, nowIso, sha256, stableId } from './id.js';
 import { ingestDocument } from './ingest.js';
 import { invalidateSearchCache } from './search.js';
+import { ensureAutomaticOntology, syncCollectionKnowledgePack, WORLD_CLASSICS_COLLECTION_ID } from './automatic-knowledge.js';
 
 type SeedPack = Omit<DocumentPackManifest, 'documents'> & { documents: Array<{ key: string; title: string; markdown: string }> };
 type SeedItem = { key: string; title: string; status: 'completed'; document_id: string; page_id: string; evidence_ids: string[] };
 
 const ownerId = 'system:world-classics';
-const collectionId = 'col_product';
+const collectionId = WORLD_CLASSICS_COLLECTION_ID;
 const categoryId = 'cat_world_classics';
 const categoryName = '세계 고전 문학';
 const categoryKey = categoryName.normalize('NFKC').trim().replace(/\s+/gu, ' ').toLocaleLowerCase('ko-KR');
@@ -41,8 +42,15 @@ export async function seedWorldClassics(): Promise<void> {
   const tenant = db.prepare('SELECT status FROM tenants WHERE id = ?').get(tenantId) as { status: string } | undefined;
   if (!tenant || tenant.status !== 'active') return;
   db.prepare(`INSERT OR IGNORE INTO collections (id, tenant_id, name, description, updated_at)
-    VALUES (?, ?, '제품 지식', 'PAIKP 제품 설계와 운영 가이드', ?)`)
+    VALUES (?, ?, '세계 고전 문학', '고전문학 작품·저자·주제와 원문 근거를 연결한 지식', ?)`)
     .run(collectionId, tenantId, timestamp);
+  db.prepare(`INSERT OR IGNORE INTO collection_policies
+    (tenant_id, collection_id, domain, project_id, source_json, processing_policy_json, updated_at)
+    VALUES (?, ?, 'World Classics', NULL, '{"type":"bundled-document-pack"}',
+      '{"parser_profile":"standard","malware_scan":true,"publish":"curated"}', ?)`)
+    .run(tenantId, collectionId, timestamp);
+  moveLegacyWorldClassicsCollection(tenantId);
+  transaction(() => ensureAutomaticOntology(tenantId, collectionId));
 
   const existingCategory = db.prepare('SELECT id FROM wiki_categories WHERE tenant_id = ? AND (id = ? OR name_key = ?) ORDER BY id = ? DESC LIMIT 1')
     .get(tenantId, categoryId, categoryKey, categoryId) as { id: string } | undefined;
@@ -56,6 +64,7 @@ export async function seedWorldClassics(): Promise<void> {
     [entry.key, stableId('doc', `${tenantId}:world-classics:${entry.key}`)] as const));
   const manifest: SeedPack = {
     ...source,
+    collection_id: collectionId,
     category_id: resolvedCategoryId,
     documents: source.documents.map((entry) => ({
       ...entry,
@@ -75,9 +84,13 @@ export async function seedWorldClassics(): Promise<void> {
       tenantId, principalId: ownerId, documentId,
       title: entry.title, filename: `${entry.key}.md`, mimeType: 'text/markdown',
       buffer: Buffer.from(entry.markdown, 'utf8'), collectionId,
-      securityLabel: 'public', author: 'PAIKP 문헌 편집팀', language: 'ko', bulk: true,
+      securityLabel: 'public', author: 'PAIKP 문헌 편집팀', language: 'ko', bulk: true, deferKnowledgePackSync: true,
     });
-    const evidenceIds = (db.prepare(`SELECT id FROM evidence WHERE tenant_id = ? AND document_id = ? ORDER BY id LIMIT 100`)
+    const evidenceIds = (db.prepare(`SELECT e.id FROM evidence e
+      JOIN fragments f ON f.tenant_id = e.tenant_id AND f.id = e.fragment_id
+      JOIN document_versions dv ON dv.tenant_id = f.tenant_id AND dv.id = f.version_id
+      JOIN documents d ON d.tenant_id = dv.tenant_id AND d.id = dv.document_id AND d.current_version = dv.version
+      WHERE e.tenant_id = ? AND e.document_id = ? ORDER BY f.ordinal, e.id LIMIT 100`)
       .all(tenantId, ingest.documentId) as Array<{ id: string }>).map((row) => row.id);
     if (!evidenceIds.length) throw new Error(`기본 고전 자료의 근거 색인 생성에 실패했습니다: ${entry.key}`);
     const pageId = stableId('page', `${tenantId}:world-classics:${entry.key}`);
@@ -114,5 +127,34 @@ export async function seedWorldClassics(): Promise<void> {
     ON CONFLICT(id) DO UPDATE SET collection_id = excluded.collection_id, security_label = 'public', name = excluded.name,
       status = 'completed', manifest_json = excluded.manifest_json, items_json = excluded.items_json, updated_at = excluded.updated_at`)
     .run(packId, tenantId, ownerId, collectionId, manifest.name, manifestJson, JSON.stringify(packItems), packTimestamp, packTimestamp);
+  transaction(() => syncCollectionKnowledgePack(tenantId, collectionId));
   invalidateSearchCache();
+}
+
+/** Upgrade the earlier corpus without losing document identities, Wiki links or search indexes. */
+export function moveLegacyWorldClassicsCollection(tenantId: string): void {
+  transaction((db) => {
+    const oldCollections = (db.prepare(`SELECT DISTINCT collection_id FROM documents
+      WHERE tenant_id = ? AND author = 'PAIKP 문헌 편집팀' AND collection_id <> ?`)
+      .all(tenantId, collectionId) as Array<{ collection_id: string }>).map((row) => row.collection_id);
+    if (!oldCollections.length) return;
+    db.prepare(`UPDATE documents SET collection_id = ?, updated_at = ?
+      WHERE tenant_id = ? AND author = 'PAIKP 문헌 편집팀'`).run(collectionId, nowIso(), tenantId);
+    db.prepare(`UPDATE fragments SET collection_id = ? WHERE tenant_id = ? AND document_id IN
+      (SELECT id FROM documents WHERE tenant_id = ? AND author = 'PAIKP 문헌 편집팀')`)
+      .run(collectionId, tenantId, tenantId);
+    for (const table of ['fragment_fts_morph', 'fragment_fts_ngram']) {
+      db.prepare(`UPDATE ${table} SET collection_id = ? WHERE tenant_id = ? AND fragment_id IN
+        (SELECT f.id FROM fragments f JOIN documents d ON d.tenant_id = f.tenant_id AND d.id = f.document_id
+          WHERE d.tenant_id = ? AND d.author = 'PAIKP 문헌 편집팀')`).run(collectionId, tenantId, tenantId);
+    }
+    db.prepare('UPDATE document_packs SET collection_id = ? WHERE tenant_id = ? AND created_by = ?')
+      .run(collectionId, tenantId, ownerId);
+    for (const targetId of [collectionId, ...oldCollections]) {
+      db.prepare(`UPDATE collections SET document_count = (SELECT count(*) FROM documents
+        WHERE tenant_id = ? AND collection_id = ? AND status <> 'deleted'), updated_at = ?
+        WHERE tenant_id = ? AND id = ?`).run(tenantId, targetId, nowIso(), tenantId, targetId);
+    }
+    for (const oldCollectionId of oldCollections) syncCollectionKnowledgePack(tenantId, oldCollectionId);
+  });
 }

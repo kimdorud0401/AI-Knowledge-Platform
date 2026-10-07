@@ -13,6 +13,7 @@ import { quotaService, resolveActiveModelId } from '../quota.js';
 import { assertModelCredentialsUsable } from '../security-ops.js';
 import { invalidateSearchCache } from '../search.js';
 import { ingestDocument } from '../ingest.js';
+import { syncKnowledgePacksForEvidence } from '../automatic-knowledge.js';
 import type { EffectiveScope } from '../../shared/types.js';
 
 type Row = Record<string, any>;
@@ -212,6 +213,7 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
       .run(pageId, scope.tenantId, pageType, pageId, value.title, value.summary, JSON.stringify({ sections: value.sections }), JSON.stringify(value.evidenceIds), sha256(JSON.stringify(value)), value.security, categoryId, timestamp, timestamp);
     const row = getDb().prepare('SELECT * FROM materialized_pages WHERE id = ?').get(pageId) as Row;
     snapshot(scope, row);
+    transaction(() => syncKnowledgePacksForEvidence(scope.tenantId, value.evidenceIds));
     appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'page.create', resourceType: 'page', resourceId: pageId, correlationId,
       details: { pageType, categoryId } });
     invalidateSearchCache(); res.status(201).json(serialize(row));
@@ -265,8 +267,10 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
             appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'document.ingest',
               resourceType: 'document', resourceId: document.documentId, correlationId,
               details: { status: document.status, contentHash: document.contentHash, fragmentCount: document.fragmentCount, source: 'wiki_document_import' } });
-            const evidenceRows = getDb().prepare(`SELECT id FROM evidence WHERE tenant_id = ? AND document_id = ? ORDER BY created_at, id LIMIT 100`)
-              .all(scope.tenantId, document.documentId) as Array<{ id: string }>;
+            const evidenceRows = getDb().prepare(`SELECT e.id FROM evidence e
+              JOIN fragments f ON f.tenant_id = e.tenant_id AND f.id = e.fragment_id
+              WHERE e.tenant_id = ? AND e.document_id = ? AND f.version_id = ? ORDER BY f.ordinal,e.created_at,e.id LIMIT 100`)
+              .all(scope.tenantId, document.documentId, document.versionId) as Array<{ id: string }>;
             const evidenceIds = evidenceRows.map((row) => row.id);
             if (!evidenceIds.length) throw new Error('색인된 원문에서 Wiki 근거를 만들지 못했습니다.');
 
@@ -295,6 +299,7 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
                   JSON.stringify(value.evidenceIds), sha256(JSON.stringify(value)), value.security, categoryId, timestamp, timestamp);
               const created = db.prepare('SELECT * FROM materialized_pages WHERE id = ?').get(pageId) as Row;
               snapshot(scope, created);
+              syncKnowledgePacksForEvidence(scope.tenantId, value.evidenceIds);
               return created;
             });
             appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'page.document_import',
@@ -345,7 +350,9 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
       db.prepare("UPDATE materialized_pages SET title = ?, summary = ?, body_json = ?, evidence_ids_json = ?, security_label = ?, category_id = ?, stale = 0, status = 'draft', source_snapshot = ?, updated_at = ? WHERE tenant_id = ? AND id = ?")
         .run(value.title, value.summary, JSON.stringify({ sections: value.sections }), JSON.stringify(value.evidenceIds), value.security, categoryId, sha256(JSON.stringify(value)), nowIso(), scope.tenantId, row.id);
       const updated = db.prepare('SELECT * FROM materialized_pages WHERE id = ?').get(row.id) as Row;
-      snapshot(scope, updated); return updated;
+      snapshot(scope, updated);
+      syncKnowledgePacksForEvidence(scope.tenantId, [...JSON.parse(row.evidence_ids_json), ...value.evidenceIds]);
+      return updated;
     });
     appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'page.edit', resourceType: 'page', resourceId: row.id, correlationId,
       details: { previousCategoryId: row.category_id || null, categoryId } });

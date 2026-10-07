@@ -63,3 +63,22 @@ it('shows an empty graph state when the user has no accessible entities', async 
   await act(async () => root.render(React.createElement(GraphView)));
   expect(host.textContent).toContain('표시할 연결 지식이 없습니다');
 });
+
+it('renders sourced Markdown without metadata or executable links and navigates related Wiki pages', async () => {
+  vi.mocked(api).mockImplementation(async (url) => {
+    if (String(url).startsWith('/api/v1/pages')) return { pages: [
+      { id: 'wiki1', page_type: 'wiki', title: '철학 길잡이', body: { sections: ['---\ndomain: ancient_philosophy\n---\n\n# 철학 길잡이\n\n## 참고 자료\n\n- [학술 출처](https://plato.stanford.edu/entries/plato/)\n- [다음 문서](pkp://wiki/wiki2)\n- [위험 링크](javascript:alert)\n\n<script>alert(1)</script>'] } },
+      { id: 'wiki2', page_type: 'wiki', title: '다음 문서', body: { sections: ['# 다음 문서\n\n연결된 철학 문서'] } },
+    ] };
+    return { entities: [] };
+  });
+  await act(async () => root.render(React.createElement(KnowledgeView)));
+  await act(async () => host.querySelector<HTMLButtonElement>('.knowledge-card')!.click());
+  expect(host.querySelector('.wiki-article')?.textContent).not.toContain('domain:');
+  expect(host.querySelector('.wiki-article h3')?.textContent).toBe('참고 자료');
+  expect(host.querySelector('a')?.href).toBe('https://plato.stanford.edu/entries/plato/');
+  expect(host.querySelector('a[href^="javascript:"]')).toBeNull();
+  expect(host.querySelector('script')).toBeNull();
+  await act(async () => host.querySelector<HTMLButtonElement>('.wiki-inline-link')!.click());
+  expect(host.querySelector('dialog[open]')?.textContent).toContain('연결된 철학 문서');
+});

@@ -15461,6 +15461,85 @@
           }
         }
       }
+    },
+    "/knowledge-change-targets/{type}/{id}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "type",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "wiki",
+              "faq"
+            ]
+          }
+        },
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getKnowledgeChangeTarget",
+        "summary": "Read the current Wiki/FAQ snapshot and server revision for an update proposal",
+        "description": "Curator access required; Agent connections need knowledge:propose. Current source ACL is checked before returning the snapshot. Supply revision as base_revision in a subsequent proposal. Concurrent edits reject the proposal. This read performs no mutation.",
+        "responses": {
+          "200": {
+            "description": "Current readable target",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "target_type",
+                    "target_id",
+                    "revision",
+                    "snapshot"
+                  ],
+                  "properties": {
+                    "target_type": {
+                      "type": "string",
+                      "enum": [
+                        "wiki",
+                        "faq"
+                      ]
+                    },
+                    "target_id": {
+                      "type": "string"
+                    },
+                    "revision": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "snapshot": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid target, permission changed or inaccessible resource",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

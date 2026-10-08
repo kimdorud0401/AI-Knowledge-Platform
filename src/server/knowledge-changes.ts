@@ -12,6 +12,8 @@ import { syncKnowledgePacksForEvidence } from './automatic-knowledge.js';
 import { assertTaskActive, currentTaskId, TaskRuntimeError } from './task-control.js';
 import { decryptTenantSecret, encryptTenantSecret } from './enterprise.js';
 import { isTenantEncryptedField } from './crypto.js';
+import { config } from './config.js';
+import { getActiveLocalAccount } from './local-auth.js';
 
 type Row = Record<string, any>;
 type Proposal = { target_type: 'wiki' | 'faq'; target_id?: string; base_revision?: string; title?: string; claims: ProposedClaim[]; as_of?: string; request_key: string };
@@ -22,6 +24,12 @@ export class KnowledgeChangeError extends Error {
 export const knowledgeRevision = (row: Row) => sha256(JSON.stringify(row));
 function allowed(principal: Principal): void {
   assertAgentActive(principal);
+  if (!principal.agent && config.authMode === 'local') {
+    const current = getActiveLocalAccount(principal.tenantId, principal.principalId);
+    if (!current || AuthorizationService.resolveScope(current).aclFingerprint !== AuthorizationService.resolveScope(principal).aclFingerprint) {
+      throw new KnowledgeChangeError('KNOWLEDGE_AUTHORIZATION_CHANGED', '계정이나 자료 접근 권한이 변경되었습니다. 현재 권한으로 다시 요청하세요.', 403);
+    }
+  }
   if (!principal.roles.some((role) => ['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role))
     || principal.agent && !principal.agent.scopes.includes('knowledge:propose')) {
     throw new KnowledgeChangeError('KNOWLEDGE_PROPOSAL_DENIED', '지식 변경 제안 권한이 필요합니다.', 403);
@@ -38,6 +46,15 @@ function targetPage(scope: EffectiveScope, proposal: Proposal): Row | null {
     .get(proposal.target_id, scope.tenantId, proposal.target_type) as Row | undefined;
   if (!row || !pageVisible(scope, row)) throw new KnowledgeChangeError('RESOURCE_NOT_FOUND', '변경할 지식을 찾을 수 없습니다.', 404);
   return row;
+}
+/** Clients receive the server's revision instead of reproducing an internal row hash. */
+export function getKnowledgeChangeTarget(principal: Principal, scope: EffectiveScope, targetType: string, targetId: string): Row {
+  allowed(principal);
+  if (!['wiki', 'faq'].includes(targetType) || !targetId || targetId.length > 150) {
+    throw new KnowledgeChangeError('INVALID_ARGUMENT', '변경 대상 종류와 ID를 확인하세요.');
+  }
+  const snapshot = targetPage(scope, {target_type: targetType as Proposal['target_type'], target_id: targetId, claims: [], request_key: 'read-target'})!;
+  return {target_type: targetType, target_id: targetId, revision: knowledgeRevision(snapshot), snapshot};
 }
 function parseProposal(input: Row): Proposal {
   const keys = ['target_type','target_id','base_revision','title','claims','as_of','request_key'];

@@ -1,9 +1,16 @@
 import type { Express } from 'express';
 import { context } from '../http/context.js';
 import { getSourceProvenance, reviewSourceProvenance, SourceProvenanceError } from '../source-provenance.js';
-import { getKnowledgeChange, listKnowledgeChanges, rollbackKnowledgeChange, submitKnowledgeChange } from '../knowledge-changes.js';
+import { getKnowledgeChange, getKnowledgeChangeTarget, listKnowledgeChanges, rollbackKnowledgeChange, submitKnowledgeChange } from '../knowledge-changes.js';
 
 export function registerKnowledgeChangeRoutes(app: Express): void {
+  app.get('/api/v1/knowledge-change-targets/:type/:id', (req, res, next) => {
+    try {
+      if (Object.keys(req.query).length) throw new SourceProvenanceError('INVALID_ARGUMENT', '지원하지 않는 조회 조건입니다.');
+      const {principal, scope} = context(res);
+      res.json(getKnowledgeChangeTarget(principal, scope, String(req.params.type), String(req.params.id)));
+    } catch (error) { next(error); }
+  });
   app.get('/api/v1/knowledge-changes', (req, res, next) => {
     try {
       if (Object.keys(req.query).some((key) => !['limit','cursor','status'].includes(key)) || Object.values(req.query).some((value) => typeof value !== 'string')) {

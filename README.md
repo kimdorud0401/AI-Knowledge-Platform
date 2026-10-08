@@ -60,6 +60,8 @@ API 계약은 `GET /api/v1/openapi.json`, MCP endpoint는 `POST /mcp`다. 운영
 
 용량 게이트는 `npm.cmd run benchmark:full`, 수집 처리량은 `npm.cmd run benchmark:ingest`로 재현한다. 66개 다국어·자료 범위 Golden query와 UAT-01~08은 `npm.cmd run check`에 포함된다.
 
+기존 Wiki·FAQ를 원격 Agent로 갱신하려면 먼저 `knowledge.get_change_target`(REST: `GET /api/v1/knowledge-change-targets/{wiki|faq}/{id}`)으로 현재 내용과 `revision`을 받는다. 이 값을 `knowledge.propose_change`의 `base_revision`으로 전달하면 중간 편집을 덮어쓰지 않는다. 대상 조회와 변경 제안 모두 현재 자료 접근 권한과 `knowledge:propose` 연결 권한을 검사한다.
+
 ## 기본 자료 팩 일괄 관리
 
 지식 관리 → 기본 자료 업데이트 → 팩 원문 일괄 관리에서 새 원문 설치·미수정 원문 갱신·원문 삭제·명시적 복원을 미리보고 실행할 수 있다. 현재 접근 가능한 항목만 표시하고 사용자 수정·삭제·배포 보류는 기본적으로 유지한다. 수정한 자료도 삭제하려면 미리보기 전에 포함 여부를 선택한다. Wiki 본문은 보존하고 새 원문은 출처 미검토 상태로 저장한다.

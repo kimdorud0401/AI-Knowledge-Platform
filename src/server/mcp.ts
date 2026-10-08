@@ -1,6 +1,6 @@
 import { assertTenantActive } from './tenant-access.js';
 import { AgentAuthError, agentToolAllowed, assertAgentActive } from './agent-auth.js';
-import { getKnowledgeChange, KnowledgeChangeError, submitKnowledgeChange } from './knowledge-changes.js';
+import { getKnowledgeChange, getKnowledgeChangeTarget, KnowledgeChangeError, submitKnowledgeChange } from './knowledge-changes.js';
 import { FactVerificationError } from './fact-verifier.js';
 import { getSourceProvenance, SourceProvenanceError } from './source-provenance.js';
 import { bindTaskDriver, cancelTask, createTask, getTaskRecord, referencedResourcesVisible, retryTask, taskResult, taskView } from './task-runtime.js';
@@ -136,6 +136,9 @@ const claimSchema = { type: 'object', additionalProperties: false, required: ['i
     } } },
 } };
 const knowledgeChangeTools: ToolDefinition[] = [
+  { ...gatewayTool('knowledge.get_change_target', '기존 Wiki·FAQ의 현재 내용과 변경 제안에 필요한 기준 revision을 조회합니다.', 'R1', {
+    target_type: {enum: ['wiki', 'faq']}, target_id: {type: 'string', minLength: 1, maxLength: 150}, session_id: sessionProperty,
+  }, ['target_type', 'target_id']), phase: 'MVP', category: 'Knowledge Changes', required_scopes: ['knowledge.read'] },
   { ...gatewayTool('knowledge.propose_change', '주장별 원문을 검증하고 통과한 Wiki·FAQ 변경을 자동 반영합니다. 실패한 검증은 보류 사유와 함께 보존합니다.', 'R2', {
     target_type: { enum: ['wiki','faq'] }, target_id: { type: 'string' }, base_revision: { type: 'string' }, title: { type: 'string', maxLength: 300 },
     claims: { type: 'array', minItems: 1, maxItems: 50, items: claimSchema }, as_of: { type: 'string', format: 'date-time' },
@@ -283,7 +286,7 @@ function visibleCoreTools(principal: Principal, sessionId?: string | null): Tool
   const orchestrationAllowed = orchestrationProfiles.has(profile);
   return registeredTools.filter((tool) => {
     if (!agentToolAllowed(principal, tool)) return false;
-    if (tool.name === 'knowledge.propose_change' && !principal.roles.some((role) => ['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role))) return false;
+    if (['knowledge.propose_change', 'knowledge.get_change_target'].includes(tool.name) && !principal.roles.some((role) => ['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role))) return false;
     if (riskRank[tool.risk_level] > maxRisk) return false;
     if (gatewayToolNames.has(tool.name)) return orchestrationAllowed;
     if (profile === 'knowledge-orchestrator') {
@@ -580,6 +583,7 @@ async function executeTool(
       return result(change.status === 'applied' ? '근거 검증을 통과한 변경을 반영했습니다.' : '지식 변경을 보류했습니다. 검증 사유를 확인하세요.', change, invocationId);
     }
     case 'knowledge.get_change': return result('지식 변경 검증과 이력입니다.', getKnowledgeChange(principal, scope, String(args.change_id)), invocationId);
+    case 'knowledge.get_change_target': return result('현재 지식과 변경 제안 기준 버전입니다.', getKnowledgeChangeTarget(principal, scope, String(args.target_type), String(args.target_id)), invocationId);
     case 'document.get_source': return result('원문 출처와 신뢰 검토 기록입니다.', { source: getSourceProvenance(scope, String(args.document_id), args.version === undefined ? undefined : Number(args.version)) }, invocationId);
     case 'knowledge.search': {
       const filters = plainRecord(args.filters) || {};

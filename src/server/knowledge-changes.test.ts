@@ -48,6 +48,51 @@ async function fixture() {
 }
 
 describe('verified knowledge changes', () => {
+  it('provides an ACL-checked current revision through REST and MCP for updating existing knowledge', async () => {
+    const f = await fixture(), remote = f.agent(), readonly = f.agent(false), auth = `Bearer ${remote.access_token}`;
+    const created = (await request(app).post('/api/v1/knowledge-changes').set('Authorization', auth).send(f.propose({target_type: 'faq'})).expect(201)).body;
+    const targetUrl = `/api/v1/knowledge-change-targets/faq/${created.target_id}`;
+    const target = (await request(app).get(targetUrl).set('Authorization', auth).expect(200)).body;
+    const rpc = (await request(app).post('/mcp').set('Authorization', auth).send({jsonrpc: '2.0', id: id('rpc'), method: 'tools/call', params: {
+      name: 'knowledge.get_change_target', arguments: {target_type: 'faq', target_id: created.target_id},
+    }}).expect(200)).body;
+    expect(rpc.error).toBeUndefined(); expect(rpc.result.structuredContent.data).toEqual(target);
+    expect(target).toMatchObject({target_type: 'faq', target_id: created.target_id, revision: created.applied_revision, snapshot: {title: '점검 지침'}});
+    await request(app).get(targetUrl).set('Authorization', `Bearer ${readonly.access_token}`).expect(403);
+    await request(app).get(`/api/v1/knowledge-change-targets/wiki/${created.target_id}`).set('Authorization', auth).expect(404);
+    const updated = await request(app).post('/api/v1/knowledge-changes').set('Authorization', auth).send(f.propose({target_type: 'faq', target_id: target.target_id, base_revision: target.revision,
+      claims: [...f.claims, {id: 'department', text: '담당 부서는 운영팀이다.', evidence: [f.anchor]}]})).expect(201);
+    expect(updated.body.after.body_json).toContain('담당 부서는 운영팀이다.');
+    await request(app).post('/api/v1/knowledge-changes').set('Authorization', auth).send(f.propose({target_type: 'faq', target_id: target.target_id, base_revision: target.revision})).expect(409);
+    getDb().prepare("UPDATE local_users SET collection_ids_json='[]' WHERE id=?").run(f.principal.principalId);
+    await request(app).get(targetUrl).set('Authorization', auth).expect(404);
+  });
+
+  it('holds publication after a local user is disabled, loses their role, or loses source scope during verification', async () => {
+    for (const update of ["status='disabled'", "roles_json='[\"employee\"]'", "collection_ids_json='[]'"]) {
+      const f = await fixture();
+      const mock = vi.spyOn(factVerifier, 'verify').mockImplementationOnce(async (scope, claims, asOf) => {
+        const result = verifyProposedClaims(scope, claims, asOf);
+        getDb().prepare(`UPDATE local_users SET ${update} WHERE id=?`).run(f.principal.principalId);
+        return result;
+      });
+      try {
+        const result = await submitKnowledgeChange(f.principal, f.scope, f.propose());
+        expect(result.status).toBe('held'); expect(result.target_id).toBeNull();
+        expect(result.verification.hold_reasons).toContain('AUTHORIZATION_CHANGED');
+        expect(getDb().prepare("SELECT count(*) AS n FROM audit_log WHERE resource_id=? AND action='knowledge.change.auto_apply'").get(result.id)!.n).toBe(0);
+        await expect(submitKnowledgeChange(f.principal, f.scope, f.propose())).rejects.toMatchObject({code: 'KNOWLEDGE_AUTHORIZATION_CHANGED', status: 403});
+      } finally {mock.mockRestore();}
+    }
+  });
+
+  it('rejects rollback through a previously authorized local principal after its curator role is removed', async () => {
+    const f = await fixture(), applied = await submitKnowledgeChange(f.principal, f.scope, f.propose());
+    getDb().prepare("UPDATE local_users SET roles_json='[\"employee\"]' WHERE id=?").run(f.principal.principalId);
+    expect(() => rollbackKnowledgeChange(f.principal, f.scope, applied.id)).toThrow('계정이나 자료 접근 권한이 변경');
+    expect(getDb().prepare('SELECT status FROM knowledge_changes WHERE id=?').get(applied.id)!.status).toBe('applied');
+  });
+
   it('applies verified claims once, records source hashes and actor, and rejects a reused key with different content', async () => {
     const f = await fixture(); const remote = f.agent(); const proposal = f.propose();
     const [one, two] = await Promise.all([submitKnowledgeChange(remote.principal, remote.scope, proposal), submitKnowledgeChange(remote.principal, remote.scope, proposal)]);

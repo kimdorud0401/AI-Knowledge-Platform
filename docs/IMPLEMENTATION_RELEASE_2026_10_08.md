@@ -146,4 +146,10 @@
 - 전체 **76개 파일 388개 검사 통과**(`output/bundled-batch-full-tests.log`, `.json`), 제품/평가 타입 검사 및 제품 빌드 통과(`output/bundled-batch-build.log`). 실제 프로세스 재시작을 포함한 새 서버 검사 6개는 별도로도 통과했다(`output/bundled-batch-restart-tests.log`). REST 미리보기/실행/기록 계약을 OpenAPI에 추가했다.
 - 현재 팩당 접근 가능한 항목 1,000개, 실행 요청당 최대 10개이며 항목 단위로 복구·재시도한다. 사용자 수정과 배포본의 병합, 검증된 팩 변경의 자동 게시와 원문/관계 제안 확장은 남아 있다. F01과 지식팩 전체 완료 표시는 아직 변경하지 않는다.
 
+### 기존 지식 갱신 기준과 사용자 권한 재확인
+
+- 기존 Wiki·FAQ를 수정하려는 Agent가 내부 DB 행의 hash 계산법을 재현할 필요가 없도록 `knowledge.get_change_target`과 REST 대상 조회를 추가했다. 현재 내용과 서버가 발급한 revision을 받아 변경 제안의 base_revision으로 전달한다. 현재 자료 권한과 지식 제안 권한을 검사하며 다른 종류의 대상·접근 불가·중간 편집은 거절한다.
+- 원격 Agent에 적용하던 저장 직전 권한 재검사를 로컬 사용자 제안에도 적용했다. 검증 도중 계정 비활성화·관리 역할 제거·자료 범위 축소가 발생하면 자동 게시를 보류한다. 이전 권한 객체를 사용한 재제출과 복구도 거절한다.
+- 실제 REST/MCP 대상 조회 결과 일치, 조회한 revision으로 기존 FAQ 갱신, 이전 revision 재사용 거절, 권한 회수와 기존 원격 Agent·작업·UAT·계약/화면을 포함한 **6개 파일 40개 검사 통과**(`output/knowledge-target-tests.log`). 원문/Statement/관계의 제안 유형 확장은 아직 별도 작업이다.
+
 화면 증거는 저장소에서 제외되는 `output/document-versions-v3-desktop.png`, `output/document-versions-mobile.png`, `output/agent-connection-issued.png`, `output/agent-connection-revoked.png`에 저장했다.

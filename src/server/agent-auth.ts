@@ -172,13 +172,14 @@ const readToolScopes = new Set(['knowledge.read', 'document.read', 'evidence.rea
 export function agentToolAllowed(principal: Principal, tool: { name: string; required_scopes: string[] }): boolean {
   if (!principal.agent) return true;
   const scopes = principal.agent.scopes;
-  if (['knowledge.propose_change', 'knowledge.get_change'].includes(tool.name)) return scopes.includes('knowledge:propose');
+  if (['knowledge.propose_change', 'knowledge.get_change', 'knowledge.get_change_target'].includes(tool.name)) return scopes.includes('knowledge:propose');
   if (['task.submit', 'task.status', 'task.cancel', 'task.result', 'task.retry', 'run.start', 'run.status', 'run.complete'].includes(tool.name)) return scopes.includes('tasks:execute');
   return scopes.includes('knowledge:read') && tool.required_scopes.length > 0 && tool.required_scopes.every((scope) => readToolScopes.has(scope));
 }
 export function assertAgentHttpAccess(principal: Principal, method: string, path: string): void {
   if (!principal.agent || path === '/mcp') return;
   const scopes = principal.agent.scopes;
+  if (method === 'GET' && /^\/api\/v1\/knowledge-change-targets\/(?:wiki|faq)\/[^/]+$/u.test(path) && scopes.includes('knowledge:propose')) return;
   if (method === 'GET' && /^\/api\/v1\/documents\/[^/]+\/source-provenance$/u.test(path) && scopes.includes('knowledge:read')) return;
   const read = /^\/api\/v1\/(?:me|collections|search(?:\/[^/]+)?|documents(?:\/[^/]+(?:\/(?:versions(?:\/[^/]+)?|fragments))?)?|entities(?:\/[^/]+(?:\/[^/]+)?)?|graph(?:\/[^/]+)?|wiki(?:\/[^/]+)?|faq(?:\/[^/]+)?|context-packs\/[^/]+|tools|agents|ontology(?:\/[^/]+)?)$/u;
   const query = /^\/api\/v1\/(?:ask|documents\/compare|sessions|context-packs(?:\/[^/]+\/compact)?)$/u;

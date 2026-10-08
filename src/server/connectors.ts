@@ -1487,6 +1487,7 @@ async function runConnectorSyncCycle(input: {
       const result = await ingestConnectorContent({
         tenantId: input.tenantId,
         principalId: input.principalId,
+        provenance: { actorKind: 'connector', originalUrl: typeof item.metadata?.url === 'string' ? item.metadata.url : undefined },
         title: item.title || filename,
         filename,
         mimeType: item.mime_type || mimeByExtension[path.extname(filename).toLocaleLowerCase()] || 'text/plain',

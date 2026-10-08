@@ -5,6 +5,12 @@ import { registerDocumentPackRoutes } from './document-packs.js';
 import { registerPortalAuth } from './portal-auth.js';
 import { context, featureFlagScope, problem, type RequestContext } from './http/context.js';
 import { registerMcpRoutes } from './routes/mcp.js';
+import { registerAgentConnectionRoutes, registerAgentPublicRoutes } from './routes/agent-auth.js';
+import { registerKnowledgeChangeRoutes } from './routes/knowledge-changes.js';
+import { SourceProvenanceError } from './source-provenance.js';
+import { KnowledgeChangeError } from './knowledge-changes.js';
+import { FactVerificationError } from './fact-verifier.js';
+import { AgentAuthError, assertAgentHttpAccess } from './agent-auth.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
@@ -28,7 +34,10 @@ import {
   getOntologyPack, listOntologyExtensions, listOntologyPacks, OntologyError, proposeOntologyExtension,
   proposeOntologyRollback, updateOntologyPack,
 } from './ontology.js';
-import { ContextPackError, buildContextPackAsync, getContextPack, validateContextPack } from './context-pack.js';
+import { ContextPackError, buildContextPackAsync, compactContextPack, getContextPack, validateContextPack } from './context-pack.js';
+import { compareDocumentVersions, DocumentComparisonError, readDocumentVersion } from './document-comparison.js';
+import { KnowledgeSelectionError } from './knowledge-selection.js';
+import { listDocumentPage } from './document-list.js';
 import { createBackup, listBackups, verifyStoredArtifacts } from './backup.js';
 import { canUseAgentProfile, getToolCatalog, readResource, ToolError } from './mcp.js';
 import { adapterRegistry } from './adapters.js';
@@ -482,6 +491,7 @@ export function createApp() {
   app.use(express.json({ limit: config.maxUploadBytes }));
   app.get('/healthz', (_req, res) => res.json({ status: 'healthy', version: '1.1.0', checked_at: nowIso() }));
   registerPortalAuth(app);
+  registerAgentPublicRoutes(app);
   const publicWebDist = path.join(config.rootDir, 'dist', 'web');
   if (fs.existsSync(publicWebDist)) {
     app.use(express.static(publicWebDist));
@@ -493,6 +503,7 @@ export function createApp() {
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     try {
       const principal = await authenticate(req);
+      assertAgentHttpAccess(principal, req.method, req.path);
       if (config.authMode === 'local' && (req.path.startsWith('/api/') || req.path === '/mcp')
         && !['/api/v1/me'].includes(req.path)) {
         const identity = getLocalUserIdentity(principal.principalId);
@@ -518,6 +529,8 @@ export function createApp() {
     res.json = ((body: unknown) => json(sanitizeToolCallResult(scope.tenantId, body))) as Response['json'];
     next();
   });
+  registerAgentConnectionRoutes(app);
+  registerKnowledgeChangeRoutes(app);
   app.use((req, res, next) => {
     const protectedPaths = new Set([
       'POST /api/v1/sessions',
@@ -2295,13 +2308,12 @@ export function createApp() {
     } catch (error) { next(error); }
   });
 
-  app.get('/api/v1/documents', (req, res) => {
+  app.get('/api/v1/documents', (req, res, next) => {
     const { scope } = context(res);
-    const rows = getDb().prepare('SELECT * FROM documents WHERE tenant_id = ? ORDER BY updated_at DESC').all(scope.tenantId) as JsonRecord[];
-    const documents = rows.filter((row) => resourceVisible(scope, row))
-      .filter((row) => !req.query.collection || row.collection_id === req.query.collection)
-      .map((row) => ({ ...row, resource_uri: `pkp://document/${row.id}` }));
-    res.json({ total: documents.length, documents });
+    try { res.json(listDocumentPage(scope, { collectionId: req.query.collection ? String(req.query.collection) : undefined,
+      query: req.query.q ? String(req.query.q) : undefined, status: req.query.status ? String(req.query.status) : undefined,
+      limit: req.query.limit === undefined ? undefined : Number(req.query.limit), cursor: req.query.cursor ? String(req.query.cursor) : undefined })); }
+    catch (error) { next(error); }
   });
 
   app.get('/api/v1/documents/:id', (req, res) => {
@@ -2316,12 +2328,49 @@ export function createApp() {
       ocr_regions: JSON.parse(String(version.ocr_regions || '[]')),
     }));
     const fragments = getDb().prepare(`SELECT id, ordinal, heading, content, location, token_count,
-      analyzer_id, analyzer_version, embedding_version FROM fragments WHERE document_id = ? ORDER BY ordinal`).all(String(row.id));
+      analyzer_id, analyzer_version, embedding_version FROM fragments WHERE tenant_id=? AND document_id=? AND version_id IN
+        (SELECT id FROM document_versions WHERE tenant_id=? AND document_id=? AND version=?) ORDER BY ordinal`)
+      .all(scope.tenantId, String(row.id), scope.tenantId, String(row.id), Number(row.current_version));
     const sensitivityFindings = getDb().prepare(`SELECT id, fragment_id, category, pattern_name, masked_sample, created_at
       FROM sensitivity_findings WHERE tenant_id = ? AND document_id = ? ORDER BY created_at, id`)
       .all(scope.tenantId, String(row.id));
     appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'document.read', resourceType: 'document', resourceId: String(row.id), correlationId, details: { versionCount: (versions as unknown[]).length } });
-    res.json({ ...row, can_delete: hasCuratorRole(context(res).principal), versions, fragments, sensitivity_findings: sensitivityFindings, resource_uri: `pkp://document/${row.id}` });
+    const affectedPages = getDb().prepare(`SELECT DISTINCT p.id,p.title,p.status,p.stale,p.security_label,p.evidence_ids_json FROM materialized_pages p
+      JOIN json_each(p.evidence_ids_json) refs JOIN evidence e ON e.id=refs.value AND e.tenant_id=p.tenant_id
+      WHERE p.tenant_id=? AND e.document_id=?`).all(scope.tenantId, String(row.id)) as JsonRecord[];
+    res.json({ ...row, can_delete: hasCuratorRole(context(res).principal), can_update: hasCuratorRole(context(res).principal),
+      versions, fragments, affected_pages: affectedPages.filter((page) =>
+        AuthorizationService.canRead(scope, { tenantId: scope.tenantId, securityLabel: String(page.security_label) })
+        && (JSON.parse(String(page.evidence_ids_json)) as string[]).every((evidenceId) => evidenceVisible(scope, evidenceId)))
+        .map(({ evidence_ids_json: _evidence, security_label: _security, ...page }) => page),
+      sensitivity_findings: sensitivityFindings, resource_uri: `pkp://document/${row.id}` });
+  });
+
+  app.get('/api/v1/documents/:id/versions/:version', (req, res, next) => {
+    try { res.json(readDocumentVersion(context(res).scope, { document_id: String(req.params.id), version: Number(req.params.version) })); }
+    catch (error) { next(error); }
+  });
+
+  app.post('/api/v1/documents/:id/versions', upload.single('file'), async (req, res, next) => {
+    try {
+      const { scope, principal, correlationId } = context(res);
+      if (!hasCuratorRole(principal)) { res.status(403).json(problem(403, 'CURATOR_REQUIRED', 'Curator required', '문서 갱신에는 지식 관리자 권한이 필요합니다.', correlationId)); return; }
+      const document = getDb().prepare('SELECT * FROM documents WHERE tenant_id=? AND id=?').get(scope.tenantId, String(req.params.id)) as JsonRecord | undefined;
+      if (!document || !resourceVisible(scope, document)) { res.status(404).json(problem(404, 'RESOURCE_NOT_FOUND', 'Not found', '문서를 찾을 수 없습니다.', correlationId)); return; }
+      if (!req.file) { res.status(400).json(problem(400, 'FILE_REQUIRED', 'File required', '새 버전 파일을 선택하세요.', correlationId)); return; }
+      const reservation = quotaService.reserveStorage(scope.tenantId, req.file.size);
+      try {
+        const result = await ingestDocument({ tenantId: scope.tenantId, principalId: scope.principalId, documentId: String(document.id),
+          expectedVersion: Number(req.body.base_version), accessScope: scope, actingPrincipal: principal, allowRestore: false, title: String(document.title),
+          collectionId: String(document.collection_id), projectId: document.project_id ? String(document.project_id) : undefined,
+          securityLabel: document.security_label as SecurityLabel, author: String(document.author), language: String(document.language),
+          filename: req.file.originalname, mimeType: req.file.mimetype, buffer: req.file.buffer });
+        const version = getDb().prepare('SELECT version FROM document_versions WHERE tenant_id=? AND id=?').get(scope.tenantId, result.versionId);
+        appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'document.update', resourceType: 'document', resourceId: result.documentId,
+          correlationId, details: { baseVersion: Number(req.body.base_version), version: version?.version, contentHash: result.contentHash, status: result.status } });
+        res.status(result.status === 'duplicate' ? 200 : 201).json({ ...result, version: version?.version });
+      } finally { quotaService.releaseStorageReservation(scope.tenantId, reservation); }
+    } catch (error) { next(error); }
   });
 
   app.delete('/api/v1/documents/:id', (req, res, next) => {
@@ -2403,7 +2452,7 @@ export function createApp() {
       const reservationId = quotaService.reserveStorage(scope.tenantId, req.file.size);
       try {
         const result = await ingestDocument({
-          tenantId: scope.tenantId, principalId: scope.principalId, accessScope: scope, allowRestore: hasCuratorRole(principal), title: String(req.body.title || req.file.originalname),
+          tenantId: scope.tenantId, principalId: scope.principalId, accessScope: scope, actingPrincipal: principal, allowRestore: hasCuratorRole(principal), title: String(req.body.title || req.file.originalname),
           filename: req.file.originalname, mimeType: req.file.mimetype, buffer: req.file.buffer,
           collectionId: String(req.body.collection_id || principal.collectionIds[0] || 'col_uploads'),
           projectId: req.body.project_id ? String(req.body.project_id) : undefined,
@@ -3067,7 +3116,7 @@ export function createApp() {
       const pack = await buildContextPackAsync(scope, {
         objective: String(req.body.objective || req.body.query || ''), query: req.body.query, sessionId: req.body.session_id,
         locale: req.body.locale || principal.locale, collectionId, ontologyPackageId,
-        tokenBudget: Number(req.body.token_budget || 2400),
+        tokenBudget: req.body.token_budget === undefined ? undefined : Number(req.body.token_budget),
       });
       const usage = usageUnits(usageQuery, pack);
       quotaService.recordUsage({ tenantId: scope.tenantId, principalId: scope.principalId, tool: 'agent.build_context_pack', operationType: 'model', modelId: llmModelId, calls: 1, characters: usage.characters, tokens: usage.tokens, bytes: usage.bytes });
@@ -3081,6 +3130,16 @@ export function createApp() {
     const pack = getContextPack(context(res).scope, req.params.id);
     if (!pack) { res.status(404).json(problem(404, 'RESOURCE_NOT_FOUND', 'Resource not found', 'Context Pack을 찾을 수 없습니다. ACL이 바뀌었다면 새 Pack을 생성하세요.')); return; }
     res.json(pack);
+  });
+
+  app.post('/api/v1/context-packs/:id/compact', (req, res, next) => {
+    try { res.status(201).json(compactContextPack(context(res).scope, String(req.params.id), req.body.token_budget === undefined ? 1600 : Number(req.body.token_budget))); }
+    catch (error) { next(error); }
+  });
+
+  app.post('/api/v1/documents/compare', (req, res, next) => {
+    try { res.json(compareDocumentVersions(context(res).scope, req.body.left, req.body.right)); }
+    catch (error) { next(error); }
   });
 
   app.post('/api/v1/context-packs/validate', (req, res) => res.json(validateContextPack(req.body)));
@@ -3331,9 +3390,20 @@ export function createApp() {
 
   app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     const correlationId = context(res)?.correlationId;
-    if (error instanceof ContextPackError) { res.status(error.status).json(problem(error.status, error.code, 'Session unavailable', error.message, correlationId)); return; }
+    if (error instanceof ContextPackError || error instanceof DocumentComparisonError || error instanceof KnowledgeSelectionError) { res.status(error.status).type('application/problem+json').json(problem(error.status, error.code, 'Request unavailable', error.message, correlationId)); return; }
     if (error instanceof ProviderError) { res.status(error.status).json(problem(error.status, error.code, 'Model provider failed', error.message, correlationId)); return; }
-    if (error instanceof AuthenticationError) { res.status(401).setHeader('WWW-Authenticate', 'Bearer').json(problem(401, error.code, 'Authentication failed', error.message, correlationId)); return; }
+    if (error instanceof SourceProvenanceError || error instanceof KnowledgeChangeError || error instanceof FactVerificationError) {
+      res.status(error.status).json(problem(error.status, error.code, 'Knowledge verification error', error.message, correlationId)); return;
+    }
+    if (error instanceof AgentAuthError || error instanceof AuthenticationError) {
+      const status = error instanceof AgentAuthError ? error.status : 401;
+      if (status === 401) {
+        const origin = config.publicOrigin || config.oidcRedirectUri;
+        res.setHeader('WWW-Authenticate', config.authMode === 'oidc' && origin
+          ? `Bearer resource_metadata="${new URL(origin).origin}/.well-known/oauth-protected-resource/mcp"` : 'Bearer realm="PAIKP Agent"');
+      }
+      res.status(status).json(problem(status, error.code, 'Authentication failed', error.message, correlationId)); return;
+    }
     if (error instanceof EvalOpsError) {
       res.status(error.status).type('application/problem+json').json(problem(
         error.status, error.code, error.title, error.message, correlationId,

@@ -14,6 +14,8 @@ export default defineConfig({
     env: { PAIKP_DATA_DIR: testDataDir, PAIKP_AUTH_MODE: 'demo', PAIKP_SEED_DEMO: 'true',
       PAIKP_MODEL_ADAPTER: 'builtin', PAIKP_CODEX_ENABLED: 'false', PAIKP_OFFLINE: 'true' },
     environment: 'node',
+    globalSetup: ['scripts/test-global-setup.ts'],
+    setupFiles: ['src/server/test-cleanup.ts'],
     include: ['src/**/*.test.ts', 'eval/**/*.test.ts'],
     testTimeout: 15000,
     // Server suites intentionally share one SQLite database. Keep files

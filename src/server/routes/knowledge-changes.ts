@@ -1,0 +1,46 @@
+import type { Express } from 'express';
+import { context } from '../http/context.js';
+import { getSourceProvenance, reviewSourceProvenance, SourceProvenanceError } from '../source-provenance.js';
+import { getKnowledgeChange, listKnowledgeChanges, rollbackKnowledgeChange, submitKnowledgeChange } from '../knowledge-changes.js';
+
+export function registerKnowledgeChangeRoutes(app: Express): void {
+  app.get('/api/v1/knowledge-changes', (req, res, next) => {
+    try {
+      if (Object.keys(req.query).some((key) => !['limit','cursor','status'].includes(key)) || Object.values(req.query).some((value) => typeof value !== 'string')) {
+        throw new SourceProvenanceError('INVALID_ARGUMENT', '지원하지 않는 조회 조건입니다.');
+      }
+      const { principal, scope } = context(res);
+      res.json({ ...listKnowledgeChanges(principal, scope, { limit: req.query.limit === undefined ? undefined : Number(req.query.limit), cursor: req.query.cursor as string | undefined, status: req.query.status as string | undefined }),
+        can_manage: !principal.agent && principal.roles.some((role) => ['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role)) });
+    } catch (error) { next(error); }
+  });
+  app.get('/api/v1/knowledge-changes/:id', (req, res, next) => {
+    try { const { principal, scope } = context(res); res.json(getKnowledgeChange(principal, scope, String(req.params.id))); }
+    catch (error) { next(error); }
+  });
+  app.post('/api/v1/knowledge-changes', async (req, res, next) => {
+    try {
+      const { principal, scope } = context(res);
+      const change = await submitKnowledgeChange(principal, scope, req.body);
+      res.status(change.status === 'applied' ? 201 : 202).json(change);
+    } catch (error) { next(error); }
+  });
+  app.post('/api/v1/knowledge-changes/:id/rollback', (req, res, next) => {
+    try { const { principal, scope } = context(res); res.json(rollbackKnowledgeChange(principal, scope, String(req.params.id))); }
+    catch (error) { next(error); }
+  });
+  app.get('/api/v1/documents/:id/source-provenance', (req, res, next) => {
+    try {
+      const version = req.query.version === undefined ? undefined : Number(req.query.version);
+      if (version !== undefined && (!Number.isSafeInteger(version) || version < 1)) throw new SourceProvenanceError('INVALID_ARGUMENT', '문서 버전을 확인하세요.');
+      res.json({ source: getSourceProvenance(context(res).scope, String(req.params.id), version) });
+    } catch (error) { next(error); }
+  });
+  app.patch('/api/v1/documents/:id/source-provenance', (req, res, next) => {
+    try {
+      if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) throw new SourceProvenanceError('INVALID_ARGUMENT', '출처 검토 정보가 필요합니다.');
+      const { principal, scope } = context(res);
+      res.json({ source: reviewSourceProvenance(principal, scope, String(req.params.id), req.body) });
+    } catch (error) { next(error); }
+  });
+}

@@ -19,6 +19,7 @@ export interface SearchAdapterOptions {
   limit?: number;
   type?: string;
   collectionId?: string;
+  documentIds?: string[];
   ontologyPackageId?: string;
   wikiCategoryId?: string;
   projectId?: string;

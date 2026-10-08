@@ -1,4 +1,7 @@
 import { assertTenantActive } from './tenant-access.js';
+import { assertAgentActive } from './agent-auth.js';
+import type { Principal } from '../shared/types.js';
+import { recordSourceProvenance, type ProvenanceInput } from './source-provenance.js';
 import path from 'node:path';
 import * as cheerio from 'cheerio';
 import mammoth from 'mammoth';
@@ -32,6 +35,8 @@ export interface IngestInput {
   principalId: string;
   /** Internal stable identity for versioned baseline documents. */
   documentId?: string;
+  /** Required by user-facing replacement APIs; checked again after parsing. */
+  expectedVersion?: number;
   title: string;
   filename: string;
   mimeType: string;
@@ -47,6 +52,8 @@ export interface IngestInput {
   /** Internal: a bundled corpus assembles its collection pack after the batch. */
   deferKnowledgePackSync?: boolean;
   accessScope?: EffectiveScope;
+  actingPrincipal?: Principal;
+  provenance?: Pick<ProvenanceInput, 'actorKind' | 'contentOrigin' | 'originalUrl' | 'derivedFrom'>;
   allowRestore?: boolean;
 }
 
@@ -358,7 +365,7 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
   await assertSafeArchive(input.filename, input.buffer);
   const db = getDb();
   const contentHash = sha256(input.buffer);
-  type Existing = { id: string; current_version: number; status: string; collection_id: string; project_id: string | null; security_label: SecurityLabel };
+  type Existing = { id: string; current_version: number; content_hash: string; title: string; status: string; collection_id: string; project_id: string | null; security_label: SecurityLabel };
   const findExisting = () => db.prepare('SELECT * FROM documents WHERE tenant_id = ? AND content_hash = ?').get(input.tenantId, contentHash) as Existing | undefined;
   const assertExistingAccess = (row: Existing | undefined) => {
     if (!row) return;
@@ -368,8 +375,33 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
     })) throw new IngestError('RESOURCE_NOT_FOUND', '요청한 리소스를 찾을 수 없습니다.', 404);
     if (row.status === 'deleted' && input.allowRestore === false) throw new IngestError('CURATOR_REQUIRED', '삭제 문서 복원은 지식 관리자만 할 수 있습니다.', 403);
   };
+  const checkTarget = (): Existing | undefined => {
+    if (input.actingPrincipal) assertAgentActive(input.actingPrincipal);
+    if (input.expectedVersion !== undefined && (!input.documentId || !Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 1)) {
+      throw new IngestError('DOCUMENT_VERSION_INVALID', 'base_version은 양의 정수여야 합니다.', 400);
+    }
+    if (!input.documentId) return;
+    const target = db.prepare('SELECT * FROM documents WHERE id=?').get(input.documentId) as (Existing & { tenant_id: string }) | undefined;
+    if (target && target.tenant_id !== input.tenantId || input.expectedVersion !== undefined && !target) {
+      throw new IngestError('RESOURCE_NOT_FOUND', '요청한 문서를 찾을 수 없습니다.', 404);
+    }
+    assertExistingAccess(target);
+    if (target && input.expectedVersion !== undefined && target.current_version !== input.expectedVersion) {
+      // Retrying a successfully committed replacement is safe without creating another version.
+      const alreadyApplied = target.current_version === input.expectedVersion + 1 && target.content_hash === contentHash && target.title === input.title;
+      if (!alreadyApplied) throw new IngestError('DOCUMENT_VERSION_CONFLICT', '문서가 변경되었습니다. 최신 버전을 확인한 뒤 다시 갱신하세요.', 409);
+    }
+    return target;
+  };
+  checkTarget();
+  const checkDuplicateTarget = (duplicate: Existing | undefined) => {
+    if (input.documentId && duplicate && duplicate.id !== input.documentId) {
+      throw new IngestError('DOCUMENT_CONTENT_CONFLICT', '이 내용은 다른 문서에 이미 등록되어 있습니다. 갱신할 문서를 확인하세요.', 409);
+    }
+  };
   const duplicate = findExisting();
   assertExistingAccess(duplicate);
+  checkDuplicateTarget(duplicate);
   if (duplicate && duplicate.status !== 'deleted') {
     transaction(() => syncDocumentKnowledge(input.tenantId, duplicate.id, !input.deferKnowledgePackSync));
     invalidateSearchCache();
@@ -391,6 +423,8 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
       title: input.title, filename: input.filename, mimeType: input.mimeType, collectionId: input.collectionId,
       projectId: input.projectId || null, securityLabel: input.securityLabel || 'internal', author: input.author || input.principalId,
       language: input.language || null, bulk: Boolean(input.bulk), documentId: input.documentId || null,
+      expectedVersion: input.expectedVersion ?? null,
+      provenance: input.provenance || null,
     },
   };
   const lane = input.bulk ? 'batch' : 'interactive';
@@ -411,6 +445,8 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
     // Recheck after parsing awaits: another upload may already have published these bytes.
     const existingByHash = findExisting();
     assertExistingAccess(existingByHash);
+    const existingById = checkTarget();
+    checkDuplicateTarget(existingByHash);
     if (existingByHash && existingByHash.status !== 'deleted') {
       transaction(() => syncDocumentKnowledge(input.tenantId, existingByHash.id, !input.deferKnowledgePackSync));
       invalidateSearchCache();
@@ -419,10 +455,6 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
       db.prepare("UPDATE jobs SET resource_id = ?, status = 'completed', stage = 'duplicate', progress = 1, updated_at = ? WHERE id = ?").run(existingByHash.id, nowIso(), jobId);
       return { documentId: existingByHash.id, versionId: version.id, jobId, status: 'duplicate', fragmentCount: count.count, contentHash };
     }
-    const existingById = input.documentId
-      ? db.prepare('SELECT * FROM documents WHERE tenant_id = ? AND id = ?').get(input.tenantId, input.documentId) as Existing | undefined
-      : undefined;
-    assertExistingAccess(existingById);
     const existing = existingById || existingByHash;
     if (existing) input = { ...input, collectionId: existing.collection_id, projectId: existing.project_id || undefined };
     const documentId = existing?.id || input.documentId || id('doc');
@@ -436,6 +468,23 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
     const language = input.language || parsed.language;
 
     transaction((tx) => {
+      checkTarget();
+      if (existing) {
+        const previousEvidence = `SELECT e.id FROM evidence e JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id
+          WHERE e.tenant_id=? AND e.document_id=?`;
+        tx.prepare(`UPDATE materialized_pages SET stale=1,updated_at=? WHERE tenant_id=? AND stale=0 AND EXISTS
+          (SELECT 1 FROM json_each(materialized_pages.evidence_ids_json) WHERE value IN (${previousEvidence}))`)
+          .run(createdAt, input.tenantId, input.tenantId, documentId);
+        tx.prepare(`UPDATE statements SET knowledge_status='deprecated',deprecation_reason='source_updated',superseded=1,superseded_at=?
+          WHERE tenant_id=? AND knowledge_status NOT IN ('deprecated','superseded') AND EXISTS
+          (SELECT 1 FROM json_each(statements.evidence_ids_json) WHERE value IN (${previousEvidence}))`)
+          .run(createdAt, input.tenantId, input.tenantId, documentId);
+        tx.prepare(`UPDATE relations SET status='deprecated',superseded=1,superseded_at=?,valid_to=COALESCE(valid_to,?)
+          WHERE tenant_id=? AND evidence_id IN (${previousEvidence})`)
+          .run(createdAt, createdAt, input.tenantId, input.tenantId, documentId);
+        tx.prepare(`UPDATE context_packs SET expires_at='1970-01-01T00:00:00.000Z' WHERE tenant_id=? AND EXISTS
+          (SELECT 1 FROM json_tree(context_packs.payload_json) WHERE key='document_id' AND value=?)`).run(input.tenantId, documentId);
+      }
       tx.prepare(`INSERT OR IGNORE INTO collections (id, tenant_id, name, description, updated_at)
         VALUES (?, ?, ?, '', ?)`)
         .run(input.collectionId, input.tenantId, input.collectionId, createdAt);
@@ -444,7 +493,7 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
          language, content_hash, current_version, summary, sensitivity_summary, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, 'upload', ?, 'published', ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET status = 'published', current_version = excluded.current_version,
-          content_hash = excluded.content_hash,
+          content_hash = excluded.content_hash, mime_type = excluded.mime_type,
           security_label = excluded.security_label, title = excluded.title, summary = excluded.summary,
           sensitivity_summary = excluded.sensitivity_summary, updated_at = excluded.updated_at`)
         .run(documentId, input.tenantId, input.collectionId, input.projectId || null, input.title, input.mimeType,
@@ -456,6 +505,9 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
         .run(versionId, input.tenantId, documentId, versionNumber, contentHash, objectPath, parsed.parserId, CURRENT_PARSER_VERSION,
           parsed.text, parsed.ocrConfidence, JSON.stringify(parsed.ocrRegions), createdAt);
+      recordSourceProvenance({ tenantId: input.tenantId, documentId, versionId, principalId: input.principalId,
+        actorKind: input.actingPrincipal?.agent ? 'agent' : input.provenance?.actorKind ?? (input.actingPrincipal ? 'human' : 'system'),
+        contentOrigin: input.provenance?.contentOrigin, originalUrl: input.provenance?.originalUrl, derivedFrom: input.provenance?.derivedFrom });
 
       for (const [chunkIndex, chunk] of chunks.entries()) {
         const fragmentId = id('frg');
@@ -559,6 +611,8 @@ export async function retryIngestJob(jobId: string, tenantId: string, principalI
     const input = checkpoint.input;
     const result = await ingestDocument({
       tenantId, principalId, documentId: input.documentId ? String(input.documentId) : undefined,
+      expectedVersion: input.expectedVersion == null ? undefined : Number(input.expectedVersion),
+      provenance: input.provenance as IngestInput['provenance'] || undefined,
       title: String(input.title), filename: String(input.filename), mimeType: String(input.mimeType),
       buffer: store.read(checkpoint.objectPath), collectionId: String(input.collectionId), projectId: input.projectId ? String(input.projectId) : undefined, accessScope,
       securityLabel: String(input.securityLabel || 'internal') as SecurityLabel, author: String(input.author || principalId),

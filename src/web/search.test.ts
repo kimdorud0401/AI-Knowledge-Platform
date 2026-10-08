@@ -38,6 +38,17 @@ beforeEach(async () => {
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
 
 describe('search interactions', () => {
+  it('starts a fresh search and drops the old cursor when the ontology scope changes', async () => {
+    await act(async () => root.render(React.createElement(SearchView, { seed: '', onSeedConsumed: () => {}, ontologyPacks: [{ id: 'pack_2', name: '범위 2', version: '1' }] })));
+    vi.mocked(api).mockResolvedValueOnce(response('기존 결과', { total: 2, truncated: true, cursor: 'old-cursor' }));
+    await click('통합 검색'); await submit();
+    vi.mocked(api).mockResolvedValueOnce(response('새 범위 결과'));
+    const select = host.querySelector<HTMLSelectElement>('[aria-label="검색 지식 영역과 온톨로지 팩"]')!;
+    await act(async () => { select.value = 'pack_2'; select.dispatchEvent(new Event('change', { bubbles: true })); });
+    const url = String(vi.mocked(api).mock.calls[1][0]);
+    expect(url).toContain('ontology_package_id=pack_2'); expect(url).not.toContain('cursor=');
+    expect(host.textContent).toContain('새 범위 결과'); expect(host.textContent).not.toContain('기존 결과');
+  });
   it('runs the chosen filter immediately and shows an actionable empty state', async () => {
     vi.mocked(api).mockResolvedValue(response('Atlas', { total: 0, results: [] }));
     await click('통합 검색'); await click('사람');

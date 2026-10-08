@@ -10,6 +10,12 @@ export interface Principal {
   projectIds: string[];
   clearance: SecurityLabel;
   locale: string;
+  agent?: {
+    connectionId: string;
+    ownerId: string;
+    scopes: string[];
+    credentialId: string;
+  };
 }
 
 export interface EffectiveScope {
@@ -24,6 +30,7 @@ export interface EffectiveScope {
   aclFingerprint: string;
   evaluatedAt: string;
   policyVersions: string[];
+  aclPrincipalId?: string;
 }
 
 export interface StageTiming {

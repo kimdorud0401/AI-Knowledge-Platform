@@ -1,0 +1,22 @@
+.agent-connections { padding: 24px; margin-bottom: 24px; }
+.agent-connections .panel-head { padding: 0 0 16px; }
+.agent-connections > p, .connection-credential p { color: var(--ink-soft); line-height: 1.7; font-size: 13px; }
+.agent-connections label { display: grid; gap: 7px; font-size: 12px; font-weight: 650; }
+.agent-connections input:not([type=checkbox]), .agent-connections select { min-width: 0; width: 100%; min-height: 42px; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--surface); color: var(--ink); font: inherit; }
+.connection-form { display: grid; gap: 16px; margin-top: 20px; }
+.connection-fields { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 16px; }
+.connection-form fieldset { display: flex; gap: 12px 20px; flex-wrap: wrap; padding: 14px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.connection-form legend { padding: 0 5px; font-size: 12px; }
+.agent-connections label.connection-choice { display: flex; align-items: center; font-weight: 500; }
+.connection-credential { display: grid; gap: 12px; border: 1px solid #b6ddcf; background: #f4faf7; padding: 20px; margin-top: 20px; border-radius: 10px; }
+.connection-credential h3, .connection-list h3 { margin: 0; font-size: 14px; }
+.connection-credential input { font-family: var(--mono); }
+.connection-credential button { justify-self: start; }
+.connection-credential code, .connection-credential pre { overflow-wrap: anywhere; white-space: pre-wrap; }
+.connection-actions { display: flex; gap: 16px; flex-wrap: wrap; }
+.connection-list article { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 18px; border-top: 1px solid var(--line); }
+.connection-list { margin-top: 24px; }
+.connection-list article p { font-size: 12px; color: var(--ink-soft); }
+.connection-list article small { font-size: 11px; color: var(--ink-muted); }
+.connection-notice { color: #167257; }
+@media (max-width: 620px) { .agent-connections { padding: 18px; }.connection-fields { grid-template-columns: 1fr; }.connection-list article { align-items: flex-start; flex-direction: column; } }

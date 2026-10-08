@@ -46,6 +46,7 @@ export class AuthorizationService {
       projects: [...principal.projectIds].filter((id) => id !== '*' || principal.roles.includes('admin')).sort(),
       clearance: principal.clearance,
       policyVersions: ['knowledge-access@1.2.0', 'existence-leak@1.1.0'],
+      ...(principal.agent ? { agent: principal.agent.connectionId, delegatedBy: principal.agent.ownerId, agentScopes: [...principal.agent.scopes].sort() } : {}),
     };
     const aclFingerprint = createHash('sha256').update(JSON.stringify(normalized)).digest('hex');
     return {
@@ -60,6 +61,7 @@ export class AuthorizationService {
       aclFingerprint,
       evaluatedAt: new Date().toISOString(),
       policyVersions: normalized.policyVersions,
+      ...(principal.agent ? { aclPrincipalId: principal.agent.ownerId } : {}),
     };
   }
 
@@ -94,7 +96,7 @@ export class AuthorizationService {
               WHERE ra.tenant_id = ? AND ra.resource_type = 'document' AND ra.resource_id = ?
                 AND ra.principal_id = ? AND ra.permission = 'read'
             ) AS allowed`)
-          .get(resource.tenantId, resource.resourceId, resource.tenantId, resource.resourceId, scope.principalId) as {
+          .get(resource.tenantId, resource.resourceId, resource.tenantId, resource.resourceId, scope.aclPrincipalId || scope.principalId) as {
             managed: number;
             allowed: number;
           };
@@ -144,7 +146,7 @@ export class AuthorizationService {
         AND (NOT EXISTS (SELECT 1 FROM connector_items ci WHERE ci.tenant_id = ${alias}.tenant_id AND ci.document_id = ${alias}.id AND ci.permission_managed = 1)
           OR EXISTS (SELECT 1 FROM resource_acl ra WHERE ra.tenant_id = ${alias}.tenant_id AND ra.resource_type = 'document'
             AND ra.resource_id = ${alias}.id AND ra.principal_id = ? AND ra.permission = 'read'))`,
-      params: [...base.params, ...scope.pushdown.statuses, scope.principalId],
+      params: [...base.params, ...scope.pushdown.statuses, scope.aclPrincipalId || scope.principalId],
     };
   }
 }

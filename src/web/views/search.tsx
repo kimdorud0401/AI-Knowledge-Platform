@@ -84,6 +84,12 @@ export function SearchView({ seed, onSeedConsumed, ontologyPacks = [], wikiCateg
       lastRequest.current = null;
     }
   };
+  const changeOntologyPack = (next: string) => {
+    setOntologyPackId(next);
+    requestRef.current?.abort(); setAnswer(null); setResults(null); setResource(null); setError('');
+    setLoading(false); setLoadingMore(false); lastRequest.current = null;
+    if (query.trim()) void run(undefined, mode, typeFilter, undefined, next, wikiCategoryId);
+  };
   useEffect(() => { if (seed) { setQuery(seed); setMode('ask'); run(seed, 'ask'); onSeedConsumed(); } }, [seed]);
   const current = answer || results;
   const stages = current?.stages || [];
@@ -97,7 +103,7 @@ export function SearchView({ seed, onSeedConsumed, ontologyPacks = [], wikiCateg
         </form>
         {mode === 'search' && <div className="filter-row"><Filter size={14} /><span>유형</span>{[['', '전체'], ['fragment', '문서 근거'], ['entity', 'Entity'], ['project', '프로젝트'], ['person', '사람'], ['wiki', 'Wiki'], ['faq', 'FAQ']].map(([value, label]) => <button type="button" aria-pressed={typeFilter === value} className={typeFilter === value ? 'active' : ''} onClick={() => changeType(value)} key={value}>{label}</button>)}</div>}
         {mode === 'search' && typeFilter === 'wiki' && <div className="filter-row wiki-search-category-filter"><label>Wiki 카테고리<select aria-label="검색할 Wiki 카테고리" value={wikiCategoryId} onChange={(event) => changeWikiCategory(event.target.value)}><option value="">모든 카테고리</option><option value="uncategorized">미분류</option>{wikiCategories.map((category) => <option key={String(category.id)} value={String(category.id)}>{String(category.name)} · {Number(category.page_count || 0)}</option>)}</select></label></div>}
-        {ontologyPacks.length > 0 && <div className="filter-row ontology-pack-filter"><Filter size={14} /><label>검색 지식 영역<select aria-label="검색 지식 영역과 온톨로지 팩" value={ontologyPackId} onChange={(event) => setOntologyPackId(event.target.value)}><option value="">기본 검색 범위</option>{ontologyPacks.map((pack) => <option key={pack.id} value={pack.id}>{pack.name} · v{pack.version}</option>)}</select></label><span>선택한 팩의 컬렉션과 어휘를 검색에 함께 적용합니다.</span></div>}
+        {ontologyPacks.length > 0 && <div className="filter-row ontology-pack-filter"><Filter size={14} /><label>검색 지식 영역<select aria-label="검색 지식 영역과 온톨로지 팩" value={ontologyPackId} onChange={(event) => changeOntologyPack(event.target.value)}><option value="">기본 검색 범위</option>{ontologyPacks.map((pack) => <option key={pack.id} value={pack.id}>{pack.name} · v{pack.version}</option>)}</select></label><span>선택한 팩의 컬렉션과 어휘를 검색에 함께 적용합니다.</span></div>}
       </div>
     </section>
     {error && <ErrorNotice message={error} onRetry={retry} />}

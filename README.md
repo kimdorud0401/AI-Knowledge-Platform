@@ -13,7 +13,7 @@ npm.cmd start
 
 브라우저에서 `http://localhost:4310`을 연다. 최초 시작 시 한국어 정책·프로젝트·운영 문서가 들어 있는 시연 Dataset이 자동 생성된다. 프로젝트 기본 AI는 **Codex GPT-6 Luna / high**이며 서비스 실행 계정의 Codex 로그인이 필요하다. 설정과 검증은 [Codex 연결 안내](docs/CODEX_LUNA.md)를 참고한다. 명시적인 폐쇄망 설정은 외부 호출을 차단한다. 개발 기본 인증은 demo이며, 운영 인증은 자체 이메일 계정(`PAIKP_AUTH_MODE=local`) 또는 OIDC(`PAIKP_AUTH_MODE=oidc`)를 사용할 수 있다. 외부에 노출하는 운영 환경에서 demo 인증을 사용하지 않는다.
 
-로컬 `npm start`는 `.env`를 자동으로 읽지 않는다. 파일 설정을 적용하려면 빌드 후 `node --env-file=.env dist-server/server/index.js`로 시작하거나 PowerShell의 `$env:PAIKP_PORT='4310'`처럼 환경변수를 주입한다. 자체 이메일 계정의 가입·운영 및 관리자 초기화는 [운영 Runbook](docs/RUNBOOK.md#자체-이메일-계정)을 참고한다. 조직 인증 서버 연결은 [연결과 관리 기능 안내](docs/COMPLETION_2026-09-23.md)를 참고한다.
+로컬 `npm start`와 `npm run dev:api`는 `.env`와 `.env.codex`가 있으면 읽는다. 중복 설정은 `.env.codex`가 우선하며, 프로세스에 직접 주입한 환경변수가 파일보다 우선한다. PowerShell에서는 `$env:PAIKP_PORT='4310'`처럼 지정한다. 자체 이메일 계정의 가입·운영 및 관리자 초기화는 [운영 Runbook](docs/RUNBOOK.md#자체-이메일-계정)을 참고한다. 조직 인증 서버 연결은 [연결과 관리 기능 안내](docs/COMPLETION_2026-09-23.md)를 참고한다.
 
 테스트는 실행마다 별도의 임시 데이터 폴더를 사용하며 앱의 `PAIKP_DATA_DIR`에 쓰지 않는다. 시험 결과 DB를 특정 위치에 보관하려면 전용 빈 폴더를 `PAIKP_TEST_DATA_DIR`로 지정한다. `coverage`는 별도 커버리지 검사이고, `eval`·`seed`는 이 테스트 격리를 적용받지 않는다. HTTP 벤치마크는 자체 임시 폴더를 사용한다.
 

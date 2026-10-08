@@ -48,7 +48,8 @@ it.each([
   expect(host.querySelector('.loading')).toBeNull();
   expect(host.textContent).not.toContain('등록된 사용자가 없습니다');
   mockPageData();
-  await act(async () => button('다시 시도').click());
+  // Independent sections expose their own recovery actions.
+  await act(async () => { for (const retry of [...host.querySelectorAll('button')].filter((item) => item.textContent?.trim() === '다시 시도')) retry.click(); });
   expect(host.querySelector('[role="alert"]')).toBeNull();
   expect(host.querySelectorAll('h1')).toHaveLength(1);
 });

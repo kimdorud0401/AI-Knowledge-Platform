@@ -7,6 +7,7 @@ import { AuthorizationService } from './authz.js';
 import { adapterRegistry } from './adapters.js';
 import { id, nowIso, stableId } from './id.js';
 import { answerQuestion } from './search.js';
+import { resolveKnowledgeSelection } from './knowledge-selection.js';
 import type { AnswerResponse, EffectiveScope } from '../shared/types.js';
 
 const schema = JSON.parse(fs.readFileSync(config.contextSchemaPath, 'utf8')) as object;
@@ -39,36 +40,125 @@ function sectionMeta(total: number, included: number, estimatedTokens: number, p
 }
 
 export async function buildContextPackAsync(scope: EffectiveScope, options: BuildContextOptions): Promise<JsonRecord> {
- const answer = await adapterRegistry.resolve('model').answer(options.query || options.objective, scope, {
-   locale: options.locale, collectionId: options.collectionId, ontologyPackageId: options.ontologyPackageId,
- });
+ validateContextBudget(options.tokenBudget);
+ options = { ...options, ...resolveKnowledgeSelection(scope, { collection_id: options.collectionId, ontology_package_id: options.ontologyPackageId }) };
  if (options.sessionId) {
    const session = getDb().prepare("SELECT context_pack_count FROM sessions WHERE id = ? AND tenant_id = ? AND principal_id = ? AND status = 'active' AND expires_at > ?")
      .get(options.sessionId, scope.tenantId, scope.principalId, nowIso()) as { context_pack_count: number } | undefined;
    if (!session || session.context_pack_count >= 10) throw new ContextPackError('세션이 만료되었거나 Context Pack 생성 한도에 도달했습니다.');
  }
+ const answer = await adapterRegistry.resolve('model').answer(options.query || options.objective, scope, {
+   locale: options.locale, collectionId: options.collectionId, ontologyPackageId: options.ontologyPackageId,
+ });
+ // Recheck the session after the asynchronous model call; another request may have consumed the last slot.
+ assertSessionAvailable(scope, options.sessionId);
  return buildContextPack(scope, options, answer);
 }
 export class ContextPackError extends Error {
   constructor(message: string, readonly code = 'SESSION_CONTEXT_UNAVAILABLE', readonly status = 409) { super(message); }
 }
+export function validateContextBudget(value = 2400): number {
+  if (!Number.isInteger(value) || value < 400 || value > 16000) throw new ContextPackError('token_budget must be an integer between 400 and 16000.', 'CONTEXT_BUDGET_INVALID', 400);
+  return value;
+}
+function assertSessionAvailable(scope: EffectiveScope, sessionId?: string): void {
+  if (!sessionId) return;
+  const session = getDb().prepare("SELECT context_pack_count FROM sessions WHERE id=? AND tenant_id=? AND principal_id=? AND status='active' AND expires_at>?")
+    .get(sessionId, scope.tenantId, scope.principalId, nowIso());
+  if (!session || Number(session.context_pack_count) >= 10) throw new ContextPackError('세션이 만료되었거나 Context Pack 생성 한도에 도달했습니다.');
+}
+
+const arraySections = ['facts', 'claims', 'decisions', 'hypotheses', 'rules', 'relationships', 'workflows', 'evidence', 'conflicts', 'knowledge_gaps'];
+export const estimateContextTokens = (pack: unknown): number => Math.ceil(JSON.stringify(pack).length / 3.6);
+
+/** The same sizing/reference rules apply to new packs and persisted compacted packs. */
+function fitContextPack(pack: JsonRecord, totalOverrides: Record<string, number> = {}): void {
+  const budget = pack.token_budget as JsonRecord;
+  const tokenBudget = validateContextBudget(Number(budget.requested));
+  const metadata = pack.sections as Record<string, JsonRecord>;
+  const items = (name: string): JsonRecord[] => name === 'entities'
+    ? Object.values(pack.entities as Record<string, JsonRecord[]>).flat() : (pack[name] || []) as JsonRecord[];
+  const totals = Object.fromEntries([...arraySections, 'entities'].map((name) =>
+    [name, totalOverrides[name] ?? Number(metadata[name]?.total_available ?? items(name).length)]));
+  const cleanReferences = () => {
+    const evidenceIds = new Set(items('evidence').map((item) => item.evidence_id));
+    const entityIds = new Set(items('entities').map((item) => item.entity_id));
+    for (const name of ['facts', 'claims', 'decisions', 'hypotheses', 'rules', 'relationships']) {
+      pack[name] = items(name).filter((item) => ((item.evidence_ids || []) as string[]).every((value) => evidenceIds.has(value)));
+    }
+    for (const name of ['facts', 'claims', 'decisions', 'hypotheses', 'rules']) {
+      for (const item of items(name)) if (item.attributed_to && !entityIds.has(item.attributed_to)) item.attributed_to = null;
+    }
+    pack.relationships = items('relationships').filter((item) => entityIds.has(item.from_entity_id) && entityIds.has(item.to_entity_id));
+  };
+  const updateSize = () => {
+    cleanReferences();
+    for (const [name, total] of Object.entries(totals)) metadata[name] = sectionMeta(total, items(name).length, estimateContextTokens(pack[name] || []), String(pack.context_pack_id));
+    // Fixed point: the digits in `used` are themselves part of the serialized payload.
+    for (let i = 0; i < 10; i++) {
+      const used = estimateContextTokens(pack);
+      if (budget.used === used) return used;
+      budget.used = used;
+    }
+    return Number(budget.used);
+  };
+  for (const name of ['workflows', 'relationships', 'hypotheses', 'claims', 'decisions', 'rules', 'facts', 'entities', 'conflicts', 'knowledge_gaps', 'evidence']) {
+    if (updateSize() <= tokenBudget) break;
+    if (name === 'entities') { pack.entities = {}; continue; }
+    while (items(name).length && updateSize() > tokenBudget) items(name).pop();
+  }
+  if (updateSize() > tokenBudget) throw new ContextPackError(`Context Pack metadata requires at least ${budget.used} estimated tokens.`, 'CONTEXT_BUDGET_TOO_SMALL', 422);
+  if (!validate(pack)) throw new Error(`Context Pack schema validation failed: ${validate.errors?.map((error) => `${error.instancePath} ${error.message}`).join('; ')}`);
+}
+
+function storeContextPack(scope: EffectiveScope, pack: JsonRecord): void {
+  assertSessionAvailable(scope, pack.session_id ? String(pack.session_id) : undefined);
+  getDb().prepare(`INSERT INTO context_packs (id,tenant_id,session_id,principal_id,acl_fingerprint,payload_json,expires_at,created_at)
+    VALUES (?,?,?,?,?,?,?,?)`).run(String(pack.context_pack_id), scope.tenantId, pack.session_id ? String(pack.session_id) : null,
+    scope.principalId, scope.aclFingerprint, JSON.stringify(pack), String(pack.expires_at), String(pack.created_at));
+  if (pack.session_id) getDb().prepare('UPDATE sessions SET context_pack_count=context_pack_count+1 WHERE id=? AND tenant_id=?').run(String(pack.session_id), scope.tenantId);
+}
+
+export function compactContextPack(scope: EffectiveScope, packId: string, tokenBudget = 1600): JsonRecord {
+  validateContextBudget(tokenBudget);
+  const original = getContextPack(scope, packId);
+  if (!original) throw new ContextPackError('Context Pack을 찾을 수 없습니다.', 'RESOURCE_NOT_FOUND', 404);
+  const pack = structuredClone(original);
+  pack.context_pack_id = id('ctx');
+  pack.created_at = nowIso();
+  (pack.provenance as JsonRecord).refreshed_from = packId;
+  (pack.token_budget as JsonRecord).requested = tokenBudget;
+  fitContextPack(pack);
+  storeContextPack(scope, pack);
+  return pack;
+}
 export function buildContextPack(scope: EffectiveScope, options: BuildContextOptions, suppliedAnswer?: AnswerResponse): JsonRecord {
   const db = getDb();
-  const tokenBudget = options.tokenBudget ?? 2400;
-  if (!Number.isInteger(tokenBudget) || tokenBudget < 400 || tokenBudget > 16000) throw new ContextPackError('token_budget must be an integer between 400 and 16000.', 'CONTEXT_BUDGET_INVALID', 400);
+  const tokenBudget = validateContextBudget(options.tokenBudget);
+  options = { ...options, ...resolveKnowledgeSelection(scope, { collection_id: options.collectionId, ontology_package_id: options.ontologyPackageId }) };
+  assertSessionAvailable(scope, options.sessionId);
   const answer = suppliedAnswer ?? answerQuestion(options.query || options.objective, scope, {
     locale: options.locale, collectionId: options.collectionId, ontologyPackageId: options.ontologyPackageId,
   });
   const packId = id('ctx');
   const evidenceLimit = Math.max(1, Math.min(answer.evidence.length, Math.floor(tokenBudget / 450)));
-  const answerEvidence = answer.evidence.slice(0, evidenceLimit);
+  const evidenceInSelection = (evidenceId: string): boolean => {
+    if (!evidenceVisible(scope, evidenceId)) return false;
+    return Boolean(db.prepare(`SELECT e.id FROM evidence e JOIN documents d ON d.tenant_id=e.tenant_id AND d.id=e.document_id
+      JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id
+      JOIN document_versions v ON v.tenant_id=d.tenant_id AND v.document_id=d.id AND v.id=f.version_id AND v.version=d.current_version
+      WHERE e.tenant_id=? AND e.id=? AND (? IS NULL OR d.collection_id=?)`)
+      .get(scope.tenantId, evidenceId, options.collectionId || null, options.collectionId || null));
+  };
+  const scopedEvidence = answer.evidence.filter((item) => evidenceInSelection(item.evidenceId));
+  const answerEvidence = scopedEvidence.slice(0, evidenceLimit);
   const evidenceIds = answerEvidence.map((item) => item.evidenceId);
   const statementRows = evidenceIds.length
     ? db.prepare(`SELECT * FROM statements WHERE tenant_id = ? AND EXISTS (
         SELECT 1 FROM json_each(statements.evidence_ids_json) WHERE value IN (${evidenceIds.map(() => '?').join(',')}))`)
       .all(scope.tenantId, ...evidenceIds) as JsonRecord[]
     : [];
-  const visibleStatements = statementRows.filter((row) => row.knowledge_status !== 'deprecated' && (JSON.parse(String(row.evidence_ids_json)) as string[]).every((id) => evidenceVisible(scope, id)) && AuthorizationService.canRead(scope, {
+  const visibleStatements = statementRows.filter((row) => !['deprecated', 'superseded'].includes(String(row.knowledge_status)) && (JSON.parse(String(row.evidence_ids_json)) as string[]).every(evidenceInSelection) && AuthorizationService.canRead(scope, {
     tenantId: String(row.tenant_id), securityLabel: String(row.security_label),
   }));
   const entityIds = new Set(answer.plan.entityIds);
@@ -77,7 +167,7 @@ export function buildContextPack(scope: EffectiveScope, options: BuildContextOpt
     ? db.prepare(`SELECT * FROM entities WHERE id IN (${[...entityIds].map(() => '?').join(',')})`).all(...entityIds) as JsonRecord[]
     : [];
   const entities: Record<string, JsonRecord[]> = {};
-  for (const row of entityRows.filter((item) => visibleEntity(scope, item))) {
+  for (const row of entityRows.filter((item) => visibleEntity(scope, item) && (!options.collectionId || item.evidence_id && evidenceInSelection(String(item.evidence_id))))) {
     const type = String(row.type);
     (entities[type] ||= []).push({
       entity_id: row.id,
@@ -94,7 +184,7 @@ export function buildContextPack(scope: EffectiveScope, options: BuildContextOpt
       .all(scope.tenantId, ...includedEntityIds, ...includedEntityIds) as JsonRecord[]
     : [];
   const relationships = relationRows
-    .filter((row) => relationVisible(scope, row) && !row.superseded && (!row.valid_to || Date.parse(String(row.valid_to)) >= Date.now()) && (!row.valid_from || Date.parse(String(row.valid_from)) <= Date.now()))
+    .filter((row) => relationVisible(scope, row) && (!options.collectionId || row.evidence_id && evidenceInSelection(String(row.evidence_id))) && !row.superseded && (!row.valid_to || Date.parse(String(row.valid_to)) >= Date.now()) && (!row.valid_from || Date.parse(String(row.valid_from)) <= Date.now()))
     .map((row) => ({
       relation_id: row.id, from_entity_id: row.source_id, type: row.type, to_entity_id: row.target_id,
       status: row.status, confidence: row.confidence, valid_from: row.valid_from, valid_to: row.valid_to,
@@ -131,7 +221,7 @@ export function buildContextPack(scope: EffectiveScope, options: BuildContextOpt
     security_label: item.securityLabel,
     resource_uri: item.resourceUri,
   }));
-  const workflows = answer.plan.intent === 'how_to' || answer.plan.intent === 'impact'
+  const workflows = !options.collectionId && (answer.plan.intent === 'how_to' || answer.plan.intent === 'impact')
     ? (db.prepare("SELECT * FROM workflows WHERE tenant_id = ? AND status = 'published' LIMIT 5").all(scope.tenantId) as JsonRecord[]).map((row) => ({
       workflow_id: row.id, version: row.version, title: row.title, risk: row.risk,
       applicability: `질의 의도(${answer.plan.intent})와 관련된 실행 절차`, resource_uri: `pkp://workflow/${row.id}/${row.version}`,
@@ -149,6 +239,7 @@ export function buildContextPack(scope: EffectiveScope, options: BuildContextOpt
     session_id: options.sessionId || null,
     objective: options.objective,
     query: options.query || null,
+    scope: { collection_id: options.collectionId || null, ontology_package_id: options.ontologyPackageId || null },
     as_of: null,
     locale: options.locale || 'ko-KR',
     knowledge_snapshot: stableId('snap', String((db.prepare('SELECT max(updated_at) AS value FROM documents WHERE tenant_id = ?').get(scope.tenantId) as JsonRecord).value || createdAt)),
@@ -195,44 +286,8 @@ export function buildContextPack(scope: EffectiveScope, options: BuildContextOpt
     created_at: createdAt,
     expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
   };
-  const counts: Record<string, [number, number]> = {
-    facts: [byType('Fact').length, byType('Fact').length], claims: [byType('Claim').length, byType('Claim').length],
-    decisions: [byType('Decision').length, byType('Decision').length], rules: [byType('Requirement').length, byType('Requirement').length],
-    evidence: [answer.evidence.length, evidence.length], relationships: [relationRows.length, relationships.length],
-    workflows: [workflows.length, workflows.length], conflicts: [0, 0], knowledge_gaps: [gaps.length, gaps.length],
-  };
-  const budget = pack.token_budget as JsonRecord;
-  const updateSize = () => {
-    for (const [name, [total]] of Object.entries(counts)) {
-      const items = pack[name] as unknown[];
-      (pack.sections as JsonRecord)[name] = sectionMeta(total, items.length, Math.ceil(JSON.stringify(items).length / 3.6), packId);
-    }
-    // Include section metadata and the serialized size field itself.
-    for (let i = 0; i < 4; i += 1) budget.used = Math.ceil(JSON.stringify(pack).length / 3.6);
-    return Number(budget.used);
-  };
-  for (const name of ['workflows', 'relationships', 'hypotheses', 'claims', 'decisions', 'rules', 'facts', 'entities', 'knowledge_gaps', 'evidence']) {
-    if (updateSize() <= tokenBudget) break;
-    if (name === 'entities') { pack.entities = {}; continue; }
-    const items = pack[name] as JsonRecord[];
-    while (items.length && updateSize() > tokenBudget) items.pop();
-  }
-  // Drop dangling references whenever evidence or entities were trimmed.
-  const retainedEvidence = new Set((pack.evidence as JsonRecord[]).map((item) => item.evidence_id));
-  for (const name of ['facts', 'claims', 'decisions', 'hypotheses', 'rules', 'relationships']) {
-    pack[name] = (pack[name] as JsonRecord[]).filter((item) => ((item.evidence_ids || []) as string[]).every((value) => retainedEvidence.has(value)));
-  }
-  const retainedEntities = new Set(Object.values(pack.entities as Record<string, JsonRecord[]>).flat().map((item) => item.entity_id));
-  pack.relationships = (pack.relationships as JsonRecord[]).filter((item) => retainedEntities.has(item.from_entity_id) && retainedEntities.has(item.to_entity_id));
-  if (updateSize() > tokenBudget) throw new ContextPackError(`Context Pack metadata requires at least ${budget.used} estimated tokens.`, 'CONTEXT_BUDGET_TOO_SMALL', 422);
-  if (!validate(pack)) {
-    const message = (validate.errors as ErrorObject[] | null | undefined)?.map((error) => `${error.instancePath || '/'} ${error.message}`).join('; ');
-    throw new Error(`Context Pack schema validation failed: ${message}`);
-  }
-  db.prepare(`INSERT INTO context_packs (id, tenant_id, session_id, principal_id, acl_fingerprint, payload_json, expires_at, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
-    .run(packId, scope.tenantId, options.sessionId || null, scope.principalId, scope.aclFingerprint, JSON.stringify(pack), String(pack.expires_at), createdAt);
-  if (options.sessionId) db.prepare('UPDATE sessions SET context_pack_count = context_pack_count + 1 WHERE id = ?').run(options.sessionId);
+  fitContextPack(pack, { evidence: scopedEvidence.length });
+  storeContextPack(scope, pack);
   return pack;
 }
 

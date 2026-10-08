@@ -1,0 +1,144 @@
+import type { EffectiveScope } from '../shared/types.js';
+import { AuthorizationService } from './authz.js';
+import { getDb } from './db.js';
+import { nowIso, sha256 } from './id.js';
+import { provenanceRevision } from './source-provenance.js';
+
+type Row = Record<string, any>;
+export interface ClaimEvidence {
+  evidence_id: string;
+  document_version: number;
+  content_hash: string;
+  quote: string;
+}
+export interface ProposedClaim { id: string; text: string; evidence: ClaimEvidence[] }
+export interface ClaimCheck { claim_id: string; supported: boolean; reasons: string[]; evidence_ids: string[] }
+export interface FactVerification {
+  rule_version: string; passed: boolean; method: string; checked_at: string; as_of: string;
+  claims: ClaimCheck[]; sources: Array<{ evidence_id: string; document_id: string; version_id: string; version: number;
+    content_hash: string; normalized_hash: string; provenance_revision: string; origin_group: string }>;
+  conflict_scan_complete: boolean;
+}
+export class FactVerificationError extends Error {
+  constructor(public readonly code: string, message: string, public readonly status = 400) { super(message); }
+}
+const normalize = (text: string) => text.normalize('NFKC').replace(/\s+/gu, ' ').trim();
+const sentenceKey = (text: string) => normalize(text).replace(/^[#>*\-•]+\s+/u, '').replace(/[.!?。]+$/u, '').trim();
+function sentences(text: string): string[] {
+  return text.split(/\n+|(?<=[.!?。])\s+/u).map(sentenceKey).filter(Boolean);
+}
+function sourceSentences(row: Row): string[] {
+  // Retrieval chunks flatten whitespace; preserve sentence/paragraph boundaries from the immutable parsed version.
+  const fragment = sentenceKey(row.content);
+  if (typeof row.normalized_content === 'string') return sentences(row.normalized_content).filter((sentence) => fragment.includes(sentence));
+  const prefix = normalize(`# ${row.heading || ''}`);
+  return sentences(normalize(row.content).startsWith(`${prefix} `) ? normalize(row.content).slice(prefix.length + 1) : row.content);
+}
+function negated(text: string): boolean { return /않|아니|없다|불가|금지|\b(?:not|never|cannot|no)\b/iu.test(text); }
+function skeleton(text: string): string {
+  return sentenceKey(text).replace(/\d+(?:[.,]\d+)*/gu, '<n>')
+    .replace(/되지\s*않는다/gu, '된다').replace(/하지\s*않는다/gu, '한다').replace(/아니다/gu, '이다').replace(/없다/gu, '있다')
+    .replace(/\b(?:not|never)\s+/giu, '').replace(/\s+/gu, ' ');
+}
+const numbers = (text: string): string[] => text.match(/\d+(?:[.,]\d+)*(?:\s*(?:년|월|일|시간|분|초|회|개|원|%|kg|km|ms|days?|hours?|years?))?/giu) || [];
+const sourceInTime = (source: Row, asOf: string) => (!source.published_at || source.published_at <= asOf)
+  && (!source.valid_from || source.valid_from <= asOf) && (!source.valid_to || source.valid_to > asOf);
+const ambiguous = /(?:허위|잘못된\s*주장|잘못\s*알려|가정하|가설|미확인|예시|\b(?:false claim|hypothetical|allegedly|for example)\b)/iu;
+
+export function parseProposedClaims(value: unknown): ProposedClaim[] {
+  if (!Array.isArray(value) || !value.length || value.length > 50) throw new FactVerificationError('INVALID_CLAIMS', '검증할 주장은 1~50개여야 합니다.');
+  const seen = new Set<string>();
+  return value.map((item) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).some((key) => !['id','text','evidence'].includes(key))
+      || typeof item.id !== 'string' || !/^[\w-]{1,80}$/u.test(item.id) || seen.has(item.id)
+      || typeof item.text !== 'string' || item.text.trim().length < 4 || item.text.length > 4000 || !Array.isArray(item.evidence)
+      || !item.evidence.length || item.evidence.length > 8) throw new FactVerificationError('INVALID_CLAIMS', '주장과 원문 근거 형식을 확인하세요.');
+    seen.add(item.id);
+    const evidence: ClaimEvidence[] = item.evidence.map((anchor: Row) => {
+      if (!anchor || typeof anchor !== 'object' || Array.isArray(anchor) || Object.keys(anchor).some((key) => !['evidence_id','document_version','content_hash','quote'].includes(key))
+        || typeof anchor.evidence_id !== 'string' || !anchor.evidence_id || anchor.evidence_id.length > 150
+        || !Number.isSafeInteger(anchor.document_version) || anchor.document_version < 1
+        || typeof anchor.content_hash !== 'string' || !/^[a-f0-9]{64}$/u.test(anchor.content_hash)
+        || typeof anchor.quote !== 'string' || !anchor.quote.trim() || anchor.quote.length > 30000) {
+        throw new FactVerificationError('INVALID_CLAIMS', '근거 ID, 버전, 원문 해시와 인용문이 필요합니다.');
+      }
+      return { evidence_id: anchor.evidence_id, document_version: anchor.document_version, content_hash: anchor.content_hash, quote: anchor.quote };
+    });
+    return { id: item.id, text: item.text.trim(), evidence };
+  });
+}
+
+/**
+ * Conservative automatic path for complete extractive claims. Paraphrases and
+ * ambiguous passages are held for semantic review; valid IDs alone never pass.
+ * This proves source consistency under the recorded trust policy, not universal truth.
+ */
+export function verifyProposedClaims(scope: EffectiveScope, claims: ProposedClaim[], asOfValue?: string): FactVerification {
+  const db = getDb();
+  if (asOfValue !== undefined && !Number.isFinite(Date.parse(asOfValue))) throw new FactVerificationError('INVALID_AS_OF', '검증 시점을 확인하세요.');
+  const asOf = asOfValue === undefined ? nowIso() : new Date(asOfValue).toISOString();
+  if (asOf > nowIso()) throw new FactVerificationError('INVALID_AS_OF', '미래 시점의 사실은 자동 검증할 수 없습니다.');
+  const acl = AuthorizationService.documentPushdown(scope, 'd');
+  const corpus = db.prepare(`SELECT e.id AS evidence_id, e.quote, e.security_label AS evidence_label, f.content, f.heading, f.security_label AS fragment_label,
+      v.id AS version_id, v.version, v.content_hash, d.id AS document_id,
+      p.trust_level, p.content_origin, p.derived_from_json, p.source_class, p.origin_group, p.published_at, p.valid_from, p.valid_to
+    FROM evidence e JOIN documents d ON d.id = e.document_id AND d.tenant_id = e.tenant_id
+    JOIN fragments f ON f.id = e.fragment_id AND f.tenant_id = e.tenant_id
+    JOIN document_versions v ON v.id = f.version_id AND v.document_id = d.id AND v.version = d.current_version
+    LEFT JOIN source_provenance p ON p.version_id = v.id AND p.tenant_id = v.tenant_id
+    WHERE ${acl.clause} ORDER BY e.id LIMIT 5001`).all(...acl.params as any[]) as Row[];
+  const complete = corpus.length <= 5000;
+  const visible = corpus.filter((row) => [row.fragment_label, row.evidence_label].every((securityLabel) => AuthorizationService.canRead(scope, { tenantId: scope.tenantId, securityLabel })));
+  // Full parsed versions are loaded once for claimed sources only, under a combined bound.
+  const originals = new Map<string, string>();
+  let parsedCharacters = 0;
+  const sources: FactVerification['sources'] = [];
+  const checks = claims.map((claim): ClaimCheck => {
+    const reasons = new Set<string>();
+    const supportedSources: Row[] = [];
+    const claimKey = sentenceKey(claim.text);
+    if (!complete) reasons.add('CONFLICT_SCAN_INCOMPLETE');
+    for (const anchor of claim.evidence) {
+      const row = visible.find((item) => item.evidence_id === anchor.evidence_id);
+      if (!row) { reasons.add('EVIDENCE_UNAVAILABLE'); continue; }
+      if (!originals.has(row.version_id)) {
+        const size = db.prepare('SELECT length(normalized_content) AS size FROM document_versions WHERE id = ?').get(row.version_id) as { size: number };
+        if (parsedCharacters + size.size > 2_000_000) { reasons.add('SOURCE_CHECK_BUDGET_EXCEEDED'); continue; }
+        const original = db.prepare('SELECT normalized_content FROM document_versions WHERE id = ?').get(row.version_id) as { normalized_content: string };
+        parsedCharacters += size.size; originals.set(row.version_id, original.normalized_content);
+      }
+      row.normalized_content = originals.get(row.version_id)!;
+      if (row.version !== anchor.document_version || row.content_hash !== anchor.content_hash) reasons.add('SOURCE_VERSION_CHANGED');
+      if (!normalize(row.content).includes(normalize(anchor.quote)) || !normalize(row.normalized_content).includes(normalize(anchor.quote))) reasons.add('QUOTE_NOT_IN_SOURCE');
+      // Require the complete fragment: omitted surrounding denial/qualification must not alter meaning.
+      if (normalize(anchor.quote) !== normalize(row.content)) reasons.add('INCOMPLETE_QUOTE_CONTEXT');
+      if (!sourceSentences(row).includes(claimKey)) {
+        reasons.add('SEMANTIC_REVIEW_REQUIRED');
+        if (numbers(claim.text).some((number) => !numbers(row.content).includes(number))) reasons.add('NUMBER_DATE_OR_UNIT_MISMATCH');
+        if (negated(claim.text) !== negated(anchor.quote)) reasons.add('NEGATION_MISMATCH');
+      }
+      if (ambiguous.test(row.content)) reasons.add('QUALIFIED_OR_AMBIGUOUS_SOURCE');
+      if (row.content_origin === 'ai_generated' || JSON.parse(row.derived_from_json || '[]').length) reasons.add('DERIVED_OR_CIRCULAR_SOURCE');
+      if (row.content_origin !== 'human' || row.trust_level !== 'verified') reasons.add('SOURCE_NOT_VERIFIED');
+      if (!sourceInTime(row, asOf)) reasons.add('SOURCE_TIME_MISMATCH');
+      const provenance = db.prepare('SELECT * FROM source_provenance WHERE version_id = ? AND tenant_id = ?').get(row.version_id, scope.tenantId) as Row | undefined;
+      if (!provenance || provenance.original_hash !== row.content_hash) reasons.add('SOURCE_PROVENANCE_MISSING');
+      else sources.push({ evidence_id: anchor.evidence_id, document_id: row.document_id, version_id: row.version_id, version: row.version,
+        content_hash: row.content_hash, normalized_hash: sha256(row.normalized_content), provenance_revision: provenanceRevision(provenance), origin_group: row.origin_group });
+      supportedSources.push(row);
+    }
+    const independent = new Set(supportedSources.map((row) => row.origin_group));
+    const distinctContent = new Set(supportedSources.map((row) => row.content_hash));
+    if (!supportedSources.some((row) => row.source_class === 'primary') && (independent.size < 2 || distinctContent.size < 2)) reasons.add('INDEPENDENT_SOURCE_REQUIRED');
+    const shape = skeleton(claim.text);
+    for (const row of visible) {
+      if (!sourceInTime(row, asOf) || row.content_origin === 'ai_generated' || row.derived_from_json && JSON.parse(row.derived_from_json).length) continue;
+      if (sourceSentences(row).some((text) => skeleton(text) === shape && text !== claimKey)) { reasons.add('UNRESOLVED_SOURCE_CONFLICT'); break; }
+    }
+    return { claim_id: claim.id, supported: reasons.size === 0, reasons: [...reasons], evidence_ids: claim.evidence.map((item) => item.evidence_id) };
+  });
+  return { rule_version: 'fact-gate@1.0.0', method: 'extractive_evidence_consistency', passed: checks.every((check) => check.supported),
+    checked_at: nowIso(), as_of: asOf, claims: checks, sources: [...new Map(sources.map((source) => [source.evidence_id, source])).values()], conflict_scan_complete: complete };
+}
+
+export const factVerifier = { verify: async (scope: EffectiveScope, claims: ProposedClaim[], asOf?: string) => verifyProposedClaims(scope, claims, asOf) };

@@ -55,6 +55,32 @@ CREATE TABLE IF NOT EXISTS local_auth_sessions (
   last_seen_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS agent_connections (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  owner_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  scopes_json TEXT NOT NULL,
+  collection_ids_json TEXT NOT NULL,
+  project_ids_json TEXT NOT NULL,
+  clearance TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  revoked_at TEXT,
+  last_used_at TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_agent_connections_owner ON agent_connections(tenant_id, owner_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS agent_credentials (
+  id TEXT PRIMARY KEY,
+  connection_id TEXT NOT NULL REFERENCES agent_connections(id),
+  access_hash TEXT NOT NULL UNIQUE,
+  refresh_hash TEXT NOT NULL UNIQUE,
+  access_expires_at TEXT NOT NULL,
+  refresh_expires_at TEXT NOT NULL,
+  rotated_at TEXT,
+  created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS collections (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,
@@ -226,6 +252,60 @@ CREATE TABLE IF NOT EXISTS fragments (
   embedding_version TEXT NOT NULL DEFAULT 'builtin-hash-192@1.0.0',
   created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS source_provenance (
+  version_id TEXT PRIMARY KEY REFERENCES document_versions(id) ON DELETE CASCADE,
+  tenant_id TEXT NOT NULL,
+  document_id TEXT NOT NULL,
+  original_hash TEXT NOT NULL,
+  original_url TEXT,
+  ingested_by TEXT NOT NULL,
+  actor_kind TEXT NOT NULL CHECK (actor_kind IN ('human','agent','connector','system')),
+  content_origin TEXT NOT NULL CHECK (content_origin IN ('unknown','human','ai_generated')),
+  derived_from_json TEXT NOT NULL DEFAULT '[]',
+  source_class TEXT NOT NULL CHECK (source_class IN ('unknown','primary','secondary','personal_note')),
+  trust_level TEXT NOT NULL CHECK (trust_level IN ('unreviewed','verified','disputed')),
+  origin_group TEXT NOT NULL,
+  published_at TEXT,
+  valid_from TEXT,
+  valid_to TEXT,
+  reviewed_by TEXT,
+  reviewed_at TEXT,
+  captured_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_source_provenance_document ON source_provenance(tenant_id,document_id);
+CREATE TABLE IF NOT EXISTS source_reviews (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  version_id TEXT NOT NULL,
+  reviewer_id TEXT NOT NULL,
+  before_json TEXT NOT NULL,
+  after_json TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS knowledge_changes (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  requested_by TEXT NOT NULL,
+  connection_id TEXT,
+  request_key TEXT NOT NULL,
+  request_hash TEXT NOT NULL,
+  target_type TEXT NOT NULL,
+  target_id TEXT,
+  base_revision TEXT,
+  proposal_json TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('verifying','held','applied','rejected','rolled_back')),
+  verification_json TEXT NOT NULL DEFAULT '{}',
+  before_json TEXT,
+  after_json TEXT,
+  applied_revision TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(tenant_id,requested_by,request_key)
+);
+CREATE INDEX IF NOT EXISTS idx_knowledge_changes_owner ON knowledge_changes(tenant_id,requested_by,created_at DESC);
 
 CREATE TABLE IF NOT EXISTS sensitivity_findings (
   id TEXT PRIMARY KEY,
@@ -485,6 +565,21 @@ CREATE TABLE IF NOT EXISTS document_packs (
   updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_document_packs_owner ON document_packs(tenant_id, created_by, updated_at DESC);
+CREATE TABLE IF NOT EXISTS bundled_seed_entries (
+  tenant_id TEXT NOT NULL,
+  pack_key TEXT NOT NULL,
+  entry_key TEXT NOT NULL,
+  document_id TEXT NOT NULL,
+  page_id TEXT NOT NULL,
+  installed_hash TEXT,
+  installed_document_version INTEGER,
+  installed_page_hash TEXT,
+  available_hash TEXT NOT NULL,
+  available_json TEXT NOT NULL,
+  state TEXT NOT NULL CHECK (state IN ('installing','installed','update_available','customized','deleted')),
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (tenant_id, pack_key, entry_key)
+);
 CREATE INDEX IF NOT EXISTS idx_evidence_fragment_anchor ON evidence(tenant_id, fragment_id, created_at, id);
 
 CREATE TABLE IF NOT EXISTS wiki_categories (
@@ -1222,6 +1317,8 @@ CREATE TABLE IF NOT EXISTS storage_reservations (
 );
 
 CREATE INDEX IF NOT EXISTS idx_documents_scope ON documents(tenant_id, collection_id, security_label, status);
+CREATE INDEX IF NOT EXISTS idx_documents_recent ON documents(tenant_id,updated_at DESC,id DESC);
+CREATE INDEX IF NOT EXISTS idx_documents_collection_recent ON documents(tenant_id,collection_id,updated_at DESC,id DESC);
 CREATE INDEX IF NOT EXISTS idx_fragments_scope ON fragments(tenant_id, collection_id, security_label);
 CREATE INDEX IF NOT EXISTS idx_fragments_tenant_recent ON fragments(tenant_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_fragments_tenant_id ON fragments(tenant_id, id);
@@ -1372,6 +1469,11 @@ function migrateWorkflowRunsForRecovery(db: DatabaseSync): void {
 }
 
 function applyDefensiveMigrations(db: DatabaseSync): void {
+  // Legacy originals keep their immutable hash, but receive no inferred trust or authorship.
+  db.exec(`INSERT OR IGNORE INTO source_provenance
+    (version_id,tenant_id,document_id,original_hash,ingested_by,actor_kind,content_origin,source_class,trust_level,origin_group,captured_at,updated_at)
+    SELECT id,tenant_id,document_id,content_hash,'legacy:unknown','system','unknown','unknown','unreviewed','content:' || content_hash,created_at,created_at
+    FROM document_versions`);
   const userColumns = db.prepare('PRAGMA table_info(local_users)').all() as Array<{ name: string }>;
   if (!userColumns.some((column) => column.name === 'project_ids_json')) {
     db.exec("ALTER TABLE local_users ADD COLUMN project_ids_json TEXT NOT NULL DEFAULT '[]'");

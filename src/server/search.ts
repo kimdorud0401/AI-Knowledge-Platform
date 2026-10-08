@@ -12,6 +12,7 @@ interface SearchOptions {
   limit?: number;
   type?: string;
   collectionId?: string;
+  documentIds?: string[];
   ontologyPackageId?: string;
   wikiCategoryId?: string;
   projectId?: string;
@@ -234,13 +235,17 @@ export function buildQueryPlan(query: string, scope: EffectiveScope, options: Se
 
 export function visibleFragmentRows(scope: EffectiveScope, options: SearchOptions, cap = 240, ids?: string[]): FragmentRow[] {
   const params: Array<string | number | null> = [];
-  const clauses: string[] = [];
+  const clauses: string[] = ['f.version_id IN (SELECT id FROM document_versions WHERE tenant_id=d.tenant_id AND document_id=d.id AND version=d.current_version)'];
   const documentAcl = AuthorizationService.documentPushdown(scope, 'd');
   const fragmentAcl = AuthorizationService.sqlPushdown(scope, 'f');
   clauses.push(documentAcl.clause, fragmentAcl.clause);
   params.push(...documentAcl.params as Array<string | number | null>, ...fragmentAcl.params as Array<string | number | null>);
   if (scope.pushdown.collectionIds.length === 0) return [];
   if (options.collectionId) { clauses.push('f.collection_id = ?'); params.push(options.collectionId); }
+  if (options.documentIds) {
+    if (!options.documentIds.length) return [];
+    clauses.push(`f.document_id IN (${options.documentIds.map(() => '?').join(',')})`); params.push(...options.documentIds);
+  }
   if (options.projectId) { clauses.push('f.project_id = ?'); params.push(options.projectId); }
   if (options.securityLabel) { clauses.push('f.security_label = ?'); params.push(options.securityLabel); }
   if (options.language) { clauses.push('f.language LIKE ?'); params.push(`${options.language}%`); }
@@ -278,8 +283,12 @@ function keywordRanks(table: 'fragment_fts_morph' | 'fragment_fts_ngram', query:
     // BM25 for every fragment. Apply full ACL before the bounded posting window.
     const pushdown = AuthorizationService.documentPushdown(scope, 'd');
     const fragmentAcl = AuthorizationService.sqlPushdown(scope, 'f');
-    const filters: string[] = [];
+    const filters: string[] = ['f.version_id IN (SELECT id FROM document_versions WHERE tenant_id=d.tenant_id AND document_id=d.id AND version=d.current_version)'];
     const params: string[] = [];
+    if (options.documentIds) {
+      if (!options.documentIds.length) return [];
+      filters.push(`f.document_id IN (${options.documentIds.map(() => '?').join(',')})`); params.push(...options.documentIds);
+    }
     for (const [column, value] of [['collection_id', options.collectionId], ['project_id', options.projectId], ['security_label', options.securityLabel], ['language', options.language]]) {
       if (!value) continue;
       filters.push(`f.${column} ${column === 'language' ? 'LIKE' : '='} ?`);
@@ -360,15 +369,16 @@ function evidenceFromRow(row: FragmentRow): EvidenceRef {
 function matchesMetadata(row: Record<string, unknown>, scope: EffectiveScope, options: SearchOptions): boolean {
   if (options.securityLabel && row.security_label !== options.securityLabel) return false;
   if (options.projectId && row.project_id && row.project_id !== options.projectId) return false;
-  if (!options.collectionId && !options.projectId && !options.language) return true;
+  if (!options.collectionId && !options.projectId && !options.language && !options.documentIds) return true;
   const evidenceIds = row.evidence_ids_json ? JSON.parse(String(row.evidence_ids_json)) as string[]
     : row.evidence_id ? [String(row.evidence_id)] : [];
   const docs = evidenceIds.length ? getDb().prepare(`SELECT DISTINCT d.* FROM evidence e JOIN documents d ON d.id = e.document_id AND d.tenant_id = e.tenant_id
     WHERE e.tenant_id = ? AND e.id IN (${evidenceIds.map(() => '?').join(',')})`).all(scope.tenantId, ...evidenceIds) as Record<string, unknown>[]
     : row.type === 'Document' && row.external_id ? getDb().prepare('SELECT * FROM documents WHERE tenant_id = ? AND id = ?').all(scope.tenantId, String(row.external_id)) as Record<string, unknown>[] : [];
-  if (!docs.length) return !options.collectionId && !options.language && row.project_id === options.projectId;
+  if (!docs.length) return !options.collectionId && !options.language && !options.documentIds && row.project_id === options.projectId;
   // A composite page must not smuggle evidence from outside the selected scope.
   return docs.every((doc) => (!options.collectionId || doc.collection_id === options.collectionId)
+    && (!options.documentIds || options.documentIds.includes(String(doc.id)))
     && (!options.projectId || doc.project_id === options.projectId)
     && (!options.language || String(doc.language).startsWith(options.language)));
 }
@@ -445,7 +455,7 @@ export function searchKnowledge(query: string, scope: EffectiveScope, options: S
       (SELECT max(updated_at) FROM resource_acl WHERE tenant_id = ? AND principal_id = ? AND permission = 'read') AS acl_updated_at`)
     .get(scope.tenantId, scope.tenantId, scope.tenantId, scope.principalId, scope.tenantId, scope.principalId);
   const cacheKey = sha256(JSON.stringify({ query: plan.normalizedQuery, locale: plan.locale, filters: plan.filters, wikiCategoryId: options.wikiCategoryId,
-    fingerprint: scope.aclFingerprint, knowledgeVersion, pageVersion, ontologyVersion: plan.ontologyVersion, connectorAclVersion,
+    fingerprint: scope.aclFingerprint, knowledgeVersion, pageVersion, ontologyVersion: plan.ontologyVersion, connectorAclVersion, documentIds: options.documentIds,
     limit: options.limit, offset: options.offset, diagnostics: Boolean(options.diagnostics) }));
   if (!options.noCache && cache.has(cacheKey)) {
     const cached = structuredClone(cache.get(cacheKey)!);

@@ -7,6 +7,7 @@ import { ingestDocument } from './ingest.js';
 import { AUTOMATIC_KNOWLEDGE_OWNER, ensureAutomaticOntology, syncCollectionKnowledgePack } from './automatic-knowledge.js';
 import { invalidateSearchCache } from './search.js';
 import { validateDocumentPack } from './document-packs.js';
+import { beginBundledEntry, completeBundledEntry } from './bundled-seed-state.js';
 
 /** Publish reviewed, checked-in reference material with the same ingest and automatic graph path as uploads. */
 export async function seedBundledWiki(input: {
@@ -43,7 +44,10 @@ export async function seedBundledWiki(input: {
       if (!target) throw new Error(`Unknown internal Wiki reference: ${key}`);
       return `](pkp://document/${target})`;
     });
-    const result = await ingestDocument({ tenantId, principalId: AUTOMATIC_KNOWLEDGE_OWNER,
+    const bundledEntry = { tenantId, packKey: input.key, key: entry.key, documentId: documentIds.get(entry.key)!,
+      pageId: wikiIds.get(entry.key)!, title: entry.title, markdown };
+    if (!beginBundledEntry(bundledEntry)) continue;
+    const result = await ingestDocument({ tenantId, principalId: AUTOMATIC_KNOWLEDGE_OWNER, allowRestore: false,
       documentId: documentIds.get(entry.key), title: entry.title, filename: `${entry.key}.md`, mimeType: 'text/markdown',
       buffer: Buffer.from(markdown), collectionId: input.collectionId, securityLabel: 'public',
       author: input.author, language: 'ko', bulk: true, deferKnowledgePackSync: true });
@@ -78,6 +82,7 @@ export async function seedBundledWiki(input: {
       const page = tx.prepare('SELECT * FROM materialized_pages WHERE tenant_id=? AND id=?').get(tenantId, pageId);
       tx.prepare('INSERT INTO page_revisions VALUES (?,?,?,?,?,?)')
         .run(id('rev'), tenantId, pageId, JSON.stringify(page), AUTOMATIC_KNOWLEDGE_OWNER, timestamp);
+      completeBundledEntry(bundledEntry);
     });
   }
   transaction(() => syncCollectionKnowledgePack(tenantId, input.collectionId));

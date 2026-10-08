@@ -1,0 +1,76 @@
+// @vitest-environment jsdom
+import React, { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { api } from './api';
+import { SourceProvenance } from './components/source-provenance';
+import { KnowledgeChangeHistory } from './components/knowledge-change-history';
+
+vi.mock('./api', async (original) => ({ ...await original<typeof import('./api')>(), api: vi.fn() }));
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+let root: Root; let host: HTMLDivElement;
+beforeEach(() => { vi.mocked(api).mockReset(); host = document.createElement('div'); document.body.append(host); root = createRoot(host); });
+afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
+const button = (text: string) => [...host.querySelectorAll('button')].find((item) => item.textContent?.trim() === text)!;
+const source = { revision: 'source-r1', trust_level: 'unreviewed', source_class: 'unknown', content_origin: 'unknown', origin_group: 'content:hash',
+  actor_kind: 'agent', original_hash: 'a'.repeat(64), captured_at: '2026-01-01', derived_from: [] };
+const claim = { id: 'interval', text: '점검 간격은 7일이다.', evidence: [{ evidence_id: 'evidence-1', document_version: 1, content_hash: 'a'.repeat(64), quote: '점검 간격은 7일이다.' }] };
+const change = { id: 'change-1', status: 'applied', connection_id: 'remote-1', target_type: 'wiki', created_at: '2026-01-01', before: null,
+  after: { title: '점검 기준', summary: claim.text, body_json: JSON.stringify({ sections: [claim.text, '담당은 운영팀이다.'] }) },
+  proposal: { target_type: 'wiki', request_key: 'original-key', claims: [claim] }, verification: { claims: [{ claim_id: 'interval', supported: true, reasons: [] }] } };
+async function field(label: string, value: string) {
+  const node = host.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(`[aria-label="${label}"]`)!;
+  await act(async () => {
+    const prototype = node instanceof HTMLSelectElement ? HTMLSelectElement.prototype : node instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(prototype, 'value')!.set!.call(node, value);
+    node.dispatchEvent(new Event(node instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true }));
+  });
+}
+
+it('requires a reason and sends the source revision without silently asserting trust', async () => {
+  vi.mocked(api).mockResolvedValue({ source });
+  await act(async () => root.render(React.createElement(SourceProvenance, { document: { id: 'document-1', current_version: 1, can_update: true } })));
+  expect(button('출처 검토 저장').disabled).toBe(true);
+  await field('출처 검토 판단 근거', '원문 발행 기관을 확인했습니다.');
+  await field('출처 신뢰 상태', 'verified'); await field('출처 자료 구분', 'primary'); await field('원문 작성 주체', 'human');
+  await act(async () => host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  const sent = vi.mocked(api).mock.calls.find(([, options]) => options?.method === 'PATCH')!;
+  expect(JSON.parse(String(sent[1]?.body))).toMatchObject({ revision: 'source-r1', trust_level: 'verified', source_class: 'primary', content_origin: 'human', reason: '원문 발행 기관을 확인했습니다.' });
+  expect(host.textContent).toContain('출처 검토를 저장했습니다');
+});
+
+it('prevents generated-source relabeling and keeps a conflicting review draft available for correction', async () => {
+  vi.mocked(api).mockImplementation(async (_url, options) => {
+    if (options?.method === 'PATCH') throw new Error('출처 기록이 변경되었습니다. 다시 확인하세요.');
+    return { source: { ...source, content_origin: 'ai_generated', derived_from: ['evidence-1'] } };
+  });
+  await act(async () => root.render(React.createElement(SourceProvenance, { document: { id: 'document-1', current_version: 1, can_update: true } })));
+  expect(host.querySelector<HTMLSelectElement>('[aria-label="원문 작성 주체"]')!.disabled).toBe(true);
+  await field('출처 검토 판단 근거', '유지되어야 할 검토 내용입니다.');
+  await act(async () => host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  expect(host.querySelector('[role="alert"]')!.textContent).toContain('출처 기록이 변경');
+  expect(host.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe('유지되어야 할 검토 내용입니다.');
+});
+
+it('shows every proposed paragraph and requires an explicit rollback action before sending it', async () => {
+  vi.mocked(api).mockResolvedValue({ changes: [change], cursor: null, can_manage: true });
+  await act(async () => root.render(React.createElement(KnowledgeChangeHistory)));
+  expect(host.querySelector('.change-diff')!.textContent).toContain('담당은 운영팀이다.');
+  await act(async () => button('자동 반영 복구').click());
+  expect(vi.mocked(api).mock.calls.filter(([, options]) => options?.method === 'POST')).toHaveLength(0);
+  await act(async () => button('복구 실행').click());
+  expect(vi.mocked(api).mock.calls.filter(([url, options]) => url === '/api/v1/knowledge-changes/change-1/rollback' && options?.method === 'POST')).toHaveLength(1);
+  expect(host.textContent).toContain('자동 반영을 복구하고 이력을 보존했습니다.');
+});
+
+it('explains a held claim and retries with a fresh key while retaining the original target and evidence', async () => {
+  const held = { ...change, status: 'held', after: null, proposal: { ...change.proposal, target_id: 'page-1', base_revision: 'b'.repeat(64) },
+    verification: { claims: [{ claim_id: 'interval', supported: false, reasons: ['NUMBER_DATE_OR_UNIT_MISMATCH'] }] } };
+  vi.mocked(api).mockImplementation(async (_url, options) => options?.method === 'POST' ? { status: 'held' } : { changes: [held], can_manage: true, cursor: null });
+  await act(async () => root.render(React.createElement(KnowledgeChangeHistory)));
+  expect(host.textContent).toContain('숫자·날짜·단위가 원문과 다릅니다.');
+  await act(async () => button('같은 제안 다시 검증').click());
+  const sent = JSON.parse(String(vi.mocked(api).mock.calls.find(([, options]) => options?.method === 'POST')![1]?.body));
+  expect(sent.request_key).not.toBe('original-key');
+  expect(sent).toMatchObject({ target_id: 'page-1', base_revision: 'b'.repeat(64), claims: [claim] });
+});

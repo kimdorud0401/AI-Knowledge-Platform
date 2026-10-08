@@ -229,6 +229,13 @@ export function deleteAllLocalSessions(userId: string): void {
   getDb().prepare('DELETE FROM local_auth_sessions WHERE user_id = ?').run(userId);
 }
 
+/** Resolve current account grants for a delegated Agent on every request. */
+export function getActiveLocalAccount(tenantId: string, userId: string): Principal | null {
+  const row = getDb().prepare("SELECT * FROM local_users WHERE tenant_id = ? AND id = ? AND status = 'active' AND must_change_password = 0")
+    .get(tenantId, userId) as LocalUser | undefined;
+  return row ? accountPrincipal(row) : null;
+}
+
 export function getLocalUserIdentity(principalId: string): { email: string; username: string; must_change_password: boolean } | null {
   const row = getDb().prepare('SELECT email, username, must_change_password FROM local_users WHERE id = ? AND tenant_id = ?')
     .get(principalId, config.defaultTenant) as { email: string; username: string; must_change_password: number } | undefined;
@@ -252,6 +259,7 @@ export async function changeOwnLocalPassword(principalId: string, currentPasswor
     db.prepare('UPDATE local_users SET password_hash = ?, must_change_password = 0, failed_login_count = 0, locked_until = NULL, updated_at = ? WHERE id = ?')
       .run(passwordHash, updatedAt, principalId);
     db.prepare('DELETE FROM local_auth_sessions WHERE user_id = ?').run(principalId);
+    db.prepare('UPDATE agent_connections SET revoked_at = COALESCE(revoked_at, ?) WHERE owner_id = ?').run(updatedAt, principalId);
   });
   const session = createLocalSession(principalId);
   appendAudit({ tenantId: config.defaultTenant, principalId, action: 'local.auth.password_change', resourceType: 'local_user', resourceId: principalId, correlationId: id('trc') });
@@ -321,7 +329,10 @@ export function updateLocalUser(input: { tenantId: string; actorId: string; user
     }
     tx.prepare(`UPDATE local_users SET display_name = ?, status = ?, roles_json = ?, collection_ids_json = ?, project_ids_json = ?, clearance = ?, updated_at = ? WHERE id = ?`)
       .run(displayName, status, JSON.stringify(roles), JSON.stringify(collectionIds), JSON.stringify([...new Set(projectIds)]), clearance, nowIso(), current.id);
-    if (status !== 'active') tx.prepare('DELETE FROM local_auth_sessions WHERE user_id = ?').run(current.id);
+    if (status !== 'active') {
+      tx.prepare('DELETE FROM local_auth_sessions WHERE user_id = ?').run(current.id);
+      tx.prepare('UPDATE agent_connections SET revoked_at = COALESCE(revoked_at, ?) WHERE owner_id = ?').run(nowIso(), current.id);
+    }
   });
   appendAudit({ tenantId: input.tenantId, principalId: input.actorId, action: 'local.auth.user_update', resourceType: 'local_user', resourceId: current.id,
     correlationId: id('trc'), details: { display_name: displayName, status, roles, collection_ids: collectionIds, project_ids: projectIds, clearance } });
@@ -341,6 +352,7 @@ export async function resetLocalUserPassword(input: { tenantId: string; actorId:
     db.prepare('UPDATE local_users SET password_hash = ?, must_change_password = 1, failed_login_count = 0, locked_until = NULL, updated_at = ? WHERE id = ?')
       .run(passwordHash, updatedAt, input.userId);
     db.prepare('DELETE FROM local_auth_sessions WHERE user_id = ?').run(input.userId);
+    db.prepare('UPDATE agent_connections SET revoked_at = COALESCE(revoked_at, ?) WHERE owner_id = ?').run(updatedAt, input.userId);
   });
   appendAudit({ tenantId: input.tenantId, principalId: input.actorId, action: 'local.auth.password_reset', resourceType: 'local_user', resourceId: input.userId, correlationId: id('trc') });
 }

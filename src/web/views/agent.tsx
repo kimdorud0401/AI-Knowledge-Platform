@@ -5,6 +5,8 @@ import { Badge, Empty, ErrorNotice, Loading, PageHeading, RefreshButton } from '
 import type { Json } from '../types';
 
 import { useResource } from '../use-resource';
+import { AgentConnections } from '../components/agent-connections';
+import { KnowledgeChangeHistory } from '../components/knowledge-change-history';
 
 const loadCatalog = async (signal: AbortSignal) => {
   const [tools, models, agents] = await Promise.all(['/api/v1/tools', '/api/v1/models', '/api/v1/agents'].map((path) => api<Json>(path, { signal })));
@@ -40,6 +42,8 @@ export function AgentView({ ontologyPacks = [] }: { ontologyPacks?: OntologyPack
   };
   return <div className="page agent-page"><PageHeading eyebrow="MCP 2025-11-25" title="Agent Gateway" description="에이전트가 사용할 검색 도구를 확인하고 작업 목표에 맞는 근거 묶음을 만듭니다." actions={<RefreshButton onClick={reload} loading={catalogLoading} disabled={loading} />} />
     {error && <ErrorNotice message={error} />}{catalogError && <ErrorNotice message={catalogError} onRetry={reload} />}{catalogLoading && <Loading label="에이전트와 도구 목록을 불러오고 있습니다" />}
+    <AgentConnections />
+    <KnowledgeChangeHistory />
     <section className="gateway-map"><div><span><UserRound size={20} /></span><b>Principal</b><small>OIDC · Scope</small></div><ChevronRight /><div><span><Braces size={20} /></span><b>MCP Gateway</b><small>Schema · Session</small></div><ChevronRight /><div><span><ShieldCheck size={20} /></span><b>Policy</b><small>Risk · Approval</small></div><ChevronRight /><div><span><Database size={20} /></span><b>Knowledge Engine</b><small>Evidence · Graph</small></div></section>
     <section className="registry-strip"><div><small>등록 Agent</small><b>{agents.length}</b><span>{agents[0]?.profile || '—'}</span></div><div><small>Local models</small><b>{models.length}</b><span>{models.map((model: Json) => model.kind).join(' · ')}</span></div><div><small>Model health</small><b>{models.filter((model: Json) => model.health === 'healthy').length}/{models.length}</b><span>모델 연결 상태</span></div><div><small>Session policy</small><b>4 / 10</b><span>동시 Tool / Pack</span></div></section>
     <section className="agent-layout"><div className="panel context-builder"><div className="panel-head"><div><span className="eyebrow">Context Pack 1.1.0</span><h2>Agent용 근거 만들기</h2></div><Fingerprint size={19} /></div><label>작업 목표<textarea disabled={loading} rows={3} value={objective} onChange={(event) => setObjective(event.target.value)} /></label>

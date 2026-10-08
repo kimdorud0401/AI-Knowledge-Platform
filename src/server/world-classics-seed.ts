@@ -7,6 +7,7 @@ import { id, nowIso, sha256, stableId } from './id.js';
 import { ingestDocument } from './ingest.js';
 import { invalidateSearchCache } from './search.js';
 import { ensureAutomaticOntology, syncCollectionKnowledgePack, WORLD_CLASSICS_COLLECTION_ID } from './automatic-knowledge.js';
+import { beginBundledEntry, completeBundledEntry } from './bundled-seed-state.js';
 
 type SeedPack = Omit<DocumentPackManifest, 'documents'> & { documents: Array<{ key: string; title: string; markdown: string }> };
 type SeedItem = { key: string; title: string; status: 'completed'; document_id: string; page_id: string; evidence_ids: string[] };
@@ -80,8 +81,11 @@ export async function seedWorldClassics(): Promise<void> {
 
   for (const entry of manifest.documents) {
     const documentId = documentIds.get(entry.key)!;
+    const bundledEntry = { tenantId, packKey: 'world-classics', ...entry, documentId,
+      pageId: stableId('page', `${tenantId}:world-classics:${entry.key}`) };
+    if (!beginBundledEntry(bundledEntry)) continue;
     const ingest = await ingestDocument({
-      tenantId, principalId: ownerId, documentId,
+      tenantId, principalId: ownerId, documentId, allowRestore: false,
       title: entry.title, filename: `${entry.key}.md`, mimeType: 'text/markdown',
       buffer: Buffer.from(entry.markdown, 'utf8'), collectionId,
       securityLabel: 'public', author: 'PAIKP 문헌 편집팀', language: 'ko', bulk: true, deferKnowledgePackSync: true,
@@ -118,6 +122,7 @@ export async function seedWorldClassics(): Promise<void> {
         .run(id('rev'), tenantId, pageId, JSON.stringify(savedPage), ownerId, savedAt);
     }
     packItems.push({ key: entry.key, title: entry.title, status: 'completed', document_id: ingest.documentId, page_id: pageId, evidence_ids: evidenceIds });
+    completeBundledEntry(bundledEntry);
   }
 
   const manifestJson = JSON.stringify(manifest);

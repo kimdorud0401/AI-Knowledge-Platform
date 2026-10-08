@@ -1,11 +1,18 @@
 import { assertTenantActive } from './tenant-access.js';
-import { documentVisible, entityVisible, materializedPageVisible, relationVisible } from './knowledge-visibility.js';
+import { AgentAuthError, agentToolAllowed, assertAgentActive } from './agent-auth.js';
+import { getKnowledgeChange, KnowledgeChangeError, submitKnowledgeChange } from './knowledge-changes.js';
+import { FactVerificationError } from './fact-verifier.js';
+import { getSourceProvenance, SourceProvenanceError } from './source-provenance.js';
+import { documentVisible, entityVisible, evidenceVisible, materializedPageVisible, relationVisible } from './knowledge-visibility.js';
 import { result } from './mcp/result.js';
 import fs from 'node:fs';
 import { Ajv2020, type ErrorObject } from 'ajv/dist/2020.js';
 import { config } from './config.js';
 import { getDb, databaseSizeBytes } from './db.js';
-import { buildContextPackAsync, getContextPack } from './context-pack.js';
+import { buildContextPackAsync, compactContextPack, ContextPackError, getContextPack } from './context-pack.js';
+import { compareDocumentVersions, DocumentComparisonError, readDocumentVersion } from './document-comparison.js';
+import { KnowledgeSelectionError, resolveKnowledgeSelection } from './knowledge-selection.js';
+import { listDocumentPage } from './document-list.js';
 import {
   activeOntologyPackForCollection, finalizeOntologyApproval, getEffectiveOntology, getOntologyPack, proposeOntologyExtension,
   rollbackOntology, simulateOntologyExtension, validateOntologyPayload,
@@ -22,7 +29,7 @@ import { id, nowIso, sha256 } from './id.js';
 import {
   assertAgentMcpEnabled, assertModelCredentialsUsable, SecurityOpsError,
 } from './security-ops.js';
-import type { EffectiveScope, Principal } from '../shared/types.js';
+import type { AnswerResponse, EffectiveScope, Principal } from '../shared/types.js';
 
 type JsonRecord = Record<string, unknown>;
 
@@ -115,7 +122,25 @@ const gatewayTools: ToolDefinition[] = [
   }, ['run_id', 'summary']),
 ];
 (gatewayTools[0].inputSchema as JsonRecord).anyOf = [{ required: ['tool'] }, { required: ['tool_name'] }];
-const registeredTools = [...catalog.tools, ...gatewayTools];
+const claimSchema = { type: 'object', additionalProperties: false, required: ['id','text','evidence'], properties: {
+  id: { type: 'string', minLength: 1, maxLength: 80 }, text: { type: 'string', minLength: 4, maxLength: 4000 },
+  evidence: { type: 'array', minItems: 1, maxItems: 8, items: { type: 'object', additionalProperties: false,
+    required: ['evidence_id','document_version','content_hash','quote'], properties: {
+      evidence_id: { type: 'string' }, document_version: { type: 'integer', minimum: 1 }, content_hash: { type: 'string', pattern: '^[a-f0-9]{64}$' }, quote: { type: 'string', minLength: 1, maxLength: 30000 },
+    } } },
+} };
+const knowledgeChangeTools: ToolDefinition[] = [
+  { ...gatewayTool('knowledge.propose_change', '주장별 원문을 검증하고 통과한 Wiki·FAQ 변경을 자동 반영합니다. 실패한 검증은 보류 사유와 함께 보존합니다.', 'R2', {
+    target_type: { enum: ['wiki','faq'] }, target_id: { type: 'string' }, base_revision: { type: 'string' }, title: { type: 'string', maxLength: 300 },
+    claims: { type: 'array', minItems: 1, maxItems: 50, items: claimSchema }, as_of: { type: 'string', format: 'date-time' },
+    request_key: { type: 'string', minLength: 8, maxLength: 128 }, session_id: sessionProperty,
+  }, ['target_type','claims','request_key']), phase: 'MVP', category: 'Knowledge Changes', required_scopes: ['knowledge.propose'] },
+  { ...gatewayTool('knowledge.get_change', '지식 변경의 검증 결과와 반영 전후 내용을 조회합니다.', 'R1', { change_id: { type: 'string' }, session_id: sessionProperty }, ['change_id']),
+    phase: 'MVP', category: 'Knowledge Changes', required_scopes: ['knowledge.read'] },
+  { ...gatewayTool('document.get_source', '원문 버전의 출처·생성 주체·해시·신뢰 검토 기록을 조회합니다.', 'R1', { document_id: { type: 'string' }, version: { type: 'integer', minimum: 1 }, session_id: sessionProperty }, ['document_id']),
+    phase: 'MVP', category: 'Document & Evidence', required_scopes: ['document.read'] },
+];
+const registeredTools = [...catalog.tools, ...gatewayTools, ...knowledgeChangeTools];
 const ajv = new Ajv2020({ strict: false, validateFormats: false, allErrors: true, validateSchema: false });
 const validators = new Map<string, ReturnType<typeof ajv.compile>>();
 for (const tool of registeredTools) {
@@ -252,6 +277,8 @@ function visibleCoreTools(principal: Principal, sessionId?: string | null): Tool
   const maxRisk = profileRisk(profile, principal);
   const orchestrationAllowed = orchestrationProfiles.has(profile);
   return registeredTools.filter((tool) => {
+    if (!agentToolAllowed(principal, tool)) return false;
+    if (tool.name === 'knowledge.propose_change' && !principal.roles.some((role) => ['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role))) return false;
     if (riskRank[tool.risk_level] > maxRisk) return false;
     if (gatewayToolNames.has(tool.name)) return orchestrationAllowed;
     if (profile === 'knowledge-orchestrator') {
@@ -606,18 +633,24 @@ function resolveMcpOntologyPack(
   requestedPackageId?: string,
   requestedCollectionId?: string,
 ): { ontologyPackageId?: string; collectionId?: string } {
-  const packageId = requestedPackageId || (requestedCollectionId
-    ? activeOntologyPackForCollection(scope.tenantId, requestedCollectionId) : undefined);
-  if (!packageId) return { collectionId: requestedCollectionId };
-  const pack = getOntologyPack(scope.tenantId, packageId);
-  const packCollectionId = pack?.collection_id ? String(pack.collection_id) : undefined;
-  if (!pack || pack.status !== 'active'
-    || (packCollectionId && !AuthorizationService.canRead(scope, { tenantId: scope.tenantId,
-      collectionId: packCollectionId, securityLabel: scope.pushdown.securityLabelMax }))
-    || (packCollectionId && requestedCollectionId && packCollectionId !== requestedCollectionId)) {
-    throw new ToolError('RESOURCE_NOT_FOUND', 'Ontology pack을 현재 검색 범위에서 사용할 수 없습니다.');
+  return resolveKnowledgeSelection(scope, { ontology_package_id: requestedPackageId, collection_id: requestedCollectionId });
+}
+
+function assertAnswerSelection(answer: AnswerResponse, scope: EffectiveScope, collectionId?: string, documentIds?: string[]): void {
+  const evidenceIds = new Set<string>();
+  for (const item of answer.evidence) {
+    const document = getDb().prepare(`SELECT d.id,d.collection_id FROM evidence e
+      JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id
+      JOIN documents d ON d.tenant_id=e.tenant_id AND d.id=e.document_id
+      JOIN document_versions v ON v.tenant_id=d.tenant_id AND v.document_id=d.id AND v.id=f.version_id AND v.version=d.current_version
+      WHERE e.tenant_id=? AND e.id=?`).get(scope.tenantId, item.evidenceId);
+    if (!document || !evidenceVisible(scope, item.evidenceId) || collectionId && document.collection_id !== collectionId
+      || documentIds && !documentIds.includes(String(document.id))) throw new ToolError('ANSWER_SCOPE_MISMATCH', '모델 응답에 선택한 범위 밖이거나 이전 버전의 근거가 포함되어 있습니다.', 422);
+    evidenceIds.add(item.evidenceId);
   }
-  return { ontologyPackageId: packageId, collectionId: packCollectionId || requestedCollectionId };
+  if (answer.sentences.some((sentence) => sentence.evidenceIds.some((evidenceId) => !evidenceIds.has(evidenceId)))) {
+    throw new ToolError('ANSWER_SCOPE_MISMATCH', '모델 응답의 근거 참조가 올바르지 않습니다.', 422);
+  }
 }
 
 async function executeTool(
@@ -630,6 +663,13 @@ async function executeTool(
 ): Promise<JsonRecord> {
   const db = getDb();
   switch (name) {
+    case 'knowledge.propose_change': {
+      const { session_id: _session, ...proposal } = args;
+      const change = await submitKnowledgeChange(principal, scope, proposal);
+      return result(change.status === 'applied' ? '근거 검증을 통과한 변경을 반영했습니다.' : '지식 변경을 보류했습니다. 검증 사유를 확인하세요.', change, invocationId);
+    }
+    case 'knowledge.get_change': return result('지식 변경 검증과 이력입니다.', getKnowledgeChange(principal, scope, String(args.change_id)), invocationId);
+    case 'document.get_source': return result('원문 출처와 신뢰 검토 기록입니다.', { source: getSourceProvenance(scope, String(args.document_id), args.version === undefined ? undefined : Number(args.version)) }, invocationId);
     case 'knowledge.search': {
       const filters = plainRecord(args.filters) || {};
       const requestedCollectionId = filters.collection_id ? String(filters.collection_id) : undefined;
@@ -659,51 +699,38 @@ async function executeTool(
         { evidence: response.results.flatMap((item) => item.evidence ? [item.evidence] : []) });
     }
     case 'knowledge.ask': {
-      const requestedCollectionId = args.collection_id ? String(args.collection_id) : undefined;
-      const selectedPack = resolveMcpOntologyPack(scope,
-        args.ontology_package_id ? String(args.ontology_package_id) : undefined, requestedCollectionId);
+      const nested = plainRecord(args.scope) || {};
+      for (const name of ['collection_id', 'ontology_package_id']) if (args[name] && nested[name] && args[name] !== nested[name]) {
+        throw new ToolError('INVALID_ARGUMENT', `Conflicting ${name} selections.`);
+      }
+      const selectedPack = resolveKnowledgeSelection(scope, { ...nested,
+        collection_id: args.collection_id ?? nested.collection_id, ontology_package_id: args.ontology_package_id ?? nested.ontology_package_id });
       const answer = await adapterRegistry.resolve('model').answer(String(args.question || args.query || ''), scope, {
-        locale: String(args.locale || principal.locale), collectionId: selectedPack.collectionId || requestedCollectionId,
+        locale: String(args.locale || principal.locale), collectionId: selectedPack.collectionId,
         ontologyPackageId: selectedPack.ontologyPackageId,
       });
+      assertAnswerSelection(answer, scope, selectedPack.collectionId);
       return result(answer.summary, answer, invocationId, { evidence: answer.evidence });
     }
     case 'knowledge.get_context':
     case 'agent.build_context_pack': {
+      const selectedPack = resolveKnowledgeSelection(scope, args.scope ?? {});
       const pack = await buildContextPackAsync(scope, {
         objective: String(args.objective || args.query || 'Knowledge context'), query: String(args.query || args.objective || ''),
         sessionId: args.session_id ? String(args.session_id) : undefined, locale: String(args.locale || principal.locale),
-        tokenBudget: Number(args.token_budget || 2400),
+        tokenBudget: args.token_budget === undefined ? undefined : Number(args.token_budget), ...selectedPack,
       });
       return result('ACL과 토큰 예산이 결합된 Context Pack을 생성했습니다.', pack, invocationId,
         { links: [{ rel: 'resource', uri: `pkp://context-pack/${pack.context_pack_id}`, title: 'Context Pack' }] });
     }
     case 'agent.compact_context_pack': {
-      const pack = getContextPack(scope, String(args.context_pack_id || ''));
-      if (!pack) throw new ToolError('RESOURCE_NOT_FOUND', 'Context Pack을 찾을 수 없습니다.');
-      const compacted = structuredClone(pack);
-      const maxItems = Math.max(1, Math.floor(Number(args.token_budget || 1000) / 350));
-      for (const section of ['facts', 'claims', 'decisions', 'rules', 'evidence', 'relationships']) {
-        if (Array.isArray(compacted[section])) {
-          const values = compacted[section] as unknown[];
-          compacted[section] = values.slice(0, maxItems);
-          const meta = (compacted.sections as JsonRecord)[section] as JsonRecord | undefined;
-          if (meta) { meta.included = (compacted[section] as unknown[]).length; meta.truncated = values.length > maxItems || meta.truncated; }
-        }
-      }
-      (compacted.token_budget as JsonRecord).requested = Number(args.token_budget || 1000);
-      (compacted.token_budget as JsonRecord).used = Math.min(Number(args.token_budget || 1000), Math.ceil(JSON.stringify(compacted).length / 3.6));
+      const compacted = compactContextPack(scope, String(args.context_pack_id || ''), args.token_budget === undefined ? 1600 : Number(args.token_budget));
       return result('Context Pack을 근거 우선순위에 따라 압축했습니다.', compacted, invocationId);
     }
     case 'knowledge.compare':
     case 'document.compare_versions': {
-      const left = String(args.left_id || args.document_id || args.left || '');
-      const right = String(args.right_id || args.compare_to || args.right || '');
-      const leftDoc = getDocument(scope, left);
-      const rightDoc = getDocument(scope, right);
-      const query = `${leftDoc?.title || left} ${rightDoc?.title || right} 차이 비교`;
-      const answer = await adapterRegistry.resolve('model').answer(query, scope);
-      return result('두 대상의 공통점과 차이를 접근 가능한 근거에서 비교했습니다.', { left: leftDoc, right: rightDoc, answer }, invocationId, { evidence: answer.evidence });
+      const comparison = compareDocumentVersions(scope, args.left, args.right);
+      return result('지정한 두 문서 버전의 원문 차이를 비교했습니다.', comparison, invocationId);
     }
     case 'knowledge.summarize': {
       const answer = await adapterRegistry.resolve('model').answer(String(args.query || args.scope || '핵심 내용을 요약해줘'), scope);
@@ -723,7 +750,9 @@ async function executeTool(
       return result(`${entities.length}개의 참조 후보를 해석했습니다.`, entities, invocationId);
     }
     case 'document.list':
-      return result('접근 가능한 문서 목록입니다.', listDocuments(scope, args).slice(0, Number(args.max_results || 100)), invocationId);
+      return result('접근 가능한 문서 목록입니다.', listDocumentPage(scope, { collectionId: args.collection_id as string | undefined,
+        query: args.query as string | undefined, status: args.status as string | undefined, cursor: args.cursor as string | undefined,
+        limit: args.max_results === undefined ? undefined : Number(args.max_results) }), invocationId);
     case 'document.get': {
       const document = getDocument(scope, String(args.document_id || ''));
       if (!document) throw new ToolError('RESOURCE_NOT_FOUND', '문서를 찾을 수 없습니다.');
@@ -904,7 +933,15 @@ async function executeTool(
     case 'wiki.generate_draft':
     case 'faq.generate_draft': {
       const pageType = name.startsWith('wiki') ? 'wiki' : 'faq';
-      const answer = await adapterRegistry.resolve('model').answer(String(args.topic || args.query || args.title || args.objective || ''), scope);
+      const selection = resolveKnowledgeSelection(scope, args.scope ?? {});
+      const sourceIds = Array.isArray(args.source_ids) ? args.source_ids.map(String) : undefined;
+      for (const documentId of sourceIds || []) {
+        const document = getDocument(scope, documentId);
+        if (!document || selection.collectionId && document.collection_id !== selection.collectionId) throw new ToolError('RESOURCE_NOT_FOUND', '선택한 원문을 현재 자료 범위에서 찾을 수 없습니다.', 404);
+      }
+      const answer = await adapterRegistry.resolve('model').answer(String(args.topic || args.query || args.title || args.objective || ''), scope,
+        { ...selection, documentIds: sourceIds, locale: String(args.locale || principal.locale) });
+      assertAnswerSelection(answer, scope, selection.collectionId, sourceIds);
       if (!answer.evidence.length || !answer.sentences.length) {
         throw new ToolError('PAGE_EVIDENCE_REQUIRED', '게시 가능한 초안을 만들 근거가 부족합니다. 관련 문서를 추가하거나 주제를 구체화하세요.', 422);
       }
@@ -1248,6 +1285,8 @@ async function executeTool(
 }
 
 export async function callTool(name: string, args: JsonRecord, principal: Principal, scope: EffectiveScope): Promise<JsonRecord> {
+  try { assertAgentActive(principal); }
+  catch (error) { if (error instanceof AgentAuthError) throw new ToolError(error.code, error.message, error.status); throw error; }
   const sessionId = args.session_id == null ? null : String(args.session_id);
   const profile = resolveProfile(principal, sessionId);
   const tool = visibleTools(principal, sessionId).find((entry) => entry.name === name);
@@ -1442,6 +1481,7 @@ export async function callTool(name: string, args: JsonRecord, principal: Princi
       sessionId,
       profile,
     });
+    assertAgentActive(principal);
     if (operations.length) {
       const usagePayload = JSON.stringify({ arguments: executionArgs, output });
       const tokens = Math.ceil(usagePayload.length / 4);
@@ -1484,6 +1524,8 @@ export async function callTool(name: string, args: JsonRecord, principal: Princi
       details: { error: error instanceof Error ? error.message : String(error), coreToolName,
         aliasBindingHash: tool.alias_binding_hash || null, runId: associatedRunId || null } });
     if (error instanceof ApprovalError) throw new ToolError(error.code, error.message);
+    if (error instanceof ContextPackError || error instanceof DocumentComparisonError || error instanceof KnowledgeSelectionError || error instanceof AgentAuthError
+      || error instanceof SourceProvenanceError || error instanceof KnowledgeChangeError || error instanceof FactVerificationError) throw new ToolError(error.code, error.message, error.status);
     throw error;
   }
 }
@@ -1563,6 +1605,11 @@ export async function handleMcp(body: JsonRecord, principal: Principal, scope: E
 bindBuiltinAgentRuntime(handleMcp);
 
 export function readResource(scope: EffectiveScope, uri: string): JsonRecord | null {
+  const versionMatch = uri.match(/^pkp:\/\/document\/([^/]+)\/version\/([1-9]\d*)$/);
+  if (versionMatch) {
+    try { return readDocumentVersion(scope, { document_id: versionMatch[1], version: Number(versionMatch[2]) }); }
+    catch (error) { if (error instanceof DocumentComparisonError) return null; throw error; }
+  }
   const documentMatch = uri.match(/^pkp:\/\/document\/([^/]+)(?:\/fragment\/([^/]+))?$/);
   if (documentMatch) {
     if (documentMatch[2]) {

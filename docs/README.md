@@ -8,6 +8,7 @@
 | 화면 사용과 문제 해결 | [사용자 매뉴얼](USER_MANUAL.html) |
 | 운영·복구·API 예제 | [Runbook](RUNBOOK.md) |
 | 코드 위치와 테스트 실행 | [프로젝트 구조](PROJECT_STRUCTURE.md) |
+| 2026-10-08 기능 검토·Agent 도구 재현·개선 인터뷰 | [기능 검토와 개선 인터뷰](FEATURE_REVIEW_2026_10_08.md) |
 | 2026-09-25 검수 결함 수정과 현재 제한 | [개선 결과](REMEDIATION_2026_09_25.md) |
 | 2026-09-25 설계·구현 검수와 재현된 결함 | [프로젝트 설계·구현 검수](PROJECT_AUDIT_2026_09_25.md) |
 | 외부 Agent 검색 연결 | [Agent 연결](AGENT_INTEGRATION.md) |

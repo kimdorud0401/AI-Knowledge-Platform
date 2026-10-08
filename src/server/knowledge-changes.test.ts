@@ -1,0 +1,176 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import request from 'supertest';
+import { createApp } from './app.js';
+import { authenticateAgentToken, createAgentConnection } from './agent-auth.js';
+import { AuthorizationService } from './authz.js';
+import { config } from './config.js';
+import { getDb } from './db.js';
+import { factVerifier, parseProposedClaims, verifyProposedClaims } from './fact-verifier.js';
+import { id, nowIso } from './id.js';
+import { ingestDocument } from './ingest.js';
+import { getKnowledgeChange, knowledgeRevision, listKnowledgeChanges, rollbackKnowledgeChange, submitKnowledgeChange } from './knowledge-changes.js';
+import { createLocalSession } from './local-auth.js';
+import { getSourceProvenance, reviewSourceProvenance } from './source-provenance.js';
+import type { Principal } from '../shared/types.js';
+
+const previousMode = config.authMode;
+const app = createApp();
+beforeAll(() => { config.authMode = 'local'; });
+afterAll(() => { config.authMode = previousMode; });
+async function fixture() {
+  const userId = id('fact_owner');
+  const principal: Principal = { tenantId: 'acme', principalId: userId, displayName: '검수자', roles: ['employee','knowledge-curator'],
+    collectionIds: [id('fact_collection')], projectIds: [], clearance: 'confidential', locale: 'ko-KR' };
+  const scope = AuthorizationService.resolveScope(principal);
+  getDb().prepare(`INSERT INTO local_users (id,tenant_id,username,email,display_name,password_hash,roles_json,collection_ids_json,project_ids_json,
+    clearance,status,created_at,updated_at) VALUES (?,'acme',?,?,'검수자','test-only',?,?,'[]','confidential','active',?,?)`)
+    .run(userId, userId, `${userId}@example.test`, JSON.stringify(principal.roles), JSON.stringify(principal.collectionIds), nowIso(), nowIso());
+  const cookie = `paikp_session=${createLocalSession(userId).token}`;
+  const input = { tenantId: principal.tenantId, principalId: userId, collectionId: principal.collectionIds[0], title: '점검 지침',
+    filename: 'source.md', mimeType: 'text/markdown', actingPrincipal: principal, accessScope: scope, securityLabel: 'internal' as const };
+  const first = await ingestDocument({ ...input, buffer: Buffer.from(`# 점검 지침\n\n정기 점검 간격은 7일이다.\n\n담당 부서는 운영팀이다.\n\n기록 식별자 ${userId}.`) });
+  const evidence = getDb().prepare('SELECT e.id,f.content FROM evidence e JOIN fragments f ON f.id=e.fragment_id WHERE e.document_id=?').get(first.documentId)!;
+  const anchor = { evidence_id: evidence.id, document_version: 1, content_hash: first.contentHash, quote: evidence.content };
+  const claims = parseProposedClaims([{ id: 'interval', text: '정기 점검 간격은 7일이다.', evidence: [anchor] }]);
+  const review = (changes: Record<string, unknown> = {}) => reviewSourceProvenance(principal, scope, first.documentId, {
+    revision: getSourceProvenance(scope, first.documentId)!.revision, reason: '원문 발행 지침과 수집된 내용을 직접 대조했습니다.',
+    trust_level: 'verified', source_class: 'primary', content_origin: 'human', ...changes });
+  review();
+  const propose = (edits: Record<string, unknown> = {}) => ({ target_type: 'wiki', claims, request_key: id('proposal'), ...edits });
+  const agent = (write = true) => {
+    const credentials = createAgentConnection(principal, { name: '원격 검증 Agent', scopes: ['knowledge:read', ...(write ? ['knowledge:propose'] : [])] });
+    const remote = authenticateAgentToken(credentials.access_token);
+    return { ...credentials, principal: remote, scope: AuthorizationService.resolveScope(remote) };
+  };
+  return { principal, scope, cookie, input, first, anchor, claims, review, propose, agent };
+}
+
+describe('verified knowledge changes', () => {
+  it('applies verified claims once, records source hashes and actor, and rejects a reused key with different content', async () => {
+    const f = await fixture(); const remote = f.agent(); const proposal = f.propose();
+    const [one, two] = await Promise.all([submitKnowledgeChange(remote.principal, remote.scope, proposal), submitKnowledgeChange(remote.principal, remote.scope, proposal)]);
+    expect(one.id).toBe(two.id); expect(one.status).toBe('applied');
+    const page = getDb().prepare('SELECT * FROM materialized_pages WHERE id=?').get(one.target_id)!;
+    expect(page).toMatchObject({ status: 'published', summary: f.claims[0].text, stale: 0, generator_version: 'verified-change@1.0.0' });
+    expect(one.verification.sources[0]).toMatchObject({ content_hash: f.first.contentHash, version: 1 });
+    const audit = getDb().prepare("SELECT principal_id FROM audit_log WHERE resource_id=? AND action='knowledge.change.auto_apply'").all(one.id);
+    expect(audit).toEqual([{ principal_id: remote.principal.principalId }]);
+    await expect(submitKnowledgeChange(remote.principal, remote.scope, { ...proposal, title: '다른 내용' })).rejects.toMatchObject({ code: 'IDEMPOTENCY_CONFLICT', status: 409 });
+    expect(getKnowledgeChange(f.principal, f.scope, one.id).id).toBe(one.id);
+    expect(() => rollbackKnowledgeChange(remote.principal, remote.scope, one.id)).toThrow('지식 관리 화면');
+  });
+
+  it('holds distorted, ungrounded and unreviewed proposals without writing their target pages', async () => {
+    const f = await fixture();
+    const wrong = structuredClone(f.claims); wrong[0].text = '정기 점검 간격은 70일이다.';
+    const held = await submitKnowledgeChange(f.principal, f.scope, f.propose({ claims: wrong }));
+    expect(held.status).toBe('held'); expect(held.target_id).toBeNull();
+    expect(held.verification.claims[0].reasons).toContain('NUMBER_DATE_OR_UNIT_MISMATCH');
+    const title = await submitKnowledgeChange(f.principal, f.scope, f.propose({ title: '점검 간격은 70일' }));
+    expect(title.verification.hold_reasons).toContain('TITLE_NOT_GROUNDED');
+    f.review({ trust_level: 'unreviewed' });
+    const unreviewed = await submitKnowledgeChange(f.principal, f.scope, f.propose());
+    expect(unreviewed.status).toBe('held'); expect(unreviewed.verification.claims[0].reasons).toContain('SOURCE_NOT_VERIFIED');
+  });
+
+  it('rechecks the source version and reviewed trust inside the write transaction', async () => {
+    const f = await fixture();
+    let mock = vi.spyOn(factVerifier, 'verify').mockImplementationOnce(async (scope, claims, asOf) => {
+      const verified = verifyProposedClaims(scope, claims, asOf);
+      f.review({ trust_level: 'disputed' });
+      return verified;
+    });
+    try {
+      const result = await submitKnowledgeChange(f.principal, f.scope, f.propose());
+      expect(result.status).toBe('held'); expect(result.verification.hold_reasons).toContain('SOURCE_CHANGED_DURING_VERIFICATION');
+    } finally { mock.mockRestore(); }
+    f.review();
+    mock = vi.spyOn(factVerifier, 'verify').mockImplementationOnce(async (scope, claims, asOf) => {
+      const verified = verifyProposedClaims(scope, claims, asOf);
+      await ingestDocument({ ...f.input, documentId: f.first.documentId, expectedVersion: 1, buffer: Buffer.from('# 점검 지침\n\n정기 점검 간격은 14일이다.') });
+      return verified;
+    });
+    try {
+      const result = await submitKnowledgeChange(f.principal, f.scope, f.propose());
+      expect(result.status).toBe('held'); expect(result.verification.hold_reasons).toContain('SOURCE_CHANGED_DURING_VERIFICATION');
+    } finally { mock.mockRestore(); }
+  });
+
+  it('does not publish after an Agent connection is revoked during verification', async () => {
+    const f = await fixture(); const remote = f.agent();
+    const mock = vi.spyOn(factVerifier, 'verify').mockImplementationOnce(async (scope, claims, asOf) => {
+      const result = verifyProposedClaims(scope, claims, asOf);
+      getDb().prepare('UPDATE agent_connections SET revoked_at=? WHERE id=?').run(nowIso(), remote.connection_id);
+      return result;
+    });
+    try {
+      const result = await submitKnowledgeChange(remote.principal, remote.scope, f.propose());
+      expect(result.status).toBe('held'); expect(result.verification.hold_reasons).toContain('AUTHORIZATION_CHANGED');
+    } finally { mock.mockRestore(); }
+  });
+
+  it('preserves concurrent page edits and restores an applied change only while its revision still matches', async () => {
+    const f = await fixture();
+    const first = await submitKnowledgeChange(f.principal, f.scope, f.propose());
+    const update = () => f.propose({ target_id: first.target_id, base_revision: knowledgeRevision(getDb().prepare('SELECT * FROM materialized_pages WHERE id=?').get(first.target_id)!),
+      claims: parseProposedClaims([{ id: 'owner', text: '담당 부서는 운영팀이다.', evidence: [f.anchor] }]) });
+    const second = await submitKnowledgeChange(f.principal, f.scope, update());
+    expect(second.status).toBe('applied');
+    expect(rollbackKnowledgeChange(f.principal, f.scope, second.id).status).toBe('rolled_back');
+    expect(getDb().prepare('SELECT summary FROM materialized_pages WHERE id=?').get(first.target_id)?.summary).toBe(f.claims[0].text);
+    const third = await submitKnowledgeChange(f.principal, f.scope, update());
+    getDb().prepare('UPDATE materialized_pages SET summary=? WHERE id=?').run('후속 편집', first.target_id);
+    expect(() => rollbackKnowledgeChange(f.principal, f.scope, third.id)).toThrow('반영 후 다른 편집');
+    const mock = vi.spyOn(factVerifier, 'verify').mockImplementationOnce(async (scope, claims, asOf) => {
+      const verified = verifyProposedClaims(scope, claims, asOf);
+      getDb().prepare('UPDATE materialized_pages SET summary=? WHERE id=?').run('검증 중 편집', first.target_id);
+      return verified;
+    });
+    try {
+      const held = await submitKnowledgeChange(f.principal, f.scope, update());
+      expect(held.verification.hold_reasons).toContain('TARGET_REVISION_CHANGED');
+      expect(getDb().prepare('SELECT summary FROM materialized_pages WHERE id=?').get(first.target_id)?.summary).toBe('검증 중 편집');
+    } finally { mock.mockRestore(); }
+    const fresh = await submitKnowledgeChange(f.principal, f.scope, f.propose({ target_type: 'faq' }));
+    expect(rollbackKnowledgeChange(f.principal, f.scope, fresh.id).status).toBe('rolled_back');
+    expect(getDb().prepare('SELECT status FROM materialized_pages WHERE id=?').get(fresh.target_id)?.status).toBe('deleted');
+  });
+
+  it('keeps restrictive fragment labels on output and invalidates published knowledge after its source review changes', async () => {
+    const f = await fixture();
+    getDb().prepare("UPDATE fragments SET security_label='confidential' WHERE version_id=?").run(f.first.versionId);
+    const result = await submitKnowledgeChange(f.principal, f.scope, f.propose());
+    expect(result.status).toBe('applied'); expect(result.after.security_label).toBe('confidential');
+    const narrow = AuthorizationService.resolveScope({ ...f.principal, clearance: 'internal' });
+    expect(() => getKnowledgeChange(f.principal, narrow, result.id)).toThrow('찾을 수 없습니다');
+    expect(() => getSourceProvenance(narrow, f.first.documentId)).toThrow('찾을 수 없습니다');
+    f.review({ trust_level: 'disputed' });
+    expect(getDb().prepare('SELECT stale FROM materialized_pages WHERE id=?').get(result.target_id)?.stale).toBe(1);
+  });
+
+  it('provides matching REST and MCP outcomes, restricted tool discovery, and ACL-bound history pagination', async () => {
+    const f = await fixture(); const remote = f.agent(); const readonly = f.agent(false);
+    const auth = `Bearer ${remote.access_token}`; const readAuth = `Bearer ${readonly.access_token}`;
+    const proposal = f.propose();
+    const rest = await request(app).post('/api/v1/knowledge-changes').set('Authorization', auth).send(proposal).expect(201);
+    const rpc = async (name: string, args: Record<string, unknown>, authorization = auth) => (await request(app).post('/mcp').set('Authorization', authorization)
+      .send({ jsonrpc: '2.0', id: id('rpc'), method: 'tools/call', params: { name, arguments: args } }).expect(200)).body;
+    const mcp = await rpc('knowledge.propose_change', proposal);
+    expect(mcp.error, JSON.stringify(mcp.error)).toBeUndefined();
+    expect(mcp.result.structuredContent.data).toEqual(rest.body);
+    const source = await rpc('document.get_source', { document_id: f.first.documentId });
+    expect(source.result.structuredContent.data.source.original_hash).toBe(f.first.contentHash);
+    await request(app).post('/api/v1/knowledge-changes').set('Authorization', readAuth).send(f.propose()).expect(403);
+    expect((await rpc('knowledge.propose_change', f.propose(), readAuth)).error.data.status).toBe(403);
+    await request(app).patch(`/api/v1/documents/${f.first.documentId}/source-provenance`).set('Authorization', auth).send({}).expect(403);
+    await request(app).post(`/api/v1/knowledge-changes/${rest.body.id}/rollback`).set('Authorization', auth).send({}).expect(403);
+    const second = await submitKnowledgeChange(remote.principal, remote.scope, f.propose({ target_type: 'faq' }));
+    const pageOne = listKnowledgeChanges(remote.principal, remote.scope, { limit: 1 });
+    const pageTwo = listKnowledgeChanges(remote.principal, remote.scope, { limit: 1, cursor: pageOne.cursor! });
+    expect(new Set([pageOne.changes[0].id, pageTwo.changes[0].id])).toEqual(new Set([rest.body.id, second.id]));
+    expect(() => listKnowledgeChanges(f.principal, f.scope, { cursor: pageOne.cursor! })).toThrow('조회 범위');
+    const list = await request(app).get('/api/v1/knowledge-changes?limit=1&status=applied').set('Cookie', f.cookie).expect(200);
+    expect(list.body.changes).toHaveLength(1); expect(list.body.cursor).toBeTruthy();
+    await request(app).get('/api/v1/knowledge-changes?ignored=1').set('Authorization', auth).expect(400);
+  });
+});

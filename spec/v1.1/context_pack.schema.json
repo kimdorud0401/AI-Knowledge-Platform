@@ -31,6 +31,13 @@
     "session_id": { "type": ["string", "null"] },
     "objective": { "type": "string" },
     "query": { "type": ["string", "null"] },
+    "scope": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "collection_id": { "type": ["string", "null"] },
+        "ontology_package_id": { "type": ["string", "null"] }
+      }
+    },
     "as_of": {
       "type": ["string", "null"],
       "format": "date-time",

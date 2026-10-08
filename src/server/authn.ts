@@ -5,6 +5,7 @@ import { principalFromRequest } from './authz.js';
 import type { Principal, SecurityLabel } from '../shared/types.js';
 import { getLocalPrincipal } from './local-auth.js';
 import { assertTenantActive } from './tenant-access.js';
+import { authenticateAgentToken } from './agent-auth.js';
 
 function activePrincipal(principal: Principal): Principal {
   try { assertTenantActive(principal.tenantId); }
@@ -38,8 +39,11 @@ function principalFromClaims(payload: JWTPayload): Principal {
 }
 
 export async function authenticate(req: Request): Promise<Principal> {
+  const authorization = req.header('authorization');
+  if (authorization?.startsWith('Bearer paikp_')) return activePrincipal(authenticateAgentToken(authorization.slice(7)));
   if (config.authMode === 'demo') return activePrincipal(principalFromRequest(req));
   if (config.authMode === 'local') {
+    if (authorization) throw new AuthenticationError('TOKEN_INVALID', '유효한 Agent access token이 필요합니다.');
     const rawToken = req.headers.cookie?.split(';').map((part) => part.trim())
       .find((part) => part.startsWith('paikp_session='))?.slice('paikp_session='.length) || '';
     let token = rawToken;
@@ -49,7 +53,6 @@ export async function authenticate(req: Request): Promise<Principal> {
     return activePrincipal(principal);
   }
   if (config.authMode !== 'oidc') throw new AuthenticationError('AUTH_MODE_INVALID', '지원하지 않는 인증 모드입니다.');
-  const authorization = req.header('authorization');
   if (!authorization?.startsWith('Bearer ')) throw new AuthenticationError('AUTHENTICATION_REQUIRED', 'Bearer access token이 필요합니다.');
   if (!config.oidcIssuer || !config.oidcJwksUri) throw new AuthenticationError('OIDC_NOT_CONFIGURED', 'OIDC issuer와 JWKS URI를 설정하세요.');
   let jwks = jwksSets.get(config.oidcJwksUri);

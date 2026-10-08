@@ -15,8 +15,11 @@ export function documentVisible(scope: EffectiveScope, documentId: string): bool
 }
 
 export function evidenceVisible(scope: EffectiveScope, evidenceId: string): boolean {
-  const row = getDb().prepare('SELECT document_id FROM evidence WHERE tenant_id = ? AND id = ?').get(scope.tenantId, evidenceId) as Row | undefined;
-  return Boolean(row && documentVisible(scope, String(row.document_id)));
+  const row = getDb().prepare(`SELECT e.document_id, e.security_label, f.security_label AS fragment_label FROM evidence e
+    JOIN fragments f ON f.tenant_id = e.tenant_id AND f.id = e.fragment_id WHERE e.tenant_id = ? AND e.id = ?`)
+    .get(scope.tenantId, evidenceId) as Row | undefined;
+  return Boolean(row && documentVisible(scope, String(row.document_id)) && [row.security_label, row.fragment_label]
+    .every((label) => AuthorizationService.canRead(scope, { tenantId: scope.tenantId, securityLabel: String(label) })));
 }
 
 function pageEvidenceIds(row: Row): string[] {
@@ -37,6 +40,7 @@ export function materializedPageEvidenceAvailable(tenantId: string, row: Row): b
     FROM evidence e
     JOIN documents d ON d.id = e.document_id AND d.tenant_id = e.tenant_id
     JOIN fragments f ON f.id = e.fragment_id AND f.tenant_id = e.tenant_id
+    JOIN document_versions v ON v.tenant_id=f.tenant_id AND v.id=f.version_id AND v.document_id=d.id AND v.version=d.current_version
     WHERE e.tenant_id = ? AND e.id IN (${placeholders}) AND d.status IN ('published','approved','validated')`)
     .get(tenantId, ...evidenceIds) as { count: number };
   return Number(available.count) === evidenceIds.length;

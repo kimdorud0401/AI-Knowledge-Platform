@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, ApiError } from './api';
 import { DeleteDocumentDialog } from './components/delete-document-dialog';
 import { DocumentsView } from './views/documents';
+import { DocumentVersionTools } from './components/document-version-tools';
 import { GraphView } from './views/graph';
 
 vi.mock('./api', async (original) => ({ ...await original<typeof import('./api')>(), api: vi.fn() }));
@@ -25,6 +26,29 @@ function button(text: string) {
 async function click(text: string) { await act(async () => button(text).click()); }
 
 describe('document lifecycle screens', () => {
+  it('submits an explicit base version once and displays changes between the selected source versions', async () => {
+    const onUpdated = vi.fn();
+    const record = { id: 'doc_version', current_version: 2, can_update: true, versions: [{ id: 'v2', version: 2, created_at: '2026-10-08' }, { id: 'v1', version: 1, created_at: '2026-10-07' }] };
+    vi.mocked(api).mockResolvedValueOnce({ left: { version: 1 }, right: { version: 2 }, identical: false, diff: { removed: ['7일'], added: ['14일'] } });
+    await render(React.createElement(DocumentVersionTools, { document: record, onUpdated }));
+    await click('변경 내용 비교');
+    const requestBody = JSON.parse(String(vi.mocked(api).mock.calls[0][1]?.body));
+    expect(requestBody).toEqual({ left: { document_id: record.id, version: 1 }, right: { document_id: record.id, version: 2 } });
+    expect(host.querySelector('.version-removed')?.textContent).toContain('7일');
+    expect(host.querySelector('.version-added')?.textContent).toContain('14일');
+    const input = host.querySelector<HTMLInputElement>('input[type=file]')!;
+    Object.defineProperty(input, 'files', { value: [new File(['new'], 'updated.md')] });
+    await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })));
+    let finish!: (value: unknown) => void;
+    vi.mocked(api).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    await act(async () => { button('v3으로 갱신').click(); button('v3으로 갱신').click(); });
+    expect(api).toHaveBeenCalledTimes(2);
+    const submitted = vi.mocked(api).mock.calls[1];
+    expect(submitted[0]).toBe('/api/v1/documents/doc_version/versions');
+    expect((submitted[1]?.body as FormData).get('base_version')).toBe('2');
+    await act(async () => finish({ version: 3, status: 'indexed' }));
+    expect(onUpdated).toHaveBeenCalledOnce();
+  });
   it('cancel never deletes, and confirmation submits only once while pending', async () => {
     const onClose = vi.fn(), onDeleted = vi.fn();
     let finish!: () => void;

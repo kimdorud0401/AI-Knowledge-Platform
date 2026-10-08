@@ -16,6 +16,9 @@
     },
     {
       "localSession": []
+    },
+    {
+      "agentBearer": []
     }
   ],
   "tags": [
@@ -2155,7 +2158,7 @@
         "summary": "접근 가능한 문서 목록",
         "responses": {
           "200": {
-            "description": "Filtered documents"
+            "description": "ACL-filtered page. documents, total, cursor (null on last page), truncated, limit."
           },
           "default": {
             "description": "Problem Details error",
@@ -2191,6 +2194,46 @@
           {
             "name": "collection",
             "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "published",
+                "approved",
+                "validated"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3099,7 +3142,14 @@
                   "token_budget": {
                     "type": "integer",
                     "minimum": 400,
-                    "maximum": 16000
+                    "maximum": 16000,
+                    "default": 2400
+                  },
+                  "collection_id": {
+                    "type": "string"
+                  },
+                  "ontology_package_id": {
+                    "type": "string"
                   }
                 }
               }
@@ -11851,6 +11901,1012 @@
         ],
         "description": "Stop before the next item; the current item may finish. Resume using start."
       }
+    },
+    "/documents/compare": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "operationId": "compareDocumentVersions",
+        "summary": "지정 문서 버전 원문 비교",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "left",
+                  "right"
+                ],
+                "properties": {
+                  "left": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "document_id"
+                    ],
+                    "properties": {
+                      "document_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "version": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  },
+                  "right": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "document_id"
+                    ],
+                    "properties": {
+                      "document_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "version": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "left/right source versions, deterministic diff, and immutable source references."
+          },
+          "default": {
+            "$ref": "#/components/responses/problemResponse"
+          }
+        },
+        "x-source-route": "src/server/app.ts"
+      }
+    },
+    "/documents/{id}/versions": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "operationId": "replaceDocumentVersion",
+        "summary": "현재 문서를 새 파일로 갱신 (관리자)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file",
+                  "base_version"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "base_version": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Identical current content / replay, no extra version."
+          },
+          "201": {
+            "description": "New immutable document version. Returns documentId, versionId, version, contentHash, status."
+          },
+          "409": {
+            "description": "Stale base version or another document already owns the content hash."
+          },
+          "default": {
+            "$ref": "#/components/responses/problemResponse"
+          }
+        },
+        "x-source-route": "src/server/app.ts"
+      }
+    },
+    "/documents/{id}/versions/{version}": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "operationId": "readDocumentVersion",
+        "summary": "지정 버전 원문과 해시 조회",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Immutable version content subject to current document/fragment access."
+          },
+          "default": {
+            "$ref": "#/components/responses/problemResponse"
+          }
+        },
+        "x-source-route": "src/server/app.ts"
+      }
+    },
+    "/context-packs/{id}/compact": {
+      "post": {
+        "tags": [
+          "Agent"
+        ],
+        "operationId": "compactContextPack",
+        "summary": "실제 추정 크기에 맞게 압축해 새 Pack 저장",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token_budget": {
+                    "type": "integer",
+                    "minimum": 400,
+                    "maximum": 16000,
+                    "default": 1600
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "New persisted pack; provenance.refreshed_from points to the unchanged original."
+          },
+          "422": {
+            "description": "The metadata cannot fit in the requested budget."
+          },
+          "default": {
+            "$ref": "#/components/responses/problemResponse"
+          }
+        },
+        "x-source-route": "src/server/app.ts"
+      }
+    },
+    "/agent-connections": {
+      "get": {
+        "operationId": "listAgentConnections",
+        "summary": "List the signed-in account’s remote Agent connections and delegable scope",
+        "responses": {
+          "200": {
+            "description": "Connection settings (supported false outside local account mode)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "supported": {
+                      "type": "boolean"
+                    },
+                    "connections": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AgentConnection"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "localSession": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createAgentConnection",
+        "summary": "Issue a scoped remote Agent connection from a same-origin local account session",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "scopes": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "knowledge:read",
+                        "documents:write",
+                        "knowledge:propose",
+                        "tasks:execute"
+                      ]
+                    },
+                    "default": [
+                      "knowledge:read"
+                    ]
+                  },
+                  "collection_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "project_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "clearance": {
+                    "enum": [
+                      "public",
+                      "internal",
+                      "confidential",
+                      "restricted"
+                    ]
+                  },
+                  "expires_in_days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 90,
+                    "default": 30
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "One-time credentials; Cache-Control: no-store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentCredential"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "localSession": []
+          }
+        ]
+      }
+    },
+    "/agent-connections/{id}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "delete": {
+        "operationId": "revokeAgentConnection",
+        "summary": "Revoke a connection and its active Agent sessions",
+        "responses": {
+          "204": {
+            "description": "Revoked"
+          },
+          "401": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "localSession": []
+          }
+        ]
+      }
+    },
+    "/auth/agent/token": {
+      "servers": [
+        {
+          "url": "/"
+        }
+      ],
+      "post": {
+        "operationId": "refreshAgentCredential",
+        "security": [],
+        "summary": "Rotate an Agent access token and single-use refresh token",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "grant_type",
+                  "refresh_token"
+                ],
+                "properties": {
+                  "grant_type": {
+                    "const": "refresh_token"
+                  },
+                  "refresh_token": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rotated credentials; previous access and refresh tokens are invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentCredential"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/.well-known/oauth-protected-resource": {
+      "servers": [
+        {
+          "url": "/"
+        }
+      ],
+      "get": {
+        "operationId": "getOAuthProtectedResource",
+        "security": [],
+        "summary": "Discover the configured OIDC authorization server for MCP (OIDC mode only)",
+        "responses": {
+          "200": {
+            "description": "RFC 9728 protected resource metadata"
+          },
+          "404": {
+            "description": "OIDC is not configured; local accounts use preconfigured Agent Bearer credentials"
+          }
+        }
+      }
+    },
+    "/.well-known/oauth-protected-resource/mcp": {
+      "servers": [
+        {
+          "url": "/"
+        }
+      ],
+      "get": {
+        "operationId": "getMcpOAuthProtectedResource",
+        "security": [],
+        "summary": "Discover the configured OIDC authorization server for MCP (OIDC mode only)",
+        "responses": {
+          "200": {
+            "description": "RFC 9728 protected resource metadata"
+          },
+          "404": {
+            "description": "OIDC is not configured; local accounts use preconfigured Agent Bearer credentials"
+          }
+        }
+      }
+    },
+    "/documents/{id}/source-provenance": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getSourceProvenance",
+        "summary": "Read original source identity, immutable hash, origin and reviewed trust for a document version",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "version",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Source provenance and optimistic revision"
+          },
+          "400": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "reviewSourceProvenance",
+        "summary": "Human curator attestation of original source trust; Agent credentials cannot self-attest",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "revision",
+                  "reason"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "revision": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 2000
+                  },
+                  "trust_level": {
+                    "enum": [
+                      "unreviewed",
+                      "verified",
+                      "disputed"
+                    ]
+                  },
+                  "source_class": {
+                    "enum": [
+                      "unknown",
+                      "primary",
+                      "secondary",
+                      "personal_note"
+                    ]
+                  },
+                  "content_origin": {
+                    "enum": [
+                      "unknown",
+                      "human",
+                      "ai_generated"
+                    ]
+                  },
+                  "origin_group": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "original_url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "published_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "valid_from": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "valid_to": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated provenance with preserved before/after review history"
+          },
+          "400": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/knowledge-changes": {
+      "get": {
+        "operationId": "listKnowledgeChanges",
+        "summary": "Page through changes within the current caller and source permissions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "verifying",
+                "held",
+                "applied",
+                "rejected",
+                "rolled_back"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ACL-bound continuation; a non-null cursor can lead to an empty final page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "changes": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/KnowledgeChange"
+                      }
+                    },
+                    "cursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "limit": {
+                      "type": "integer"
+                    },
+                    "can_manage": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "proposeKnowledgeChange",
+        "summary": "Verify extractive claims and automatically apply grounded Wiki/FAQ changes; hold uncertain cases",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeProposal"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Stored proposal, verification and before/after snapshots",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeChange"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Stored proposal, verification and before/after snapshots",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeChange"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/knowledge-changes/{id}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getKnowledgeChange",
+        "summary": "Read a visible knowledge change and its verification reasons",
+        "responses": {
+          "200": {
+            "description": "Stored proposal, verification and before/after snapshots",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeChange"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/knowledge-changes/{id}/rollback": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "rollbackKnowledgeChange",
+        "summary": "Human curator restores the previous snapshot only if no later edit conflicts",
+        "responses": {
+          "200": {
+            "description": "Stored proposal, verification and before/after snapshots",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeChange"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -11876,6 +12932,11 @@
         "in": "cookie",
         "name": "paikp_session",
         "description": "Local authentication; state-changing browser calls require a same-origin Origin header."
+      },
+      "agentBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Scoped Agent access token issued from an active local account. Rotate through /auth/agent/token."
       }
     },
     "parameters": {
@@ -12199,6 +13260,287 @@
           }
         ],
         "description": "UTF-8 normalized JSON up to 8 MB. Document keys must be unique. Generate uses original evidence from the selected collection; import indexes supplied Markdown. All resulting Wiki pages are drafts."
+      },
+      "AgentConnection": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "scopes",
+          "collection_ids",
+          "expires_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner_id": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "collection_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "project_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "clearance": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revoked_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_used_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string"
+          }
+        }
+      },
+      "AgentCredential": {
+        "type": "object",
+        "required": [
+          "connection_id",
+          "access_token",
+          "refresh_token",
+          "token_type",
+          "expires_in"
+        ],
+        "properties": {
+          "connection_id": {
+            "type": "string"
+          },
+          "connection": {
+            "$ref": "#/components/schemas/AgentConnection"
+          },
+          "access_token": {
+            "type": "string",
+            "description": "Displayed only at issuance. Stored server-side as a hash."
+          },
+          "refresh_token": {
+            "type": "string",
+            "description": "Single-use rotating refresh token. Replay revokes the connection."
+          },
+          "token_type": {
+            "const": "Bearer"
+          },
+          "expires_in": {
+            "type": "integer",
+            "maximum": 3600
+          },
+          "access_expires_at": {
+            "type": "string"
+          },
+          "refresh_expires_at": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          }
+        }
+      },
+      "KnowledgeProposal": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "target_type",
+          "claims",
+          "request_key"
+        ],
+        "properties": {
+          "target_type": {
+            "enum": [
+              "wiki",
+              "faq"
+            ]
+          },
+          "target_id": {
+            "type": "string"
+          },
+          "base_revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "description": "Required with target_id; hash returned by page-management."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "request_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{8,128}$",
+            "description": "Same caller/key/payload is idempotent; a different payload conflicts."
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "claims": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "text",
+                "evidence"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 4,
+                  "maxLength": 4000
+                },
+                "evidence": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "evidence_id",
+                      "document_version",
+                      "content_hash",
+                      "quote"
+                    ],
+                    "properties": {
+                      "evidence_id": {
+                        "type": "string",
+                        "maxLength": 150
+                      },
+                      "document_version": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "content_hash": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "quote": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 30000,
+                        "description": "Complete source fragment, preserving its qualifiers."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "KnowledgeChange": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "proposal",
+          "verification",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "target_type": {
+            "enum": [
+              "wiki",
+              "faq"
+            ]
+          },
+          "target_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requested_by": {
+            "type": "string"
+          },
+          "connection_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "verifying",
+              "held",
+              "applied",
+              "rejected",
+              "rolled_back"
+            ]
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/KnowledgeProposal"
+          },
+          "verification": {
+            "type": "object",
+            "description": "Rule version, source hashes, claim-specific reasons, conflict scan completeness and commit recheck."
+          },
+          "before": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "after": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "applied_revision": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       }
     }
   }

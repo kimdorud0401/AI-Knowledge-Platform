@@ -1,0 +1,89 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api, formatDate } from '../api';
+import { useResource } from '../use-resource';
+import { Badge, Empty, ErrorNotice, Loading, RefreshButton, SuccessNotice } from './ui';
+import type { Json } from '../types';
+import './knowledge-changes.css';
+
+const statusNames: Record<string, string> = { verifying: '검증 중', held: '보류', applied: '자동 반영', rejected: '거절', rolled_back: '복구됨' };
+const reasonNames: Record<string, string> = {
+  EVIDENCE_UNAVAILABLE: '근거를 찾을 수 없거나 접근할 수 없습니다.', SOURCE_VERSION_CHANGED: '제안 이후 원문 버전이나 해시가 바뀌었습니다.',
+  QUOTE_NOT_IN_SOURCE: '인용문이 원문과 일치하지 않습니다.', INCOMPLETE_QUOTE_CONTEXT: '주변 맥락이 빠진 인용입니다.', SEMANTIC_REVIEW_REQUIRED: '재서술한 의미를 추가로 검토해야 합니다.',
+  NUMBER_DATE_OR_UNIT_MISMATCH: '숫자·날짜·단위가 원문과 다릅니다.', NEGATION_MISMATCH: '긍정·부정 표현이 원문과 다릅니다.',
+  QUALIFIED_OR_AMBIGUOUS_SOURCE: '가정·예시·불확실한 표현을 포함한 원문입니다.', DERIVED_OR_CIRCULAR_SOURCE: 'AI 생성·파생 자료를 원문 근거로 사용할 수 없습니다.',
+  SOURCE_NOT_VERIFIED: '출처와 작성 주체를 먼저 검토해야 합니다.', SOURCE_TIME_MISMATCH: '주장의 기준 시점과 근거의 유효 기간이 다릅니다.',
+  SOURCE_PROVENANCE_MISSING: '원문 출처나 해시 기록이 불완전합니다.', INDEPENDENT_SOURCE_REQUIRED: '검토된 1차 자료 또는 독립적인 두 출처가 필요합니다.',
+  UNRESOLVED_SOURCE_CONFLICT: '다른 원문에 상충하는 주장이 있습니다.', CONFLICT_SCAN_INCOMPLETE: '조회 가능한 자료가 검사 한도를 넘어 충돌 검사를 완료하지 못했습니다.',
+  SOURCE_CHECK_BUDGET_EXCEEDED: '원문 분량이 검사 한도를 초과했습니다. 제안을 나누어 주세요.', VERIFIER_UNAVAILABLE: '검증을 완료하지 못했습니다. 다시 시도하세요.',
+  AUTHORIZATION_CHANGED: '검증 중 Agent 권한이 변경되거나 회수되었습니다.', TARGET_UNAVAILABLE: '변경 대상을 더 이상 조회할 수 없습니다.', TARGET_REVISION_CHANGED: '검증 중 대상 지식이 편집되었습니다.',
+  SOURCE_CHANGED_DURING_VERIFICATION: '검증 중 원문이나 출처 신뢰가 변경되었습니다.', TITLE_NOT_GROUNDED: '제목이 원문이나 검증된 주장에 근거하지 않습니다.',
+};
+const explain = (reason: string) => reasonNames[reason] || `추가 검토가 필요합니다 (${reason}).`;
+const snapshotText = (snapshot: Json | null) => {
+  if (!snapshot) return '(새 지식)';
+  let sections: unknown[] = [];
+  try { const body = JSON.parse(snapshot.body_json || '{}'); if (Array.isArray(body.sections)) sections = body.sections; } catch { /* Legacy snapshot without structured body. */ }
+  return [...new Set([snapshot.title, snapshot.summary, ...sections.map((section) => typeof section === 'string' ? section : JSON.stringify(section))].filter(Boolean))].join('\n\n');
+};
+
+export function KnowledgeChangeHistory() {
+  const [status, setStatus] = useState('');
+  const url = `/api/v1/knowledge-changes${status ? `?status=${status}` : ''}`;
+  const loader = useCallback((signal: AbortSignal) => api<Json>(url, { signal }), [url]);
+  const { data, loading, error, reload } = useResource(loader);
+  const [more, setMore] = useState<Json | null>(null);
+  const [moreLoading, setMoreLoading] = useState(false);
+  const [action, setAction] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [confirmId, setConfirmId] = useState('');
+  const paging = useRef<AbortController | null>(null);
+  useEffect(() => { setMore(null); setConfirmId(''); paging.current?.abort(); setMoreLoading(false); return () => paging.current?.abort(); }, [url, data]);
+  const rows: Json[] = more?.changes || data?.changes || [];
+  const cursor = more ? more.cursor : data?.cursor;
+  const loadMore = async () => {
+    if (!cursor || moreLoading) return;
+    const controller = new AbortController(); paging.current = controller; setMoreLoading(true); setActionError('');
+    try {
+      const next = await api<Json>(`${url}${url.includes('?') ? '&' : '?'}cursor=${encodeURIComponent(cursor)}`, { signal: controller.signal });
+      if (!controller.signal.aborted) setMore({ ...next, changes: [...rows, ...next.changes] });
+    } catch (value) { if (!controller.signal.aborted) setActionError(value instanceof Error ? value.message : '추가 이력을 불러오지 못했습니다.'); }
+    finally { if (!controller.signal.aborted) setMoreLoading(false); }
+  };
+  const run = async (change: Json, kind: 'retry' | 'rollback') => {
+    if (action) return;
+    setAction(change.id); setActionError(''); setNotice('');
+    try {
+      const result = await api<Json>(kind === 'rollback' ? `/api/v1/knowledge-changes/${change.id}/rollback` : '/api/v1/knowledge-changes', {
+        method: 'POST', body: JSON.stringify(kind === 'rollback' ? {} : { ...change.proposal, request_key: crypto.randomUUID() }) });
+      setNotice(kind === 'rollback' ? '자동 반영을 복구하고 이력을 보존했습니다.' : result.status === 'applied' ? '다시 검증한 변경을 자동 반영했습니다.' : '재검증 결과 보류되었습니다. 새 이력의 사유를 확인하세요.');
+      setConfirmId(''); await reload();
+    } catch (value) { setActionError(value instanceof Error ? value.message : '변경을 처리하지 못했습니다.'); }
+    finally { setAction(''); }
+  };
+  return <section className="panel knowledge-change-history" aria-label="지식 변경 이력">
+    <div className="panel-head"><div><h2>지식 변경 이력</h2><p>근거 검증을 통과한 Wiki·FAQ는 자동 반영됩니다. 보류 사유와 이전 내용을 확인할 수 있습니다.</p></div><RefreshButton loading={loading} disabled={!!action} onClick={reload} /></div>
+    <p className="verification-policy">자동 반영은 검토된 출처와 온전하게 일치하는 주장을 대상으로 합니다. 재서술·불확실한 맥락·상충하는 원문은 보류합니다.</p>
+    <label className="change-filter">변경 상태<select aria-label="지식 변경 상태" value={status} disabled={!!action} onChange={(event) => setStatus(event.target.value)}><option value="">전체</option>{Object.entries(statusNames).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
+    {error && <ErrorNotice message={error} onRetry={reload} />}{actionError && <ErrorNotice message={actionError} />}{notice && <SuccessNotice message={notice} />}
+    {loading && <Loading label="지식 변경을 불러오고 있습니다" />}
+    {!loading && !error && rows.length === 0 && <Empty title="지식 변경 이력이 없습니다" body="연결된 Agent가 근거와 함께 지식 변경을 제안하면 이곳에 기록됩니다." />}
+    {!loading && rows.map((change) => <details className="knowledge-change" key={change.id}>
+      <summary><Badge tone={change.status === 'applied' ? 'green' : change.status === 'held' ? 'amber' : 'neutral'}>{statusNames[change.status]}</Badge><strong>{change.after?.title || change.proposal.title || change.proposal.claims[0]?.text || '지식 변경'}</strong><time>{formatDate(change.created_at, true)}</time></summary>
+      <div className="change-detail"><p>{change.connection_id ? '원격 Agent 요청' : '사용자 요청'} · {change.target_type === 'wiki' ? 'Wiki' : 'FAQ'} · {change.proposal.claims.length}개 주장</p>
+        {change.verification.hold_reasons?.length > 0 && <ul>{change.verification.hold_reasons.map((reason: string) => <li key={reason}>{explain(reason)}</li>)}</ul>}
+        <ol className="claim-checks">{change.proposal.claims.map((claim: Json) => {
+          const check = change.verification.claims?.find((item: Json) => item.claim_id === claim.id);
+          return <li key={claim.id}><b>{claim.text}</b><span>{check?.supported ? '원문 일치 검사 통과' : '검토 필요'}</span>
+            {check?.reasons?.length > 0 && <ul>{check.reasons.map((reason: string) => <li key={reason}>{explain(reason)}</li>)}</ul>}
+            <details><summary>근거 {claim.evidence.length}개 확인</summary>{claim.evidence.map((anchor: Json, index: number) => <blockquote key={`${anchor.evidence_id}-${index}`}><p>{anchor.quote}</p><footer>원문 v{anchor.document_version} · {anchor.evidence_id}<br /><small>해시 {anchor.content_hash}</small></footer></blockquote>)}</details>
+          </li>;
+        })}</ol>
+        {change.after && <div className="change-diff" aria-label="지식 변경 전후"><div><h3>반영 전</h3><pre>{snapshotText(change.before)}</pre></div><div><h3>반영 후</h3><pre>{snapshotText(change.after)}</pre></div></div>}
+        {data?.can_manage && change.status === 'held' && <button type="button" className="outline-button" disabled={!!action} onClick={() => void run(change, 'retry')}>{action === change.id ? '재검증 중…' : '같은 제안 다시 검증'}</button>}
+        {data?.can_manage && change.status === 'applied' && (confirmId !== change.id ? <button type="button" className="outline-button" disabled={!!action} onClick={() => setConfirmId(change.id)}>자동 반영 복구</button> : <div className="change-restore-confirm"><p>{change.before ? '반영 전 내용으로 복구합니다.' : '이번에 생성한 지식을 삭제 상태로 바꿉니다.'} 이후 다른 편집이 있으면 복구하지 않습니다.</p><button type="button" className="outline-button danger-button" disabled={!!action} onClick={() => void run(change, 'rollback')}>{action === change.id ? '복구 중…' : '복구 실행'}</button><button type="button" className="outline-button" disabled={!!action} onClick={() => setConfirmId('')}>취소</button></div>)}
+      </div>
+    </details>)}
+    {cursor && !loading && <button type="button" className="outline-button" disabled={moreLoading} onClick={loadMore}>{moreLoading ? '불러오는 중…' : '변경 이력 더 보기'}</button>}
+  </section>;
+}

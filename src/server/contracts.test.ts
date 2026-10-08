@@ -15,7 +15,7 @@ describe('v1.1 source-of-contract artifacts', () => {
     for (const layer of stack) {
       if (!layer.route) continue;
       for (const path of [layer.route.path].flat()) {
-        if (!/^\/(api\/v1\/|auth\/|mcp$|healthz$)/.test(path)) continue;
+        if (!/^\/(api\/v1\/|auth\/|\.well-known\/|mcp$|healthz$)/.test(path)) continue;
         const key = path.replace(/:([A-Za-z_][\w]*)/g, '{$1}');
         for (const method of Object.keys(layer.route.methods)) actual.add(`${method} ${key}`);
       }

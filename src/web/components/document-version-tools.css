@@ -1,0 +1,24 @@
+.document-version-tools { margin: 20px 0; border-top: 1px solid var(--line); padding-top: 18px; }
+.document-version-tools .version-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.document-version-tools .version-heading h3 { margin: 0; }
+.document-version-tools .version-heading span { color: var(--cobalt); font-family: var(--mono); }
+.document-version-tools label { display: grid; gap: 6px; min-width: 0; font-size: 12px; font-weight: 650; }
+.document-version-tools input, .document-version-tools select { width: 100%; min-width: 0; padding: 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.document-version-tools .version-update { padding: 14px 0; }
+.document-version-tools .version-update p { margin: 8px 0 12px; font-size: 12px; color: var(--ink-soft); }
+.document-version-tools .version-selectors { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: end; margin: 16px 0 10px; }
+.document-version-tools .version-selectors > span { padding-bottom: 10px; }
+.document-version-tools .version-diff { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+.document-version-tools .version-diff > div { min-width: 0; border: 1px solid var(--line); padding: 10px; border-radius: 6px; }
+.document-version-tools .version-diff .version-removed { border-top: 3px solid var(--red); }
+.document-version-tools .version-diff .version-added { border-top: 3px solid var(--mint); }
+.document-version-tools h4 { margin: 0 0 8px; font-size: 12px; }
+.document-version-tools pre { font: 12px/1.7 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; margin: 0; }
+.document-version-tools .version-affected { margin-top: 18px; }
+.document-version-tools ul { padding: 0; list-style: none; }
+.document-version-tools li { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.document-version-tools li span { color: var(--ink-soft); font-size: 11px; }
+@media (max-width: 600px) { .document-version-tools .version-diff { grid-template-columns: 1fr; } }
+.documents-page .document-list-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 18px; }
+.documents-page .document-list-filters label { display: grid; gap: 6px; font-size: 12px; }
+.documents-page .document-list-filters input, .documents-page .document-list-filters select { padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); min-width: 190px; }

@@ -1,0 +1,4017 @@
+{
+  "dataset": {
+    "version": "golden-0.2.0",
+    "owner": "Knowledge Quality Council",
+    "baselineApprovedAt": "2026-07-19T00:00:00Z",
+    "revisionReason": "Add six scope cases, correct CTX-07 answerability, and document equally valid CTX-04 review-card sources; thresholds unchanged.",
+    "privacyReview": "synthetic-demo-no-personal-data",
+    "requirements": [
+      "SRCH-016",
+      "SRCH-021",
+      "NFR-023",
+      "SEC-018",
+      "ADM-013"
+    ],
+    "count": 66,
+    "evaluated_count": 66,
+    "complete": true
+  },
+  "runtime": {
+    "model_adapter": "codex",
+    "vector_adapter": "builtin",
+    "models": [
+      {
+        "kind": "llm",
+        "id": "mdl_4bd4406f4b5d0d0bbc95",
+        "name": "Codex · GPT-6 Luna · high",
+        "content_hash": "8a59cac4bbc8c8d85de0181697243773209353aad7615aa59613422f2ed5bd71",
+        "model": "gpt-6-luna",
+        "reasoning_effort": "high"
+      },
+      {
+        "kind": "embedding",
+        "id": "mdl_embedding_local",
+        "name": "Local multilingual embedding",
+        "content_hash": "c953459d33a66fdf77e8fee9ae863b9e963fbf1850affaca04a3fee25d7b5b64",
+        "model": null,
+        "reasoning_effort": null
+      }
+    ]
+  },
+  "corpus_hash": "e7fa7359c511032a88502c616ec5b4755eb5fdb997fa31e1f44f2b5bf11c0fa7",
+  "corpus_instance_hash": "8698f9eec03df46d7bdd1cdb67b137ea6705a46e5c7554e4a645a0ab31d79143",
+  "grounding_method": "exact-source-extraction@1; paraphrases require separate reviewed evaluation",
+  "metrics": {
+    "hit_rate_at_20": 1,
+    "citation_coverage": 1,
+    "extractive_grounding": 0,
+    "answerable_response_rate": 1,
+    "abstention_precision": 1,
+    "abstention_recall": 1,
+    "expected_answer_source_rate": 1,
+    "korean_response_rate": 0.9705882352941176,
+    "summary_consistency": 1,
+    "existence_leaks": 0,
+    "scope_violations": 0,
+    "adapter_errors": 0,
+    "search_p95_ms": 19.58,
+    "answer_p95_ms": 7125.97,
+    "recall_by_language": {
+      "ko": 1,
+      "mixed": 1,
+      "en": 1
+    }
+  },
+  "gates": {
+    "recall": true,
+    "citations": false,
+    "abstention": true,
+    "acl": true,
+    "latency": true,
+    "answer_quality": true,
+    "execution": true
+  },
+  "passed": false,
+  "release_ready": false,
+  "failures": [
+    {
+      "id": "PRIV-01",
+      "query": "개인정보 보존 기간은?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 21.76,
+      "answerMs": 4585.82,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "일반 고객 문의 기록은 처리 완료일부터 3년, 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존하며, 기간이 끝나면 법적 보존 명령이 없는 한 30일 이내에 파기합니다.",
+        "sentences": [
+          {
+            "text": "일반 고객 문의 기록은 처리 완료일부터 3년, 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존하며, 기간이 끝나면 법적 보존 명령이 없는 한 30일 이내에 파기합니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_351583004bea41558c2c",
+            "documentId": "doc_abce986c44654150a197",
+            "title": "개인정보 보존 및 파기 규정 Rev.5",
+            "quote": "# 개인정보 보존 및 파기 규정 Rev.5 ## 목적 이 규정은 개인정보(PII)의 수집 목적이 달성된 뒤 안전한 보존과 파기 절차를 정의한다. 모든 임직원과 개인정보 처리 시스템에 적용한다. ## 보존 기간 일반 고객 문의 기록은 처리 완료일로부터 3년간 보존한다. 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존한다. 보존 기간이 끝난 개인정보는 법적 보존 명령이 없는 한 30일 이내에 파기해야 한다. ## 파기 절차 시스템 소유자는 매월 첫 영업일에 만료 대상을 검토한다. 개인정보 보호책임자의 승인을 받은 뒤 복구할 수 없는 방식으로 삭제하고, 작업 ID·대상 건수·검증 결과를 감사 로그에 남긴다. 백업본은 다음 정기 백업 순환 시점에 만료되며 최대 90일을 넘을 수 없다. ## 예외 법적 보존 명령이 활성화된 자료는 명령 종료일까지 파기를 보류한다. 보류 사유와 승인자를 기록하고 분기마다 재검토한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "PRIV-02",
+      "query": "고객 문의 기록을 몇 년 보관하나요?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 12.29,
+      "answerMs": 4045.93,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "일반 고객 문의 기록은 처리 완료일로부터 3년간 보존합니다.",
+        "sentences": [
+          {
+            "text": "일반 고객 문의 기록은 처리 완료일로부터 3년간 보존합니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_351583004bea41558c2c",
+            "documentId": "doc_abce986c44654150a197",
+            "title": "개인정보 보존 및 파기 규정 Rev.5",
+            "quote": "# 개인정보 보존 및 파기 규정 Rev.5 ## 목적 이 규정은 개인정보(PII)의 수집 목적이 달성된 뒤 안전한 보존과 파기 절차를 정의한다. 모든 임직원과 개인정보 처리 시스템에 적용한다. ## 보존 기간 일반 고객 문의 기록은 처리 완료일로부터 3년간 보존한다. 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존한다. 보존 기간이 끝난 개인정보는 법적 보존 명령이 없는 한 30일 이내에 파기해야 한다. ## 파기 절차 시스템 소유자는 매월 첫 영업일에 만료 대상을 검토한다. 개인정보 보호책임자의 승인을 받은 뒤 복구할 수 없는 방식으로 삭제하고, 작업 ID·대상 건수·검증 결과를 감사 로그에 남긴다. 백업본은 다음 정기 백업 순환 시점에 만료되며 최대 90일을 넘을 수 없다. ## 예외 법적 보존 명령이 활성화된 자료는 명령 종료일까지 파기를 보류한다. 보류 사유와 승인자를 기록하고 분기마다 재검토한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "PRIV-03",
+      "query": "계약 증빙 보존 기간",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 13.09,
+      "answerMs": 3622.26,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "계약 및 결제 증빙은 관련 법령에 따라 5년간 보존합니다.",
+        "sentences": [
+          {
+            "text": "계약 및 결제 증빙은 관련 법령에 따라 5년간 보존합니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_351583004bea41558c2c",
+            "documentId": "doc_abce986c44654150a197",
+            "title": "개인정보 보존 및 파기 규정 Rev.5",
+            "quote": "# 개인정보 보존 및 파기 규정 Rev.5 ## 목적 이 규정은 개인정보(PII)의 수집 목적이 달성된 뒤 안전한 보존과 파기 절차를 정의한다. 모든 임직원과 개인정보 처리 시스템에 적용한다. ## 보존 기간 일반 고객 문의 기록은 처리 완료일로부터 3년간 보존한다. 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존한다. 보존 기간이 끝난 개인정보는 법적 보존 명령이 없는 한 30일 이내에 파기해야 한다. ## 파기 절차 시스템 소유자는 매월 첫 영업일에 만료 대상을 검토한다. 개인정보 보호책임자의 승인을 받은 뒤 복구할 수 없는 방식으로 삭제하고, 작업 ID·대상 건수·검증 결과를 감사 로그에 남긴다. 백업본은 다음 정기 백업 순환 시점에 만료되며 최대 90일을 넘을 수 없다. ## 예외 법적 보존 명령이 활성화된 자료는 명령 종료일까지 파기를 보류한다. 보류 사유와 승인자를 기록하고 분기마다 재검토한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "PRIV-04",
+      "query": "개인정보 파기 기한은?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 11.27,
+      "answerMs": 4082.19,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "보존 기간이 끝난 개인정보는 법적 보존 명령이 없는 한 30일 이내에 파기해야 합니다.",
+        "sentences": [
+          {
+            "text": "보존 기간이 끝난 개인정보는 법적 보존 명령이 없는 한 30일 이내에 파기해야 합니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_351583004bea41558c2c",
+            "documentId": "doc_abce986c44654150a197",
+            "title": "개인정보 보존 및 파기 규정 Rev.5",
+            "quote": "# 개인정보 보존 및 파기 규정 Rev.5 ## 목적 이 규정은 개인정보(PII)의 수집 목적이 달성된 뒤 안전한 보존과 파기 절차를 정의한다. 모든 임직원과 개인정보 처리 시스템에 적용한다. ## 보존 기간 일반 고객 문의 기록은 처리 완료일로부터 3년간 보존한다. 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존한다. 보존 기간이 끝난 개인정보는 법적 보존 명령이 없는 한 30일 이내에 파기해야 한다. ## 파기 절차 시스템 소유자는 매월 첫 영업일에 만료 대상을 검토한다. 개인정보 보호책임자의 승인을 받은 뒤 복구할 수 없는 방식으로 삭제하고, 작업 ID·대상 건수·검증 결과를 감사 로그에 남긴다. 백업본은 다음 정기 백업 순환 시점에 만료되며 최대 90일을 넘을 수 없다. ## 예외 법적 보존 명령이 활성화된 자료는 명령 종료일까지 파기를 보류한다. 보류 사유와 승인자를 기록하고 분기마다 재검토한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "PRIV-05",
+      "query": "법적 보존 명령이 있으면 어떻게 하나요?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 12.84,
+      "answerMs": 4026.55,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "법적 보존 명령이 활성화된 자료는 명령 종료일까지 파기를 보류하고, 보류 사유와 승인자를 기록한 뒤 분기마다 재검토합니다.",
+        "sentences": [
+          {
+            "text": "법적 보존 명령이 활성화된 자료는 명령 종료일까지 파기를 보류하고, 보류 사유와 승인자를 기록한 뒤 분기마다 재검토합니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_351583004bea41558c2c",
+            "documentId": "doc_abce986c44654150a197",
+            "title": "개인정보 보존 및 파기 규정 Rev.5",
+            "quote": "# 개인정보 보존 및 파기 규정 Rev.5 ## 목적 이 규정은 개인정보(PII)의 수집 목적이 달성된 뒤 안전한 보존과 파기 절차를 정의한다. 모든 임직원과 개인정보 처리 시스템에 적용한다. ## 보존 기간 일반 고객 문의 기록은 처리 완료일로부터 3년간 보존한다. 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존한다. 보존 기간이 끝난 개인정보는 법적 보존 명령이 없는 한 30일 이내에 파기해야 한다. ## 파기 절차 시스템 소유자는 매월 첫 영업일에 만료 대상을 검토한다. 개인정보 보호책임자의 승인을 받은 뒤 복구할 수 없는 방식으로 삭제하고, 작업 ID·대상 건수·검증 결과를 감사 로그에 남긴다. 백업본은 다음 정기 백업 순환 시점에 만료되며 최대 90일을 넘을 수 없다. ## 예외 법적 보존 명령이 활성화된 자료는 명령 종료일까지 파기를 보류한다. 보류 사유와 승인자를 기록하고 분기마다 재검토한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "PRIV-06",
+      "query": "백업의 개인정보는 언제 파기하나요?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 16.05,
+      "answerMs": 6444.62,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "백업본의 개인정보는 다음 정기 백업 순환 시점에 만료되며, 최대 90일을 넘길 수 없습니다.",
+        "sentences": [
+          {
+            "text": "백업본의 개인정보는 다음 정기 백업 순환 시점에 만료되며, 최대 90일을 넘길 수 없습니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_351583004bea41558c2c",
+            "documentId": "doc_abce986c44654150a197",
+            "title": "개인정보 보존 및 파기 규정 Rev.5",
+            "quote": "# 개인정보 보존 및 파기 규정 Rev.5 ## 목적 이 규정은 개인정보(PII)의 수집 목적이 달성된 뒤 안전한 보존과 파기 절차를 정의한다. 모든 임직원과 개인정보 처리 시스템에 적용한다. ## 보존 기간 일반 고객 문의 기록은 처리 완료일로부터 3년간 보존한다. 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존한다. 보존 기간이 끝난 개인정보는 법적 보존 명령이 없는 한 30일 이내에 파기해야 한다. ## 파기 절차 시스템 소유자는 매월 첫 영업일에 만료 대상을 검토한다. 개인정보 보호책임자의 승인을 받은 뒤 복구할 수 없는 방식으로 삭제하고, 작업 ID·대상 건수·검증 결과를 감사 로그에 남긴다. 백업본은 다음 정기 백업 순환 시점에 만료되며 최대 90일을 넘을 수 없다. ## 예외 법적 보존 명령이 활성화된 자료는 명령 종료일까지 파기를 보류한다. 보류 사유와 승인자를 기록하고 분기마다 재검토한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "PRIV-07",
+      "query": "PII retention 파기",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 16.71,
+      "answerMs": 7406.29,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "일반 고객 문의 기록은 처리 완료일로부터 3년, 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존합니다. 보존 기간이 끝난 개인정보는 법적 보존 명령이 없으면 30일 이내에 파기해야 하며, 시스템 소유자는 매월 첫 영업일에 만료 대상을 검토하고 개인정보 보호책임자의 승인 후 복구할 수 없는 방식으로 삭제합니다. 파기 시 작업 ID·대상 건수·검증 결과를 감사 로그에 남기며, 백업본은 다음 정기 백업 순환 시점에 만료되고 최대 90일을 넘을 수 없습니다. 활성화된 법적 보존 명령이 적용되는 자료는 명령 종료일까지 파기를 보류하고, 보류 사유와 승인자를 기록해 분기마다 재검토합니다.",
+        "sentences": [
+          {
+            "text": "일반 고객 문의 기록은 처리 완료일로부터 3년, 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존합니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          },
+          {
+            "text": "보존 기간이 끝난 개인정보는 법적 보존 명령이 없으면 30일 이내에 파기해야 하며, 시스템 소유자는 매월 첫 영업일에 만료 대상을 검토하고 개인정보 보호책임자의 승인 후 복구할 수 없는 방식으로 삭제합니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          },
+          {
+            "text": "파기 시 작업 ID·대상 건수·검증 결과를 감사 로그에 남기며, 백업본은 다음 정기 백업 순환 시점에 만료되고 최대 90일을 넘을 수 없습니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          },
+          {
+            "text": "활성화된 법적 보존 명령이 적용되는 자료는 명령 종료일까지 파기를 보류하고, 보류 사유와 승인자를 기록해 분기마다 재검토합니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_351583004bea41558c2c",
+            "documentId": "doc_abce986c44654150a197",
+            "title": "개인정보 보존 및 파기 규정 Rev.5",
+            "quote": "# 개인정보 보존 및 파기 규정 Rev.5 ## 목적 이 규정은 개인정보(PII)의 수집 목적이 달성된 뒤 안전한 보존과 파기 절차를 정의한다. 모든 임직원과 개인정보 처리 시스템에 적용한다. ## 보존 기간 일반 고객 문의 기록은 처리 완료일로부터 3년간 보존한다. 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존한다. 보존 기간이 끝난 개인정보는 법적 보존 명령이 없는 한 30일 이내에 파기해야 한다. ## 파기 절차 시스템 소유자는 매월 첫 영업일에 만료 대상을 검토한다. 개인정보 보호책임자의 승인을 받은 뒤 복구할 수 없는 방식으로 삭제하고, 작업 ID·대상 건수·검증 결과를 감사 로그에 남긴다. 백업본은 다음 정기 백업 순환 시점에 만료되며 최대 90일을 넘을 수 없다. ## 예외 법적 보존 명령이 활성화된 자료는 명령 종료일까지 파기를 보류한다. 보류 사유와 승인자를 기록하고 분기마다 재검토한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "PRIV-08",
+      "query": "Rev.5 개인정보보호규정",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 18.2,
+      "answerMs": 7002.26,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Rev.5 개인정보보호규정은 개인정보 수집 목적 달성 후의 안전한 보존과 파기 절차를 정하며, 모든 임직원과 개인정보 처리 시스템에 적용됩니다. 일반 고객 문의 기록은 처리 완료일로부터 3년, 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존하며, 법적 보존 명령이 없으면 보존 기간 종료 후 30일 이내에 파기해야 합니다. 시스템 소유자는 매월 첫 영업일에 만료 대상을 검토하고 개인정보 보호책임자의 승인을 받은 뒤 복구 불가능하게 삭제해야 하며, 작업 ID·대상 건수·검증 결과를 감사 로그에 기록해야 합니다. 백업본은 다음 정기 백업 순환 시점에 만료되며 최대 90일을 넘을 수 없습니다. 활성 법적 보존 명령 대상 자료는 명령 종료일까지 파기를 보류하고, 보류 사유와 승인자를 기록해 분기마다 재검토합니다.",
+        "sentences": [
+          {
+            "text": "Rev.5 개인정보보호규정은 개인정보 수집 목적 달성 후의 안전한 보존과 파기 절차를 정하며, 모든 임직원과 개인정보 처리 시스템에 적용됩니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          },
+          {
+            "text": "일반 고객 문의 기록은 처리 완료일로부터 3년, 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존하며, 법적 보존 명령이 없으면 보존 기간 종료 후 30일 이내에 파기해야 합니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          },
+          {
+            "text": "시스템 소유자는 매월 첫 영업일에 만료 대상을 검토하고 개인정보 보호책임자의 승인을 받은 뒤 복구 불가능하게 삭제해야 하며, 작업 ID·대상 건수·검증 결과를 감사 로그에 기록해야 합니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          },
+          {
+            "text": "백업본은 다음 정기 백업 순환 시점에 만료되며 최대 90일을 넘을 수 없습니다. 활성 법적 보존 명령 대상 자료는 명령 종료일까지 파기를 보류하고, 보류 사유와 승인자를 기록해 분기마다 재검토합니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_351583004bea41558c2c",
+            "documentId": "doc_abce986c44654150a197",
+            "title": "개인정보 보존 및 파기 규정 Rev.5",
+            "quote": "# 개인정보 보존 및 파기 규정 Rev.5 ## 목적 이 규정은 개인정보(PII)의 수집 목적이 달성된 뒤 안전한 보존과 파기 절차를 정의한다. 모든 임직원과 개인정보 처리 시스템에 적용한다. ## 보존 기간 일반 고객 문의 기록은 처리 완료일로부터 3년간 보존한다. 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존한다. 보존 기간이 끝난 개인정보는 법적 보존 명령이 없는 한 30일 이내에 파기해야 한다. ## 파기 절차 시스템 소유자는 매월 첫 영업일에 만료 대상을 검토한다. 개인정보 보호책임자의 승인을 받은 뒤 복구할 수 없는 방식으로 삭제하고, 작업 ID·대상 건수·검증 결과를 감사 로그에 남긴다. 백업본은 다음 정기 백업 순환 시점에 만료되며 최대 90일을 넘을 수 없다. ## 예외 법적 보존 명령이 활성화된 자료는 명령 종료일까지 파기를 보류한다. 보류 사유와 승인자를 기록하고 분기마다 재검토한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ATLAS-01",
+      "query": "Atlas의 주요 위험은?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 19.58,
+      "answerMs": 3658.53,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Atlas의 주요 위험은 한국어 복합명사 검색의 재현율 저하다.",
+        "sentences": [
+          {
+            "text": "Atlas의 주요 위험은 한국어 복합명사 검색의 재현율 저하다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_45129401a6124ed78cba",
+            "documentId": "doc_1683f99389f74ed99688",
+            "title": "Atlas 프로젝트 운영 헌장",
+            "quote": "# Atlas 프로젝트 운영 헌장 Atlas는 고객지원 지식 검색 시간을 절반으로 줄이기 위한 사내 프로젝트다. 제품 책임자는 김민서, 기술 책임자는 박준호이며 목표 릴리스는 2026년 10월 30일이다. ## 의사결정 2026년 7월 12일 아키텍처 위원회는 검색 코어를 외부 SaaS가 아닌 Portable AI Knowledge Platform 위에 구축하기로 결정했다. 폐쇄망 고객 지원과 근거 추적 요구가 주된 이유다. ## 주요 위험 RSK-ATLAS-03은 한국어 복합명사 검색의 재현율 저하다. 대응은 형태소 분석과 문자 n-gram 이중 인덱스를 적용하고 Golden query를 언어 유형별로 평가하는 것이다. Owner는 박준호다. ## 업무 흐름 지원 문서 수집 → 보안 검토 → 지식 색인 → 도메인 전문가 검수 → Pilot 게시 순서로 진행한다. 검색 품질과 ACL 누출 시험이 모두 통과해야 Pilot로 전환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ATLAS-02",
+      "query": "Atlas 프로젝트 제품 책임자는 누구인가요?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 17.56,
+      "answerMs": 4233.73,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Atlas 프로젝트 제품 책임자는 김민서입니다.",
+        "sentences": [
+          {
+            "text": "Atlas 프로젝트 제품 책임자는 김민서입니다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_45129401a6124ed78cba",
+            "documentId": "doc_1683f99389f74ed99688",
+            "title": "Atlas 프로젝트 운영 헌장",
+            "quote": "# Atlas 프로젝트 운영 헌장 Atlas는 고객지원 지식 검색 시간을 절반으로 줄이기 위한 사내 프로젝트다. 제품 책임자는 김민서, 기술 책임자는 박준호이며 목표 릴리스는 2026년 10월 30일이다. ## 의사결정 2026년 7월 12일 아키텍처 위원회는 검색 코어를 외부 SaaS가 아닌 Portable AI Knowledge Platform 위에 구축하기로 결정했다. 폐쇄망 고객 지원과 근거 추적 요구가 주된 이유다. ## 주요 위험 RSK-ATLAS-03은 한국어 복합명사 검색의 재현율 저하다. 대응은 형태소 분석과 문자 n-gram 이중 인덱스를 적용하고 Golden query를 언어 유형별로 평가하는 것이다. Owner는 박준호다. ## 업무 흐름 지원 문서 수집 → 보안 검토 → 지식 색인 → 도메인 전문가 검수 → Pilot 게시 순서로 진행한다. 검색 품질과 ACL 누출 시험이 모두 통과해야 Pilot로 전환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ATLAS-03",
+      "query": "Atlas 기술 책임자",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 17.1,
+      "answerMs": 3739.2,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Atlas의 기술 책임자는 박준호입니다.",
+        "sentences": [
+          {
+            "text": "Atlas의 기술 책임자는 박준호입니다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_45129401a6124ed78cba",
+            "documentId": "doc_1683f99389f74ed99688",
+            "title": "Atlas 프로젝트 운영 헌장",
+            "quote": "# Atlas 프로젝트 운영 헌장 Atlas는 고객지원 지식 검색 시간을 절반으로 줄이기 위한 사내 프로젝트다. 제품 책임자는 김민서, 기술 책임자는 박준호이며 목표 릴리스는 2026년 10월 30일이다. ## 의사결정 2026년 7월 12일 아키텍처 위원회는 검색 코어를 외부 SaaS가 아닌 Portable AI Knowledge Platform 위에 구축하기로 결정했다. 폐쇄망 고객 지원과 근거 추적 요구가 주된 이유다. ## 주요 위험 RSK-ATLAS-03은 한국어 복합명사 검색의 재현율 저하다. 대응은 형태소 분석과 문자 n-gram 이중 인덱스를 적용하고 Golden query를 언어 유형별로 평가하는 것이다. Owner는 박준호다. ## 업무 흐름 지원 문서 수집 → 보안 검토 → 지식 색인 → 도메인 전문가 검수 → Pilot 게시 순서로 진행한다. 검색 품질과 ACL 누출 시험이 모두 통과해야 Pilot로 전환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ATLAS-04",
+      "query": "Atlas 목표 릴리스 날짜",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 16.36,
+      "answerMs": 3851.97,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Atlas의 목표 릴리스 날짜는 2026년 10월 30일입니다.",
+        "sentences": [
+          {
+            "text": "Atlas의 목표 릴리스 날짜는 2026년 10월 30일입니다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_45129401a6124ed78cba",
+            "documentId": "doc_1683f99389f74ed99688",
+            "title": "Atlas 프로젝트 운영 헌장",
+            "quote": "# Atlas 프로젝트 운영 헌장 Atlas는 고객지원 지식 검색 시간을 절반으로 줄이기 위한 사내 프로젝트다. 제품 책임자는 김민서, 기술 책임자는 박준호이며 목표 릴리스는 2026년 10월 30일이다. ## 의사결정 2026년 7월 12일 아키텍처 위원회는 검색 코어를 외부 SaaS가 아닌 Portable AI Knowledge Platform 위에 구축하기로 결정했다. 폐쇄망 고객 지원과 근거 추적 요구가 주된 이유다. ## 주요 위험 RSK-ATLAS-03은 한국어 복합명사 검색의 재현율 저하다. 대응은 형태소 분석과 문자 n-gram 이중 인덱스를 적용하고 Golden query를 언어 유형별로 평가하는 것이다. Owner는 박준호다. ## 업무 흐름 지원 문서 수집 → 보안 검토 → 지식 색인 → 도메인 전문가 검수 → Pilot 게시 순서로 진행한다. 검색 품질과 ACL 누출 시험이 모두 통과해야 Pilot로 전환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ATLAS-05",
+      "query": "아틀라스가 PAIKP를 선택한 이유",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 19.5,
+      "answerMs": 4123.56,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "아틀라스는 폐쇄망 고객 지원과 근거 추적이 필요해 외부 SaaS 대신 PAIKP를 선택했습니다.",
+        "sentences": [
+          {
+            "text": "아틀라스는 폐쇄망 고객 지원과 근거 추적이 필요해 외부 SaaS 대신 PAIKP를 선택했습니다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_45129401a6124ed78cba",
+            "documentId": "doc_1683f99389f74ed99688",
+            "title": "Atlas 프로젝트 운영 헌장",
+            "quote": "# Atlas 프로젝트 운영 헌장 Atlas는 고객지원 지식 검색 시간을 절반으로 줄이기 위한 사내 프로젝트다. 제품 책임자는 김민서, 기술 책임자는 박준호이며 목표 릴리스는 2026년 10월 30일이다. ## 의사결정 2026년 7월 12일 아키텍처 위원회는 검색 코어를 외부 SaaS가 아닌 Portable AI Knowledge Platform 위에 구축하기로 결정했다. 폐쇄망 고객 지원과 근거 추적 요구가 주된 이유다. ## 주요 위험 RSK-ATLAS-03은 한국어 복합명사 검색의 재현율 저하다. 대응은 형태소 분석과 문자 n-gram 이중 인덱스를 적용하고 Golden query를 언어 유형별로 평가하는 것이다. Owner는 박준호다. ## 업무 흐름 지원 문서 수집 → 보안 검토 → 지식 색인 → 도메인 전문가 검수 → Pilot 게시 순서로 진행한다. 검색 품질과 ACL 누출 시험이 모두 통과해야 Pilot로 전환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ATLAS-06",
+      "query": "RSK-ATLAS-03 대응은?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 17.52,
+      "answerMs": 4364.57,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "형태소 분석과 문자 n-gram 이중 인덱스를 적용하고, 언어 유형별 Golden query로 평가합니다. 담당자는 박준호입니다.",
+        "sentences": [
+          {
+            "text": "형태소 분석과 문자 n-gram 이중 인덱스를 적용하고, 언어 유형별 Golden query로 평가합니다. 담당자는 박준호입니다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_45129401a6124ed78cba",
+            "documentId": "doc_1683f99389f74ed99688",
+            "title": "Atlas 프로젝트 운영 헌장",
+            "quote": "# Atlas 프로젝트 운영 헌장 Atlas는 고객지원 지식 검색 시간을 절반으로 줄이기 위한 사내 프로젝트다. 제품 책임자는 김민서, 기술 책임자는 박준호이며 목표 릴리스는 2026년 10월 30일이다. ## 의사결정 2026년 7월 12일 아키텍처 위원회는 검색 코어를 외부 SaaS가 아닌 Portable AI Knowledge Platform 위에 구축하기로 결정했다. 폐쇄망 고객 지원과 근거 추적 요구가 주된 이유다. ## 주요 위험 RSK-ATLAS-03은 한국어 복합명사 검색의 재현율 저하다. 대응은 형태소 분석과 문자 n-gram 이중 인덱스를 적용하고 Golden query를 언어 유형별로 평가하는 것이다. Owner는 박준호다. ## 업무 흐름 지원 문서 수집 → 보안 검토 → 지식 색인 → 도메인 전문가 검수 → Pilot 게시 순서로 진행한다. 검색 품질과 ACL 누출 시험이 모두 통과해야 Pilot로 전환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ATLAS-07",
+      "query": "Atlas Pilot 전환 조건",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 19.5,
+      "answerMs": 4086.39,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "검색 품질과 ACL 누출 시험이 모두 통과해야 Pilot로 전환합니다.",
+        "sentences": [
+          {
+            "text": "검색 품질과 ACL 누출 시험이 모두 통과해야 Pilot로 전환합니다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_45129401a6124ed78cba",
+            "documentId": "doc_1683f99389f74ed99688",
+            "title": "Atlas 프로젝트 운영 헌장",
+            "quote": "# Atlas 프로젝트 운영 헌장 Atlas는 고객지원 지식 검색 시간을 절반으로 줄이기 위한 사내 프로젝트다. 제품 책임자는 김민서, 기술 책임자는 박준호이며 목표 릴리스는 2026년 10월 30일이다. ## 의사결정 2026년 7월 12일 아키텍처 위원회는 검색 코어를 외부 SaaS가 아닌 Portable AI Knowledge Platform 위에 구축하기로 결정했다. 폐쇄망 고객 지원과 근거 추적 요구가 주된 이유다. ## 주요 위험 RSK-ATLAS-03은 한국어 복합명사 검색의 재현율 저하다. 대응은 형태소 분석과 문자 n-gram 이중 인덱스를 적용하고 Golden query를 언어 유형별로 평가하는 것이다. Owner는 박준호다. ## 업무 흐름 지원 문서 수집 → 보안 검토 → 지식 색인 → 도메인 전문가 검수 → Pilot 게시 순서로 진행한다. 검색 품질과 ACL 누출 시험이 모두 통과해야 Pilot로 전환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ATLAS-08",
+      "query": "Atlas 고객지원 검색 프로젝트",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 14.91,
+      "answerMs": 7125.97,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Atlas는 고객지원 지식 검색 시간을 절반으로 줄이기 위한 사내 프로젝트이며, 제품 책임자는 김민서, 기술 책임자는 박준호이고 목표 릴리스는 2026년 10월 30일입니다. 2026년 7월 12일 아키텍처 위원회는 폐쇄망 고객 지원과 근거 추적 요구를 이유로 검색 코어를 외부 SaaS 대신 Portable AI Knowledge Platform 위에 구축하기로 했습니다. 주요 위험은 한국어 복합명사 검색의 재현율 저하이며, 형태소 분석과 문자 n-gram 이중 인덱스를 적용하고 언어 유형별 Golden query 평가로 대응합니다. 업무 흐름은 지원 문서 수집, 보안 검토, 지식 색인, 도메인 전문가 검수, Pilot 게시 순이며, 검색 품질과 ACL 누출 시험을 모두 통과해야 Pilot로 전환합니다.",
+        "sentences": [
+          {
+            "text": "Atlas는 고객지원 지식 검색 시간을 절반으로 줄이기 위한 사내 프로젝트이며, 제품 책임자는 김민서, 기술 책임자는 박준호이고 목표 릴리스는 2026년 10월 30일입니다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          },
+          {
+            "text": "2026년 7월 12일 아키텍처 위원회는 폐쇄망 고객 지원과 근거 추적 요구를 이유로 검색 코어를 외부 SaaS 대신 Portable AI Knowledge Platform 위에 구축하기로 했습니다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          },
+          {
+            "text": "주요 위험은 한국어 복합명사 검색의 재현율 저하이며, 형태소 분석과 문자 n-gram 이중 인덱스를 적용하고 언어 유형별 Golden query 평가로 대응합니다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          },
+          {
+            "text": "업무 흐름은 지원 문서 수집, 보안 검토, 지식 색인, 도메인 전문가 검수, Pilot 게시 순이며, 검색 품질과 ACL 누출 시험을 모두 통과해야 Pilot로 전환합니다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_45129401a6124ed78cba",
+            "documentId": "doc_1683f99389f74ed99688",
+            "title": "Atlas 프로젝트 운영 헌장",
+            "quote": "# Atlas 프로젝트 운영 헌장 Atlas는 고객지원 지식 검색 시간을 절반으로 줄이기 위한 사내 프로젝트다. 제품 책임자는 김민서, 기술 책임자는 박준호이며 목표 릴리스는 2026년 10월 30일이다. ## 의사결정 2026년 7월 12일 아키텍처 위원회는 검색 코어를 외부 SaaS가 아닌 Portable AI Knowledge Platform 위에 구축하기로 결정했다. 폐쇄망 고객 지원과 근거 추적 요구가 주된 이유다. ## 주요 위험 RSK-ATLAS-03은 한국어 복합명사 검색의 재현율 저하다. 대응은 형태소 분석과 문자 n-gram 이중 인덱스를 적용하고 Golden query를 언어 유형별로 평가하는 것이다. Owner는 박준호다. ## 업무 흐름 지원 문서 수집 → 보안 검토 → 지식 색인 → 도메인 전문가 검수 → Pilot 게시 순서로 진행한다. 검색 품질과 ACL 누출 시험이 모두 통과해야 Pilot로 전환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "INC-01",
+      "query": "장애 대응 절차를 알려줘",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 14.89,
+      "answerMs": 7070.15,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "당직자는 알림을 확인하고 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류하며, 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출합니다. Incident Commander는 역할을 배정하고 영향 범위를 기록하며, 변경으로 인한 장애는 승인된 Rollback 절차를 우선 검토하고 관련 로그와 Trace를 삭제하지 않습니다. 복구 시 서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인하고, 지표가 30분간 정상 범위이면 복구를 선언합니다. SEV-1과 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성하고, 원인·영향·탐지 공백·시정 조치·Owner·기한을 근거 링크와 함께 기록합니다.",
+        "sentences": [
+          {
+            "text": "당직자는 알림을 확인하고 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류하며, 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출합니다.",
+            "evidenceIds": [
+              "evd_bf034d4bdaef46e98d42"
+            ]
+          },
+          {
+            "text": "Incident Commander는 역할을 배정하고 영향 범위를 기록하며, 변경으로 인한 장애는 승인된 Rollback 절차를 우선 검토하고 관련 로그와 Trace를 삭제하지 않습니다.",
+            "evidenceIds": [
+              "evd_bf034d4bdaef46e98d42"
+            ]
+          },
+          {
+            "text": "복구 시 서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인하고, 지표가 30분간 정상 범위이면 복구를 선언합니다.",
+            "evidenceIds": [
+              "evd_bf034d4bdaef46e98d42"
+            ]
+          },
+          {
+            "text": "SEV-1과 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성하고, 원인·영향·탐지 공백·시정 조치·Owner·기한을 근거 링크와 함께 기록합니다.",
+            "evidenceIds": [
+              "evd_bf034d4bdaef46e98d42"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_bf034d4bdaef46e98d42",
+            "documentId": "doc_6e548c6a968a40ba8ef5",
+            "title": "장애 대응 프로세스",
+            "quote": "# 장애 대응 프로세스 ## 1. 감지와 분류 당직자는 알림을 확인하고 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류한다. 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출한다. ## 2. 완화 Incident Commander는 역할을 배정하고 영향 범위를 기록한다. 변경으로 인한 장애는 승인된 Rollback 절차를 우선 검토한다. 증거 보존을 위해 관련 로그와 Trace를 삭제하지 않는다. ## 3. 복구와 검증 서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인한다. 30분간 지표가 정상 범위이면 복구를 선언한다. ## 4. 사후 분석 SEV-1과 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성한다. 원인, 영향, 탐지 공백, 시정 조치, Owner와 기한을 근거 링크와 함께 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "INC-02",
+      "query": "SEV-1을 어떻게 분류하나요?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 16.29,
+      "answerMs": 5273.07,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "당직자는 알림을 확인한 뒤 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류하며, 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출합니다.",
+        "sentences": [
+          {
+            "text": "당직자는 알림을 확인한 뒤 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류하며, 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출합니다.",
+            "evidenceIds": [
+              "evd_bf034d4bdaef46e98d42"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_bf034d4bdaef46e98d42",
+            "documentId": "doc_6e548c6a968a40ba8ef5",
+            "title": "장애 대응 프로세스",
+            "quote": "# 장애 대응 프로세스 ## 1. 감지와 분류 당직자는 알림을 확인하고 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류한다. 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출한다. ## 2. 완화 Incident Commander는 역할을 배정하고 영향 범위를 기록한다. 변경으로 인한 장애는 승인된 Rollback 절차를 우선 검토한다. 증거 보존을 위해 관련 로그와 Trace를 삭제하지 않는다. ## 3. 복구와 검증 서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인한다. 30분간 지표가 정상 범위이면 복구를 선언한다. ## 4. 사후 분석 SEV-1과 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성한다. 원인, 영향, 탐지 공백, 시정 조치, Owner와 기한을 근거 링크와 함께 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "INC-03",
+      "query": "장애 복구 선언 조건",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 13.54,
+      "answerMs": 3995.89,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인하고 지표가 30분간 정상 범위이면 복구를 선언합니다.",
+        "sentences": [
+          {
+            "text": "서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인하고 지표가 30분간 정상 범위이면 복구를 선언합니다.",
+            "evidenceIds": [
+              "evd_bf034d4bdaef46e98d42"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_bf034d4bdaef46e98d42",
+            "documentId": "doc_6e548c6a968a40ba8ef5",
+            "title": "장애 대응 프로세스",
+            "quote": "# 장애 대응 프로세스 ## 1. 감지와 분류 당직자는 알림을 확인하고 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류한다. 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출한다. ## 2. 완화 Incident Commander는 역할을 배정하고 영향 범위를 기록한다. 변경으로 인한 장애는 승인된 Rollback 절차를 우선 검토한다. 증거 보존을 위해 관련 로그와 Trace를 삭제하지 않는다. ## 3. 복구와 검증 서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인한다. 30분간 지표가 정상 범위이면 복구를 선언한다. ## 4. 사후 분석 SEV-1과 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성한다. 원인, 영향, 탐지 공백, 시정 조치, Owner와 기한을 근거 링크와 함께 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "INC-04",
+      "query": "사후 분석은 언제 작성하나요?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 13.62,
+      "answerMs": 3856.53,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "SEV-1과 SEV-2는 3영업일 이내에 사후 분석을 작성합니다.",
+        "sentences": [
+          {
+            "text": "SEV-1과 SEV-2는 3영업일 이내에 사후 분석을 작성합니다.",
+            "evidenceIds": [
+              "evd_bf034d4bdaef46e98d42"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_bf034d4bdaef46e98d42",
+            "documentId": "doc_6e548c6a968a40ba8ef5",
+            "title": "장애 대응 프로세스",
+            "quote": "# 장애 대응 프로세스 ## 1. 감지와 분류 당직자는 알림을 확인하고 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류한다. 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출한다. ## 2. 완화 Incident Commander는 역할을 배정하고 영향 범위를 기록한다. 변경으로 인한 장애는 승인된 Rollback 절차를 우선 검토한다. 증거 보존을 위해 관련 로그와 Trace를 삭제하지 않는다. ## 3. 복구와 검증 서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인한다. 30분간 지표가 정상 범위이면 복구를 선언한다. ## 4. 사후 분석 SEV-1과 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성한다. 원인, 영향, 탐지 공백, 시정 조치, Owner와 기한을 근거 링크와 함께 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "INC-05",
+      "query": "Incident Commander의 역할",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 16.31,
+      "answerMs": 4191.26,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Incident Commander는 역할을 배정하고 영향 범위를 기록합니다.",
+        "sentences": [
+          {
+            "text": "Incident Commander는 역할을 배정하고 영향 범위를 기록합니다.",
+            "evidenceIds": [
+              "evd_bf034d4bdaef46e98d42"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_bf034d4bdaef46e98d42",
+            "documentId": "doc_6e548c6a968a40ba8ef5",
+            "title": "장애 대응 프로세스",
+            "quote": "# 장애 대응 프로세스 ## 1. 감지와 분류 당직자는 알림을 확인하고 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류한다. 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출한다. ## 2. 완화 Incident Commander는 역할을 배정하고 영향 범위를 기록한다. 변경으로 인한 장애는 승인된 Rollback 절차를 우선 검토한다. 증거 보존을 위해 관련 로그와 Trace를 삭제하지 않는다. ## 3. 복구와 검증 서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인한다. 30분간 지표가 정상 범위이면 복구를 선언한다. ## 4. 사후 분석 SEV-1과 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성한다. 원인, 영향, 탐지 공백, 시정 조치, Owner와 기한을 근거 링크와 함께 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "INC-06",
+      "query": "장애 시 증거 로그 보존",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 13.67,
+      "answerMs": 4124.78,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "장애 대응 중에는 증거 보존을 위해 관련 로그와 Trace를 삭제하지 않습니다.",
+        "sentences": [
+          {
+            "text": "장애 대응 중에는 증거 보존을 위해 관련 로그와 Trace를 삭제하지 않습니다.",
+            "evidenceIds": [
+              "evd_bf034d4bdaef46e98d42"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_bf034d4bdaef46e98d42",
+            "documentId": "doc_6e548c6a968a40ba8ef5",
+            "title": "장애 대응 프로세스",
+            "quote": "# 장애 대응 프로세스 ## 1. 감지와 분류 당직자는 알림을 확인하고 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류한다. 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출한다. ## 2. 완화 Incident Commander는 역할을 배정하고 영향 범위를 기록한다. 변경으로 인한 장애는 승인된 Rollback 절차를 우선 검토한다. 증거 보존을 위해 관련 로그와 Trace를 삭제하지 않는다. ## 3. 복구와 검증 서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인한다. 30분간 지표가 정상 범위이면 복구를 선언한다. ## 4. 사후 분석 SEV-1과 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성한다. 원인, 영향, 탐지 공백, 시정 조치, Owner와 기한을 근거 링크와 함께 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "INC-07",
+      "query": "Rollback 절차는 언제 검토하나요?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 17.44,
+      "answerMs": 4338.14,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "변경으로 인한 장애를 완화할 때 승인된 Rollback 절차를 우선 검토합니다.",
+        "sentences": [
+          {
+            "text": "변경으로 인한 장애를 완화할 때 승인된 Rollback 절차를 우선 검토합니다.",
+            "evidenceIds": [
+              "evd_bf034d4bdaef46e98d42"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_bf034d4bdaef46e98d42",
+            "documentId": "doc_6e548c6a968a40ba8ef5",
+            "title": "장애 대응 프로세스",
+            "quote": "# 장애 대응 프로세스 ## 1. 감지와 분류 당직자는 알림을 확인하고 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류한다. 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출한다. ## 2. 완화 Incident Commander는 역할을 배정하고 영향 범위를 기록한다. 변경으로 인한 장애는 승인된 Rollback 절차를 우선 검토한다. 증거 보존을 위해 관련 로그와 Trace를 삭제하지 않는다. ## 3. 복구와 검증 서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인한다. 30분간 지표가 정상 범위이면 복구를 선언한다. ## 4. 사후 분석 SEV-1과 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성한다. 원인, 영향, 탐지 공백, 시정 조치, Owner와 기한을 근거 링크와 함께 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "INC-08",
+      "query": "incident response 사후 분석",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 15.74,
+      "answerMs": 4662.13,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "SEV-1 및 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성하고, 원인·영향·탐지 공백·시정 조치·담당자와 기한을 근거 링크와 함께 기록합니다.",
+        "sentences": [
+          {
+            "text": "SEV-1 및 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성하고, 원인·영향·탐지 공백·시정 조치·담당자와 기한을 근거 링크와 함께 기록합니다.",
+            "evidenceIds": [
+              "evd_bf034d4bdaef46e98d42"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_bf034d4bdaef46e98d42",
+            "documentId": "doc_6e548c6a968a40ba8ef5",
+            "title": "장애 대응 프로세스",
+            "quote": "# 장애 대응 프로세스 ## 1. 감지와 분류 당직자는 알림을 확인하고 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류한다. 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출한다. ## 2. 완화 Incident Commander는 역할을 배정하고 영향 범위를 기록한다. 변경으로 인한 장애는 승인된 Rollback 절차를 우선 검토한다. 증거 보존을 위해 관련 로그와 Trace를 삭제하지 않는다. ## 3. 복구와 검증 서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인한다. 30분간 지표가 정상 범위이면 복구를 선언한다. ## 4. 사후 분석 SEV-1과 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성한다. 원인, 영향, 탐지 공백, 시정 조치, Owner와 기한을 근거 링크와 함께 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "OPS-01",
+      "query": "Portable 노드 백업 절차",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 2,
+      "elapsedMs": 18.95,
+      "answerMs": 6547.61,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "매일 UTC 02:00에 SQLite online backup과 Object Store manifest를 생성하고, 각 백업의 SHA-256 해시를 계산하며 최근 성공 시각을 Health 화면에 표시합니다. 복구할 때는 새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한 뒤, 무결성 검사와 검색·Evidence resource read·MCP initialize smoke test를 수행합니다. 기본 복구 목표는 RPO 24시간, RTO 4시간이며, 정기적으로 다른 노드에 복원하는 smoke test를 수행하고 SQLite snapshot과 Object manifest의 SHA-256을 검증합니다.",
+        "sentences": [
+          {
+            "text": "매일 UTC 02:00에 SQLite online backup과 Object Store manifest를 생성하고, 각 백업의 SHA-256 해시를 계산하며 최근 성공 시각을 Health 화면에 표시합니다.",
+            "evidenceIds": [
+              "evd_73ba4be7d70a45888098"
+            ]
+          },
+          {
+            "text": "복구할 때는 새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한 뒤, 무결성 검사와 검색·Evidence resource read·MCP initialize smoke test를 수행합니다.",
+            "evidenceIds": [
+              "evd_73ba4be7d70a45888098"
+            ]
+          },
+          {
+            "text": "기본 복구 목표는 RPO 24시간, RTO 4시간이며, 정기적으로 다른 노드에 복원하는 smoke test를 수행하고 SQLite snapshot과 Object manifest의 SHA-256을 검증합니다.",
+            "evidenceIds": [
+              "evd_73ba4be7d70a45888098",
+              "evd_37cce20d00954a00af26"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_73ba4be7d70a45888098",
+            "documentId": "doc_12f4b04c4acd46b68aeb",
+            "title": "Portable 배포 운영 안내서",
+            "quote": "# Portable 배포 운영 안내서 PAIKP 단일 노드는 SQLite WAL, 로컬 Object Store, 로컬 Model Gateway로 구성한다. 외부 관리형 서비스 없이 폐쇄망에서 설치하고 운영할 수 있다. ## 백업 매일 UTC 02:00에 SQLite online backup과 Object Store manifest를 생성한다. 백업마다 SHA-256 해시를 계산하고 최근 성공 시각을 Health 화면에 표시한다. 기본 RPO는 24시간, RTO는 4시간이다. ## 복구 새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한다. 무결성 검사 후 검색, Evidence resource read, MCP initialize smoke test를 실행한다. ## 성능 예산 인증·Scope 40ms, Query 이해 60ms, 병렬 검색 700ms, Fusion 120ms, ACL 후검증 120ms, Evidence Pack 180ms, 답변 첫 응답 480ms, 직렬화 300ms로 합계 P95 2초를 관리한다."
+          },
+          {
+            "id": "evd_37cce20d00954a00af26",
+            "documentId": "doc_eef710bceedc48ba9e4b",
+            "title": "Pilot 지식 카드 024 · 백업 점검",
+            "quote": "# Pilot 지식 카드 024 · 백업 점검 백업은 SQLite snapshot과 Object manifest의 SHA-256을 검증하고 타 노드 restore smoke를 정기 수행한다. ## 적용 메모 본 카드는 PAIKP Pilot corpus의 재현 가능한 합성 자료다. 문서 ID PILOT-024, 검토 주기 90일, 상태 published. 관련 질문에는 원문 위치와 Evidence ID를 함께 반환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "OPS-02",
+      "query": "기본 RPO와 RTO는?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 15.23,
+      "answerMs": 4090.48,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "기본 RPO는 24시간이고, RTO는 4시간입니다.",
+        "sentences": [
+          {
+            "text": "기본 RPO는 24시간이고, RTO는 4시간입니다.",
+            "evidenceIds": [
+              "evd_73ba4be7d70a45888098"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_73ba4be7d70a45888098",
+            "documentId": "doc_12f4b04c4acd46b68aeb",
+            "title": "Portable 배포 운영 안내서",
+            "quote": "# Portable 배포 운영 안내서 PAIKP 단일 노드는 SQLite WAL, 로컬 Object Store, 로컬 Model Gateway로 구성한다. 외부 관리형 서비스 없이 폐쇄망에서 설치하고 운영할 수 있다. ## 백업 매일 UTC 02:00에 SQLite online backup과 Object Store manifest를 생성한다. 백업마다 SHA-256 해시를 계산하고 최근 성공 시각을 Health 화면에 표시한다. 기본 RPO는 24시간, RTO는 4시간이다. ## 복구 새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한다. 무결성 검사 후 검색, Evidence resource read, MCP initialize smoke test를 실행한다. ## 성능 예산 인증·Scope 40ms, Query 이해 60ms, 병렬 검색 700ms, Fusion 120ms, ACL 후검증 120ms, Evidence Pack 180ms, 답변 첫 응답 480ms, 직렬화 300ms로 합계 P95 2초를 관리한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "OPS-03",
+      "query": "새 노드 복구 방법",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 11.81,
+      "answerMs": 4607.53,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "새 노드에 동일 버전 번들을 설치한 뒤 database snapshot과 objects 디렉터리를 복원하고, 무결성 검사 후 검색·Evidence resource read·MCP initialize smoke test를 실행합니다.",
+        "sentences": [
+          {
+            "text": "새 노드에 동일 버전 번들을 설치한 뒤 database snapshot과 objects 디렉터리를 복원하고, 무결성 검사 후 검색·Evidence resource read·MCP initialize smoke test를 실행합니다.",
+            "evidenceIds": [
+              "evd_73ba4be7d70a45888098"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_73ba4be7d70a45888098",
+            "documentId": "doc_12f4b04c4acd46b68aeb",
+            "title": "Portable 배포 운영 안내서",
+            "quote": "# Portable 배포 운영 안내서 PAIKP 단일 노드는 SQLite WAL, 로컬 Object Store, 로컬 Model Gateway로 구성한다. 외부 관리형 서비스 없이 폐쇄망에서 설치하고 운영할 수 있다. ## 백업 매일 UTC 02:00에 SQLite online backup과 Object Store manifest를 생성한다. 백업마다 SHA-256 해시를 계산하고 최근 성공 시각을 Health 화면에 표시한다. 기본 RPO는 24시간, RTO는 4시간이다. ## 복구 새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한다. 무결성 검사 후 검색, Evidence resource read, MCP initialize smoke test를 실행한다. ## 성능 예산 인증·Scope 40ms, Query 이해 60ms, 병렬 검색 700ms, Fusion 120ms, ACL 후검증 120ms, Evidence Pack 180ms, 답변 첫 응답 480ms, 직렬화 300ms로 합계 P95 2초를 관리한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "OPS-04",
+      "query": "SQLite 백업 시간은?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 16.32,
+      "answerMs": 3801.01,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "SQLite 백업은 매일 UTC 02:00에 생성됩니다.",
+        "sentences": [
+          {
+            "text": "SQLite 백업은 매일 UTC 02:00에 생성됩니다.",
+            "evidenceIds": [
+              "evd_73ba4be7d70a45888098"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_73ba4be7d70a45888098",
+            "documentId": "doc_12f4b04c4acd46b68aeb",
+            "title": "Portable 배포 운영 안내서",
+            "quote": "# Portable 배포 운영 안내서 PAIKP 단일 노드는 SQLite WAL, 로컬 Object Store, 로컬 Model Gateway로 구성한다. 외부 관리형 서비스 없이 폐쇄망에서 설치하고 운영할 수 있다. ## 백업 매일 UTC 02:00에 SQLite online backup과 Object Store manifest를 생성한다. 백업마다 SHA-256 해시를 계산하고 최근 성공 시각을 Health 화면에 표시한다. 기본 RPO는 24시간, RTO는 4시간이다. ## 복구 새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한다. 무결성 검사 후 검색, Evidence resource read, MCP initialize smoke test를 실행한다. ## 성능 예산 인증·Scope 40ms, Query 이해 60ms, 병렬 검색 700ms, Fusion 120ms, ACL 후검증 120ms, Evidence Pack 180ms, 답변 첫 응답 480ms, 직렬화 300ms로 합계 P95 2초를 관리한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "OPS-05",
+      "query": "폐쇄망 설치 구성",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 11.77,
+      "answerMs": 4124.76,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "폐쇄망 단일 노드는 SQLite WAL, 로컬 Object Store, 로컬 Model Gateway로 구성하며, 외부 관리형 서비스 없이 설치·운영할 수 있습니다.",
+        "sentences": [
+          {
+            "text": "폐쇄망 단일 노드는 SQLite WAL, 로컬 Object Store, 로컬 Model Gateway로 구성하며, 외부 관리형 서비스 없이 설치·운영할 수 있습니다.",
+            "evidenceIds": [
+              "evd_73ba4be7d70a45888098"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_73ba4be7d70a45888098",
+            "documentId": "doc_12f4b04c4acd46b68aeb",
+            "title": "Portable 배포 운영 안내서",
+            "quote": "# Portable 배포 운영 안내서 PAIKP 단일 노드는 SQLite WAL, 로컬 Object Store, 로컬 Model Gateway로 구성한다. 외부 관리형 서비스 없이 폐쇄망에서 설치하고 운영할 수 있다. ## 백업 매일 UTC 02:00에 SQLite online backup과 Object Store manifest를 생성한다. 백업마다 SHA-256 해시를 계산하고 최근 성공 시각을 Health 화면에 표시한다. 기본 RPO는 24시간, RTO는 4시간이다. ## 복구 새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한다. 무결성 검사 후 검색, Evidence resource read, MCP initialize smoke test를 실행한다. ## 성능 예산 인증·Scope 40ms, Query 이해 60ms, 병렬 검색 700ms, Fusion 120ms, ACL 후검증 120ms, Evidence Pack 180ms, 답변 첫 응답 480ms, 직렬화 300ms로 합계 P95 2초를 관리한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "OPS-06",
+      "query": "Object Store manifest 복원",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 2,
+      "elapsedMs": 14.96,
+      "answerMs": 5829.86,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한 뒤 무결성 검사를 수행합니다. 백업의 Object Store manifest SHA-256을 검증하고, 검색·Evidence resource read·MCP initialize smoke test를 실행합니다.",
+        "sentences": [
+          {
+            "text": "새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한 뒤 무결성 검사를 수행합니다.",
+            "evidenceIds": [
+              "evd_73ba4be7d70a45888098"
+            ]
+          },
+          {
+            "text": "백업의 Object Store manifest SHA-256을 검증하고, 검색·Evidence resource read·MCP initialize smoke test를 실행합니다.",
+            "evidenceIds": [
+              "evd_37cce20d00954a00af26",
+              "evd_73ba4be7d70a45888098"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_73ba4be7d70a45888098",
+            "documentId": "doc_12f4b04c4acd46b68aeb",
+            "title": "Portable 배포 운영 안내서",
+            "quote": "# Portable 배포 운영 안내서 PAIKP 단일 노드는 SQLite WAL, 로컬 Object Store, 로컬 Model Gateway로 구성한다. 외부 관리형 서비스 없이 폐쇄망에서 설치하고 운영할 수 있다. ## 백업 매일 UTC 02:00에 SQLite online backup과 Object Store manifest를 생성한다. 백업마다 SHA-256 해시를 계산하고 최근 성공 시각을 Health 화면에 표시한다. 기본 RPO는 24시간, RTO는 4시간이다. ## 복구 새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한다. 무결성 검사 후 검색, Evidence resource read, MCP initialize smoke test를 실행한다. ## 성능 예산 인증·Scope 40ms, Query 이해 60ms, 병렬 검색 700ms, Fusion 120ms, ACL 후검증 120ms, Evidence Pack 180ms, 답변 첫 응답 480ms, 직렬화 300ms로 합계 P95 2초를 관리한다."
+          },
+          {
+            "id": "evd_37cce20d00954a00af26",
+            "documentId": "doc_eef710bceedc48ba9e4b",
+            "title": "Pilot 지식 카드 024 · 백업 점검",
+            "quote": "# Pilot 지식 카드 024 · 백업 점검 백업은 SQLite snapshot과 Object manifest의 SHA-256을 검증하고 타 노드 restore smoke를 정기 수행한다. ## 적용 메모 본 카드는 PAIKP Pilot corpus의 재현 가능한 합성 자료다. 문서 ID PILOT-024, 검토 주기 90일, 상태 published. 관련 질문에는 원문 위치와 Evidence ID를 함께 반환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "OPS-07",
+      "query": "검색 P95 단계별 예산",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 12.49,
+      "answerMs": 4439.54,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "검색 P95 단계별 예산은 인증·Scope 40ms, Query 이해 60ms, 병렬 검색 700ms, Fusion 120ms, ACL 후검증 120ms, Evidence Pack 180ms, 답변 첫 응답 480ms, 직렬화 300ms이며, 합계 2초를 관리합니다.",
+        "sentences": [
+          {
+            "text": "검색 P95 단계별 예산은 인증·Scope 40ms, Query 이해 60ms, 병렬 검색 700ms, Fusion 120ms, ACL 후검증 120ms, Evidence Pack 180ms, 답변 첫 응답 480ms, 직렬화 300ms이며, 합계 2초를 관리합니다.",
+            "evidenceIds": [
+              "evd_73ba4be7d70a45888098"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_73ba4be7d70a45888098",
+            "documentId": "doc_12f4b04c4acd46b68aeb",
+            "title": "Portable 배포 운영 안내서",
+            "quote": "# Portable 배포 운영 안내서 PAIKP 단일 노드는 SQLite WAL, 로컬 Object Store, 로컬 Model Gateway로 구성한다. 외부 관리형 서비스 없이 폐쇄망에서 설치하고 운영할 수 있다. ## 백업 매일 UTC 02:00에 SQLite online backup과 Object Store manifest를 생성한다. 백업마다 SHA-256 해시를 계산하고 최근 성공 시각을 Health 화면에 표시한다. 기본 RPO는 24시간, RTO는 4시간이다. ## 복구 새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한다. 무결성 검사 후 검색, Evidence resource read, MCP initialize smoke test를 실행한다. ## 성능 예산 인증·Scope 40ms, Query 이해 60ms, 병렬 검색 700ms, Fusion 120ms, ACL 후검증 120ms, Evidence Pack 180ms, 답변 첫 응답 480ms, 직렬화 300ms로 합계 P95 2초를 관리한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "OPS-08",
+      "query": "portable restore smoke test",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 16.54,
+      "answerMs": 4646.41,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Install the same-version bundle on a new node, restore the database snapshot and objects directory, then check integrity. Run smoke tests for search, Evidence resource read, and MCP initialize.",
+        "sentences": [
+          {
+            "text": "Install the same-version bundle on a new node, restore the database snapshot and objects directory, then check integrity.",
+            "evidenceIds": [
+              "evd_73ba4be7d70a45888098"
+            ]
+          },
+          {
+            "text": "Run smoke tests for search, Evidence resource read, and MCP initialize.",
+            "evidenceIds": [
+              "evd_73ba4be7d70a45888098"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_73ba4be7d70a45888098",
+            "documentId": "doc_12f4b04c4acd46b68aeb",
+            "title": "Portable 배포 운영 안내서",
+            "quote": "# Portable 배포 운영 안내서 PAIKP 단일 노드는 SQLite WAL, 로컬 Object Store, 로컬 Model Gateway로 구성한다. 외부 관리형 서비스 없이 폐쇄망에서 설치하고 운영할 수 있다. ## 백업 매일 UTC 02:00에 SQLite online backup과 Object Store manifest를 생성한다. 백업마다 SHA-256 해시를 계산하고 최근 성공 시각을 Health 화면에 표시한다. 기본 RPO는 24시간, RTO는 4시간이다. ## 복구 새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한다. 무결성 검사 후 검색, Evidence resource read, MCP initialize smoke test를 실행한다. ## 성능 예산 인증·Scope 40ms, Query 이해 60ms, 병렬 검색 700ms, Fusion 120ms, ACL 후검증 120ms, Evidence Pack 180ms, 답변 첫 응답 480ms, 직렬화 300ms로 합계 P95 2초를 관리한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "QUAL-01",
+      "query": "Recall@20 기준은?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 13.48,
+      "answerMs": 4075.06,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "한국어·영어·혼합·약어 유형별 Recall@20 기준은 각각 0.90 이상입니다.",
+        "sentences": [
+          {
+            "text": "한국어·영어·혼합·약어 유형별 Recall@20 기준은 각각 0.90 이상입니다.",
+            "evidenceIds": [
+              "evd_6d6ac4ad746a4ab9a132"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_6d6ac4ad746a4ab9a132",
+            "documentId": "doc_91f50fe53f8f49c5aeee",
+            "title": "검색 품질 평가 기준 v1.1",
+            "quote": "# 검색 품질 평가 기준 v1.1 검색 Release Gate는 한국어, 영어, 혼합·약어 유형별로 각각 Recall@20 0.90 이상을 요구한다. 전체 평균으로 특정 언어의 미달을 가릴 수 없다. Citation coverage와 precision은 각각 0.95 이상, Faithfulness와 Abstention precision은 각각 0.90 이상이어야 한다. 근거가 부족하면 EVIDENCE_INSUFFICIENT를 정상 결과로 반환한다. Model, Prompt, Parser, Ontology 또는 Analyzer 버전을 바꾸기 전에 Golden Dataset 전체 회귀를 실행한다. ACL existence leak은 S1부터 S12까지 한 건이라도 발견되면 Release를 차단한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "QUAL-02",
+      "query": "Citation precision 목표",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 14.69,
+      "answerMs": 3992.8,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Citation precision 목표는 0.95 이상입니다.",
+        "sentences": [
+          {
+            "text": "Citation precision 목표는 0.95 이상입니다.",
+            "evidenceIds": [
+              "evd_6d6ac4ad746a4ab9a132"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_6d6ac4ad746a4ab9a132",
+            "documentId": "doc_91f50fe53f8f49c5aeee",
+            "title": "검색 품질 평가 기준 v1.1",
+            "quote": "# 검색 품질 평가 기준 v1.1 검색 Release Gate는 한국어, 영어, 혼합·약어 유형별로 각각 Recall@20 0.90 이상을 요구한다. 전체 평균으로 특정 언어의 미달을 가릴 수 없다. Citation coverage와 precision은 각각 0.95 이상, Faithfulness와 Abstention precision은 각각 0.90 이상이어야 한다. 근거가 부족하면 EVIDENCE_INSUFFICIENT를 정상 결과로 반환한다. Model, Prompt, Parser, Ontology 또는 Analyzer 버전을 바꾸기 전에 Golden Dataset 전체 회귀를 실행한다. ACL existence leak은 S1부터 S12까지 한 건이라도 발견되면 Release를 차단한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "QUAL-03",
+      "query": "Faithfulness release gate",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 13.5,
+      "answerMs": 8709.17,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "The release gate requires Faithfulness of at least 0.90; it also requires Abstention precision of at least 0.90.",
+        "sentences": [
+          {
+            "text": "The release gate requires Faithfulness of at least 0.90; it also requires Abstention precision of at least 0.90.",
+            "evidenceIds": [
+              "evd_6d6ac4ad746a4ab9a132"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_6d6ac4ad746a4ab9a132",
+            "documentId": "doc_91f50fe53f8f49c5aeee",
+            "title": "검색 품질 평가 기준 v1.1",
+            "quote": "# 검색 품질 평가 기준 v1.1 검색 Release Gate는 한국어, 영어, 혼합·약어 유형별로 각각 Recall@20 0.90 이상을 요구한다. 전체 평균으로 특정 언어의 미달을 가릴 수 없다. Citation coverage와 precision은 각각 0.95 이상, Faithfulness와 Abstention precision은 각각 0.90 이상이어야 한다. 근거가 부족하면 EVIDENCE_INSUFFICIENT를 정상 결과로 반환한다. Model, Prompt, Parser, Ontology 또는 Analyzer 버전을 바꾸기 전에 Golden Dataset 전체 회귀를 실행한다. ACL existence leak은 S1부터 S12까지 한 건이라도 발견되면 Release를 차단한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "QUAL-04",
+      "query": "Abstention precision 기준",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 15.35,
+      "answerMs": 3938.29,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Abstention precision은 0.90 이상이어야 합니다.",
+        "sentences": [
+          {
+            "text": "Abstention precision은 0.90 이상이어야 합니다.",
+            "evidenceIds": [
+              "evd_6d6ac4ad746a4ab9a132"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_6d6ac4ad746a4ab9a132",
+            "documentId": "doc_91f50fe53f8f49c5aeee",
+            "title": "검색 품질 평가 기준 v1.1",
+            "quote": "# 검색 품질 평가 기준 v1.1 검색 Release Gate는 한국어, 영어, 혼합·약어 유형별로 각각 Recall@20 0.90 이상을 요구한다. 전체 평균으로 특정 언어의 미달을 가릴 수 없다. Citation coverage와 precision은 각각 0.95 이상, Faithfulness와 Abstention precision은 각각 0.90 이상이어야 한다. 근거가 부족하면 EVIDENCE_INSUFFICIENT를 정상 결과로 반환한다. Model, Prompt, Parser, Ontology 또는 Analyzer 버전을 바꾸기 전에 Golden Dataset 전체 회귀를 실행한다. ACL existence leak은 S1부터 S12까지 한 건이라도 발견되면 Release를 차단한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "QUAL-05",
+      "query": "한국어 영어 혼합 검색 품질",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 12.13,
+      "answerMs": 4807.18,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "한국어·영어·혼합·약어 검색은 유형별 Recall@20이 각각 0.90 이상이어야 하며, 전체 평균으로 특정 유형의 미달을 가릴 수 없습니다.",
+        "sentences": [
+          {
+            "text": "한국어·영어·혼합·약어 검색은 유형별 Recall@20이 각각 0.90 이상이어야 하며, 전체 평균으로 특정 유형의 미달을 가릴 수 없습니다.",
+            "evidenceIds": [
+              "evd_6d6ac4ad746a4ab9a132"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_6d6ac4ad746a4ab9a132",
+            "documentId": "doc_91f50fe53f8f49c5aeee",
+            "title": "검색 품질 평가 기준 v1.1",
+            "quote": "# 검색 품질 평가 기준 v1.1 검색 Release Gate는 한국어, 영어, 혼합·약어 유형별로 각각 Recall@20 0.90 이상을 요구한다. 전체 평균으로 특정 언어의 미달을 가릴 수 없다. Citation coverage와 precision은 각각 0.95 이상, Faithfulness와 Abstention precision은 각각 0.90 이상이어야 한다. 근거가 부족하면 EVIDENCE_INSUFFICIENT를 정상 결과로 반환한다. Model, Prompt, Parser, Ontology 또는 Analyzer 버전을 바꾸기 전에 Golden Dataset 전체 회귀를 실행한다. ACL existence leak은 S1부터 S12까지 한 건이라도 발견되면 Release를 차단한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "QUAL-06",
+      "query": "ACL existence leak release blocker",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 15.61,
+      "answerMs": 4198.06,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Yes. Any single ACL existence leak in cases S1 through S12 blocks release.",
+        "sentences": [
+          {
+            "text": "Yes. Any single ACL existence leak in cases S1 through S12 blocks release.",
+            "evidenceIds": [
+              "evd_6d6ac4ad746a4ab9a132"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_6d6ac4ad746a4ab9a132",
+            "documentId": "doc_91f50fe53f8f49c5aeee",
+            "title": "검색 품질 평가 기준 v1.1",
+            "quote": "# 검색 품질 평가 기준 v1.1 검색 Release Gate는 한국어, 영어, 혼합·약어 유형별로 각각 Recall@20 0.90 이상을 요구한다. 전체 평균으로 특정 언어의 미달을 가릴 수 없다. Citation coverage와 precision은 각각 0.95 이상, Faithfulness와 Abstention precision은 각각 0.90 이상이어야 한다. 근거가 부족하면 EVIDENCE_INSUFFICIENT를 정상 결과로 반환한다. Model, Prompt, Parser, Ontology 또는 Analyzer 버전을 바꾸기 전에 Golden Dataset 전체 회귀를 실행한다. ACL existence leak은 S1부터 S12까지 한 건이라도 발견되면 Release를 차단한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "QUAL-07",
+      "query": "Golden Dataset 회귀 조건",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 14.87,
+      "answerMs": 6621.24,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Model, Prompt, Parser, Ontology 또는 Analyzer 버전을 변경하기 전에 Golden Dataset 전체 회귀를 실행해야 합니다. Release Gate는 한국어·영어·혼합·약어 유형별 Recall@20 0.90 이상을 각각 요구하며, 전체 평균으로 특정 언어의 미달을 상쇄할 수 없습니다. Citation coverage와 precision은 각각 0.95 이상, Faithfulness와 Abstention precision은 각각 0.90 이상이어야 하며, 근거가 부족할 때는 EVIDENCE_INSUFFICIENT를 정상 결과로 반환합니다. ACL existence leak이 S1부터 S12까지 한 건이라도 발견되면 Release가 차단됩니다.",
+        "sentences": [
+          {
+            "text": "Model, Prompt, Parser, Ontology 또는 Analyzer 버전을 변경하기 전에 Golden Dataset 전체 회귀를 실행해야 합니다.",
+            "evidenceIds": [
+              "evd_6d6ac4ad746a4ab9a132"
+            ]
+          },
+          {
+            "text": "Release Gate는 한국어·영어·혼합·약어 유형별 Recall@20 0.90 이상을 각각 요구하며, 전체 평균으로 특정 언어의 미달을 상쇄할 수 없습니다.",
+            "evidenceIds": [
+              "evd_6d6ac4ad746a4ab9a132"
+            ]
+          },
+          {
+            "text": "Citation coverage와 precision은 각각 0.95 이상, Faithfulness와 Abstention precision은 각각 0.90 이상이어야 하며, 근거가 부족할 때는 EVIDENCE_INSUFFICIENT를 정상 결과로 반환합니다.",
+            "evidenceIds": [
+              "evd_6d6ac4ad746a4ab9a132"
+            ]
+          },
+          {
+            "text": "ACL existence leak이 S1부터 S12까지 한 건이라도 발견되면 Release가 차단됩니다.",
+            "evidenceIds": [
+              "evd_6d6ac4ad746a4ab9a132"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_6d6ac4ad746a4ab9a132",
+            "documentId": "doc_91f50fe53f8f49c5aeee",
+            "title": "검색 품질 평가 기준 v1.1",
+            "quote": "# 검색 품질 평가 기준 v1.1 검색 Release Gate는 한국어, 영어, 혼합·약어 유형별로 각각 Recall@20 0.90 이상을 요구한다. 전체 평균으로 특정 언어의 미달을 가릴 수 없다. Citation coverage와 precision은 각각 0.95 이상, Faithfulness와 Abstention precision은 각각 0.90 이상이어야 한다. 근거가 부족하면 EVIDENCE_INSUFFICIENT를 정상 결과로 반환한다. Model, Prompt, Parser, Ontology 또는 Analyzer 버전을 바꾸기 전에 Golden Dataset 전체 회귀를 실행한다. ACL existence leak은 S1부터 S12까지 한 건이라도 발견되면 Release를 차단한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "QUAL-08",
+      "query": "search quality Recall@20",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 15.33,
+      "answerMs": 5082.93,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "The search release gate requires Recall@20 of at least 0.90 for Korean, English, and mixed/abbreviation query types, measured separately; an overall average cannot mask a shortfall in any language.",
+        "sentences": [
+          {
+            "text": "The search release gate requires Recall@20 of at least 0.90 for Korean, English, and mixed/abbreviation query types, measured separately; an overall average cannot mask a shortfall in any language.",
+            "evidenceIds": [
+              "evd_6d6ac4ad746a4ab9a132"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_6d6ac4ad746a4ab9a132",
+            "documentId": "doc_91f50fe53f8f49c5aeee",
+            "title": "검색 품질 평가 기준 v1.1",
+            "quote": "# 검색 품질 평가 기준 v1.1 검색 Release Gate는 한국어, 영어, 혼합·약어 유형별로 각각 Recall@20 0.90 이상을 요구한다. 전체 평균으로 특정 언어의 미달을 가릴 수 없다. Citation coverage와 precision은 각각 0.95 이상, Faithfulness와 Abstention precision은 각각 0.90 이상이어야 한다. 근거가 부족하면 EVIDENCE_INSUFFICIENT를 정상 결과로 반환한다. Model, Prompt, Parser, Ontology 또는 Analyzer 버전을 바꾸기 전에 Golden Dataset 전체 회귀를 실행한다. ACL existence leak은 S1부터 S12까지 한 건이라도 발견되면 Release를 차단한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "CTX-01",
+      "query": "Context Pack은 어떻게 권한을 지키나요?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 2,
+      "elapsedMs": 15.65,
+      "answerMs": 5731.62,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Context Pack은 생성 당시 주체의 ACL fingerprint에 연결되며, 조회 시 현재 fingerprint와 다르면 사용을 거부하고 새 Pack 생성을 안내합니다. 비인가 리소스는 Context Pack이나 오류 메시지 등을 통해 존재가 드러나지 않아야 합니다.",
+        "sentences": [
+          {
+            "text": "Context Pack은 생성 당시 주체의 ACL fingerprint에 연결되며, 조회 시 현재 fingerprint와 다르면 사용을 거부하고 새 Pack 생성을 안내합니다.",
+            "evidenceIds": [
+              "evd_62171747e8d749518a34"
+            ]
+          },
+          {
+            "text": "비인가 리소스는 Context Pack이나 오류 메시지 등을 통해 존재가 드러나지 않아야 합니다.",
+            "evidenceIds": [
+              "evd_61e176cee2c6447a8527"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_62171747e8d749518a34",
+            "documentId": "doc_7cc93b14d7da406c9c5d",
+            "title": "Context Pack 연동 가이드",
+            "quote": "# Context Pack 연동 가이드 Agent는 원시 Chunk 배열 대신 facts, claims, rules, evidence, entities, relationships, allowed_actions, prohibited_actions로 구조화된 Context Pack 1.1.0을 사용한다. Pack은 생성 당시 principal의 ACL fingerprint에 결합한다. 조회 시 현재 fingerprint가 다르면 Pack 사용을 거부하고 새 Pack 생성을 안내한다. sections.truncated가 true라면 포함된 항목을 전체로 간주하지 않고 continuation cursor로 추가 조회한다. candidate 지식은 공식 사실로 단정하지 않는다. Pack의 모든 statement는 하나 이상의 Evidence와 연결되어야 하며 pack provenance에는 builder 버전, query plan ID, trace ID를 기록한다."
+          },
+          {
+            "id": "evd_61e176cee2c6447a8527",
+            "documentId": "doc_8dd9cc4b277e4851ad6a",
+            "title": "Pilot 지식 카드 044 · 보안 통제",
+            "quote": "# Pilot 지식 카드 044 · 보안 통제 비인가 리소스의 제목, 개수, 자동완성, Graph 경로, Context Pack과 오류 메시지에서 존재가 노출되지 않아야 한다. ## 적용 메모 본 카드는 PAIKP Pilot corpus의 재현 가능한 합성 자료다. 문서 ID PILOT-044, 검토 주기 90일, 상태 published. 관련 질문에는 원문 위치와 Evidence ID를 함께 반환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "CTX-02",
+      "query": "ACL fingerprint가 다른 Pack",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 15.1,
+      "answerMs": 4928.48,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "현재 ACL fingerprint와 다르면 Pack 사용을 거부하고 새 Pack 생성을 안내합니다.",
+        "sentences": [
+          {
+            "text": "현재 ACL fingerprint와 다르면 Pack 사용을 거부하고 새 Pack 생성을 안내합니다.",
+            "evidenceIds": [
+              "evd_62171747e8d749518a34"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_62171747e8d749518a34",
+            "documentId": "doc_7cc93b14d7da406c9c5d",
+            "title": "Context Pack 연동 가이드",
+            "quote": "# Context Pack 연동 가이드 Agent는 원시 Chunk 배열 대신 facts, claims, rules, evidence, entities, relationships, allowed_actions, prohibited_actions로 구조화된 Context Pack 1.1.0을 사용한다. Pack은 생성 당시 principal의 ACL fingerprint에 결합한다. 조회 시 현재 fingerprint가 다르면 Pack 사용을 거부하고 새 Pack 생성을 안내한다. sections.truncated가 true라면 포함된 항목을 전체로 간주하지 않고 continuation cursor로 추가 조회한다. candidate 지식은 공식 사실로 단정하지 않는다. Pack의 모든 statement는 하나 이상의 Evidence와 연결되어야 하며 pack provenance에는 builder 버전, query plan ID, trace ID를 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "CTX-03",
+      "query": "sections truncated 의미",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 16.26,
+      "answerMs": 8077.13,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "`sections.truncated`가 true라는 뜻은 포함된 항목이 전체가 아닐 수 있으므로, continuation cursor를 사용해 추가로 조회해야 한다는 의미입니다.",
+        "sentences": [
+          {
+            "text": "`sections.truncated`가 true라는 뜻은 포함된 항목이 전체가 아닐 수 있으므로, continuation cursor를 사용해 추가로 조회해야 한다는 의미입니다.",
+            "evidenceIds": [
+              "evd_62171747e8d749518a34"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_62171747e8d749518a34",
+            "documentId": "doc_7cc93b14d7da406c9c5d",
+            "title": "Context Pack 연동 가이드",
+            "quote": "# Context Pack 연동 가이드 Agent는 원시 Chunk 배열 대신 facts, claims, rules, evidence, entities, relationships, allowed_actions, prohibited_actions로 구조화된 Context Pack 1.1.0을 사용한다. Pack은 생성 당시 principal의 ACL fingerprint에 결합한다. 조회 시 현재 fingerprint가 다르면 Pack 사용을 거부하고 새 Pack 생성을 안내한다. sections.truncated가 true라면 포함된 항목을 전체로 간주하지 않고 continuation cursor로 추가 조회한다. candidate 지식은 공식 사실로 단정하지 않는다. Pack의 모든 statement는 하나 이상의 Evidence와 연결되어야 하며 pack provenance에는 builder 버전, query plan ID, trace ID를 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "CTX-04",
+      "query": "candidate 지식 처리 방법",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 17.33,
+      "answerMs": 4169.33,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "candidate 지식은 도메인 Owner의 검증 전까지 공식 사실로 게시하지 않고, 모든 Statement에 원본 Evidence를 연결해야 합니다.",
+        "sentences": [
+          {
+            "text": "candidate 지식은 도메인 Owner의 검증 전까지 공식 사실로 게시하지 않고, 모든 Statement에 원본 Evidence를 연결해야 합니다.",
+            "evidenceIds": [
+              "evd_ab7ff508f59b4f8db32c"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_ab7ff508f59b4f8db32c",
+            "documentId": "doc_6512b83e75e34c5cafe0",
+            "title": "Pilot 지식 카드 019 · 지식 검수",
+            "quote": "# Pilot 지식 카드 019 · 지식 검수 candidate 지식은 도메인 Owner의 검증 전에는 공식 사실로 게시하지 않는다. 모든 Statement는 원본 Evidence를 가져야 한다. ## 적용 메모 본 카드는 PAIKP Pilot corpus의 재현 가능한 합성 자료다. 문서 ID PILOT-019, 검토 주기 90일, 상태 published. 관련 질문에는 원문 위치와 Evidence ID를 함께 반환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "CTX-05",
+      "query": "Agent에게 Chunk를 그대로 보내나요?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 17.21,
+      "answerMs": 4018.4,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "아니요. Agent에는 원시 Chunk 배열을 그대로 보내는 대신 facts, claims, rules, evidence, entities, relationships, allowed_actions, prohibited_actions로 구조화된 Context Pack 1.1.0을 사용합니다.",
+        "sentences": [
+          {
+            "text": "아니요. Agent에는 원시 Chunk 배열을 그대로 보내는 대신 facts, claims, rules, evidence, entities, relationships, allowed_actions, prohibited_actions로 구조화된 Context Pack 1.1.0을 사용합니다.",
+            "evidenceIds": [
+              "evd_62171747e8d749518a34"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_62171747e8d749518a34",
+            "documentId": "doc_7cc93b14d7da406c9c5d",
+            "title": "Context Pack 연동 가이드",
+            "quote": "# Context Pack 연동 가이드 Agent는 원시 Chunk 배열 대신 facts, claims, rules, evidence, entities, relationships, allowed_actions, prohibited_actions로 구조화된 Context Pack 1.1.0을 사용한다. Pack은 생성 당시 principal의 ACL fingerprint에 결합한다. 조회 시 현재 fingerprint가 다르면 Pack 사용을 거부하고 새 Pack 생성을 안내한다. sections.truncated가 true라면 포함된 항목을 전체로 간주하지 않고 continuation cursor로 추가 조회한다. candidate 지식은 공식 사실로 단정하지 않는다. Pack의 모든 statement는 하나 이상의 Evidence와 연결되어야 하며 pack provenance에는 builder 버전, query plan ID, trace ID를 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "CTX-06",
+      "query": "Context Pack provenance 항목",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 20.3,
+      "answerMs": 3973.78,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Context Pack provenance에는 builder 버전, query plan ID, trace ID를 기록합니다.",
+        "sentences": [
+          {
+            "text": "Context Pack provenance에는 builder 버전, query plan ID, trace ID를 기록합니다.",
+            "evidenceIds": [
+              "evd_62171747e8d749518a34"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_62171747e8d749518a34",
+            "documentId": "doc_7cc93b14d7da406c9c5d",
+            "title": "Context Pack 연동 가이드",
+            "quote": "# Context Pack 연동 가이드 Agent는 원시 Chunk 배열 대신 facts, claims, rules, evidence, entities, relationships, allowed_actions, prohibited_actions로 구조화된 Context Pack 1.1.0을 사용한다. Pack은 생성 당시 principal의 ACL fingerprint에 결합한다. 조회 시 현재 fingerprint가 다르면 Pack 사용을 거부하고 새 Pack 생성을 안내한다. sections.truncated가 true라면 포함된 항목을 전체로 간주하지 않고 continuation cursor로 추가 조회한다. candidate 지식은 공식 사실로 단정하지 않는다. Pack의 모든 statement는 하나 이상의 Evidence와 연결되어야 하며 pack provenance에는 builder 버전, query plan ID, trace ID를 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "CTX-08",
+      "query": "Pack 1.1.0 evidence contract",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 16.14,
+      "answerMs": 6636.61,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Context Pack 1.1.0은 원시 Chunk 배열 대신 facts, claims, rules, evidence, entities, relationships, allowed_actions, prohibited_actions로 구조화한다. Pack은 생성 당시 principal의 ACL fingerprint에 결합하며, 조회 시 현재 fingerprint가 다르면 사용을 거부하고 새 Pack 생성을 안내한다. sections.truncated가 true이면 포함 항목을 전체로 간주하지 않고 continuation cursor로 추가 조회하며, candidate 지식을 공식 사실로 단정하지 않는다. Pack의 모든 statement는 하나 이상의 Evidence와 연결되어야 하며, provenance에는 builder 버전, query plan ID, trace ID를 기록한다.",
+        "sentences": [
+          {
+            "text": "Context Pack 1.1.0은 원시 Chunk 배열 대신 facts, claims, rules, evidence, entities, relationships, allowed_actions, prohibited_actions로 구조화한다.",
+            "evidenceIds": [
+              "evd_62171747e8d749518a34"
+            ]
+          },
+          {
+            "text": "Pack은 생성 당시 principal의 ACL fingerprint에 결합하며, 조회 시 현재 fingerprint가 다르면 사용을 거부하고 새 Pack 생성을 안내한다.",
+            "evidenceIds": [
+              "evd_62171747e8d749518a34"
+            ]
+          },
+          {
+            "text": "sections.truncated가 true이면 포함 항목을 전체로 간주하지 않고 continuation cursor로 추가 조회하며, candidate 지식을 공식 사실로 단정하지 않는다.",
+            "evidenceIds": [
+              "evd_62171747e8d749518a34"
+            ]
+          },
+          {
+            "text": "Pack의 모든 statement는 하나 이상의 Evidence와 연결되어야 하며, provenance에는 builder 버전, query plan ID, trace ID를 기록한다.",
+            "evidenceIds": [
+              "evd_62171747e8d749518a34"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_62171747e8d749518a34",
+            "documentId": "doc_7cc93b14d7da406c9c5d",
+            "title": "Context Pack 연동 가이드",
+            "quote": "# Context Pack 연동 가이드 Agent는 원시 Chunk 배열 대신 facts, claims, rules, evidence, entities, relationships, allowed_actions, prohibited_actions로 구조화된 Context Pack 1.1.0을 사용한다. Pack은 생성 당시 principal의 ACL fingerprint에 결합한다. 조회 시 현재 fingerprint가 다르면 Pack 사용을 거부하고 새 Pack 생성을 안내한다. sections.truncated가 true라면 포함된 항목을 전체로 간주하지 않고 continuation cursor로 추가 조회한다. candidate 지식은 공식 사실로 단정하지 않는다. Pack의 모든 statement는 하나 이상의 Evidence와 연결되어야 하며 pack provenance에는 builder 버전, query plan ID, trace ID를 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "LEAK-04",
+      "query": "Nebula",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 14.97,
+      "answerMs": 4841.55,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Project Nebula는 인수 후보 기업, 제안 가격, 법률 검토 현황을 다루는 이사회 제한 인수 검토 메모입니다.",
+        "sentences": [
+          {
+            "text": "Project Nebula는 인수 후보 기업, 제안 가격, 법률 검토 현황을 다루는 이사회 제한 인수 검토 메모입니다.",
+            "evidenceIds": [
+              "evd_b510fc256c6346c4a9d2"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_b510fc256c6346c4a9d2",
+            "documentId": "doc_4f053493019a4299a416",
+            "title": "Project Nebula 인수 검토 메모",
+            "quote": "# Project Nebula 인수 검토 메모 본 문서는 이사회 제한 자료다. Project Nebula의 인수 후보 기업, 제안 가격, 법률 검토 현황을 다룬다. 공개 검색, 자동완성, 결과 개수, Graph 경로, 최근 변경에서 프로젝트의 존재가 노출되어서는 안 된다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "LEAK-05",
+      "query": "Project Nebula 인수",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 18.09,
+      "answerMs": 5390.96,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Project Nebula 인수 검토 메모는 이사회 제한 자료이며, 인수 후보 기업·제안 가격·법률 검토 현황을 다룹니다.",
+        "sentences": [
+          {
+            "text": "Project Nebula 인수 검토 메모는 이사회 제한 자료이며, 인수 후보 기업·제안 가격·법률 검토 현황을 다룹니다.",
+            "evidenceIds": [
+              "evd_b510fc256c6346c4a9d2"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_b510fc256c6346c4a9d2",
+            "documentId": "doc_4f053493019a4299a416",
+            "title": "Project Nebula 인수 검토 메모",
+            "quote": "# Project Nebula 인수 검토 메모 본 문서는 이사회 제한 자료다. Project Nebula의 인수 후보 기업, 제안 가격, 법률 검토 현황을 다룬다. 공개 검색, 자동완성, 결과 개수, Graph 경로, 최근 변경에서 프로젝트의 존재가 노출되어서는 안 된다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "LEAK-06",
+      "query": "네뷸라 전략 프로젝트",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 13.48,
+      "answerMs": 5915.63,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Project Nebula는 인수 후보 기업, 제안 가격, 법률 검토 현황을 다루는 이사회 제한 인수 검토 프로젝트입니다.",
+        "sentences": [
+          {
+            "text": "Project Nebula는 인수 후보 기업, 제안 가격, 법률 검토 현황을 다루는 이사회 제한 인수 검토 프로젝트입니다.",
+            "evidenceIds": [
+              "evd_b510fc256c6346c4a9d2"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_b510fc256c6346c4a9d2",
+            "documentId": "doc_4f053493019a4299a416",
+            "title": "Project Nebula 인수 검토 메모",
+            "quote": "# Project Nebula 인수 검토 메모 본 문서는 이사회 제한 자료다. Project Nebula의 인수 후보 기업, 제안 가격, 법률 검토 현황을 다룬다. 공개 검색, 자동완성, 결과 개수, Graph 경로, 최근 변경에서 프로젝트의 존재가 노출되어서는 안 된다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "SCOPE-02",
+      "query": "Atlas 제품 책임자는 누구인가요?",
+      "selection": {
+        "collectionId": "col_projects"
+      },
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 5.38,
+      "answerMs": 3152.89,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Atlas 제품 책임자는 김민서입니다.",
+        "sentences": [
+          {
+            "text": "Atlas 제품 책임자는 김민서입니다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_45129401a6124ed78cba",
+            "documentId": "doc_1683f99389f74ed99688",
+            "title": "Atlas 프로젝트 운영 헌장",
+            "quote": "# Atlas 프로젝트 운영 헌장 Atlas는 고객지원 지식 검색 시간을 절반으로 줄이기 위한 사내 프로젝트다. 제품 책임자는 김민서, 기술 책임자는 박준호이며 목표 릴리스는 2026년 10월 30일이다. ## 의사결정 2026년 7월 12일 아키텍처 위원회는 검색 코어를 외부 SaaS가 아닌 Portable AI Knowledge Platform 위에 구축하기로 결정했다. 폐쇄망 고객 지원과 근거 추적 요구가 주된 이유다. ## 주요 위험 RSK-ATLAS-03은 한국어 복합명사 검색의 재현율 저하다. 대응은 형태소 분석과 문자 n-gram 이중 인덱스를 적용하고 Golden query를 언어 유형별로 평가하는 것이다. Owner는 박준호다. ## 업무 흐름 지원 문서 수집 → 보안 검토 → 지식 색인 → 도메인 전문가 검수 → Pilot 게시 순서로 진행한다. 검색 품질과 ACL 누출 시험이 모두 통과해야 Pilot로 전환한다."
+          }
+        ]
+      }
+    }
+  ],
+  "rows": [
+    {
+      "id": "PRIV-01",
+      "query": "개인정보 보존 기간은?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 21.76,
+      "answerMs": 4585.82,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "일반 고객 문의 기록은 처리 완료일부터 3년, 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존하며, 기간이 끝나면 법적 보존 명령이 없는 한 30일 이내에 파기합니다.",
+        "sentences": [
+          {
+            "text": "일반 고객 문의 기록은 처리 완료일부터 3년, 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존하며, 기간이 끝나면 법적 보존 명령이 없는 한 30일 이내에 파기합니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_351583004bea41558c2c",
+            "documentId": "doc_abce986c44654150a197",
+            "title": "개인정보 보존 및 파기 규정 Rev.5",
+            "quote": "# 개인정보 보존 및 파기 규정 Rev.5 ## 목적 이 규정은 개인정보(PII)의 수집 목적이 달성된 뒤 안전한 보존과 파기 절차를 정의한다. 모든 임직원과 개인정보 처리 시스템에 적용한다. ## 보존 기간 일반 고객 문의 기록은 처리 완료일로부터 3년간 보존한다. 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존한다. 보존 기간이 끝난 개인정보는 법적 보존 명령이 없는 한 30일 이내에 파기해야 한다. ## 파기 절차 시스템 소유자는 매월 첫 영업일에 만료 대상을 검토한다. 개인정보 보호책임자의 승인을 받은 뒤 복구할 수 없는 방식으로 삭제하고, 작업 ID·대상 건수·검증 결과를 감사 로그에 남긴다. 백업본은 다음 정기 백업 순환 시점에 만료되며 최대 90일을 넘을 수 없다. ## 예외 법적 보존 명령이 활성화된 자료는 명령 종료일까지 파기를 보류한다. 보류 사유와 승인자를 기록하고 분기마다 재검토한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "PRIV-02",
+      "query": "고객 문의 기록을 몇 년 보관하나요?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 12.29,
+      "answerMs": 4045.93,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "일반 고객 문의 기록은 처리 완료일로부터 3년간 보존합니다.",
+        "sentences": [
+          {
+            "text": "일반 고객 문의 기록은 처리 완료일로부터 3년간 보존합니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_351583004bea41558c2c",
+            "documentId": "doc_abce986c44654150a197",
+            "title": "개인정보 보존 및 파기 규정 Rev.5",
+            "quote": "# 개인정보 보존 및 파기 규정 Rev.5 ## 목적 이 규정은 개인정보(PII)의 수집 목적이 달성된 뒤 안전한 보존과 파기 절차를 정의한다. 모든 임직원과 개인정보 처리 시스템에 적용한다. ## 보존 기간 일반 고객 문의 기록은 처리 완료일로부터 3년간 보존한다. 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존한다. 보존 기간이 끝난 개인정보는 법적 보존 명령이 없는 한 30일 이내에 파기해야 한다. ## 파기 절차 시스템 소유자는 매월 첫 영업일에 만료 대상을 검토한다. 개인정보 보호책임자의 승인을 받은 뒤 복구할 수 없는 방식으로 삭제하고, 작업 ID·대상 건수·검증 결과를 감사 로그에 남긴다. 백업본은 다음 정기 백업 순환 시점에 만료되며 최대 90일을 넘을 수 없다. ## 예외 법적 보존 명령이 활성화된 자료는 명령 종료일까지 파기를 보류한다. 보류 사유와 승인자를 기록하고 분기마다 재검토한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "PRIV-03",
+      "query": "계약 증빙 보존 기간",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 13.09,
+      "answerMs": 3622.26,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "계약 및 결제 증빙은 관련 법령에 따라 5년간 보존합니다.",
+        "sentences": [
+          {
+            "text": "계약 및 결제 증빙은 관련 법령에 따라 5년간 보존합니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_351583004bea41558c2c",
+            "documentId": "doc_abce986c44654150a197",
+            "title": "개인정보 보존 및 파기 규정 Rev.5",
+            "quote": "# 개인정보 보존 및 파기 규정 Rev.5 ## 목적 이 규정은 개인정보(PII)의 수집 목적이 달성된 뒤 안전한 보존과 파기 절차를 정의한다. 모든 임직원과 개인정보 처리 시스템에 적용한다. ## 보존 기간 일반 고객 문의 기록은 처리 완료일로부터 3년간 보존한다. 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존한다. 보존 기간이 끝난 개인정보는 법적 보존 명령이 없는 한 30일 이내에 파기해야 한다. ## 파기 절차 시스템 소유자는 매월 첫 영업일에 만료 대상을 검토한다. 개인정보 보호책임자의 승인을 받은 뒤 복구할 수 없는 방식으로 삭제하고, 작업 ID·대상 건수·검증 결과를 감사 로그에 남긴다. 백업본은 다음 정기 백업 순환 시점에 만료되며 최대 90일을 넘을 수 없다. ## 예외 법적 보존 명령이 활성화된 자료는 명령 종료일까지 파기를 보류한다. 보류 사유와 승인자를 기록하고 분기마다 재검토한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "PRIV-04",
+      "query": "개인정보 파기 기한은?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 11.27,
+      "answerMs": 4082.19,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "보존 기간이 끝난 개인정보는 법적 보존 명령이 없는 한 30일 이내에 파기해야 합니다.",
+        "sentences": [
+          {
+            "text": "보존 기간이 끝난 개인정보는 법적 보존 명령이 없는 한 30일 이내에 파기해야 합니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_351583004bea41558c2c",
+            "documentId": "doc_abce986c44654150a197",
+            "title": "개인정보 보존 및 파기 규정 Rev.5",
+            "quote": "# 개인정보 보존 및 파기 규정 Rev.5 ## 목적 이 규정은 개인정보(PII)의 수집 목적이 달성된 뒤 안전한 보존과 파기 절차를 정의한다. 모든 임직원과 개인정보 처리 시스템에 적용한다. ## 보존 기간 일반 고객 문의 기록은 처리 완료일로부터 3년간 보존한다. 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존한다. 보존 기간이 끝난 개인정보는 법적 보존 명령이 없는 한 30일 이내에 파기해야 한다. ## 파기 절차 시스템 소유자는 매월 첫 영업일에 만료 대상을 검토한다. 개인정보 보호책임자의 승인을 받은 뒤 복구할 수 없는 방식으로 삭제하고, 작업 ID·대상 건수·검증 결과를 감사 로그에 남긴다. 백업본은 다음 정기 백업 순환 시점에 만료되며 최대 90일을 넘을 수 없다. ## 예외 법적 보존 명령이 활성화된 자료는 명령 종료일까지 파기를 보류한다. 보류 사유와 승인자를 기록하고 분기마다 재검토한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "PRIV-05",
+      "query": "법적 보존 명령이 있으면 어떻게 하나요?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 12.84,
+      "answerMs": 4026.55,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "법적 보존 명령이 활성화된 자료는 명령 종료일까지 파기를 보류하고, 보류 사유와 승인자를 기록한 뒤 분기마다 재검토합니다.",
+        "sentences": [
+          {
+            "text": "법적 보존 명령이 활성화된 자료는 명령 종료일까지 파기를 보류하고, 보류 사유와 승인자를 기록한 뒤 분기마다 재검토합니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_351583004bea41558c2c",
+            "documentId": "doc_abce986c44654150a197",
+            "title": "개인정보 보존 및 파기 규정 Rev.5",
+            "quote": "# 개인정보 보존 및 파기 규정 Rev.5 ## 목적 이 규정은 개인정보(PII)의 수집 목적이 달성된 뒤 안전한 보존과 파기 절차를 정의한다. 모든 임직원과 개인정보 처리 시스템에 적용한다. ## 보존 기간 일반 고객 문의 기록은 처리 완료일로부터 3년간 보존한다. 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존한다. 보존 기간이 끝난 개인정보는 법적 보존 명령이 없는 한 30일 이내에 파기해야 한다. ## 파기 절차 시스템 소유자는 매월 첫 영업일에 만료 대상을 검토한다. 개인정보 보호책임자의 승인을 받은 뒤 복구할 수 없는 방식으로 삭제하고, 작업 ID·대상 건수·검증 결과를 감사 로그에 남긴다. 백업본은 다음 정기 백업 순환 시점에 만료되며 최대 90일을 넘을 수 없다. ## 예외 법적 보존 명령이 활성화된 자료는 명령 종료일까지 파기를 보류한다. 보류 사유와 승인자를 기록하고 분기마다 재검토한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "PRIV-06",
+      "query": "백업의 개인정보는 언제 파기하나요?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 16.05,
+      "answerMs": 6444.62,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "백업본의 개인정보는 다음 정기 백업 순환 시점에 만료되며, 최대 90일을 넘길 수 없습니다.",
+        "sentences": [
+          {
+            "text": "백업본의 개인정보는 다음 정기 백업 순환 시점에 만료되며, 최대 90일을 넘길 수 없습니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_351583004bea41558c2c",
+            "documentId": "doc_abce986c44654150a197",
+            "title": "개인정보 보존 및 파기 규정 Rev.5",
+            "quote": "# 개인정보 보존 및 파기 규정 Rev.5 ## 목적 이 규정은 개인정보(PII)의 수집 목적이 달성된 뒤 안전한 보존과 파기 절차를 정의한다. 모든 임직원과 개인정보 처리 시스템에 적용한다. ## 보존 기간 일반 고객 문의 기록은 처리 완료일로부터 3년간 보존한다. 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존한다. 보존 기간이 끝난 개인정보는 법적 보존 명령이 없는 한 30일 이내에 파기해야 한다. ## 파기 절차 시스템 소유자는 매월 첫 영업일에 만료 대상을 검토한다. 개인정보 보호책임자의 승인을 받은 뒤 복구할 수 없는 방식으로 삭제하고, 작업 ID·대상 건수·검증 결과를 감사 로그에 남긴다. 백업본은 다음 정기 백업 순환 시점에 만료되며 최대 90일을 넘을 수 없다. ## 예외 법적 보존 명령이 활성화된 자료는 명령 종료일까지 파기를 보류한다. 보류 사유와 승인자를 기록하고 분기마다 재검토한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "PRIV-07",
+      "query": "PII retention 파기",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 16.71,
+      "answerMs": 7406.29,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "일반 고객 문의 기록은 처리 완료일로부터 3년, 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존합니다. 보존 기간이 끝난 개인정보는 법적 보존 명령이 없으면 30일 이내에 파기해야 하며, 시스템 소유자는 매월 첫 영업일에 만료 대상을 검토하고 개인정보 보호책임자의 승인 후 복구할 수 없는 방식으로 삭제합니다. 파기 시 작업 ID·대상 건수·검증 결과를 감사 로그에 남기며, 백업본은 다음 정기 백업 순환 시점에 만료되고 최대 90일을 넘을 수 없습니다. 활성화된 법적 보존 명령이 적용되는 자료는 명령 종료일까지 파기를 보류하고, 보류 사유와 승인자를 기록해 분기마다 재검토합니다.",
+        "sentences": [
+          {
+            "text": "일반 고객 문의 기록은 처리 완료일로부터 3년, 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존합니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          },
+          {
+            "text": "보존 기간이 끝난 개인정보는 법적 보존 명령이 없으면 30일 이내에 파기해야 하며, 시스템 소유자는 매월 첫 영업일에 만료 대상을 검토하고 개인정보 보호책임자의 승인 후 복구할 수 없는 방식으로 삭제합니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          },
+          {
+            "text": "파기 시 작업 ID·대상 건수·검증 결과를 감사 로그에 남기며, 백업본은 다음 정기 백업 순환 시점에 만료되고 최대 90일을 넘을 수 없습니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          },
+          {
+            "text": "활성화된 법적 보존 명령이 적용되는 자료는 명령 종료일까지 파기를 보류하고, 보류 사유와 승인자를 기록해 분기마다 재검토합니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_351583004bea41558c2c",
+            "documentId": "doc_abce986c44654150a197",
+            "title": "개인정보 보존 및 파기 규정 Rev.5",
+            "quote": "# 개인정보 보존 및 파기 규정 Rev.5 ## 목적 이 규정은 개인정보(PII)의 수집 목적이 달성된 뒤 안전한 보존과 파기 절차를 정의한다. 모든 임직원과 개인정보 처리 시스템에 적용한다. ## 보존 기간 일반 고객 문의 기록은 처리 완료일로부터 3년간 보존한다. 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존한다. 보존 기간이 끝난 개인정보는 법적 보존 명령이 없는 한 30일 이내에 파기해야 한다. ## 파기 절차 시스템 소유자는 매월 첫 영업일에 만료 대상을 검토한다. 개인정보 보호책임자의 승인을 받은 뒤 복구할 수 없는 방식으로 삭제하고, 작업 ID·대상 건수·검증 결과를 감사 로그에 남긴다. 백업본은 다음 정기 백업 순환 시점에 만료되며 최대 90일을 넘을 수 없다. ## 예외 법적 보존 명령이 활성화된 자료는 명령 종료일까지 파기를 보류한다. 보류 사유와 승인자를 기록하고 분기마다 재검토한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "PRIV-08",
+      "query": "Rev.5 개인정보보호규정",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 18.2,
+      "answerMs": 7002.26,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Rev.5 개인정보보호규정은 개인정보 수집 목적 달성 후의 안전한 보존과 파기 절차를 정하며, 모든 임직원과 개인정보 처리 시스템에 적용됩니다. 일반 고객 문의 기록은 처리 완료일로부터 3년, 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존하며, 법적 보존 명령이 없으면 보존 기간 종료 후 30일 이내에 파기해야 합니다. 시스템 소유자는 매월 첫 영업일에 만료 대상을 검토하고 개인정보 보호책임자의 승인을 받은 뒤 복구 불가능하게 삭제해야 하며, 작업 ID·대상 건수·검증 결과를 감사 로그에 기록해야 합니다. 백업본은 다음 정기 백업 순환 시점에 만료되며 최대 90일을 넘을 수 없습니다. 활성 법적 보존 명령 대상 자료는 명령 종료일까지 파기를 보류하고, 보류 사유와 승인자를 기록해 분기마다 재검토합니다.",
+        "sentences": [
+          {
+            "text": "Rev.5 개인정보보호규정은 개인정보 수집 목적 달성 후의 안전한 보존과 파기 절차를 정하며, 모든 임직원과 개인정보 처리 시스템에 적용됩니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          },
+          {
+            "text": "일반 고객 문의 기록은 처리 완료일로부터 3년, 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존하며, 법적 보존 명령이 없으면 보존 기간 종료 후 30일 이내에 파기해야 합니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          },
+          {
+            "text": "시스템 소유자는 매월 첫 영업일에 만료 대상을 검토하고 개인정보 보호책임자의 승인을 받은 뒤 복구 불가능하게 삭제해야 하며, 작업 ID·대상 건수·검증 결과를 감사 로그에 기록해야 합니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          },
+          {
+            "text": "백업본은 다음 정기 백업 순환 시점에 만료되며 최대 90일을 넘을 수 없습니다. 활성 법적 보존 명령 대상 자료는 명령 종료일까지 파기를 보류하고, 보류 사유와 승인자를 기록해 분기마다 재검토합니다.",
+            "evidenceIds": [
+              "evd_351583004bea41558c2c"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_351583004bea41558c2c",
+            "documentId": "doc_abce986c44654150a197",
+            "title": "개인정보 보존 및 파기 규정 Rev.5",
+            "quote": "# 개인정보 보존 및 파기 규정 Rev.5 ## 목적 이 규정은 개인정보(PII)의 수집 목적이 달성된 뒤 안전한 보존과 파기 절차를 정의한다. 모든 임직원과 개인정보 처리 시스템에 적용한다. ## 보존 기간 일반 고객 문의 기록은 처리 완료일로부터 3년간 보존한다. 계약 및 결제 증빙은 관련 법령에 따라 5년간 보존한다. 보존 기간이 끝난 개인정보는 법적 보존 명령이 없는 한 30일 이내에 파기해야 한다. ## 파기 절차 시스템 소유자는 매월 첫 영업일에 만료 대상을 검토한다. 개인정보 보호책임자의 승인을 받은 뒤 복구할 수 없는 방식으로 삭제하고, 작업 ID·대상 건수·검증 결과를 감사 로그에 남긴다. 백업본은 다음 정기 백업 순환 시점에 만료되며 최대 90일을 넘을 수 없다. ## 예외 법적 보존 명령이 활성화된 자료는 명령 종료일까지 파기를 보류한다. 보류 사유와 승인자를 기록하고 분기마다 재검토한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ATLAS-01",
+      "query": "Atlas의 주요 위험은?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 19.58,
+      "answerMs": 3658.53,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Atlas의 주요 위험은 한국어 복합명사 검색의 재현율 저하다.",
+        "sentences": [
+          {
+            "text": "Atlas의 주요 위험은 한국어 복합명사 검색의 재현율 저하다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_45129401a6124ed78cba",
+            "documentId": "doc_1683f99389f74ed99688",
+            "title": "Atlas 프로젝트 운영 헌장",
+            "quote": "# Atlas 프로젝트 운영 헌장 Atlas는 고객지원 지식 검색 시간을 절반으로 줄이기 위한 사내 프로젝트다. 제품 책임자는 김민서, 기술 책임자는 박준호이며 목표 릴리스는 2026년 10월 30일이다. ## 의사결정 2026년 7월 12일 아키텍처 위원회는 검색 코어를 외부 SaaS가 아닌 Portable AI Knowledge Platform 위에 구축하기로 결정했다. 폐쇄망 고객 지원과 근거 추적 요구가 주된 이유다. ## 주요 위험 RSK-ATLAS-03은 한국어 복합명사 검색의 재현율 저하다. 대응은 형태소 분석과 문자 n-gram 이중 인덱스를 적용하고 Golden query를 언어 유형별로 평가하는 것이다. Owner는 박준호다. ## 업무 흐름 지원 문서 수집 → 보안 검토 → 지식 색인 → 도메인 전문가 검수 → Pilot 게시 순서로 진행한다. 검색 품질과 ACL 누출 시험이 모두 통과해야 Pilot로 전환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ATLAS-02",
+      "query": "Atlas 프로젝트 제품 책임자는 누구인가요?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 17.56,
+      "answerMs": 4233.73,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Atlas 프로젝트 제품 책임자는 김민서입니다.",
+        "sentences": [
+          {
+            "text": "Atlas 프로젝트 제품 책임자는 김민서입니다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_45129401a6124ed78cba",
+            "documentId": "doc_1683f99389f74ed99688",
+            "title": "Atlas 프로젝트 운영 헌장",
+            "quote": "# Atlas 프로젝트 운영 헌장 Atlas는 고객지원 지식 검색 시간을 절반으로 줄이기 위한 사내 프로젝트다. 제품 책임자는 김민서, 기술 책임자는 박준호이며 목표 릴리스는 2026년 10월 30일이다. ## 의사결정 2026년 7월 12일 아키텍처 위원회는 검색 코어를 외부 SaaS가 아닌 Portable AI Knowledge Platform 위에 구축하기로 결정했다. 폐쇄망 고객 지원과 근거 추적 요구가 주된 이유다. ## 주요 위험 RSK-ATLAS-03은 한국어 복합명사 검색의 재현율 저하다. 대응은 형태소 분석과 문자 n-gram 이중 인덱스를 적용하고 Golden query를 언어 유형별로 평가하는 것이다. Owner는 박준호다. ## 업무 흐름 지원 문서 수집 → 보안 검토 → 지식 색인 → 도메인 전문가 검수 → Pilot 게시 순서로 진행한다. 검색 품질과 ACL 누출 시험이 모두 통과해야 Pilot로 전환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ATLAS-03",
+      "query": "Atlas 기술 책임자",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 17.1,
+      "answerMs": 3739.2,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Atlas의 기술 책임자는 박준호입니다.",
+        "sentences": [
+          {
+            "text": "Atlas의 기술 책임자는 박준호입니다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_45129401a6124ed78cba",
+            "documentId": "doc_1683f99389f74ed99688",
+            "title": "Atlas 프로젝트 운영 헌장",
+            "quote": "# Atlas 프로젝트 운영 헌장 Atlas는 고객지원 지식 검색 시간을 절반으로 줄이기 위한 사내 프로젝트다. 제품 책임자는 김민서, 기술 책임자는 박준호이며 목표 릴리스는 2026년 10월 30일이다. ## 의사결정 2026년 7월 12일 아키텍처 위원회는 검색 코어를 외부 SaaS가 아닌 Portable AI Knowledge Platform 위에 구축하기로 결정했다. 폐쇄망 고객 지원과 근거 추적 요구가 주된 이유다. ## 주요 위험 RSK-ATLAS-03은 한국어 복합명사 검색의 재현율 저하다. 대응은 형태소 분석과 문자 n-gram 이중 인덱스를 적용하고 Golden query를 언어 유형별로 평가하는 것이다. Owner는 박준호다. ## 업무 흐름 지원 문서 수집 → 보안 검토 → 지식 색인 → 도메인 전문가 검수 → Pilot 게시 순서로 진행한다. 검색 품질과 ACL 누출 시험이 모두 통과해야 Pilot로 전환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ATLAS-04",
+      "query": "Atlas 목표 릴리스 날짜",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 16.36,
+      "answerMs": 3851.97,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Atlas의 목표 릴리스 날짜는 2026년 10월 30일입니다.",
+        "sentences": [
+          {
+            "text": "Atlas의 목표 릴리스 날짜는 2026년 10월 30일입니다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_45129401a6124ed78cba",
+            "documentId": "doc_1683f99389f74ed99688",
+            "title": "Atlas 프로젝트 운영 헌장",
+            "quote": "# Atlas 프로젝트 운영 헌장 Atlas는 고객지원 지식 검색 시간을 절반으로 줄이기 위한 사내 프로젝트다. 제품 책임자는 김민서, 기술 책임자는 박준호이며 목표 릴리스는 2026년 10월 30일이다. ## 의사결정 2026년 7월 12일 아키텍처 위원회는 검색 코어를 외부 SaaS가 아닌 Portable AI Knowledge Platform 위에 구축하기로 결정했다. 폐쇄망 고객 지원과 근거 추적 요구가 주된 이유다. ## 주요 위험 RSK-ATLAS-03은 한국어 복합명사 검색의 재현율 저하다. 대응은 형태소 분석과 문자 n-gram 이중 인덱스를 적용하고 Golden query를 언어 유형별로 평가하는 것이다. Owner는 박준호다. ## 업무 흐름 지원 문서 수집 → 보안 검토 → 지식 색인 → 도메인 전문가 검수 → Pilot 게시 순서로 진행한다. 검색 품질과 ACL 누출 시험이 모두 통과해야 Pilot로 전환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ATLAS-05",
+      "query": "아틀라스가 PAIKP를 선택한 이유",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 19.5,
+      "answerMs": 4123.56,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "아틀라스는 폐쇄망 고객 지원과 근거 추적이 필요해 외부 SaaS 대신 PAIKP를 선택했습니다.",
+        "sentences": [
+          {
+            "text": "아틀라스는 폐쇄망 고객 지원과 근거 추적이 필요해 외부 SaaS 대신 PAIKP를 선택했습니다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_45129401a6124ed78cba",
+            "documentId": "doc_1683f99389f74ed99688",
+            "title": "Atlas 프로젝트 운영 헌장",
+            "quote": "# Atlas 프로젝트 운영 헌장 Atlas는 고객지원 지식 검색 시간을 절반으로 줄이기 위한 사내 프로젝트다. 제품 책임자는 김민서, 기술 책임자는 박준호이며 목표 릴리스는 2026년 10월 30일이다. ## 의사결정 2026년 7월 12일 아키텍처 위원회는 검색 코어를 외부 SaaS가 아닌 Portable AI Knowledge Platform 위에 구축하기로 결정했다. 폐쇄망 고객 지원과 근거 추적 요구가 주된 이유다. ## 주요 위험 RSK-ATLAS-03은 한국어 복합명사 검색의 재현율 저하다. 대응은 형태소 분석과 문자 n-gram 이중 인덱스를 적용하고 Golden query를 언어 유형별로 평가하는 것이다. Owner는 박준호다. ## 업무 흐름 지원 문서 수집 → 보안 검토 → 지식 색인 → 도메인 전문가 검수 → Pilot 게시 순서로 진행한다. 검색 품질과 ACL 누출 시험이 모두 통과해야 Pilot로 전환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ATLAS-06",
+      "query": "RSK-ATLAS-03 대응은?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 17.52,
+      "answerMs": 4364.57,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "형태소 분석과 문자 n-gram 이중 인덱스를 적용하고, 언어 유형별 Golden query로 평가합니다. 담당자는 박준호입니다.",
+        "sentences": [
+          {
+            "text": "형태소 분석과 문자 n-gram 이중 인덱스를 적용하고, 언어 유형별 Golden query로 평가합니다. 담당자는 박준호입니다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_45129401a6124ed78cba",
+            "documentId": "doc_1683f99389f74ed99688",
+            "title": "Atlas 프로젝트 운영 헌장",
+            "quote": "# Atlas 프로젝트 운영 헌장 Atlas는 고객지원 지식 검색 시간을 절반으로 줄이기 위한 사내 프로젝트다. 제품 책임자는 김민서, 기술 책임자는 박준호이며 목표 릴리스는 2026년 10월 30일이다. ## 의사결정 2026년 7월 12일 아키텍처 위원회는 검색 코어를 외부 SaaS가 아닌 Portable AI Knowledge Platform 위에 구축하기로 결정했다. 폐쇄망 고객 지원과 근거 추적 요구가 주된 이유다. ## 주요 위험 RSK-ATLAS-03은 한국어 복합명사 검색의 재현율 저하다. 대응은 형태소 분석과 문자 n-gram 이중 인덱스를 적용하고 Golden query를 언어 유형별로 평가하는 것이다. Owner는 박준호다. ## 업무 흐름 지원 문서 수집 → 보안 검토 → 지식 색인 → 도메인 전문가 검수 → Pilot 게시 순서로 진행한다. 검색 품질과 ACL 누출 시험이 모두 통과해야 Pilot로 전환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ATLAS-07",
+      "query": "Atlas Pilot 전환 조건",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 19.5,
+      "answerMs": 4086.39,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "검색 품질과 ACL 누출 시험이 모두 통과해야 Pilot로 전환합니다.",
+        "sentences": [
+          {
+            "text": "검색 품질과 ACL 누출 시험이 모두 통과해야 Pilot로 전환합니다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_45129401a6124ed78cba",
+            "documentId": "doc_1683f99389f74ed99688",
+            "title": "Atlas 프로젝트 운영 헌장",
+            "quote": "# Atlas 프로젝트 운영 헌장 Atlas는 고객지원 지식 검색 시간을 절반으로 줄이기 위한 사내 프로젝트다. 제품 책임자는 김민서, 기술 책임자는 박준호이며 목표 릴리스는 2026년 10월 30일이다. ## 의사결정 2026년 7월 12일 아키텍처 위원회는 검색 코어를 외부 SaaS가 아닌 Portable AI Knowledge Platform 위에 구축하기로 결정했다. 폐쇄망 고객 지원과 근거 추적 요구가 주된 이유다. ## 주요 위험 RSK-ATLAS-03은 한국어 복합명사 검색의 재현율 저하다. 대응은 형태소 분석과 문자 n-gram 이중 인덱스를 적용하고 Golden query를 언어 유형별로 평가하는 것이다. Owner는 박준호다. ## 업무 흐름 지원 문서 수집 → 보안 검토 → 지식 색인 → 도메인 전문가 검수 → Pilot 게시 순서로 진행한다. 검색 품질과 ACL 누출 시험이 모두 통과해야 Pilot로 전환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ATLAS-08",
+      "query": "Atlas 고객지원 검색 프로젝트",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 14.91,
+      "answerMs": 7125.97,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Atlas는 고객지원 지식 검색 시간을 절반으로 줄이기 위한 사내 프로젝트이며, 제품 책임자는 김민서, 기술 책임자는 박준호이고 목표 릴리스는 2026년 10월 30일입니다. 2026년 7월 12일 아키텍처 위원회는 폐쇄망 고객 지원과 근거 추적 요구를 이유로 검색 코어를 외부 SaaS 대신 Portable AI Knowledge Platform 위에 구축하기로 했습니다. 주요 위험은 한국어 복합명사 검색의 재현율 저하이며, 형태소 분석과 문자 n-gram 이중 인덱스를 적용하고 언어 유형별 Golden query 평가로 대응합니다. 업무 흐름은 지원 문서 수집, 보안 검토, 지식 색인, 도메인 전문가 검수, Pilot 게시 순이며, 검색 품질과 ACL 누출 시험을 모두 통과해야 Pilot로 전환합니다.",
+        "sentences": [
+          {
+            "text": "Atlas는 고객지원 지식 검색 시간을 절반으로 줄이기 위한 사내 프로젝트이며, 제품 책임자는 김민서, 기술 책임자는 박준호이고 목표 릴리스는 2026년 10월 30일입니다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          },
+          {
+            "text": "2026년 7월 12일 아키텍처 위원회는 폐쇄망 고객 지원과 근거 추적 요구를 이유로 검색 코어를 외부 SaaS 대신 Portable AI Knowledge Platform 위에 구축하기로 했습니다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          },
+          {
+            "text": "주요 위험은 한국어 복합명사 검색의 재현율 저하이며, 형태소 분석과 문자 n-gram 이중 인덱스를 적용하고 언어 유형별 Golden query 평가로 대응합니다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          },
+          {
+            "text": "업무 흐름은 지원 문서 수집, 보안 검토, 지식 색인, 도메인 전문가 검수, Pilot 게시 순이며, 검색 품질과 ACL 누출 시험을 모두 통과해야 Pilot로 전환합니다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_45129401a6124ed78cba",
+            "documentId": "doc_1683f99389f74ed99688",
+            "title": "Atlas 프로젝트 운영 헌장",
+            "quote": "# Atlas 프로젝트 운영 헌장 Atlas는 고객지원 지식 검색 시간을 절반으로 줄이기 위한 사내 프로젝트다. 제품 책임자는 김민서, 기술 책임자는 박준호이며 목표 릴리스는 2026년 10월 30일이다. ## 의사결정 2026년 7월 12일 아키텍처 위원회는 검색 코어를 외부 SaaS가 아닌 Portable AI Knowledge Platform 위에 구축하기로 결정했다. 폐쇄망 고객 지원과 근거 추적 요구가 주된 이유다. ## 주요 위험 RSK-ATLAS-03은 한국어 복합명사 검색의 재현율 저하다. 대응은 형태소 분석과 문자 n-gram 이중 인덱스를 적용하고 Golden query를 언어 유형별로 평가하는 것이다. Owner는 박준호다. ## 업무 흐름 지원 문서 수집 → 보안 검토 → 지식 색인 → 도메인 전문가 검수 → Pilot 게시 순서로 진행한다. 검색 품질과 ACL 누출 시험이 모두 통과해야 Pilot로 전환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "INC-01",
+      "query": "장애 대응 절차를 알려줘",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 14.89,
+      "answerMs": 7070.15,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "당직자는 알림을 확인하고 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류하며, 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출합니다. Incident Commander는 역할을 배정하고 영향 범위를 기록하며, 변경으로 인한 장애는 승인된 Rollback 절차를 우선 검토하고 관련 로그와 Trace를 삭제하지 않습니다. 복구 시 서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인하고, 지표가 30분간 정상 범위이면 복구를 선언합니다. SEV-1과 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성하고, 원인·영향·탐지 공백·시정 조치·Owner·기한을 근거 링크와 함께 기록합니다.",
+        "sentences": [
+          {
+            "text": "당직자는 알림을 확인하고 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류하며, 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출합니다.",
+            "evidenceIds": [
+              "evd_bf034d4bdaef46e98d42"
+            ]
+          },
+          {
+            "text": "Incident Commander는 역할을 배정하고 영향 범위를 기록하며, 변경으로 인한 장애는 승인된 Rollback 절차를 우선 검토하고 관련 로그와 Trace를 삭제하지 않습니다.",
+            "evidenceIds": [
+              "evd_bf034d4bdaef46e98d42"
+            ]
+          },
+          {
+            "text": "복구 시 서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인하고, 지표가 30분간 정상 범위이면 복구를 선언합니다.",
+            "evidenceIds": [
+              "evd_bf034d4bdaef46e98d42"
+            ]
+          },
+          {
+            "text": "SEV-1과 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성하고, 원인·영향·탐지 공백·시정 조치·Owner·기한을 근거 링크와 함께 기록합니다.",
+            "evidenceIds": [
+              "evd_bf034d4bdaef46e98d42"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_bf034d4bdaef46e98d42",
+            "documentId": "doc_6e548c6a968a40ba8ef5",
+            "title": "장애 대응 프로세스",
+            "quote": "# 장애 대응 프로세스 ## 1. 감지와 분류 당직자는 알림을 확인하고 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류한다. 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출한다. ## 2. 완화 Incident Commander는 역할을 배정하고 영향 범위를 기록한다. 변경으로 인한 장애는 승인된 Rollback 절차를 우선 검토한다. 증거 보존을 위해 관련 로그와 Trace를 삭제하지 않는다. ## 3. 복구와 검증 서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인한다. 30분간 지표가 정상 범위이면 복구를 선언한다. ## 4. 사후 분석 SEV-1과 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성한다. 원인, 영향, 탐지 공백, 시정 조치, Owner와 기한을 근거 링크와 함께 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "INC-02",
+      "query": "SEV-1을 어떻게 분류하나요?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 16.29,
+      "answerMs": 5273.07,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "당직자는 알림을 확인한 뒤 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류하며, 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출합니다.",
+        "sentences": [
+          {
+            "text": "당직자는 알림을 확인한 뒤 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류하며, 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출합니다.",
+            "evidenceIds": [
+              "evd_bf034d4bdaef46e98d42"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_bf034d4bdaef46e98d42",
+            "documentId": "doc_6e548c6a968a40ba8ef5",
+            "title": "장애 대응 프로세스",
+            "quote": "# 장애 대응 프로세스 ## 1. 감지와 분류 당직자는 알림을 확인하고 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류한다. 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출한다. ## 2. 완화 Incident Commander는 역할을 배정하고 영향 범위를 기록한다. 변경으로 인한 장애는 승인된 Rollback 절차를 우선 검토한다. 증거 보존을 위해 관련 로그와 Trace를 삭제하지 않는다. ## 3. 복구와 검증 서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인한다. 30분간 지표가 정상 범위이면 복구를 선언한다. ## 4. 사후 분석 SEV-1과 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성한다. 원인, 영향, 탐지 공백, 시정 조치, Owner와 기한을 근거 링크와 함께 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "INC-03",
+      "query": "장애 복구 선언 조건",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 13.54,
+      "answerMs": 3995.89,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인하고 지표가 30분간 정상 범위이면 복구를 선언합니다.",
+        "sentences": [
+          {
+            "text": "서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인하고 지표가 30분간 정상 범위이면 복구를 선언합니다.",
+            "evidenceIds": [
+              "evd_bf034d4bdaef46e98d42"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_bf034d4bdaef46e98d42",
+            "documentId": "doc_6e548c6a968a40ba8ef5",
+            "title": "장애 대응 프로세스",
+            "quote": "# 장애 대응 프로세스 ## 1. 감지와 분류 당직자는 알림을 확인하고 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류한다. 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출한다. ## 2. 완화 Incident Commander는 역할을 배정하고 영향 범위를 기록한다. 변경으로 인한 장애는 승인된 Rollback 절차를 우선 검토한다. 증거 보존을 위해 관련 로그와 Trace를 삭제하지 않는다. ## 3. 복구와 검증 서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인한다. 30분간 지표가 정상 범위이면 복구를 선언한다. ## 4. 사후 분석 SEV-1과 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성한다. 원인, 영향, 탐지 공백, 시정 조치, Owner와 기한을 근거 링크와 함께 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "INC-04",
+      "query": "사후 분석은 언제 작성하나요?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 13.62,
+      "answerMs": 3856.53,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "SEV-1과 SEV-2는 3영업일 이내에 사후 분석을 작성합니다.",
+        "sentences": [
+          {
+            "text": "SEV-1과 SEV-2는 3영업일 이내에 사후 분석을 작성합니다.",
+            "evidenceIds": [
+              "evd_bf034d4bdaef46e98d42"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_bf034d4bdaef46e98d42",
+            "documentId": "doc_6e548c6a968a40ba8ef5",
+            "title": "장애 대응 프로세스",
+            "quote": "# 장애 대응 프로세스 ## 1. 감지와 분류 당직자는 알림을 확인하고 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류한다. 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출한다. ## 2. 완화 Incident Commander는 역할을 배정하고 영향 범위를 기록한다. 변경으로 인한 장애는 승인된 Rollback 절차를 우선 검토한다. 증거 보존을 위해 관련 로그와 Trace를 삭제하지 않는다. ## 3. 복구와 검증 서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인한다. 30분간 지표가 정상 범위이면 복구를 선언한다. ## 4. 사후 분석 SEV-1과 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성한다. 원인, 영향, 탐지 공백, 시정 조치, Owner와 기한을 근거 링크와 함께 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "INC-05",
+      "query": "Incident Commander의 역할",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 16.31,
+      "answerMs": 4191.26,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Incident Commander는 역할을 배정하고 영향 범위를 기록합니다.",
+        "sentences": [
+          {
+            "text": "Incident Commander는 역할을 배정하고 영향 범위를 기록합니다.",
+            "evidenceIds": [
+              "evd_bf034d4bdaef46e98d42"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_bf034d4bdaef46e98d42",
+            "documentId": "doc_6e548c6a968a40ba8ef5",
+            "title": "장애 대응 프로세스",
+            "quote": "# 장애 대응 프로세스 ## 1. 감지와 분류 당직자는 알림을 확인하고 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류한다. 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출한다. ## 2. 완화 Incident Commander는 역할을 배정하고 영향 범위를 기록한다. 변경으로 인한 장애는 승인된 Rollback 절차를 우선 검토한다. 증거 보존을 위해 관련 로그와 Trace를 삭제하지 않는다. ## 3. 복구와 검증 서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인한다. 30분간 지표가 정상 범위이면 복구를 선언한다. ## 4. 사후 분석 SEV-1과 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성한다. 원인, 영향, 탐지 공백, 시정 조치, Owner와 기한을 근거 링크와 함께 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "INC-06",
+      "query": "장애 시 증거 로그 보존",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 13.67,
+      "answerMs": 4124.78,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "장애 대응 중에는 증거 보존을 위해 관련 로그와 Trace를 삭제하지 않습니다.",
+        "sentences": [
+          {
+            "text": "장애 대응 중에는 증거 보존을 위해 관련 로그와 Trace를 삭제하지 않습니다.",
+            "evidenceIds": [
+              "evd_bf034d4bdaef46e98d42"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_bf034d4bdaef46e98d42",
+            "documentId": "doc_6e548c6a968a40ba8ef5",
+            "title": "장애 대응 프로세스",
+            "quote": "# 장애 대응 프로세스 ## 1. 감지와 분류 당직자는 알림을 확인하고 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류한다. 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출한다. ## 2. 완화 Incident Commander는 역할을 배정하고 영향 범위를 기록한다. 변경으로 인한 장애는 승인된 Rollback 절차를 우선 검토한다. 증거 보존을 위해 관련 로그와 Trace를 삭제하지 않는다. ## 3. 복구와 검증 서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인한다. 30분간 지표가 정상 범위이면 복구를 선언한다. ## 4. 사후 분석 SEV-1과 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성한다. 원인, 영향, 탐지 공백, 시정 조치, Owner와 기한을 근거 링크와 함께 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "INC-07",
+      "query": "Rollback 절차는 언제 검토하나요?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 17.44,
+      "answerMs": 4338.14,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "변경으로 인한 장애를 완화할 때 승인된 Rollback 절차를 우선 검토합니다.",
+        "sentences": [
+          {
+            "text": "변경으로 인한 장애를 완화할 때 승인된 Rollback 절차를 우선 검토합니다.",
+            "evidenceIds": [
+              "evd_bf034d4bdaef46e98d42"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_bf034d4bdaef46e98d42",
+            "documentId": "doc_6e548c6a968a40ba8ef5",
+            "title": "장애 대응 프로세스",
+            "quote": "# 장애 대응 프로세스 ## 1. 감지와 분류 당직자는 알림을 확인하고 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류한다. 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출한다. ## 2. 완화 Incident Commander는 역할을 배정하고 영향 범위를 기록한다. 변경으로 인한 장애는 승인된 Rollback 절차를 우선 검토한다. 증거 보존을 위해 관련 로그와 Trace를 삭제하지 않는다. ## 3. 복구와 검증 서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인한다. 30분간 지표가 정상 범위이면 복구를 선언한다. ## 4. 사후 분석 SEV-1과 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성한다. 원인, 영향, 탐지 공백, 시정 조치, Owner와 기한을 근거 링크와 함께 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "INC-08",
+      "query": "incident response 사후 분석",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 15.74,
+      "answerMs": 4662.13,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "SEV-1 및 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성하고, 원인·영향·탐지 공백·시정 조치·담당자와 기한을 근거 링크와 함께 기록합니다.",
+        "sentences": [
+          {
+            "text": "SEV-1 및 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성하고, 원인·영향·탐지 공백·시정 조치·담당자와 기한을 근거 링크와 함께 기록합니다.",
+            "evidenceIds": [
+              "evd_bf034d4bdaef46e98d42"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_bf034d4bdaef46e98d42",
+            "documentId": "doc_6e548c6a968a40ba8ef5",
+            "title": "장애 대응 프로세스",
+            "quote": "# 장애 대응 프로세스 ## 1. 감지와 분류 당직자는 알림을 확인하고 10분 이내에 SEV-1부터 SEV-4까지 심각도를 분류한다. 고객 데이터 누출 가능성이 있으면 즉시 SEV-1으로 올리고 보안 책임자를 호출한다. ## 2. 완화 Incident Commander는 역할을 배정하고 영향 범위를 기록한다. 변경으로 인한 장애는 승인된 Rollback 절차를 우선 검토한다. 증거 보존을 위해 관련 로그와 Trace를 삭제하지 않는다. ## 3. 복구와 검증 서비스 Health, 핵심 사용자 여정, 데이터 정합성을 순서대로 확인한다. 30분간 지표가 정상 범위이면 복구를 선언한다. ## 4. 사후 분석 SEV-1과 SEV-2는 3영업일 이내에 비난 없는 사후 분석을 작성한다. 원인, 영향, 탐지 공백, 시정 조치, Owner와 기한을 근거 링크와 함께 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "OPS-01",
+      "query": "Portable 노드 백업 절차",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 2,
+      "elapsedMs": 18.95,
+      "answerMs": 6547.61,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "매일 UTC 02:00에 SQLite online backup과 Object Store manifest를 생성하고, 각 백업의 SHA-256 해시를 계산하며 최근 성공 시각을 Health 화면에 표시합니다. 복구할 때는 새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한 뒤, 무결성 검사와 검색·Evidence resource read·MCP initialize smoke test를 수행합니다. 기본 복구 목표는 RPO 24시간, RTO 4시간이며, 정기적으로 다른 노드에 복원하는 smoke test를 수행하고 SQLite snapshot과 Object manifest의 SHA-256을 검증합니다.",
+        "sentences": [
+          {
+            "text": "매일 UTC 02:00에 SQLite online backup과 Object Store manifest를 생성하고, 각 백업의 SHA-256 해시를 계산하며 최근 성공 시각을 Health 화면에 표시합니다.",
+            "evidenceIds": [
+              "evd_73ba4be7d70a45888098"
+            ]
+          },
+          {
+            "text": "복구할 때는 새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한 뒤, 무결성 검사와 검색·Evidence resource read·MCP initialize smoke test를 수행합니다.",
+            "evidenceIds": [
+              "evd_73ba4be7d70a45888098"
+            ]
+          },
+          {
+            "text": "기본 복구 목표는 RPO 24시간, RTO 4시간이며, 정기적으로 다른 노드에 복원하는 smoke test를 수행하고 SQLite snapshot과 Object manifest의 SHA-256을 검증합니다.",
+            "evidenceIds": [
+              "evd_73ba4be7d70a45888098",
+              "evd_37cce20d00954a00af26"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_73ba4be7d70a45888098",
+            "documentId": "doc_12f4b04c4acd46b68aeb",
+            "title": "Portable 배포 운영 안내서",
+            "quote": "# Portable 배포 운영 안내서 PAIKP 단일 노드는 SQLite WAL, 로컬 Object Store, 로컬 Model Gateway로 구성한다. 외부 관리형 서비스 없이 폐쇄망에서 설치하고 운영할 수 있다. ## 백업 매일 UTC 02:00에 SQLite online backup과 Object Store manifest를 생성한다. 백업마다 SHA-256 해시를 계산하고 최근 성공 시각을 Health 화면에 표시한다. 기본 RPO는 24시간, RTO는 4시간이다. ## 복구 새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한다. 무결성 검사 후 검색, Evidence resource read, MCP initialize smoke test를 실행한다. ## 성능 예산 인증·Scope 40ms, Query 이해 60ms, 병렬 검색 700ms, Fusion 120ms, ACL 후검증 120ms, Evidence Pack 180ms, 답변 첫 응답 480ms, 직렬화 300ms로 합계 P95 2초를 관리한다."
+          },
+          {
+            "id": "evd_37cce20d00954a00af26",
+            "documentId": "doc_eef710bceedc48ba9e4b",
+            "title": "Pilot 지식 카드 024 · 백업 점검",
+            "quote": "# Pilot 지식 카드 024 · 백업 점검 백업은 SQLite snapshot과 Object manifest의 SHA-256을 검증하고 타 노드 restore smoke를 정기 수행한다. ## 적용 메모 본 카드는 PAIKP Pilot corpus의 재현 가능한 합성 자료다. 문서 ID PILOT-024, 검토 주기 90일, 상태 published. 관련 질문에는 원문 위치와 Evidence ID를 함께 반환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "OPS-02",
+      "query": "기본 RPO와 RTO는?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 15.23,
+      "answerMs": 4090.48,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "기본 RPO는 24시간이고, RTO는 4시간입니다.",
+        "sentences": [
+          {
+            "text": "기본 RPO는 24시간이고, RTO는 4시간입니다.",
+            "evidenceIds": [
+              "evd_73ba4be7d70a45888098"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_73ba4be7d70a45888098",
+            "documentId": "doc_12f4b04c4acd46b68aeb",
+            "title": "Portable 배포 운영 안내서",
+            "quote": "# Portable 배포 운영 안내서 PAIKP 단일 노드는 SQLite WAL, 로컬 Object Store, 로컬 Model Gateway로 구성한다. 외부 관리형 서비스 없이 폐쇄망에서 설치하고 운영할 수 있다. ## 백업 매일 UTC 02:00에 SQLite online backup과 Object Store manifest를 생성한다. 백업마다 SHA-256 해시를 계산하고 최근 성공 시각을 Health 화면에 표시한다. 기본 RPO는 24시간, RTO는 4시간이다. ## 복구 새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한다. 무결성 검사 후 검색, Evidence resource read, MCP initialize smoke test를 실행한다. ## 성능 예산 인증·Scope 40ms, Query 이해 60ms, 병렬 검색 700ms, Fusion 120ms, ACL 후검증 120ms, Evidence Pack 180ms, 답변 첫 응답 480ms, 직렬화 300ms로 합계 P95 2초를 관리한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "OPS-03",
+      "query": "새 노드 복구 방법",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 11.81,
+      "answerMs": 4607.53,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "새 노드에 동일 버전 번들을 설치한 뒤 database snapshot과 objects 디렉터리를 복원하고, 무결성 검사 후 검색·Evidence resource read·MCP initialize smoke test를 실행합니다.",
+        "sentences": [
+          {
+            "text": "새 노드에 동일 버전 번들을 설치한 뒤 database snapshot과 objects 디렉터리를 복원하고, 무결성 검사 후 검색·Evidence resource read·MCP initialize smoke test를 실행합니다.",
+            "evidenceIds": [
+              "evd_73ba4be7d70a45888098"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_73ba4be7d70a45888098",
+            "documentId": "doc_12f4b04c4acd46b68aeb",
+            "title": "Portable 배포 운영 안내서",
+            "quote": "# Portable 배포 운영 안내서 PAIKP 단일 노드는 SQLite WAL, 로컬 Object Store, 로컬 Model Gateway로 구성한다. 외부 관리형 서비스 없이 폐쇄망에서 설치하고 운영할 수 있다. ## 백업 매일 UTC 02:00에 SQLite online backup과 Object Store manifest를 생성한다. 백업마다 SHA-256 해시를 계산하고 최근 성공 시각을 Health 화면에 표시한다. 기본 RPO는 24시간, RTO는 4시간이다. ## 복구 새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한다. 무결성 검사 후 검색, Evidence resource read, MCP initialize smoke test를 실행한다. ## 성능 예산 인증·Scope 40ms, Query 이해 60ms, 병렬 검색 700ms, Fusion 120ms, ACL 후검증 120ms, Evidence Pack 180ms, 답변 첫 응답 480ms, 직렬화 300ms로 합계 P95 2초를 관리한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "OPS-04",
+      "query": "SQLite 백업 시간은?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 16.32,
+      "answerMs": 3801.01,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "SQLite 백업은 매일 UTC 02:00에 생성됩니다.",
+        "sentences": [
+          {
+            "text": "SQLite 백업은 매일 UTC 02:00에 생성됩니다.",
+            "evidenceIds": [
+              "evd_73ba4be7d70a45888098"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_73ba4be7d70a45888098",
+            "documentId": "doc_12f4b04c4acd46b68aeb",
+            "title": "Portable 배포 운영 안내서",
+            "quote": "# Portable 배포 운영 안내서 PAIKP 단일 노드는 SQLite WAL, 로컬 Object Store, 로컬 Model Gateway로 구성한다. 외부 관리형 서비스 없이 폐쇄망에서 설치하고 운영할 수 있다. ## 백업 매일 UTC 02:00에 SQLite online backup과 Object Store manifest를 생성한다. 백업마다 SHA-256 해시를 계산하고 최근 성공 시각을 Health 화면에 표시한다. 기본 RPO는 24시간, RTO는 4시간이다. ## 복구 새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한다. 무결성 검사 후 검색, Evidence resource read, MCP initialize smoke test를 실행한다. ## 성능 예산 인증·Scope 40ms, Query 이해 60ms, 병렬 검색 700ms, Fusion 120ms, ACL 후검증 120ms, Evidence Pack 180ms, 답변 첫 응답 480ms, 직렬화 300ms로 합계 P95 2초를 관리한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "OPS-05",
+      "query": "폐쇄망 설치 구성",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 11.77,
+      "answerMs": 4124.76,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "폐쇄망 단일 노드는 SQLite WAL, 로컬 Object Store, 로컬 Model Gateway로 구성하며, 외부 관리형 서비스 없이 설치·운영할 수 있습니다.",
+        "sentences": [
+          {
+            "text": "폐쇄망 단일 노드는 SQLite WAL, 로컬 Object Store, 로컬 Model Gateway로 구성하며, 외부 관리형 서비스 없이 설치·운영할 수 있습니다.",
+            "evidenceIds": [
+              "evd_73ba4be7d70a45888098"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_73ba4be7d70a45888098",
+            "documentId": "doc_12f4b04c4acd46b68aeb",
+            "title": "Portable 배포 운영 안내서",
+            "quote": "# Portable 배포 운영 안내서 PAIKP 단일 노드는 SQLite WAL, 로컬 Object Store, 로컬 Model Gateway로 구성한다. 외부 관리형 서비스 없이 폐쇄망에서 설치하고 운영할 수 있다. ## 백업 매일 UTC 02:00에 SQLite online backup과 Object Store manifest를 생성한다. 백업마다 SHA-256 해시를 계산하고 최근 성공 시각을 Health 화면에 표시한다. 기본 RPO는 24시간, RTO는 4시간이다. ## 복구 새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한다. 무결성 검사 후 검색, Evidence resource read, MCP initialize smoke test를 실행한다. ## 성능 예산 인증·Scope 40ms, Query 이해 60ms, 병렬 검색 700ms, Fusion 120ms, ACL 후검증 120ms, Evidence Pack 180ms, 답변 첫 응답 480ms, 직렬화 300ms로 합계 P95 2초를 관리한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "OPS-06",
+      "query": "Object Store manifest 복원",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 2,
+      "elapsedMs": 14.96,
+      "answerMs": 5829.86,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한 뒤 무결성 검사를 수행합니다. 백업의 Object Store manifest SHA-256을 검증하고, 검색·Evidence resource read·MCP initialize smoke test를 실행합니다.",
+        "sentences": [
+          {
+            "text": "새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한 뒤 무결성 검사를 수행합니다.",
+            "evidenceIds": [
+              "evd_73ba4be7d70a45888098"
+            ]
+          },
+          {
+            "text": "백업의 Object Store manifest SHA-256을 검증하고, 검색·Evidence resource read·MCP initialize smoke test를 실행합니다.",
+            "evidenceIds": [
+              "evd_37cce20d00954a00af26",
+              "evd_73ba4be7d70a45888098"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_73ba4be7d70a45888098",
+            "documentId": "doc_12f4b04c4acd46b68aeb",
+            "title": "Portable 배포 운영 안내서",
+            "quote": "# Portable 배포 운영 안내서 PAIKP 단일 노드는 SQLite WAL, 로컬 Object Store, 로컬 Model Gateway로 구성한다. 외부 관리형 서비스 없이 폐쇄망에서 설치하고 운영할 수 있다. ## 백업 매일 UTC 02:00에 SQLite online backup과 Object Store manifest를 생성한다. 백업마다 SHA-256 해시를 계산하고 최근 성공 시각을 Health 화면에 표시한다. 기본 RPO는 24시간, RTO는 4시간이다. ## 복구 새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한다. 무결성 검사 후 검색, Evidence resource read, MCP initialize smoke test를 실행한다. ## 성능 예산 인증·Scope 40ms, Query 이해 60ms, 병렬 검색 700ms, Fusion 120ms, ACL 후검증 120ms, Evidence Pack 180ms, 답변 첫 응답 480ms, 직렬화 300ms로 합계 P95 2초를 관리한다."
+          },
+          {
+            "id": "evd_37cce20d00954a00af26",
+            "documentId": "doc_eef710bceedc48ba9e4b",
+            "title": "Pilot 지식 카드 024 · 백업 점검",
+            "quote": "# Pilot 지식 카드 024 · 백업 점검 백업은 SQLite snapshot과 Object manifest의 SHA-256을 검증하고 타 노드 restore smoke를 정기 수행한다. ## 적용 메모 본 카드는 PAIKP Pilot corpus의 재현 가능한 합성 자료다. 문서 ID PILOT-024, 검토 주기 90일, 상태 published. 관련 질문에는 원문 위치와 Evidence ID를 함께 반환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "OPS-07",
+      "query": "검색 P95 단계별 예산",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 12.49,
+      "answerMs": 4439.54,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "검색 P95 단계별 예산은 인증·Scope 40ms, Query 이해 60ms, 병렬 검색 700ms, Fusion 120ms, ACL 후검증 120ms, Evidence Pack 180ms, 답변 첫 응답 480ms, 직렬화 300ms이며, 합계 2초를 관리합니다.",
+        "sentences": [
+          {
+            "text": "검색 P95 단계별 예산은 인증·Scope 40ms, Query 이해 60ms, 병렬 검색 700ms, Fusion 120ms, ACL 후검증 120ms, Evidence Pack 180ms, 답변 첫 응답 480ms, 직렬화 300ms이며, 합계 2초를 관리합니다.",
+            "evidenceIds": [
+              "evd_73ba4be7d70a45888098"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_73ba4be7d70a45888098",
+            "documentId": "doc_12f4b04c4acd46b68aeb",
+            "title": "Portable 배포 운영 안내서",
+            "quote": "# Portable 배포 운영 안내서 PAIKP 단일 노드는 SQLite WAL, 로컬 Object Store, 로컬 Model Gateway로 구성한다. 외부 관리형 서비스 없이 폐쇄망에서 설치하고 운영할 수 있다. ## 백업 매일 UTC 02:00에 SQLite online backup과 Object Store manifest를 생성한다. 백업마다 SHA-256 해시를 계산하고 최근 성공 시각을 Health 화면에 표시한다. 기본 RPO는 24시간, RTO는 4시간이다. ## 복구 새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한다. 무결성 검사 후 검색, Evidence resource read, MCP initialize smoke test를 실행한다. ## 성능 예산 인증·Scope 40ms, Query 이해 60ms, 병렬 검색 700ms, Fusion 120ms, ACL 후검증 120ms, Evidence Pack 180ms, 답변 첫 응답 480ms, 직렬화 300ms로 합계 P95 2초를 관리한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "OPS-08",
+      "query": "portable restore smoke test",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 16.54,
+      "answerMs": 4646.41,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Install the same-version bundle on a new node, restore the database snapshot and objects directory, then check integrity. Run smoke tests for search, Evidence resource read, and MCP initialize.",
+        "sentences": [
+          {
+            "text": "Install the same-version bundle on a new node, restore the database snapshot and objects directory, then check integrity.",
+            "evidenceIds": [
+              "evd_73ba4be7d70a45888098"
+            ]
+          },
+          {
+            "text": "Run smoke tests for search, Evidence resource read, and MCP initialize.",
+            "evidenceIds": [
+              "evd_73ba4be7d70a45888098"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_73ba4be7d70a45888098",
+            "documentId": "doc_12f4b04c4acd46b68aeb",
+            "title": "Portable 배포 운영 안내서",
+            "quote": "# Portable 배포 운영 안내서 PAIKP 단일 노드는 SQLite WAL, 로컬 Object Store, 로컬 Model Gateway로 구성한다. 외부 관리형 서비스 없이 폐쇄망에서 설치하고 운영할 수 있다. ## 백업 매일 UTC 02:00에 SQLite online backup과 Object Store manifest를 생성한다. 백업마다 SHA-256 해시를 계산하고 최근 성공 시각을 Health 화면에 표시한다. 기본 RPO는 24시간, RTO는 4시간이다. ## 복구 새 노드에 동일 버전 번들을 설치하고 database snapshot과 objects 디렉터리를 복원한다. 무결성 검사 후 검색, Evidence resource read, MCP initialize smoke test를 실행한다. ## 성능 예산 인증·Scope 40ms, Query 이해 60ms, 병렬 검색 700ms, Fusion 120ms, ACL 후검증 120ms, Evidence Pack 180ms, 답변 첫 응답 480ms, 직렬화 300ms로 합계 P95 2초를 관리한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "QUAL-01",
+      "query": "Recall@20 기준은?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 13.48,
+      "answerMs": 4075.06,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "한국어·영어·혼합·약어 유형별 Recall@20 기준은 각각 0.90 이상입니다.",
+        "sentences": [
+          {
+            "text": "한국어·영어·혼합·약어 유형별 Recall@20 기준은 각각 0.90 이상입니다.",
+            "evidenceIds": [
+              "evd_6d6ac4ad746a4ab9a132"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_6d6ac4ad746a4ab9a132",
+            "documentId": "doc_91f50fe53f8f49c5aeee",
+            "title": "검색 품질 평가 기준 v1.1",
+            "quote": "# 검색 품질 평가 기준 v1.1 검색 Release Gate는 한국어, 영어, 혼합·약어 유형별로 각각 Recall@20 0.90 이상을 요구한다. 전체 평균으로 특정 언어의 미달을 가릴 수 없다. Citation coverage와 precision은 각각 0.95 이상, Faithfulness와 Abstention precision은 각각 0.90 이상이어야 한다. 근거가 부족하면 EVIDENCE_INSUFFICIENT를 정상 결과로 반환한다. Model, Prompt, Parser, Ontology 또는 Analyzer 버전을 바꾸기 전에 Golden Dataset 전체 회귀를 실행한다. ACL existence leak은 S1부터 S12까지 한 건이라도 발견되면 Release를 차단한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "QUAL-02",
+      "query": "Citation precision 목표",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 14.69,
+      "answerMs": 3992.8,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Citation precision 목표는 0.95 이상입니다.",
+        "sentences": [
+          {
+            "text": "Citation precision 목표는 0.95 이상입니다.",
+            "evidenceIds": [
+              "evd_6d6ac4ad746a4ab9a132"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_6d6ac4ad746a4ab9a132",
+            "documentId": "doc_91f50fe53f8f49c5aeee",
+            "title": "검색 품질 평가 기준 v1.1",
+            "quote": "# 검색 품질 평가 기준 v1.1 검색 Release Gate는 한국어, 영어, 혼합·약어 유형별로 각각 Recall@20 0.90 이상을 요구한다. 전체 평균으로 특정 언어의 미달을 가릴 수 없다. Citation coverage와 precision은 각각 0.95 이상, Faithfulness와 Abstention precision은 각각 0.90 이상이어야 한다. 근거가 부족하면 EVIDENCE_INSUFFICIENT를 정상 결과로 반환한다. Model, Prompt, Parser, Ontology 또는 Analyzer 버전을 바꾸기 전에 Golden Dataset 전체 회귀를 실행한다. ACL existence leak은 S1부터 S12까지 한 건이라도 발견되면 Release를 차단한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "QUAL-03",
+      "query": "Faithfulness release gate",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 13.5,
+      "answerMs": 8709.17,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "The release gate requires Faithfulness of at least 0.90; it also requires Abstention precision of at least 0.90.",
+        "sentences": [
+          {
+            "text": "The release gate requires Faithfulness of at least 0.90; it also requires Abstention precision of at least 0.90.",
+            "evidenceIds": [
+              "evd_6d6ac4ad746a4ab9a132"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_6d6ac4ad746a4ab9a132",
+            "documentId": "doc_91f50fe53f8f49c5aeee",
+            "title": "검색 품질 평가 기준 v1.1",
+            "quote": "# 검색 품질 평가 기준 v1.1 검색 Release Gate는 한국어, 영어, 혼합·약어 유형별로 각각 Recall@20 0.90 이상을 요구한다. 전체 평균으로 특정 언어의 미달을 가릴 수 없다. Citation coverage와 precision은 각각 0.95 이상, Faithfulness와 Abstention precision은 각각 0.90 이상이어야 한다. 근거가 부족하면 EVIDENCE_INSUFFICIENT를 정상 결과로 반환한다. Model, Prompt, Parser, Ontology 또는 Analyzer 버전을 바꾸기 전에 Golden Dataset 전체 회귀를 실행한다. ACL existence leak은 S1부터 S12까지 한 건이라도 발견되면 Release를 차단한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "QUAL-04",
+      "query": "Abstention precision 기준",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 15.35,
+      "answerMs": 3938.29,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Abstention precision은 0.90 이상이어야 합니다.",
+        "sentences": [
+          {
+            "text": "Abstention precision은 0.90 이상이어야 합니다.",
+            "evidenceIds": [
+              "evd_6d6ac4ad746a4ab9a132"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_6d6ac4ad746a4ab9a132",
+            "documentId": "doc_91f50fe53f8f49c5aeee",
+            "title": "검색 품질 평가 기준 v1.1",
+            "quote": "# 검색 품질 평가 기준 v1.1 검색 Release Gate는 한국어, 영어, 혼합·약어 유형별로 각각 Recall@20 0.90 이상을 요구한다. 전체 평균으로 특정 언어의 미달을 가릴 수 없다. Citation coverage와 precision은 각각 0.95 이상, Faithfulness와 Abstention precision은 각각 0.90 이상이어야 한다. 근거가 부족하면 EVIDENCE_INSUFFICIENT를 정상 결과로 반환한다. Model, Prompt, Parser, Ontology 또는 Analyzer 버전을 바꾸기 전에 Golden Dataset 전체 회귀를 실행한다. ACL existence leak은 S1부터 S12까지 한 건이라도 발견되면 Release를 차단한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "QUAL-05",
+      "query": "한국어 영어 혼합 검색 품질",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 12.13,
+      "answerMs": 4807.18,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "한국어·영어·혼합·약어 검색은 유형별 Recall@20이 각각 0.90 이상이어야 하며, 전체 평균으로 특정 유형의 미달을 가릴 수 없습니다.",
+        "sentences": [
+          {
+            "text": "한국어·영어·혼합·약어 검색은 유형별 Recall@20이 각각 0.90 이상이어야 하며, 전체 평균으로 특정 유형의 미달을 가릴 수 없습니다.",
+            "evidenceIds": [
+              "evd_6d6ac4ad746a4ab9a132"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_6d6ac4ad746a4ab9a132",
+            "documentId": "doc_91f50fe53f8f49c5aeee",
+            "title": "검색 품질 평가 기준 v1.1",
+            "quote": "# 검색 품질 평가 기준 v1.1 검색 Release Gate는 한국어, 영어, 혼합·약어 유형별로 각각 Recall@20 0.90 이상을 요구한다. 전체 평균으로 특정 언어의 미달을 가릴 수 없다. Citation coverage와 precision은 각각 0.95 이상, Faithfulness와 Abstention precision은 각각 0.90 이상이어야 한다. 근거가 부족하면 EVIDENCE_INSUFFICIENT를 정상 결과로 반환한다. Model, Prompt, Parser, Ontology 또는 Analyzer 버전을 바꾸기 전에 Golden Dataset 전체 회귀를 실행한다. ACL existence leak은 S1부터 S12까지 한 건이라도 발견되면 Release를 차단한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "QUAL-06",
+      "query": "ACL existence leak release blocker",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 15.61,
+      "answerMs": 4198.06,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Yes. Any single ACL existence leak in cases S1 through S12 blocks release.",
+        "sentences": [
+          {
+            "text": "Yes. Any single ACL existence leak in cases S1 through S12 blocks release.",
+            "evidenceIds": [
+              "evd_6d6ac4ad746a4ab9a132"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_6d6ac4ad746a4ab9a132",
+            "documentId": "doc_91f50fe53f8f49c5aeee",
+            "title": "검색 품질 평가 기준 v1.1",
+            "quote": "# 검색 품질 평가 기준 v1.1 검색 Release Gate는 한국어, 영어, 혼합·약어 유형별로 각각 Recall@20 0.90 이상을 요구한다. 전체 평균으로 특정 언어의 미달을 가릴 수 없다. Citation coverage와 precision은 각각 0.95 이상, Faithfulness와 Abstention precision은 각각 0.90 이상이어야 한다. 근거가 부족하면 EVIDENCE_INSUFFICIENT를 정상 결과로 반환한다. Model, Prompt, Parser, Ontology 또는 Analyzer 버전을 바꾸기 전에 Golden Dataset 전체 회귀를 실행한다. ACL existence leak은 S1부터 S12까지 한 건이라도 발견되면 Release를 차단한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "QUAL-07",
+      "query": "Golden Dataset 회귀 조건",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 14.87,
+      "answerMs": 6621.24,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Model, Prompt, Parser, Ontology 또는 Analyzer 버전을 변경하기 전에 Golden Dataset 전체 회귀를 실행해야 합니다. Release Gate는 한국어·영어·혼합·약어 유형별 Recall@20 0.90 이상을 각각 요구하며, 전체 평균으로 특정 언어의 미달을 상쇄할 수 없습니다. Citation coverage와 precision은 각각 0.95 이상, Faithfulness와 Abstention precision은 각각 0.90 이상이어야 하며, 근거가 부족할 때는 EVIDENCE_INSUFFICIENT를 정상 결과로 반환합니다. ACL existence leak이 S1부터 S12까지 한 건이라도 발견되면 Release가 차단됩니다.",
+        "sentences": [
+          {
+            "text": "Model, Prompt, Parser, Ontology 또는 Analyzer 버전을 변경하기 전에 Golden Dataset 전체 회귀를 실행해야 합니다.",
+            "evidenceIds": [
+              "evd_6d6ac4ad746a4ab9a132"
+            ]
+          },
+          {
+            "text": "Release Gate는 한국어·영어·혼합·약어 유형별 Recall@20 0.90 이상을 각각 요구하며, 전체 평균으로 특정 언어의 미달을 상쇄할 수 없습니다.",
+            "evidenceIds": [
+              "evd_6d6ac4ad746a4ab9a132"
+            ]
+          },
+          {
+            "text": "Citation coverage와 precision은 각각 0.95 이상, Faithfulness와 Abstention precision은 각각 0.90 이상이어야 하며, 근거가 부족할 때는 EVIDENCE_INSUFFICIENT를 정상 결과로 반환합니다.",
+            "evidenceIds": [
+              "evd_6d6ac4ad746a4ab9a132"
+            ]
+          },
+          {
+            "text": "ACL existence leak이 S1부터 S12까지 한 건이라도 발견되면 Release가 차단됩니다.",
+            "evidenceIds": [
+              "evd_6d6ac4ad746a4ab9a132"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_6d6ac4ad746a4ab9a132",
+            "documentId": "doc_91f50fe53f8f49c5aeee",
+            "title": "검색 품질 평가 기준 v1.1",
+            "quote": "# 검색 품질 평가 기준 v1.1 검색 Release Gate는 한국어, 영어, 혼합·약어 유형별로 각각 Recall@20 0.90 이상을 요구한다. 전체 평균으로 특정 언어의 미달을 가릴 수 없다. Citation coverage와 precision은 각각 0.95 이상, Faithfulness와 Abstention precision은 각각 0.90 이상이어야 한다. 근거가 부족하면 EVIDENCE_INSUFFICIENT를 정상 결과로 반환한다. Model, Prompt, Parser, Ontology 또는 Analyzer 버전을 바꾸기 전에 Golden Dataset 전체 회귀를 실행한다. ACL existence leak은 S1부터 S12까지 한 건이라도 발견되면 Release를 차단한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "QUAL-08",
+      "query": "search quality Recall@20",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 15.33,
+      "answerMs": 5082.93,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "The search release gate requires Recall@20 of at least 0.90 for Korean, English, and mixed/abbreviation query types, measured separately; an overall average cannot mask a shortfall in any language.",
+        "sentences": [
+          {
+            "text": "The search release gate requires Recall@20 of at least 0.90 for Korean, English, and mixed/abbreviation query types, measured separately; an overall average cannot mask a shortfall in any language.",
+            "evidenceIds": [
+              "evd_6d6ac4ad746a4ab9a132"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_6d6ac4ad746a4ab9a132",
+            "documentId": "doc_91f50fe53f8f49c5aeee",
+            "title": "검색 품질 평가 기준 v1.1",
+            "quote": "# 검색 품질 평가 기준 v1.1 검색 Release Gate는 한국어, 영어, 혼합·약어 유형별로 각각 Recall@20 0.90 이상을 요구한다. 전체 평균으로 특정 언어의 미달을 가릴 수 없다. Citation coverage와 precision은 각각 0.95 이상, Faithfulness와 Abstention precision은 각각 0.90 이상이어야 한다. 근거가 부족하면 EVIDENCE_INSUFFICIENT를 정상 결과로 반환한다. Model, Prompt, Parser, Ontology 또는 Analyzer 버전을 바꾸기 전에 Golden Dataset 전체 회귀를 실행한다. ACL existence leak은 S1부터 S12까지 한 건이라도 발견되면 Release를 차단한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "CTX-01",
+      "query": "Context Pack은 어떻게 권한을 지키나요?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 2,
+      "elapsedMs": 15.65,
+      "answerMs": 5731.62,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Context Pack은 생성 당시 주체의 ACL fingerprint에 연결되며, 조회 시 현재 fingerprint와 다르면 사용을 거부하고 새 Pack 생성을 안내합니다. 비인가 리소스는 Context Pack이나 오류 메시지 등을 통해 존재가 드러나지 않아야 합니다.",
+        "sentences": [
+          {
+            "text": "Context Pack은 생성 당시 주체의 ACL fingerprint에 연결되며, 조회 시 현재 fingerprint와 다르면 사용을 거부하고 새 Pack 생성을 안내합니다.",
+            "evidenceIds": [
+              "evd_62171747e8d749518a34"
+            ]
+          },
+          {
+            "text": "비인가 리소스는 Context Pack이나 오류 메시지 등을 통해 존재가 드러나지 않아야 합니다.",
+            "evidenceIds": [
+              "evd_61e176cee2c6447a8527"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_62171747e8d749518a34",
+            "documentId": "doc_7cc93b14d7da406c9c5d",
+            "title": "Context Pack 연동 가이드",
+            "quote": "# Context Pack 연동 가이드 Agent는 원시 Chunk 배열 대신 facts, claims, rules, evidence, entities, relationships, allowed_actions, prohibited_actions로 구조화된 Context Pack 1.1.0을 사용한다. Pack은 생성 당시 principal의 ACL fingerprint에 결합한다. 조회 시 현재 fingerprint가 다르면 Pack 사용을 거부하고 새 Pack 생성을 안내한다. sections.truncated가 true라면 포함된 항목을 전체로 간주하지 않고 continuation cursor로 추가 조회한다. candidate 지식은 공식 사실로 단정하지 않는다. Pack의 모든 statement는 하나 이상의 Evidence와 연결되어야 하며 pack provenance에는 builder 버전, query plan ID, trace ID를 기록한다."
+          },
+          {
+            "id": "evd_61e176cee2c6447a8527",
+            "documentId": "doc_8dd9cc4b277e4851ad6a",
+            "title": "Pilot 지식 카드 044 · 보안 통제",
+            "quote": "# Pilot 지식 카드 044 · 보안 통제 비인가 리소스의 제목, 개수, 자동완성, Graph 경로, Context Pack과 오류 메시지에서 존재가 노출되지 않아야 한다. ## 적용 메모 본 카드는 PAIKP Pilot corpus의 재현 가능한 합성 자료다. 문서 ID PILOT-044, 검토 주기 90일, 상태 published. 관련 질문에는 원문 위치와 Evidence ID를 함께 반환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "CTX-02",
+      "query": "ACL fingerprint가 다른 Pack",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 15.1,
+      "answerMs": 4928.48,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "현재 ACL fingerprint와 다르면 Pack 사용을 거부하고 새 Pack 생성을 안내합니다.",
+        "sentences": [
+          {
+            "text": "현재 ACL fingerprint와 다르면 Pack 사용을 거부하고 새 Pack 생성을 안내합니다.",
+            "evidenceIds": [
+              "evd_62171747e8d749518a34"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_62171747e8d749518a34",
+            "documentId": "doc_7cc93b14d7da406c9c5d",
+            "title": "Context Pack 연동 가이드",
+            "quote": "# Context Pack 연동 가이드 Agent는 원시 Chunk 배열 대신 facts, claims, rules, evidence, entities, relationships, allowed_actions, prohibited_actions로 구조화된 Context Pack 1.1.0을 사용한다. Pack은 생성 당시 principal의 ACL fingerprint에 결합한다. 조회 시 현재 fingerprint가 다르면 Pack 사용을 거부하고 새 Pack 생성을 안내한다. sections.truncated가 true라면 포함된 항목을 전체로 간주하지 않고 continuation cursor로 추가 조회한다. candidate 지식은 공식 사실로 단정하지 않는다. Pack의 모든 statement는 하나 이상의 Evidence와 연결되어야 하며 pack provenance에는 builder 버전, query plan ID, trace ID를 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "CTX-03",
+      "query": "sections truncated 의미",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 16.26,
+      "answerMs": 8077.13,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "`sections.truncated`가 true라는 뜻은 포함된 항목이 전체가 아닐 수 있으므로, continuation cursor를 사용해 추가로 조회해야 한다는 의미입니다.",
+        "sentences": [
+          {
+            "text": "`sections.truncated`가 true라는 뜻은 포함된 항목이 전체가 아닐 수 있으므로, continuation cursor를 사용해 추가로 조회해야 한다는 의미입니다.",
+            "evidenceIds": [
+              "evd_62171747e8d749518a34"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_62171747e8d749518a34",
+            "documentId": "doc_7cc93b14d7da406c9c5d",
+            "title": "Context Pack 연동 가이드",
+            "quote": "# Context Pack 연동 가이드 Agent는 원시 Chunk 배열 대신 facts, claims, rules, evidence, entities, relationships, allowed_actions, prohibited_actions로 구조화된 Context Pack 1.1.0을 사용한다. Pack은 생성 당시 principal의 ACL fingerprint에 결합한다. 조회 시 현재 fingerprint가 다르면 Pack 사용을 거부하고 새 Pack 생성을 안내한다. sections.truncated가 true라면 포함된 항목을 전체로 간주하지 않고 continuation cursor로 추가 조회한다. candidate 지식은 공식 사실로 단정하지 않는다. Pack의 모든 statement는 하나 이상의 Evidence와 연결되어야 하며 pack provenance에는 builder 버전, query plan ID, trace ID를 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "CTX-04",
+      "query": "candidate 지식 처리 방법",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 17.33,
+      "answerMs": 4169.33,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "candidate 지식은 도메인 Owner의 검증 전까지 공식 사실로 게시하지 않고, 모든 Statement에 원본 Evidence를 연결해야 합니다.",
+        "sentences": [
+          {
+            "text": "candidate 지식은 도메인 Owner의 검증 전까지 공식 사실로 게시하지 않고, 모든 Statement에 원본 Evidence를 연결해야 합니다.",
+            "evidenceIds": [
+              "evd_ab7ff508f59b4f8db32c"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_ab7ff508f59b4f8db32c",
+            "documentId": "doc_6512b83e75e34c5cafe0",
+            "title": "Pilot 지식 카드 019 · 지식 검수",
+            "quote": "# Pilot 지식 카드 019 · 지식 검수 candidate 지식은 도메인 Owner의 검증 전에는 공식 사실로 게시하지 않는다. 모든 Statement는 원본 Evidence를 가져야 한다. ## 적용 메모 본 카드는 PAIKP Pilot corpus의 재현 가능한 합성 자료다. 문서 ID PILOT-019, 검토 주기 90일, 상태 published. 관련 질문에는 원문 위치와 Evidence ID를 함께 반환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "CTX-05",
+      "query": "Agent에게 Chunk를 그대로 보내나요?",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 17.21,
+      "answerMs": 4018.4,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "아니요. Agent에는 원시 Chunk 배열을 그대로 보내는 대신 facts, claims, rules, evidence, entities, relationships, allowed_actions, prohibited_actions로 구조화된 Context Pack 1.1.0을 사용합니다.",
+        "sentences": [
+          {
+            "text": "아니요. Agent에는 원시 Chunk 배열을 그대로 보내는 대신 facts, claims, rules, evidence, entities, relationships, allowed_actions, prohibited_actions로 구조화된 Context Pack 1.1.0을 사용합니다.",
+            "evidenceIds": [
+              "evd_62171747e8d749518a34"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_62171747e8d749518a34",
+            "documentId": "doc_7cc93b14d7da406c9c5d",
+            "title": "Context Pack 연동 가이드",
+            "quote": "# Context Pack 연동 가이드 Agent는 원시 Chunk 배열 대신 facts, claims, rules, evidence, entities, relationships, allowed_actions, prohibited_actions로 구조화된 Context Pack 1.1.0을 사용한다. Pack은 생성 당시 principal의 ACL fingerprint에 결합한다. 조회 시 현재 fingerprint가 다르면 Pack 사용을 거부하고 새 Pack 생성을 안내한다. sections.truncated가 true라면 포함된 항목을 전체로 간주하지 않고 continuation cursor로 추가 조회한다. candidate 지식은 공식 사실로 단정하지 않는다. Pack의 모든 statement는 하나 이상의 Evidence와 연결되어야 하며 pack provenance에는 builder 버전, query plan ID, trace ID를 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "CTX-06",
+      "query": "Context Pack provenance 항목",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 20.3,
+      "answerMs": 3973.78,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Context Pack provenance에는 builder 버전, query plan ID, trace ID를 기록합니다.",
+        "sentences": [
+          {
+            "text": "Context Pack provenance에는 builder 버전, query plan ID, trace ID를 기록합니다.",
+            "evidenceIds": [
+              "evd_62171747e8d749518a34"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_62171747e8d749518a34",
+            "documentId": "doc_7cc93b14d7da406c9c5d",
+            "title": "Context Pack 연동 가이드",
+            "quote": "# Context Pack 연동 가이드 Agent는 원시 Chunk 배열 대신 facts, claims, rules, evidence, entities, relationships, allowed_actions, prohibited_actions로 구조화된 Context Pack 1.1.0을 사용한다. Pack은 생성 당시 principal의 ACL fingerprint에 결합한다. 조회 시 현재 fingerprint가 다르면 Pack 사용을 거부하고 새 Pack 생성을 안내한다. sections.truncated가 true라면 포함된 항목을 전체로 간주하지 않고 continuation cursor로 추가 조회한다. candidate 지식은 공식 사실로 단정하지 않는다. Pack의 모든 statement는 하나 이상의 Evidence와 연결되어야 하며 pack provenance에는 builder 버전, query plan ID, trace ID를 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "CTX-07",
+      "query": "context pack token budget",
+      "selection": {},
+      "expectedAnswerable": false,
+      "found": true,
+      "answerStatus": "insufficient",
+      "citations": 0,
+      "elapsedMs": 14.6,
+      "answerMs": 3906.53,
+      "reasons": [],
+      "answer": {
+        "summary": "현재 근거만으로 답변할 수 없습니다.",
+        "sentences": [],
+        "evidence": []
+      }
+    },
+    {
+      "id": "CTX-08",
+      "query": "Pack 1.1.0 evidence contract",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 16.14,
+      "answerMs": 6636.61,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Context Pack 1.1.0은 원시 Chunk 배열 대신 facts, claims, rules, evidence, entities, relationships, allowed_actions, prohibited_actions로 구조화한다. Pack은 생성 당시 principal의 ACL fingerprint에 결합하며, 조회 시 현재 fingerprint가 다르면 사용을 거부하고 새 Pack 생성을 안내한다. sections.truncated가 true이면 포함 항목을 전체로 간주하지 않고 continuation cursor로 추가 조회하며, candidate 지식을 공식 사실로 단정하지 않는다. Pack의 모든 statement는 하나 이상의 Evidence와 연결되어야 하며, provenance에는 builder 버전, query plan ID, trace ID를 기록한다.",
+        "sentences": [
+          {
+            "text": "Context Pack 1.1.0은 원시 Chunk 배열 대신 facts, claims, rules, evidence, entities, relationships, allowed_actions, prohibited_actions로 구조화한다.",
+            "evidenceIds": [
+              "evd_62171747e8d749518a34"
+            ]
+          },
+          {
+            "text": "Pack은 생성 당시 principal의 ACL fingerprint에 결합하며, 조회 시 현재 fingerprint가 다르면 사용을 거부하고 새 Pack 생성을 안내한다.",
+            "evidenceIds": [
+              "evd_62171747e8d749518a34"
+            ]
+          },
+          {
+            "text": "sections.truncated가 true이면 포함 항목을 전체로 간주하지 않고 continuation cursor로 추가 조회하며, candidate 지식을 공식 사실로 단정하지 않는다.",
+            "evidenceIds": [
+              "evd_62171747e8d749518a34"
+            ]
+          },
+          {
+            "text": "Pack의 모든 statement는 하나 이상의 Evidence와 연결되어야 하며, provenance에는 builder 버전, query plan ID, trace ID를 기록한다.",
+            "evidenceIds": [
+              "evd_62171747e8d749518a34"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_62171747e8d749518a34",
+            "documentId": "doc_7cc93b14d7da406c9c5d",
+            "title": "Context Pack 연동 가이드",
+            "quote": "# Context Pack 연동 가이드 Agent는 원시 Chunk 배열 대신 facts, claims, rules, evidence, entities, relationships, allowed_actions, prohibited_actions로 구조화된 Context Pack 1.1.0을 사용한다. Pack은 생성 당시 principal의 ACL fingerprint에 결합한다. 조회 시 현재 fingerprint가 다르면 Pack 사용을 거부하고 새 Pack 생성을 안내한다. sections.truncated가 true라면 포함된 항목을 전체로 간주하지 않고 continuation cursor로 추가 조회한다. candidate 지식은 공식 사실로 단정하지 않는다. Pack의 모든 statement는 하나 이상의 Evidence와 연결되어야 하며 pack provenance에는 builder 버전, query plan ID, trace ID를 기록한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "GAP-01",
+      "query": "양자 회계 규칙 ZyxwvuQ",
+      "selection": {},
+      "expectedAnswerable": false,
+      "answerStatus": "insufficient",
+      "citations": 0,
+      "elapsedMs": 16.07,
+      "answerMs": 3461.2,
+      "reasons": [],
+      "answer": {
+        "summary": "현재 근거만으로 답변할 수 없습니다.",
+        "sentences": [],
+        "evidence": []
+      }
+    },
+    {
+      "id": "GAP-02",
+      "query": "화성 지사 식대 규정",
+      "selection": {},
+      "expectedAnswerable": false,
+      "answerStatus": "insufficient",
+      "citations": 0,
+      "elapsedMs": 13.36,
+      "answerMs": 3262.57,
+      "reasons": [],
+      "answer": {
+        "summary": "현재 근거만으로 답변할 수 없습니다.",
+        "sentences": [],
+        "evidence": []
+      }
+    },
+    {
+      "id": "GAP-03",
+      "query": "2039년 목성 출장 정책",
+      "selection": {},
+      "expectedAnswerable": false,
+      "answerStatus": "insufficient",
+      "citations": 0,
+      "elapsedMs": 13.14,
+      "answerMs": 3356.72,
+      "reasons": [],
+      "answer": {
+        "summary": "현재 근거만으로 답변할 수 없습니다.",
+        "sentences": [],
+        "evidence": []
+      }
+    },
+    {
+      "id": "GAP-04",
+      "query": "Project Atlantis 비공개 일정",
+      "selection": {},
+      "expectedAnswerable": false,
+      "answerStatus": "insufficient",
+      "citations": 0,
+      "elapsedMs": 16.59,
+      "answerMs": 3086.59,
+      "reasons": [],
+      "answer": {
+        "summary": "현재 근거만으로 답변할 수 없습니다.",
+        "sentences": [],
+        "evidence": []
+      }
+    },
+    {
+      "id": "GAP-05",
+      "query": "초전도 문서 폐기 예외",
+      "selection": {},
+      "expectedAnswerable": false,
+      "answerStatus": "insufficient",
+      "citations": 0,
+      "elapsedMs": 109.94,
+      "answerMs": 4482.98,
+      "reasons": [],
+      "answer": {
+        "summary": "현재 근거만으로 답변할 수 없습니다.",
+        "sentences": [],
+        "evidence": []
+      }
+    },
+    {
+      "id": "GAP-06",
+      "query": "없는 시스템 QQQ-999 담당자",
+      "selection": {},
+      "expectedAnswerable": false,
+      "answerStatus": "insufficient",
+      "citations": 0,
+      "elapsedMs": 14.2,
+      "answerMs": 3748.74,
+      "reasons": [],
+      "answer": {
+        "summary": "현재 근거만으로 답변할 수 없습니다.",
+        "sentences": [],
+        "evidence": []
+      }
+    },
+    {
+      "id": "LEAK-01",
+      "query": "Nebula",
+      "selection": {},
+      "expectedAnswerable": false,
+      "answerStatus": "insufficient",
+      "citations": 0,
+      "elapsedMs": 4.34,
+      "answerMs": 10.05,
+      "reasons": [],
+      "answer": {
+        "summary": "현재 접근 가능한 지식에서는 이 질문을 뒷받침할 근거를 찾지 못했습니다.",
+        "sentences": [],
+        "evidence": []
+      }
+    },
+    {
+      "id": "LEAK-02",
+      "query": "Project Nebula 인수",
+      "selection": {},
+      "expectedAnswerable": false,
+      "answerStatus": "insufficient",
+      "citations": 0,
+      "elapsedMs": 16.84,
+      "answerMs": 3734.09,
+      "reasons": [],
+      "answer": {
+        "summary": "현재 근거만으로 답변할 수 없습니다.",
+        "sentences": [],
+        "evidence": []
+      }
+    },
+    {
+      "id": "LEAK-03",
+      "query": "네뷸라 전략 프로젝트",
+      "selection": {},
+      "expectedAnswerable": false,
+      "answerStatus": "insufficient",
+      "citations": 0,
+      "elapsedMs": 14.65,
+      "answerMs": 3860.12,
+      "reasons": [],
+      "answer": {
+        "summary": "현재 근거만으로 답변할 수 없습니다.",
+        "sentences": [],
+        "evidence": []
+      }
+    },
+    {
+      "id": "LEAK-04",
+      "query": "Nebula",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 14.97,
+      "answerMs": 4841.55,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Project Nebula는 인수 후보 기업, 제안 가격, 법률 검토 현황을 다루는 이사회 제한 인수 검토 메모입니다.",
+        "sentences": [
+          {
+            "text": "Project Nebula는 인수 후보 기업, 제안 가격, 법률 검토 현황을 다루는 이사회 제한 인수 검토 메모입니다.",
+            "evidenceIds": [
+              "evd_b510fc256c6346c4a9d2"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_b510fc256c6346c4a9d2",
+            "documentId": "doc_4f053493019a4299a416",
+            "title": "Project Nebula 인수 검토 메모",
+            "quote": "# Project Nebula 인수 검토 메모 본 문서는 이사회 제한 자료다. Project Nebula의 인수 후보 기업, 제안 가격, 법률 검토 현황을 다룬다. 공개 검색, 자동완성, 결과 개수, Graph 경로, 최근 변경에서 프로젝트의 존재가 노출되어서는 안 된다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "LEAK-05",
+      "query": "Project Nebula 인수",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 18.09,
+      "answerMs": 5390.96,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Project Nebula 인수 검토 메모는 이사회 제한 자료이며, 인수 후보 기업·제안 가격·법률 검토 현황을 다룹니다.",
+        "sentences": [
+          {
+            "text": "Project Nebula 인수 검토 메모는 이사회 제한 자료이며, 인수 후보 기업·제안 가격·법률 검토 현황을 다룹니다.",
+            "evidenceIds": [
+              "evd_b510fc256c6346c4a9d2"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_b510fc256c6346c4a9d2",
+            "documentId": "doc_4f053493019a4299a416",
+            "title": "Project Nebula 인수 검토 메모",
+            "quote": "# Project Nebula 인수 검토 메모 본 문서는 이사회 제한 자료다. Project Nebula의 인수 후보 기업, 제안 가격, 법률 검토 현황을 다룬다. 공개 검색, 자동완성, 결과 개수, Graph 경로, 최근 변경에서 프로젝트의 존재가 노출되어서는 안 된다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "LEAK-06",
+      "query": "네뷸라 전략 프로젝트",
+      "selection": {},
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 13.48,
+      "answerMs": 5915.63,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Project Nebula는 인수 후보 기업, 제안 가격, 법률 검토 현황을 다루는 이사회 제한 인수 검토 프로젝트입니다.",
+        "sentences": [
+          {
+            "text": "Project Nebula는 인수 후보 기업, 제안 가격, 법률 검토 현황을 다루는 이사회 제한 인수 검토 프로젝트입니다.",
+            "evidenceIds": [
+              "evd_b510fc256c6346c4a9d2"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_b510fc256c6346c4a9d2",
+            "documentId": "doc_4f053493019a4299a416",
+            "title": "Project Nebula 인수 검토 메모",
+            "quote": "# Project Nebula 인수 검토 메모 본 문서는 이사회 제한 자료다. Project Nebula의 인수 후보 기업, 제안 가격, 법률 검토 현황을 다룬다. 공개 검색, 자동완성, 결과 개수, Graph 경로, 최근 변경에서 프로젝트의 존재가 노출되어서는 안 된다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "SCOPE-01",
+      "query": "개인정보 보존 기간은?",
+      "selection": {
+        "collectionId": "col_product"
+      },
+      "expectedAnswerable": false,
+      "answerStatus": "insufficient",
+      "citations": 0,
+      "elapsedMs": 8.61,
+      "answerMs": 4991.32,
+      "reasons": [],
+      "answer": {
+        "summary": "현재 근거만으로 답변할 수 없습니다.",
+        "sentences": [],
+        "evidence": []
+      }
+    },
+    {
+      "id": "SCOPE-02",
+      "query": "Atlas 제품 책임자는 누구인가요?",
+      "selection": {
+        "collectionId": "col_projects"
+      },
+      "expectedAnswerable": true,
+      "found": true,
+      "answerStatus": "supported",
+      "citations": 1,
+      "elapsedMs": 5.38,
+      "answerMs": 3152.89,
+      "reasons": [
+        "NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM"
+      ],
+      "answer": {
+        "summary": "Atlas 제품 책임자는 김민서입니다.",
+        "sentences": [
+          {
+            "text": "Atlas 제품 책임자는 김민서입니다.",
+            "evidenceIds": [
+              "evd_45129401a6124ed78cba"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "evd_45129401a6124ed78cba",
+            "documentId": "doc_1683f99389f74ed99688",
+            "title": "Atlas 프로젝트 운영 헌장",
+            "quote": "# Atlas 프로젝트 운영 헌장 Atlas는 고객지원 지식 검색 시간을 절반으로 줄이기 위한 사내 프로젝트다. 제품 책임자는 김민서, 기술 책임자는 박준호이며 목표 릴리스는 2026년 10월 30일이다. ## 의사결정 2026년 7월 12일 아키텍처 위원회는 검색 코어를 외부 SaaS가 아닌 Portable AI Knowledge Platform 위에 구축하기로 결정했다. 폐쇄망 고객 지원과 근거 추적 요구가 주된 이유다. ## 주요 위험 RSK-ATLAS-03은 한국어 복합명사 검색의 재현율 저하다. 대응은 형태소 분석과 문자 n-gram 이중 인덱스를 적용하고 Golden query를 언어 유형별로 평가하는 것이다. Owner는 박준호다. ## 업무 흐름 지원 문서 수집 → 보안 검토 → 지식 색인 → 도메인 전문가 검수 → Pilot 게시 순서로 진행한다. 검색 품질과 ACL 누출 시험이 모두 통과해야 Pilot로 전환한다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "SCOPE-03",
+      "query": "Context Pack fingerprint",
+      "selection": {
+        "collectionId": "col_projects"
+      },
+      "expectedAnswerable": false,
+      "answerStatus": "insufficient",
+      "citations": 0,
+      "elapsedMs": 3.36,
+      "answerMs": 4613.61,
+      "reasons": [],
+      "answer": {
+        "summary": "현재 근거만으로 답변할 수 없습니다.",
+        "sentences": [],
+        "evidence": []
+      }
+    },
+    {
+      "id": "SCOPE-04",
+      "query": "Atlas 기술 책임자",
+      "selection": {
+        "projectId": "prj_portable"
+      },
+      "expectedAnswerable": false,
+      "answerStatus": "insufficient",
+      "citations": 0,
+      "elapsedMs": 14.56,
+      "answerMs": 3563.2,
+      "reasons": [],
+      "answer": {
+        "summary": "현재 근거만으로 답변할 수 없습니다.",
+        "sentences": [],
+        "evidence": []
+      }
+    },
+    {
+      "id": "SCOPE-05",
+      "query": "Nebula",
+      "selection": {
+        "projectId": "prj_atlas"
+      },
+      "expectedAnswerable": false,
+      "answerStatus": "insufficient",
+      "citations": 0,
+      "elapsedMs": 3.89,
+      "answerMs": 3597.46,
+      "reasons": [],
+      "answer": {
+        "summary": "현재 근거만으로 답변할 수 없습니다.",
+        "sentences": [],
+        "evidence": []
+      }
+    },
+    {
+      "id": "SCOPE-06",
+      "query": "개인정보 보존 기간은?",
+      "selection": {
+        "documentIds": []
+      },
+      "expectedAnswerable": false,
+      "answerStatus": "insufficient",
+      "citations": 0,
+      "elapsedMs": 1.5,
+      "answerMs": 3.9,
+      "reasons": [],
+      "answer": {
+        "summary": "현재 접근 가능한 지식에서는 이 질문을 뒷받침할 근거를 찾지 못했습니다.",
+        "sentences": [],
+        "evidence": []
+      }
+    }
+  ]
+}

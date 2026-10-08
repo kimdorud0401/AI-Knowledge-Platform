@@ -77,3 +77,13 @@ npm.cmd run eval -- --output=output/evaluation-builtin.json
 보고서에는 실제 모델·어댑터, 자료 내용 hash, 사례별 답변·인용·실패 이유와 지연 시간을 남긴다. `--cases=PRIV-01,ATLAS-02`처럼 일부만 실행한 진단은 출시 통과로 계산하지 않으며 종료 코드 1을 반환한다. 전체 실행도 기준을 통과하지 못하면 코드 1을 반환한다.
 
 자동 평가는 현재 원문 버전·접근 권한·선택 범위·인용 일치와 원문 문장 추출을 검사한다. 재서술은 `NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM`으로 분류하므로 별도 의미 검토가 필요하다. 답변 출처 일치율과 한국어 포함률은 각각 출처 제목과 한글 포함 여부를 확인하는 좁은 지표다. `release_ready`는 이 합성 추출 평가의 통과 여부이며, 원격 클라이언트·OCR·운영 배포를 포함한 [전체 출시 조건](docs/IMPLEMENTATION_RELEASE_2026_10_08.md)을 대체하지 않는다.
+
+재서술 검토는 저장한 보고서에서 빈 양식을 만들고 각 사례의 사실 일치·질문 적합성·언어와 판단 근거를 기록한다. 숫자·날짜·단위·대상·조건·부정을 원문과 대조한다. `uncertain`이 남거나 검토가 비어 있으면 통과할 수 없다. 검토자 종류(`human`/`assistant`)와 방법도 기록한다.
+
+```powershell
+npm.cmd run eval:review -- --report=output/evaluation.json --template=output/semantic-review.json
+# 양식의 검토자·검토 시각·각 사례 판정과 근거를 채운 뒤 실행
+npm.cmd run eval:review -- --report=output/evaluation.json --review=output/semantic-review.json --output=output/reviewed-evaluation.json
+```
+
+검토는 원래 보고서 전체의 hash에 결합되며 원문·답변·모델이 바뀌면 재사용할 수 없다. 긍정적인 의미 판정으로 권한·자료 범위·실행 오류·부분 실행 실패를 덮을 수 없다. 사실 일치·질문 적합성은 각각 95%, 언어 적합성은 90%가 기준이다. 원래의 자동 검사 결과는 그대로 보존하며 검토 결과도 지식 게시 권한으로 사용하지 않는다. [실제 Luna 실행](eval/fixtures/codex-luna-2026-10-09.report.json)과 [Codex의 사례별 검토](eval/fixtures/codex-luna-2026-10-09.review.json)는 합성 자료에 대한 재현 예시다. 사람의 승인 기록은 아니며, CTX-08의 응답 언어 불일치를 남겼다.

@@ -18,6 +18,7 @@
     "verify:agent": "node scripts/verify-agent.mjs",
     "check": "tsc -b && tsc -p tsconfig.eval.json && vitest run",
     "eval": "tsx eval/cli.ts",
+    "eval:review": "tsx eval/review-cli.ts",
     "benchmark": "node scripts/performance-spike.mjs --rows=100000 --concurrency=25",
     "benchmark:full": "node scripts/performance-spike.mjs --rows=1000000 --concurrency=50",
     "benchmark:ingest": "tsx scripts/ingest-spike.ts",

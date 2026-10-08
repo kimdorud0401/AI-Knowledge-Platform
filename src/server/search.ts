@@ -576,7 +576,8 @@ export function searchKnowledge(query: string, scope: EffectiveScope, options: S
 }
 
 function selectSentences(content: string, terms: string[], limit = 2): string[] {
-  const sentences = content.split(/(?<=[.!?。])\s+/u).map((value) => value.trim()).filter((value) => value.length > 20);
+  // Short Korean facts (for example, a named owner or a prohibition) remain evidence.
+  const sentences = content.split(/(?<=[.!?。])\s+/u).map((value) => value.trim()).filter((value) => value.length >= 4);
   const scored = sentences.map((sentence) => ({
     sentence,
     score: terms.reduce((total, term) => total + (sentence.toLocaleLowerCase().includes(term.toLocaleLowerCase()) ? 1 : 0), 0),
@@ -586,13 +587,21 @@ function selectSentences(content: string, terms: string[], limit = 2): string[] 
 
 export function answerQuestion(query: string, scope: EffectiveScope, options: SearchOptions = {}): AnswerResponse {
   const search = searchKnowledge(query, scope, { ...options, limit: 8 });
-  const stopWords = new Set(['어떻게', '무엇', '무엇인가요', '되나요', '알려줘', '알려주세요', '대한', '관련', 'please', 'what', 'how', 'does', 'about']);
-  const directTerms = normalizeText(query).split(/\s+/)
+  // Research retains the earlier question for retrieval, while the latest turn
+  // determines which facts to extract. This is text context, never instructions.
+  const questionTurns = query.split('\n후속 질문: ');
+  const focusedQuestion = questionTurns.at(-1)!;
+  const stopWords = new Set(['어떻게', '무엇', '무엇인가요', '누구', '되나요', '알려줘', '알려주세요', '대한', '관련', 'please', 'what', 'how', 'does', 'about']);
+  const questionTerms = (value: string) => normalizeText(value).split(/\s+/)
     .map((term) => term.replace(/(은|는|이|가|을|를|의|에|와|과|도|만|인가요|나요)$/u, ''))
     .filter((term) => term.length >= 2 && !stopWords.has(term));
-  const requiredMatches = directTerms.length <= 2 ? 1 : Math.max(2, Math.ceil(directTerms.length * 0.6));
+  const directTerms = questionTerms(focusedQuestion);
+  const contextTerms = questionTurns.length > 1 ? questionTerms(questionTurns[0]) : [];
+  const requiredMatches = directTerms.length <= 2 ? (questionTurns.length > 1 ? directTerms.length : 1) : Math.max(2, Math.ceil(directTerms.length * 0.6));
+  const requiredContextMatches = contextTerms.length <= 2 ? Math.min(1,contextTerms.length) : Math.ceil(contextTerms.length * 0.6);
   const candidateEvidenceResults = search.results
     .filter((result) => result.evidence)
+    .filter((result) => contextTerms.filter((term) => normalizeText(result.evidence!.quote).includes(term)).length >= requiredContextMatches)
     .filter((result) => result.matchedBy.includes('keyword') || result.matchedBy.includes('graph') || result.matchedBy.length >= 2);
   const evidenceResults = search.plan.intent === 'compare'
     ? [...new Map(candidateEvidenceResults

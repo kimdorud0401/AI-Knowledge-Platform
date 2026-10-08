@@ -9,6 +9,8 @@ import { registerAgentConnectionRoutes, registerAgentPublicRoutes } from './rout
 import { registerKnowledgeChangeRoutes } from './routes/knowledge-changes.js';
 import { registerTaskRoutes } from './routes/tasks.js';
 import { registerReviewQueueRoutes } from './routes/review-queue.js';
+import { registerResearchRoutes } from './routes/research.js';
+import { ResearchError } from './research.js';
 import { ReviewQueueError } from './review-queue.js';
 import { TaskRuntimeError } from './task-control.js';
 import { SourceProvenanceError } from './source-provenance.js';
@@ -537,6 +539,7 @@ export function createApp() {
   registerKnowledgeChangeRoutes(app);
   registerTaskRoutes(app);
   registerReviewQueueRoutes(app);
+  registerResearchRoutes(app);
   registerSubscriptionRoutes(app);
   app.use((req, res, next) => {
     const protectedPaths = new Set([
@@ -3320,7 +3323,7 @@ export function createApp() {
     const correlationId = context(res)?.correlationId;
     if (error instanceof ContextPackError || error instanceof DocumentComparisonError || error instanceof KnowledgeSelectionError) { res.status(error.status).type('application/problem+json').json(problem(error.status, error.code, 'Request unavailable', error.message, correlationId)); return; }
     if (error instanceof ProviderError) { res.status(error.status).json(problem(error.status, error.code, 'Model provider failed', error.message, correlationId)); return; }
-    if (error instanceof SourceProvenanceError || error instanceof KnowledgeChangeError || error instanceof FactVerificationError || error instanceof TaskRuntimeError || error instanceof ReviewQueueError) {
+    if (error instanceof SourceProvenanceError || error instanceof KnowledgeChangeError || error instanceof FactVerificationError || error instanceof TaskRuntimeError || error instanceof ReviewQueueError || error instanceof ResearchError) {
       res.status(error.status).json(problem(error.status, error.code, 'Knowledge verification error', error.message, correlationId)); return;
     }
     if (error instanceof AgentAuthError || error instanceof AuthenticationError) {

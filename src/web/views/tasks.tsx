@@ -5,6 +5,8 @@ import { Badge, Empty, ErrorNotice, Loading, PageHeading, RefreshButton, Success
 import { taskReportMarkdown } from '../../shared/task-report';
 import type { Json } from '../types';
 import './tasks.css';
+import { TaskReportView } from '../components/task-report';
+import { SaveTaskToResearch } from '../components/save-task-to-research';
 
 const states: Record<string, string> = { queued: '대기', running: '실행 중', succeeded: '완료', failed: '실패', cancelled: '취소됨' };
 const tools: Record<string, string> = { 'knowledge.ask': '조사·답변', 'knowledge.search': '자료 검색', 'document.compare_versions': '문서 비교', 'knowledge.propose_change': '지식 변경 검증' };
@@ -115,10 +117,6 @@ export function TasksView({ ontologyPacks = [] }: { ontologyPacks?: Pack[] }) {
           {!['queued','running'].includes(task.status) && <button type="button" className="outline-button" disabled={opening === task.task_id} onClick={() => void openResult(task)}>{opening === task.task_id ? '여는 중…' : '결과 보기'}</button>}</div></article>)}
       {cursor && <button type="button" className="outline-button" onClick={loadMore} disabled={moreLoading}>{moreLoading ? '불러오는 중…' : '작업 더 보기'}</button>}
     </section>
-    {selected?.report && <section className="panel task-result" aria-label="선택한 작업 결과"><div className="panel-head"><h2>{selected.report.title}</h2><button type="button" className="outline-button" onClick={download}>화면 내용 내보내기</button></div><p>{selected.report.summary}</p>
-      {selected.report.sections.map((section: Json, index: number) => <section key={index}><h3>{section.heading}</h3><p className="task-report-text">{section.text}</p></section>)}
-      {selected.report.evidence.length > 0 && <section><h3>원문 근거</h3>{selected.report.evidence.map((evidence: Json, index: number) => <blockquote key={`${evidence.id}-${index}`}><b>{evidence.title}</b><p>{evidence.quote}</p><small>{evidence.id} · {evidence.uri}</small></blockquote>)}</section>}
-      {selected.report.warnings.length > 0 && <ul>{selected.report.warnings.map((warning: string) => <li key={warning}>{warning}</li>)}</ul>}
-    </section>}
+    {selected?.report && <><TaskReportView report={selected.report} actions={<button type="button" className="outline-button" onClick={download}>화면 내용 내보내기</button>} />{selected.status === 'succeeded' && <SaveTaskToResearch key={selected.task_id} taskId={selected.task_id} />}</>}
   </div>;
 }

@@ -8,6 +8,7 @@ import { ErrorNotice, PageHeading } from './components/ui';
 import type { View } from './types';
 import { AgentView } from './views/agent';
 import { TasksView } from './views/tasks';
+import { ResearchView } from './views/research';
 import { ReviewQueueView } from './views/review-queue';
 import { ApprovalsView } from './views/approvals';
 import { DocumentsView } from './views/documents';
@@ -24,6 +25,7 @@ import { NotificationCenter, QuickLauncher } from './components/workspace-tools'
 const navItems: Array<{ id: View; label: string; icon: React.ElementType }> = [
   { id: 'home', label: '오늘의 지식', icon: Home },
   { id: 'search', label: '검색과 질문', icon: Search },
+  { id: 'research', label: '연구 공간', icon: BookOpen },
   { id: 'documents', label: '문서 수집', icon: FileArchive },
   { id: 'graph', label: '연결 지식', icon: Network },
   { id: 'knowledge', label: 'Wiki와 맥락', icon: BookOpen },
@@ -65,6 +67,7 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
   const [globalQuery, setGlobalQuery] = useState('');
   const [searchSeed, setSearchSeed] = useState('');
   const [managementSeed, setManagementSeed] = useState('');
+  const [graphSeed, setGraphSeed] = useState('');
   const [ontologyPacks, setOntologyPacks] = useState<Array<{ id: string; name: string; version: string; collection_id?: string | null }>>([]);
   const [wikiCategories, setWikiCategories] = useState<Array<{ id: string; name: string; page_count: number }>>([]);
   const [mobileNav, setMobileNav] = useState(false);
@@ -117,6 +120,7 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
     : profile === 'reviewer';
   const canOperate = identity?.principal.roles.some((role) => ['knowledge-admin', 'admin', 'platform-admin'].includes(role)) === true;
   const canManageUsers = identity?.mode === 'local' && identity.principal.roles.includes('admin');
+  const personalScope = identity?.principal.principalId || identity?.principal.email || profile;
 
   const visibleNavItems = navItems.filter((item) => ['management', 'ontology'].includes(item.id)
           ? canManageKnowledge
@@ -172,7 +176,8 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
         {view === 'home' && <HomeView navigate={navigate} onSearch={goSearch} profile={profile} />}
         {view === 'search' && <SearchView seed={searchSeed} ontologyPacks={ontologyPacks} wikiCategories={wikiCategories} onSeedConsumed={() => setSearchSeed('')} />}
         {view === 'documents' && <DocumentsView />}
-        {view === 'graph' && <GraphView />}
+        {view === 'graph' && <GraphView initialRootId={graphSeed} />}
+        {view === 'research' && <ResearchView key={personalScope} scopeKey={personalScope} packs={ontologyPacks} onGraph={(id) => { setGraphSeed(id); navigate('graph'); }} />}
         {view === 'knowledge' && <KnowledgeView />}
         {view === 'management' && (canManageKnowledge ? <ManagementView initialPageId={managementSeed} onInitialPageConsumed={() => setManagementSeed('')} /> : <ManagementAccessNotice />)}
         {view === 'ontology' && (canManageKnowledge ? <OntologyPacksView /> : <ManagementAccessNotice />)}

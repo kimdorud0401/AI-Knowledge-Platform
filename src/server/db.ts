@@ -1167,6 +1167,39 @@ CREATE TABLE IF NOT EXISTS review_resolutions (
 );
 CREATE INDEX IF NOT EXISTS idx_review_resolutions_item ON review_resolutions(tenant_id,item_type,item_id,created_at DESC,id DESC);
 
+CREATE TABLE IF NOT EXISTS research_spaces (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  principal_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  selection_json TEXT NOT NULL DEFAULT '{}',
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','archived')),
+  request_key TEXT NOT NULL,
+  request_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(tenant_id,principal_id,request_key)
+);
+CREATE INDEX IF NOT EXISTS idx_research_spaces_owner ON research_spaces(tenant_id,principal_id,status,created_at DESC,id DESC);
+CREATE TABLE IF NOT EXISTS research_items (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  space_id TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('note','bookmark','question','task')),
+  body_json TEXT NOT NULL,
+  task_id TEXT,
+  parent_id TEXT,
+  deleted INTEGER NOT NULL DEFAULT 0,
+  request_key TEXT NOT NULL,
+  request_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(tenant_id,space_id,request_key),
+  FOREIGN KEY (space_id) REFERENCES research_spaces(id)
+);
+CREATE INDEX IF NOT EXISTS idx_research_items_space ON research_items(tenant_id,space_id,deleted,created_at DESC,id DESC);
+
 CREATE TABLE IF NOT EXISTS sessions (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,

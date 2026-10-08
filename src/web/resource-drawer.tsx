@@ -9,10 +9,13 @@ export interface ResourceTarget {
   id: string;
   title: string;
   fragmentId?: string;
+  version?: number;
   draft?: boolean;
 }
 
 interface ResourceDetail {
+  version?: number;
+  normalized_content?: string;
   title?: string;
   name?: string;
   summary?: string;
@@ -49,6 +52,8 @@ export function ResourceDrawer({ target: initialTarget, onClose }: { target: Res
           const page = result.pages.find((item) => item.id === target.id);
           if (!page) throw new Error('자료가 없거나 현재 권한으로 열 수 없습니다.');
           detail = page;
+        } else if (target.type === 'document' && target.version) {
+          detail = await api<ResourceDetail>(`/api/v1/documents/${encodeURIComponent(target.id)}/versions/${target.version}`, { signal: controller.signal });
         } else {
           const kind = target.type === 'document' ? 'documents' : 'entities';
           detail = await api<ResourceDetail>(`/api/v1/${kind}/${encodeURIComponent(target.id)}`, { signal: controller.signal });
@@ -60,7 +65,7 @@ export function ResourceDrawer({ target: initialTarget, onClose }: { target: Res
     };
     void load();
     return () => controller.abort();
-  }, [target.id, target.type, target.draft, attempt]);
+  }, [target.id, target.type, target.draft, target.version, attempt]);
 
   useEffect(() => { selectedFragment.current?.scrollIntoView({ block: 'nearest' }); }, [data]);
 
@@ -70,6 +75,7 @@ export function ResourceDrawer({ target: initialTarget, onClose }: { target: Res
       {error ? <div className="error-notice" role="alert"><span>{error}</span><button onClick={() => setAttempt((value) => value + 1)}>다시 시도</button></div> : !data ? <p role="status">자료를 불러오는 중입니다…</p> : <>
         {!['wiki','faq'].includes(target.type) && <SubscriptionButton key={`${target.type}:${target.id}`} type={target.type === 'document' ? 'document' : 'entity'} targetId={target.id} />}
         {data.summary && <p>{data.summary}</p>}
+        {data.normalized_content !== undefined && <section className="resource-fragment"><h3>저장한 근거의 원문 v{data.version}</h3><p>{data.normalized_content}</p></section>}
         {data.aliases?.length ? <p className="muted">다른 이름: {data.aliases.join(' · ')}</p> : null}
         {data.fragments?.map((fragment) => <section key={fragment.id} ref={fragment.id === target.fragmentId ? selectedFragment : undefined} className={`resource-fragment ${fragment.id === target.fragmentId ? 'resource-fragment-selected' : ''}`}>
           {fragment.id === target.fragmentId && <small>선택한 검색 근거</small>}

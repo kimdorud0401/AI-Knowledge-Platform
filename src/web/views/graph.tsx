@@ -6,10 +6,10 @@ import { Badge, Empty, ErrorNotice, Loading, PageHeading, RefreshButton } from '
 import { typeLabels } from '../labels';
 import type { Json } from '../types';
 
-export function GraphView() {
+export function GraphView({ initialRootId = '' }: { initialRootId?: string } = {}) {
   const [graph, setGraph] = useState<{ nodes: GraphNode[]; edges: GraphEdge[]; truncated?: boolean } | null>(null);
   const [entities, setEntities] = useState<Json[]>([]);
-  const [root, setRoot] = useState('');
+  const [root, setRoot] = useState(initialRootId);
   const [depth, setDepth] = useState(2);
   const [pathTarget, setPathTarget] = useState('');
   const [pathResult, setPathResult] = useState<Json | null>(null);

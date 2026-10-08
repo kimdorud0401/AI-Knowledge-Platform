@@ -7,7 +7,7 @@ type Account = { email: string; username: string; must_change_password: boolean 
 export type PortalIdentity = {
   mode: string;
   offline: boolean;
-  principal: { displayName: string; roles: string[]; email?: string; username?: string };
+  principal: { displayName: string; roles: string[]; email?: string; username?: string; principalId?: string };
   account?: Account;
 };
 type AuthConfig = { mode: string; offline: boolean; configured: boolean; registration_open?: boolean };

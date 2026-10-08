@@ -6,6 +6,7 @@
 |---|---|
 | 설치와 구현 범위 | [프로젝트 README](../README.md) |
 | 화면 사용과 문제 해결 | [사용자 매뉴얼](USER_MANUAL.html) |
+| 연구 공간·작업 결과 저장·검토함·구독 | [작업 공간 편의 기능](WORKSPACE_CONVENIENCE.md) |
 | 운영·복구·API 예제 | [Runbook](RUNBOOK.md) |
 | 코드 위치와 테스트 실행 | [프로젝트 구조](PROJECT_STRUCTURE.md) |
 | 2026-10-08 기능 검토·Agent 도구 재현·개선 인터뷰 | [기능 검토와 개선 인터뷰](FEATURE_REVIEW_2026_10_08.md) |

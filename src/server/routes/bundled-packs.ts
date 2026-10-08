@@ -2,8 +2,27 @@ import type { Express } from 'express';
 import { context } from '../http/context.js';
 import { listBundledEntries,listBundledPacks,readBundledEntry,BundledPackReviewError } from '../bundled-pack-review.js';
 import { operateBundledEntry } from '../bundled-pack-operations.js';
+import { createBundledBatch, listBundledBatches, previewBundledBatch, readBundledBatch, runBundledBatch } from '../bundled-pack-batches.js';
 
 export function registerBundledPackRoutes(app: Express): void {
+  app.post('/api/v1/bundled-packs/:key/batches/preview',(req,res,next)=>{
+    try { res.json(previewBundledBatch(context(res).principal,String(req.params.key),req.body)); } catch(error) { next(error); }
+  });
+  app.post('/api/v1/bundled-packs/:key/batches',(req,res,next)=>{
+    try { res.status(201).json(createBundledBatch(context(res).principal,String(req.params.key),req.body)); } catch(error) { next(error); }
+  });
+  app.get('/api/v1/bundled-packs/:key/batches',(req,res,next)=>{
+    try {
+      if(Object.keys(req.query).length)throw new BundledPackReviewError('INVALID_ARGUMENT','지원하지 않는 조회 조건입니다.');
+      res.json(listBundledBatches(context(res).principal,String(req.params.key)));
+    } catch(error) { next(error); }
+  });
+  app.get('/api/v1/bundled-packs/:key/batches/:id',(req,res,next)=>{
+    try { res.json(readBundledBatch(context(res).principal,String(req.params.key),String(req.params.id))); } catch(error) { next(error); }
+  });
+  app.post('/api/v1/bundled-packs/:key/batches/:id/run',async(req,res,next)=>{
+    try { res.json(await runBundledBatch(context(res).principal,String(req.params.key),String(req.params.id),req.body)); } catch(error) { next(error); }
+  });
   app.post('/api/v1/bundled-packs/:key/entries/:entryKey/operations',async(req,res,next)=>{
     try {const {principal}=context(res);res.json(await operateBundledEntry(principal,String(req.params.key),String(req.params.entryKey),req.body));}catch(error){next(error);}
   });

@@ -4,6 +4,7 @@ import { useResource } from '../use-resource';
 import { Badge, Empty, ErrorNotice, Loading, RefreshButton, SuccessNotice } from '../components/ui';
 import type { Json } from '../types';
 import { statusLabels } from '../labels';
+import { BundledBatch } from './bundled-batch';
 import './bundled-packs.css';
 
 const names: Record<string,string> = {'world-history':'세계사','world-classics':'세계 고전 문학','ancient-philosophy':'고대철학'};
@@ -76,7 +77,7 @@ function EntryList({packKey,onEdit,onChanged}:{packKey:string;onEdit:(pageId:str
     </div></>;
 }
 export function BundledPacksView({onEdit,onChanged}:{onEdit:(pageId:string)=>void;onChanged?:()=>void}) {
-  const [selected,setSelected]=useState('');
+  const [selected,setSelected]=useState(''),[generation,setGeneration]=useState(0);
   const load=useCallback((signal:AbortSignal)=>api<Json>('/api/v1/bundled-packs',{signal}),[]);
   const {data,loading,error,reload}=useResource(load);
   const packs:Json[]=data?.packs||[];
@@ -84,7 +85,8 @@ export function BundledPacksView({onEdit,onChanged}:{onEdit:(pageId:string)=>voi
   return <div className="bundled-packs"><h2>기본 자료 업데이트 검토</h2><p>설치한 학습 자료의 새 내용과 사용자 편집·삭제 상태를 확인합니다.</p>
     {error&&<ErrorNotice message={error} onRetry={reload}/>}{loading&&!data?<Loading/>:!packs.length?<Empty title="설치한 기본 자료가 없습니다" body="기본 학습 자료가 설치되면 이곳에서 변경 내역을 확인할 수 있습니다."/>:<>
       <label>기본 자료 팩<select aria-label="검토할 기본 자료 팩" value={key} onChange={event=>setSelected(event.target.value)}>{packs.map(pack=><option key={pack.key} value={pack.key}>{names[pack.key]||pack.key} · {pack.total}개 · 변경 {pack.updates}개</option>)}</select></label>
-      <EntryList key={key} packKey={key} onEdit={onEdit} onChanged={()=>{void reload();onChanged?.();}}/>
+      <BundledBatch key={key} packKey={key} onChanged={()=>{setGeneration(value=>value+1);void reload();onChanged?.();}}/>
+      <EntryList key={`${key}:${generation}`} packKey={key} onEdit={onEdit} onChanged={()=>{void reload();onChanged?.();}}/>
     </>}
   </div>;
 }

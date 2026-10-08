@@ -619,6 +619,20 @@ CREATE TABLE IF NOT EXISTS bundled_entry_operations (
   created_at TEXT NOT NULL,
   PRIMARY KEY(tenant_id,principal_id,request_key)
 );
+CREATE TABLE IF NOT EXISTS bundled_pack_batches (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  principal_id TEXT NOT NULL,
+  pack_key TEXT NOT NULL,
+  request_key TEXT NOT NULL,
+  request_hash TEXT NOT NULL,
+  plan_json TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(tenant_id,principal_id,request_key)
+);
+CREATE INDEX IF NOT EXISTS idx_bundled_batches_owner ON bundled_pack_batches(tenant_id,principal_id,pack_key,created_at DESC,id DESC);
 CREATE INDEX IF NOT EXISTS idx_evidence_fragment_anchor ON evidence(tenant_id, fragment_id, created_at, id);
 
 CREATE TABLE IF NOT EXISTS wiki_categories (

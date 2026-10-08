@@ -15156,6 +15156,311 @@
           }
         }
       }
+    },
+    "/bundled-packs/{key}/batches/preview": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "key",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "previewBundledBatch",
+        "summary": "Preview a pack source operation without writing",
+        "description": "Human curator only. Remote Agent credentials cannot access pack management. Only currently readable entries are shown. Individual source changes are committed separately and retain their own idempotency and version guard; existing Wiki bodies remain unchanged and new sources stay unreviewed.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "action"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "install_missing",
+                      "update_available",
+                      "delete_sources",
+                      "restore_deleted"
+                    ]
+                  },
+                  "include_customized": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "May be true only for delete_sources; preserves customized entries by default."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Current scope-checked result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BundledBatchPlan"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid input, inactive account, forbidden role, inaccessible resource or revision conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bundled-packs/{key}/batches": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "key",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listBundledBatches",
+        "summary": "List the owner’s 20 most recent readable pack operations",
+        "responses": {
+          "200": {
+            "description": "Current scope-checked result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "batches"
+                  ],
+                  "properties": {
+                    "batches": {
+                      "type": "array",
+                      "maxItems": 20,
+                      "items": {
+                        "$ref": "#/components/schemas/BundledBatchSummary"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid input, inactive account, forbidden role, inaccessible resource or revision conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createBundledBatch",
+        "summary": "Persist the exact reviewed preview for resumable processing",
+        "description": "Human curator only. Remote Agent credentials cannot access pack management. Only currently readable entries are shown. Individual source changes are committed separately and retain their own idempotency and version guard; existing Wiki bodies remain unchanged and new sources stay unreviewed. A changed preview returns 409. This endpoint does not execute source mutations. Reusing request_key returns the current progress for the original request.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "action",
+                  "revision",
+                  "reason",
+                  "request_key"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "install_missing",
+                      "update_available",
+                      "delete_sources",
+                      "restore_deleted"
+                    ]
+                  },
+                  "include_customized": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "May be true only for delete_sources; preserves customized entries by default."
+                  },
+                  "revision": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 2000
+                  },
+                  "request_key": {
+                    "type": "string",
+                    "pattern": "^[\\w.:-]{8,128}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Current scope-checked result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BundledBatchResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid input, inactive account, forbidden role, inaccessible resource or revision conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bundled-packs/{key}/batches/{id}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "key",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "readBundledBatch",
+        "summary": "Read persisted item results after checking current owner and source ACL",
+        "responses": {
+          "200": {
+            "description": "Current scope-checked result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BundledBatchResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid input, inactive account, forbidden role, inaccessible resource or revision conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bundled-packs/{key}/batches/{id}/run": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "key",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "runBundledBatch",
+        "summary": "Process the next bounded chunk of pending entries",
+        "description": "Human curator only. Remote Agent credentials cannot access pack management. Only currently readable entries are shown. Individual source changes are committed separately and retain their own idempotency and version guard; existing Wiki bodies remain unchanged and new sources stay unreviewed. Defaults to 8 items, maximum 10. Concurrent requests join the current chunk. Repeated calls resume persisted progress. A conflict fails only that item; other successes remain committed. Re-preview failed items for a new operation. Account or access loss stops processing.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [],
+                "properties": {
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10,
+                    "default": 8
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Current scope-checked result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BundledBatchResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid input, inactive account, forbidden role, inaccessible resource or revision conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -15999,6 +16304,216 @@
             "type": "boolean"
           }
         }
+      },
+      "BundledBatchItem": {
+        "type": "object",
+        "required": [
+          "entry_key",
+          "title",
+          "revision",
+          "action",
+          "skip_reason",
+          "status"
+        ],
+        "properties": {
+          "entry_key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "action": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "install_source",
+              "update_source",
+              "delete_source",
+              "restore_source",
+              null
+            ]
+          },
+          "skip_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "applied",
+              "failed",
+              "skipped"
+            ]
+          },
+          "result": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "BundledBatchPlan": {
+        "type": "object",
+        "required": [
+          "action",
+          "include_customized",
+          "revision",
+          "items"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "install_missing",
+              "update_available",
+              "delete_sources",
+              "restore_deleted"
+            ]
+          },
+          "include_customized": {
+            "type": "boolean",
+            "default": false,
+            "description": "May be true only for delete_sources; preserves customized entries by default."
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 1000,
+            "items": {
+              "$ref": "#/components/schemas/BundledBatchItem"
+            }
+          }
+        }
+      },
+      "BundledBatchSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "pack_key",
+          "action",
+          "include_customized",
+          "reason",
+          "created_at",
+          "updated_at",
+          "counts",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "pack_key": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "install_missing",
+              "update_available",
+              "delete_sources",
+              "restore_deleted"
+            ]
+          },
+          "include_customized": {
+            "type": "boolean",
+            "default": false,
+            "description": "May be true only for delete_sources; preserves customized entries by default."
+          },
+          "reason": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "counts": {
+            "type": "object",
+            "required": [
+              "pending",
+              "applied",
+              "failed",
+              "skipped"
+            ],
+            "properties": {
+              "pending": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "applied": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "failed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "skipped": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "completed",
+              "needs_review"
+            ]
+          }
+        }
+      },
+      "BundledBatchResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BundledBatchSummary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "items"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "maxItems": 1000,
+                "items": {
+                  "$ref": "#/components/schemas/BundledBatchItem"
+                }
+              }
+            }
+          }
+        ]
       }
     }
   }

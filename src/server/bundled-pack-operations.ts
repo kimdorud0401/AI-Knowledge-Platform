@@ -25,7 +25,7 @@ function parse(value:unknown):Operation {
     || typeof input.reason!=='string'||input.reason.trim().length<5||input.reason.length>2000) fail('INVALID_ARGUMENT','변경 종류·기준 버전·요청 키와 5~2,000자의 판단 근거가 필요합니다.',400);
   return {action:input.action,revision:input.revision,reason:input.reason.trim(),request_key:input.request_key};
 }
-function liveScope(original:Principal):{principal:Principal;scope:EffectiveScope} {
+export function resolveBundledManager(original:Principal):{principal:Principal;scope:EffectiveScope} {
   if(original.agent)fail('CURATOR_REQUIRED','기본 자료 관리는 지식 관리자가 수행해야 합니다.',403);
   let principal=original;
   if(config.authMode==='local') {
@@ -41,7 +41,7 @@ function liveScope(original:Principal):{principal:Principal;scope:EffectiveScope
 
 /** Source import is explicit. It never upgrades provenance trust or overwrites an existing Wiki. */
 export async function operateBundledEntry(original:Principal,packKey:string,entryKey:string,value:unknown):Promise<Row> {
-  const input=parse(value),{principal,scope}=liveScope(original);
+  const input=parse(value),{principal,scope}=resolveBundledManager(original);
   const initial=getBundledEntryContext(principal,scope,packKey,entryKey);
   const requestHash=sha256(JSON.stringify([packKey,entryKey,input]));
   const requestId=JSON.stringify([scope.tenantId,scope.principalId,input.request_key]);
@@ -54,7 +54,7 @@ export async function operateBundledEntry(original:Principal,packKey:string,entr
   const active=pending.get(requestId);
   if(active){if(active.hash!==requestHash)fail('REQUEST_KEY_CONFLICT','이미 처리 중인 요청 키입니다.');return active.promise;}
   const check=()=>{
-    const currentAuth=liveScope(original);
+    const currentAuth=resolveBundledManager(original);
     const current=getBundledEntryContext(currentAuth.principal,currentAuth.scope,packKey,entryKey);
     if(completed())fail('OPERATION_ALREADY_COMPLETED','이미 처리한 변경입니다.');
     if(current.view.revision!==input.revision)fail('BUNDLED_REVISION_CONFLICT','원문·Wiki·배포 자료 또는 권한이 변경되었습니다. 최신 비교 내용을 확인하세요.');

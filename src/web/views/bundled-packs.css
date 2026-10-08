@@ -1,0 +1,27 @@
+.bundled-packs > h2 { font-size: 20px; margin-top: 8px; }
+.bundled-packs > p { color: var(--ink-soft); font-size: 13px; }
+.bundled-packs label { display: grid; gap: 8px; font-size: 12px; font-weight: 600; }
+.bundled-packs select { min-height: 42px; max-width: 100%; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 7px; color: var(--ink); background: var(--surface); }
+.bundled-packs > label { max-width: 440px; margin: 24px 0; }
+.bundled-toolbar { display: flex; align-items: end; gap: 20px; margin-bottom: 20px; }
+.bundled-layout { display: grid; grid-template-columns: 240px minmax(0,1fr); gap: 22px; align-items: start; }
+.bundled-entry-list { padding: 12px; display: grid; gap: 6px; }
+.bundled-entry-list > button { display: grid; gap: 8px; width: 100%; padding: 14px; text-align: left; background: transparent; border-radius: 7px; overflow-wrap: anywhere; }
+.bundled-entry-list > button[aria-pressed="true"] { background: var(--surface-blue); color: var(--cobalt); }
+.bundled-entry-list b { font-size: 13px; }
+.bundled-entry-list small { font-size: 11px; color: var(--ink-soft); }
+.bundled-detail { min-width: 0; padding: 24px; }
+.bundled-detail .panel-head { padding: 0; align-items: start; gap: 16px; }
+.bundled-detail h3 { margin: 10px 0; font-size: 18px; overflow-wrap: anywhere; }
+.bundled-detail > p { font-size: 13px; line-height: 1.8; }
+.bundled-comparison { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+.bundled-comparison h4 { margin: 16px 0 10px; font-size: 13px; }
+.bundled-detail pre { overflow: auto; max-height: 520px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0; padding: 16px; background: var(--paper); border: 1px solid var(--line); border-radius: 7px; font: 12px/1.9 var(--body); }
+.bundled-detail details { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.bundled-detail summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.bundled-history { padding-left: 22px; font-size: 12px; }
+.bundled-history li { margin: 16px 0; }
+.bundled-history b, .bundled-history span { display: block; margin-top: 5px; }
+.bundled-history time, .bundled-history span { color: var(--ink-soft); }
+@media (max-width: 1050px) { .bundled-layout { grid-template-columns: minmax(0,1fr); } .bundled-entry-list { max-height: 280px; overflow: auto; } }
+@media (max-width: 640px) { .bundled-comparison { grid-template-columns: minmax(0,1fr); } .bundled-detail { padding: 18px; } }

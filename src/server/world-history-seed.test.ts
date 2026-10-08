@@ -69,6 +69,21 @@ describe('world history collection, ontology, and knowledge pack integration', (
       `${item.title || ''} ${item.name || ''}`.includes('인류의 기원과 아프리카'))).toBe(true);
   });
 
+  it('preserves an unchanged live collection record and repairs missing membership without new source versions', async () => {
+    const db = getDb();
+    const read = () => db.prepare("SELECT manifest_json,items_json,status,created_at,updated_at FROM document_packs WHERE tenant_id=? AND created_by='system:world-history'").get(config.defaultTenant);
+    const before = read()!;
+    expect(JSON.parse(String(before.items_json))).toHaveLength(100);
+    await seedWorldHistory();
+    expect(read()).toEqual(before);
+    const versionsBefore = db.prepare('SELECT count(*) AS n FROM document_versions WHERE tenant_id=?').get(config.defaultTenant)!.n;
+    db.prepare("UPDATE document_packs SET items_json='[]' WHERE tenant_id=? AND created_by='system:world-history'").run(config.defaultTenant);
+    await seedWorldHistory();
+    expect(JSON.parse(String(read()!.items_json))).toHaveLength(100);
+    expect(read()!.manifest_json).toBe(before.manifest_json);
+    expect(db.prepare('SELECT count(*) AS n FROM document_versions WHERE tenant_id=?').get(config.defaultTenant)!.n).toBe(versionsBefore);
+  });
+
   it('activates the history ontology for collection search and returns its graph vocabulary', async () => {
     const packs = await request(app).get('/api/v1/ontology/packs?available=true').set(headers).expect(200);
     const pack = packs.body.packs.find((item: { id: string }) => item.id === WORLD_HISTORY_ONTOLOGY_ID);

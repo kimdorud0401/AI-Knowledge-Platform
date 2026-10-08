@@ -90,6 +90,15 @@ describe('world classics baseline document pack', () => {
     }
   });
 
+  it('retains an unchanged collection record on a subsequent startup', async () => {
+    const db = getDb();
+    const read = () => db.prepare("SELECT manifest_json,items_json,status,created_at,updated_at FROM document_packs WHERE tenant_id=? AND created_by='system:world-classics'").get(config.defaultTenant);
+    const before = read()!;
+    expect(JSON.parse(String(before.items_json))).toHaveLength(100);
+    await seedWorldClassics();
+    expect(read()).toEqual(before);
+  });
+
   it('adds a later uploaded work to the existing classics pack without manually running the seed', async () => {
     const before = (await request(app).get('/api/v1/document-packs').set(headers).expect(200)).body.packs[0];
     const added = await ingestDocument({ tenantId: config.defaultTenant, principalId: 'world-classics-reviewer',

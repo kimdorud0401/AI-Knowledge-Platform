@@ -1,0 +1,21 @@
+import type { Express } from 'express';
+import { context } from '../http/context.js';
+import { listBundledEntries,listBundledPacks,readBundledEntry,BundledPackReviewError } from '../bundled-pack-review.js';
+
+export function registerBundledPackRoutes(app: Express): void {
+  app.get('/api/v1/bundled-packs',(req,res,next)=>{
+    try {
+      if (Object.keys(req.query).length) throw new BundledPackReviewError('INVALID_ARGUMENT','지원하지 않는 조회 조건입니다.');
+      const {principal,scope}=context(res); res.json(listBundledPacks(principal,scope));
+    } catch(error) { next(error); }
+  });
+  app.get('/api/v1/bundled-packs/:key/entries',(req,res,next)=>{
+    try {
+      if (Object.values(req.query).some(value=>typeof value!=='string')) throw new BundledPackReviewError('INVALID_ARGUMENT','조회 조건을 확인하세요.');
+      const {principal,scope}=context(res); res.json(listBundledEntries(principal,scope,String(req.params.key),req.query));
+    } catch(error) { next(error); }
+  });
+  app.get('/api/v1/bundled-packs/:key/entries/:entryKey',(req,res,next)=>{
+    try { const {principal,scope}=context(res); res.json(readBundledEntry(principal,scope,String(req.params.key),String(req.params.entryKey))); } catch(error) { next(error); }
+  });
+}

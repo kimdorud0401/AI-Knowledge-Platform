@@ -14888,6 +14888,152 @@
           }
         }
       }
+    },
+    "/bundled-packs": {
+      "get": {
+        "operationId": "listBundledPacks",
+        "summary": "Curator-only view of visible installed reference packs and current modification counts",
+        "responses": {
+          "200": {
+            "description": "Curator-only view of visible installed reference packs and current modification counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid scope, permission, cursor or unavailable resource",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bundled-packs/{key}/entries": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "key",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listBundledEntries",
+        "summary": "Page through current states of visible bundled entries without overwriting documents",
+        "responses": {
+          "200": {
+            "description": "Page through current states of visible bundled entries without overwriting documents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid scope, permission, cursor or unavailable resource",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "enum": [
+                "all",
+                "installed",
+                "installing",
+                "update_available",
+                "customized",
+                "deleted"
+              ],
+              "default": "all"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/bundled-packs/{key}/entries/{entryKey}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "key",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "path",
+          "name": "entryKey",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "readBundledEntry",
+        "summary": "Compare immutable installed version, current permitted source, available bundled text and current Wiki; includes latest 30 seed-discovery events",
+        "responses": {
+          "200": {
+            "description": "Compare immutable installed version, current permitted source, available bundled text and current Wiki; includes latest 30 seed-discovery events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid scope, permission, cursor or unavailable resource",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

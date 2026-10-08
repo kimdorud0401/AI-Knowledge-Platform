@@ -580,6 +580,25 @@ CREATE TABLE IF NOT EXISTS bundled_seed_entries (
   updated_at TEXT NOT NULL,
   PRIMARY KEY (tenant_id, pack_key, entry_key)
 );
+CREATE TABLE IF NOT EXISTS bundled_pack_installations (
+  tenant_id TEXT NOT NULL,
+  pack_key TEXT NOT NULL,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  started_at TEXT NOT NULL,
+  completed_at TEXT,
+  PRIMARY KEY (tenant_id,pack_key)
+);
+CREATE TABLE IF NOT EXISTS bundled_seed_events (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  pack_key TEXT NOT NULL,
+  entry_key TEXT,
+  action TEXT NOT NULL,
+  before_json TEXT,
+  after_json TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_bundled_seed_events ON bundled_seed_events(tenant_id,pack_key,created_at DESC,id DESC);
 CREATE INDEX IF NOT EXISTS idx_evidence_fragment_anchor ON evidence(tenant_id, fragment_id, created_at, id);
 
 CREATE TABLE IF NOT EXISTS wiki_categories (

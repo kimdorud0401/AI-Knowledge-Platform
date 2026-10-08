@@ -1,5 +1,5 @@
 import { getDb, transaction } from './db.js';
-import { nowIso, sha256 } from './id.js';
+import { id, nowIso, sha256 } from './id.js';
 
 interface BundledEntry {
   tenantId: string;
@@ -12,7 +12,44 @@ interface BundledEntry {
 }
 type Row = Record<string, any>;
 
-function pageHash(page: Row): string {
+/** A completed pack never treats newly shipped entries as a fresh installation. */
+export function beginBundledPack(tenantId: string, packKey: string): boolean {
+  return transaction((db) => {
+    const existing = db.prepare('SELECT * FROM bundled_pack_installations WHERE tenant_id=? AND pack_key=?').get(tenantId,packKey);
+    if (existing) return Boolean(existing.enabled);
+    const prior = db.prepare(`SELECT 1 FROM materialized_pages WHERE tenant_id=? AND generator_version=? LIMIT 1`).get(tenantId,`${packKey}-pack@1`);
+    const at = nowIso();
+    db.prepare('INSERT INTO bundled_pack_installations VALUES (?,?,1,?,?)').run(tenantId,packKey,at,prior ? at : null);
+    return true;
+  });
+}
+export function completeBundledPack(tenantId: string, packKey: string): void {
+  getDb().prepare('UPDATE bundled_pack_installations SET completed_at=COALESCE(completed_at,?) WHERE tenant_id=? AND pack_key=?').run(nowIso(),tenantId,packKey);
+}
+
+/** Initialize the collection's display record once. Its live membership is maintained by automatic-knowledge. */
+export function saveBundledPackRecord(input: {
+  tenantId: string; packKey: string; packId: string; ownerId: string; collectionId: string;
+  manifest: { name: string; documents: Array<{ key: string; title: string }> }; items: Row[];
+}): void {
+  transaction((db) => {
+    const old = db.prepare('SELECT * FROM document_packs WHERE tenant_id=? AND id=?').get(input.tenantId,input.packId) as Row | undefined;
+    if (old) return;
+    const manifest = input.manifest, at = nowIso();
+    db.prepare(`INSERT INTO document_packs
+      (id,tenant_id,created_by,collection_id,security_label,name,status,manifest_json,items_json,created_at,updated_at)
+      VALUES (?,?,?,?,'public',?,'completed',?,?,?,?)`).run(input.packId,input.tenantId,input.ownerId,input.collectionId,manifest.name,JSON.stringify(manifest),JSON.stringify(input.items),at,at);
+  });
+}
+function entryEvent(tenantId: string, packKey: string, entryKey: string, action: string, before: Row | undefined, after: Row): void {
+  const snapshot = (row: Row) => ({ state:row.state,installed_hash:row.installed_hash,available_hash:row.available_hash,installed_document_version:row.installed_document_version });
+  const previous = before ? JSON.stringify(snapshot(before)) : null, next = JSON.stringify(snapshot(after));
+  if (previous === next) return;
+  getDb().prepare('INSERT INTO bundled_seed_events VALUES (?,?,?,?,?,?,?,?)')
+    .run(id('bse'),tenantId,packKey,entryKey,action,previous,next,nowIso());
+}
+
+export function bundledPageHash(page: Row): string {
   // Include editorial status and ACL, not only body/evidence. Startup must not publish a user's draft.
   return sha256(JSON.stringify([page.title, page.summary, page.body_json, page.evidence_ids_json,
     page.source_snapshot, page.category_id, page.status, page.security_label, page.stale]));
@@ -29,13 +66,18 @@ export function beginBundledEntry(entry: BundledEntry): boolean {
     const availableHash = sha256(availableJson);
     const sourceMatches = document?.content_hash === sha256(Buffer.from(entry.markdown)) && document?.title === entry.title;
     // Resume an interrupted FIRST install only. An explicit deletion always wins.
-    const installing = !ledger && !document && !page || ledger?.state === 'installing' &&
+    const installation = db.prepare('SELECT completed_at FROM bundled_pack_installations WHERE tenant_id=? AND pack_key=?').get(entry.tenantId,entry.packKey);
+    const installing = !ledger && !document && !page && !installation?.completed_at || ledger?.state === 'installing' &&
       ledger.available_hash === availableHash && !page && (!document || document.status === 'published' && sourceMatches);
     let state: string;
-    if (document?.status === 'deleted' || page?.status === 'deleted' || ledger && !installing && (!document || !page)) state = 'deleted';
+    if (document?.status === 'deleted' || page?.status === 'deleted' || ledger?.installed_document_version && !installing && (!document || !page)) state = 'deleted';
     else if (installing) state = 'installing';
-    else if (ledger && (document?.current_version !== ledger.installed_document_version || !page || pageHash(page) !== ledger.installed_page_hash)) state = 'customized';
-    else if (!ledger && (!page || page.status !== 'published' || page.stale || page.generator_version !== `${entry.packKey}-pack@1`)) state = 'customized';
+    else if (!document && !page) state = 'update_available';
+    // A legacy customized page has no trusted pre-edit baseline. Keep the conflict
+    // until an explicit reconciliation records a new baseline.
+    else if (ledger?.state === 'customized') state = 'customized';
+    else if (ledger && (document?.current_version !== ledger.installed_document_version || !page || bundledPageHash(page) !== ledger.installed_page_hash)) state = 'customized';
+    else if (!ledger) state = 'customized'; // Existing data without an install baseline cannot be assumed unchanged.
     else state = (ledger ? ledger.installed_hash === availableHash : sourceMatches) ? 'installed' : 'update_available';
     db.prepare(`INSERT INTO bundled_seed_entries
       (tenant_id,pack_key,entry_key,document_id,page_id,installed_hash,installed_document_version,installed_page_hash,
@@ -44,17 +86,22 @@ export function beginBundledEntry(entry: BundledEntry): boolean {
         available_hash=excluded.available_hash,available_json=excluded.available_json,state=excluded.state,updated_at=excluded.updated_at`)
       .run(...key, entry.documentId, entry.pageId, ledger?.installed_hash ?? (sourceMatches ? availableHash : null),
         ledger?.installed_document_version ?? document?.current_version ?? null,
-        ledger?.installed_page_hash ?? (page ? pageHash(page) : null), availableHash, availableJson, state, nowIso());
+        ledger?.installed_page_hash ?? (page ? bundledPageHash(page) : null), availableHash, availableJson, state, nowIso());
+    entryEvent(entry.tenantId,entry.packKey,entry.key,'discovered',ledger,
+      db.prepare('SELECT * FROM bundled_seed_entries WHERE tenant_id=? AND pack_key=? AND entry_key=?').get(...key) as Row);
     return state === 'installing';
   });
 }
 
 export function completeBundledEntry(entry: BundledEntry): void {
   const db = getDb();
+  const before = db.prepare('SELECT * FROM bundled_seed_entries WHERE tenant_id=? AND pack_key=? AND entry_key=?').get(entry.tenantId,entry.packKey,entry.key) as Row | undefined;
   const document = db.prepare('SELECT current_version FROM documents WHERE tenant_id=? AND id=?').get(entry.tenantId, entry.documentId);
   const page = db.prepare('SELECT * FROM materialized_pages WHERE tenant_id=? AND id=?').get(entry.tenantId, entry.pageId) as Row | undefined;
   if (!document || !page) throw new Error(`Incomplete bundled entry: ${entry.packKey}/${entry.key}`);
   db.prepare(`UPDATE bundled_seed_entries SET installed_hash=available_hash,installed_document_version=?,installed_page_hash=?,state='installed',updated_at=?
     WHERE tenant_id=? AND pack_key=? AND entry_key=? AND state='installing'`)
-    .run(document.current_version, pageHash(page), nowIso(), entry.tenantId, entry.packKey, entry.key);
+    .run(document.current_version, bundledPageHash(page), nowIso(), entry.tenantId, entry.packKey, entry.key);
+  entryEvent(entry.tenantId,entry.packKey,entry.key,'installed',before,
+    db.prepare('SELECT * FROM bundled_seed_entries WHERE tenant_id=? AND pack_key=? AND entry_key=?').get(entry.tenantId,entry.packKey,entry.key) as Row);
 }

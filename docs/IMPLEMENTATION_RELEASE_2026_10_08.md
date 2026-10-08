@@ -95,4 +95,11 @@
 - 근거 북마크는 문서의 당시 버전을 열고 새 버전이 있으면 표시한다. 서버를 재시작하고 페이지를 다시 연 뒤 질문·메모·북마크·원문 범위의 보존을 확인했다. 화면 증거: `output/research-space-result.png`.
 - 최종 전체 **68개 파일 348개 테스트 통과**(`output/research-final-full-tests.log`, `.json`). 타입 검사와 제품 빌드 통과. 새 화면 검사 5개는 네트워크 재시도의 동일 키, 저장 범위·후속 질문, 화면 결과 그대로 내보내기, 작업 참조 저장, 과거 원문 버전 표시를 검증한다.
 
+### 기본 자료 설치 보존과 변경 비교
+
+- 최초 설치 완료를 팩별로 기록한다. 새 배포에 항목이 추가되어도 다음 시작에서 자동 설치하지 않고 업데이트 대기로 남긴다. 설치 기준이 없는 기존 자료는 사용자 변경 여부를 단정하지 않고 수정 자료로 보존한다. 기존 컬렉션의 팩 목록도 시드가 초기화하지 않는다.
+- 지식 관리에 기본 자료 업데이트 탭을 추가했다. 상태 필터·페이징, 설치 당시/현재/배포 원문 비교, 보존된 Wiki 편집 연결과 변경 감지 이력을 제공한다. 조회는 현재 자료 접근 권한을 따르며 Agent가 관리 API로 우회할 수 없다. 업데이트 적용·병합·팩 삭제는 아직 남아 있어 F01은 미완료다.
+- 전체 69개 파일에서 **351개 통과, 성능 항목 1개 판정 보류**였다(`output/bundled-review-full-tests.log`, `.json`). 해당 성능 항목은 별도 실행에서 통과했다(`output/bundled-review-performance.log`). 타입 검사와 제품 빌드도 통과했다. 불확실했던 성능 실행을 통과로 계산하지 않는다.
+- 브라우저에서 현재 원문의 7일과 배포 변경의 14일 비교, 사용자 Wiki 초안 보존 및 편집 이동을 확인했다. 화면 증거는 `output/bundled-source-comparison.png`다.
+
 화면 증거는 저장소에서 제외되는 `output/document-versions-v3-desktop.png`, `output/document-versions-mobile.png`, `output/agent-connection-issued.png`, `output/agent-connection-revoked.png`에 저장했다.

@@ -7,7 +7,7 @@ import { id, nowIso, sha256, stableId } from './id.js';
 import { ingestDocument } from './ingest.js';
 import { invalidateSearchCache } from './search.js';
 import { ensureAutomaticOntology, syncCollectionKnowledgePack, WORLD_CLASSICS_COLLECTION_ID } from './automatic-knowledge.js';
-import { beginBundledEntry, completeBundledEntry } from './bundled-seed-state.js';
+import { beginBundledEntry, completeBundledEntry, beginBundledPack, completeBundledPack, saveBundledPackRecord } from './bundled-seed-state.js';
 
 type SeedPack = Omit<DocumentPackManifest, 'documents'> & { documents: Array<{ key: string; title: string; markdown: string }> };
 type SeedItem = { key: string; title: string; status: 'completed'; document_id: string; page_id: string; evidence_ids: string[] };
@@ -42,6 +42,7 @@ export async function seedWorldClassics(): Promise<void> {
     .run(tenantId, tenantId === 'acme' ? 'Acme Knowledge Lab' : tenantId, timestamp);
   const tenant = db.prepare('SELECT status FROM tenants WHERE id = ?').get(tenantId) as { status: string } | undefined;
   if (!tenant || tenant.status !== 'active') return;
+  if (!beginBundledPack(tenantId,'world-classics')) return;
   db.prepare(`INSERT OR IGNORE INTO collections (id, tenant_id, name, description, updated_at)
     VALUES (?, ?, '세계 고전 문학', '고전문학 작품·저자·주제와 원문 근거를 연결한 지식', ?)`)
     .run(collectionId, tenantId, timestamp);
@@ -77,7 +78,6 @@ export async function seedWorldClassics(): Promise<void> {
   };
   const packId = stableId('dpack', `${tenantId}:world-classics:document-pack@1`);
   const packItems: SeedItem[] = [];
-  const packTimestamp = nowIso();
 
   for (const entry of manifest.documents) {
     const documentId = documentIds.get(entry.key)!;
@@ -125,14 +125,9 @@ export async function seedWorldClassics(): Promise<void> {
     completeBundledEntry(bundledEntry);
   }
 
-  const manifestJson = JSON.stringify(manifest);
-  db.prepare(`INSERT INTO document_packs
-    (id, tenant_id, created_by, collection_id, security_label, name, status, manifest_json, items_json, created_at, updated_at)
-    VALUES (?, ?, ?, ?, 'public', ?, 'completed', ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET collection_id = excluded.collection_id, security_label = 'public', name = excluded.name,
-      status = 'completed', manifest_json = excluded.manifest_json, items_json = excluded.items_json, updated_at = excluded.updated_at`)
-    .run(packId, tenantId, ownerId, collectionId, manifest.name, manifestJson, JSON.stringify(packItems), packTimestamp, packTimestamp);
+  saveBundledPackRecord({tenantId,packKey:'world-classics',packId,ownerId,collectionId,manifest,items:packItems});
   transaction(() => syncCollectionKnowledgePack(tenantId, collectionId));
+  completeBundledPack(tenantId,'world-classics');
   invalidateSearchCache();
 }
 

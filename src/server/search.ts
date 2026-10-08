@@ -580,7 +580,7 @@ function selectSentences(content: string, terms: string[], limit = 2): string[] 
   const sentences = content.split(/(?<=[.!?。])\s+/u).map((value) => value.trim()).filter((value) => value.length >= 4);
   const scored = sentences.map((sentence) => ({
     sentence,
-    score: terms.reduce((total, term) => total + (sentence.toLocaleLowerCase().includes(term.toLocaleLowerCase()) ? 1 : 0), 0),
+    score: terms.reduce((total, term,index) => total + (sentence.toLocaleLowerCase().includes(term.toLocaleLowerCase()) ? (index===0?3:1) : 0), 0),
   })).sort((a, b) => b.score - a.score);
   return (scored.length ? scored : [{ sentence: content, score: 0 }]).slice(0, limit).map((item) => item.sentence.slice(0, 420));
 }
@@ -591,24 +591,39 @@ export function answerQuestion(query: string, scope: EffectiveScope, options: Se
   // determines which facts to extract. This is text context, never instructions.
   const questionTurns = query.split('\n후속 질문: ');
   const focusedQuestion = questionTurns.at(-1)!;
-  const stopWords = new Set(['어떻게', '무엇', '무엇인가요', '누구', '되나요', '알려줘', '알려주세요', '대한', '관련', 'please', 'what', 'how', 'does', 'about']);
+  const stopWords = new Set(['어떻게','무엇','무엇인가요','누구','언제','방법','되나요','보내','지키','그대로','알려줘','알려주세요','대한','관련',
+    'please','what','how','does','about','the','is','are','do','can','when','where','why','which','for','and','of','to']);
   const questionTerms = (value: string) => normalizeText(value).split(/\s+/)
-    .map((term) => term.replace(/(은|는|이|가|을|를|의|에|와|과|도|만|인가요|나요)$/u, ''))
+    .map((term) => term.replace(/(하나요|합니까|하는가요|하죠|인가요|입니까|나요)$/u,'')
+      .replace(/(에게서|으로부터|에게|에서|으로|부터|은|는|이|가|을|를|의|에|와|과|도|만)$/u, ''))
     .filter((term) => term.length >= 2 && !stopWords.has(term));
   const directTerms = questionTerms(focusedQuestion);
   const contextTerms = questionTurns.length > 1 ? questionTerms(questionTurns[0]) : [];
+  // Only visible, resolved entity aliases can stand in for a question's subject.
+  const aliases=search.plan.entityIds.flatMap(entityId=>{
+    const entity=getDb().prepare('SELECT name,aliases_json FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId,entityId) as {name:string;aliases_json:string}|undefined;
+    return entity?[[entity.name,...JSON.parse(entity.aliases_json) as string[]].map(normalizeText)]:[];
+  });
+  const equivalents:Record<string,string[]>={search:['검색'],quality:['품질'],권한:['acl']};
+  const groups=(terms:string[])=>terms.map(term=>[term,...(equivalents[term]||[]),...aliases.filter(group=>group.includes(term)).flat()]);
+  const directGroups=groups(directTerms),contextGroups=groups(contextTerms);
+  const matches=(text:string,group:string[])=>group.some(term=>text.includes(term));
+  const coverage=(text:string,termGroups:string[][])=>termGroups.filter(group=>matches(text,group)).length;
   const requiredMatches = directTerms.length <= 2 ? (questionTurns.length > 1 ? directTerms.length : 1) : Math.max(2, Math.ceil(directTerms.length * 0.6));
   const requiredContextMatches = contextTerms.length <= 2 ? Math.min(1,contextTerms.length) : Math.ceil(contextTerms.length * 0.6);
   const candidateEvidenceResults = search.results
     .filter((result) => result.evidence)
-    .filter((result) => contextTerms.filter((term) => normalizeText(result.evidence!.quote).includes(term)).length >= requiredContextMatches)
+    .filter((result) => coverage(normalizeText(result.evidence!.quote),contextGroups) >= requiredContextMatches)
     .filter((result) => result.matchedBy.includes('keyword') || result.matchedBy.includes('graph') || result.matchedBy.length >= 2);
   const evidenceResults = search.plan.intent === 'compare'
     ? [...new Map(candidateEvidenceResults
       .filter((result) => directTerms.some((term) => normalizeText(result.evidence!.quote).includes(term)))
       .map((result) => [result.documentId, result])).values()].slice(0, 4)
     : candidateEvidenceResults
-      .filter((result) => directTerms.filter((term) => normalizeText(result.evidence!.quote).includes(term)).length >= requiredMatches)
+      .filter((result) => {
+        const text=normalizeText(result.evidence!.quote);
+        return directGroups.length>0&&matches(text,directGroups[0])&&coverage(text,directGroups)>=requiredMatches;
+      })
       .slice(0, 4);
   const started = performance.now();
   if (evidenceResults.length === 0 || (evidenceResults[0]?.score || 0) < 0.008) {

@@ -15,7 +15,7 @@ npm.cmd start
 
 로컬 `npm start`와 `npm run dev:api`는 `.env`와 `.env.codex`가 있으면 읽는다. 중복 설정은 `.env.codex`가 우선하며, 프로세스에 직접 주입한 환경변수가 파일보다 우선한다. PowerShell에서는 `$env:PAIKP_PORT='4310'`처럼 지정한다. 자체 이메일 계정의 가입·운영 및 관리자 초기화는 [운영 Runbook](docs/RUNBOOK.md#자체-이메일-계정)을 참고한다. 조직 인증 서버 연결은 [연결과 관리 기능 안내](docs/COMPLETION_2026-09-23.md)를 참고한다.
 
-테스트는 실행마다 별도의 임시 데이터 폴더를 사용하며 앱의 `PAIKP_DATA_DIR`에 쓰지 않는다. 시험 결과 DB를 특정 위치에 보관하려면 전용 빈 폴더를 `PAIKP_TEST_DATA_DIR`로 지정한다. `coverage`는 별도 커버리지 검사이고, `eval`·`seed`는 이 테스트 격리를 적용받지 않는다. HTTP 벤치마크는 자체 임시 폴더를 사용한다.
+테스트는 실행마다 별도의 임시 데이터 폴더를 사용하며 앱의 `PAIKP_DATA_DIR`에 쓰지 않는다. 시험 결과 DB를 특정 위치에 보관하려면 전용 빈 폴더를 `PAIKP_TEST_DATA_DIR`로 지정한다. `coverage`는 별도 커버리지 검사다. `eval`도 매번 새 임시 시연 DB를 만들고 종료 시 제거한다. `seed`는 설정된 앱 데이터 폴더에 쓰므로 이 격리를 적용받지 않는다. HTTP 벤치마크는 자체 임시 폴더를 사용한다.
 
 ## 구현 범위
 
@@ -39,7 +39,7 @@ npm.cmd start
 
 프로젝트 기본 `codex` 답변기는 Luna/high로 원문 근거를 인용한 문장을 생성한다. 오프라인용 `builtin`은 원문에서 근거 문장을 선택한다. `http` 모델·벡터 어댑터를 선택하면 등록된 모델 서버로 생성형 답변과 저장된 임베딩으로 검색 후보를 재정렬한다. 임베딩은 관리자가 `/api/v1/models/embeddings/index`에서 배치 색인해야 하며, 검색 요청 중 원문 전체를 임베딩하지 않는다. 허용 주소·전송 정책·인증·시간 제한과 인용 검사를 적용한다. 포털의 **지식 관리**에서 Wiki·FAQ 생성·편집·버전 비교·게시 검토와 관계 관리를 제공하며, **Wiki와 맥락**에서는 게시된 지식과 원문을 확인한다. 문서별 목적과 최신 검수 결과는 [문서 안내](docs/README.md)를 참고한다.
 
-2026-09-25 결함 수정과 검증 범위는 [개선 결과](docs/REMEDIATION_2026_09_25.md)를 참고한다. OCR 엔진이 없으면 이미지·스캔 문서 수집은 `OCR_UNAVAILABLE`로 실패한다. 파일 변경 외 Workflow 단계는 신뢰된 서버 실행기를 등록해야 하며, 미등록 단계와 Agent 위임은 성공으로 처리되지 않는다. 기본 답변기는 강화된 평가에서 불필요한 답변 보류가 발견되어 품질 출시 기준을 아직 통과하지 못했다.
+2026-09-25 결함 수정과 검증 범위는 [개선 결과](docs/REMEDIATION_2026_09_25.md)를 참고한다. OCR 엔진이 없으면 이미지·스캔 문서 수집은 `OCR_UNAVAILABLE`로 실패한다. 파일 변경 외 Workflow 단계는 신뢰된 서버 실행기를 등록해야 하며, 미등록 단계와 Agent 위임은 성공으로 처리되지 않는다. 내장 답변기의 한국어 질문 어미·자료 별칭 처리를 보완해 합성 자료 66개 평가를 통과했다. 생성형 모델의 의미 정확성이나 전체 제품의 출시 완료를 뜻하지는 않는다.
 
 ## 구조
 
@@ -58,4 +58,22 @@ Agent 검색 연결은 서버 실행 후 `npm.cmd run verify:agent`로 확인한
 
 API 계약은 `GET /api/v1/openapi.json`, MCP endpoint는 `POST /mcp`다. 운영 절차는 [docs/RUNBOOK.md](docs/RUNBOOK.md), Enterprise HA·DR·확장 배포 기준은 [deploy/enterprise-profile.md](deploy/enterprise-profile.md), 원본 개발계획은 [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md)를 참고한다.
 
-용량 게이트는 `npm.cmd run benchmark:full`, 수집 처리량은 `npm.cmd run benchmark:ingest`로 재현한다. 60개 다국어 Golden query와 UAT-01~08은 `npm.cmd run check`에 포함된다.
+용량 게이트는 `npm.cmd run benchmark:full`, 수집 처리량은 `npm.cmd run benchmark:ingest`로 재현한다. 66개 다국어·자료 범위 Golden query와 UAT-01~08은 `npm.cmd run check`에 포함된다.
+
+## 실제 모델 평가
+
+`npm.cmd run eval -- --output=output/evaluation.json`은 선택한 답변·검색 어댑터를 호출한다. 기본 Codex 연결에는 서비스 실행 계정의 로그인이 필요하며 모델 사용량이 발생한다. 어댑터 오류가 나면 평가를 실패로 기록한다. 평가 명령은 `.env` 파일을 자동으로 읽지 않으므로 필요한 재정의는 프로세스 환경변수로 지정한다. 앱 데이터 대신 새 합성 시연 자료만 사용한다.
+
+```powershell
+# 내장 답변기 평가
+$env:PAIKP_MODEL_ADAPTER='builtin'
+$env:PAIKP_VECTOR_INDEX_ADAPTER='builtin'
+$env:PAIKP_OFFLINE='true'
+npm.cmd run eval -- --output=output/evaluation-builtin.json
+```
+
+다른 HTTP 모델은 `--model-config=경로/model.json`으로 지정한다. JSON 필드는 `name`, `endpoint`, `model`, `credential_env`, `data_policy`다. `credential_env`에는 토큰 값이 아닌 환경변수 이름을 적으며 인증 없는 로컬 서버에서는 생략할 수 있다. `data_policy`는 `local-only` 또는 `external_allowed`다. 기존 공급자 주소 허용 목록(`PAIKP_PROVIDER_ORIGINS`)과 폐쇄망 설정도 적용된다. 토큰을 보고서나 설정 파일에 복사하지 않는다.
+
+보고서에는 실제 모델·어댑터, 자료 내용 hash, 사례별 답변·인용·실패 이유와 지연 시간을 남긴다. `--cases=PRIV-01,ATLAS-02`처럼 일부만 실행한 진단은 출시 통과로 계산하지 않으며 종료 코드 1을 반환한다. 전체 실행도 기준을 통과하지 못하면 코드 1을 반환한다.
+
+자동 평가는 현재 원문 버전·접근 권한·선택 범위·인용 일치와 원문 문장 추출을 검사한다. 재서술은 `NON_EXTRACTIVE_OR_UNSUPPORTED_CLAIM`으로 분류하므로 별도 의미 검토가 필요하다. 답변 출처 일치율과 한국어 포함률은 각각 출처 제목과 한글 포함 여부를 확인하는 좁은 지표다. `release_ready`는 이 합성 추출 평가의 통과 여부이며, 원격 클라이언트·OCR·운영 배포를 포함한 [전체 출시 조건](docs/IMPLEMENTATION_RELEASE_2026_10_08.md)을 대체하지 않는다.

@@ -34,7 +34,7 @@ function EvidencePicker({ ids, onChange }: { ids: string[]; onChange: (ids: stri
   </fieldset>;
 }
 const blankPage = () => ({ title: '', summary: '', content: '', evidence_ids: [] as string[], page_type: 'wiki', category_id: '', id: '', revision: '', status: 'draft' });
-export function ManagementView() {
+export function ManagementView({ initialPageId = '', onInitialPageConsumed }: { initialPageId?: string; onInitialPageConsumed?: () => void } = {}) {
   const [tab, setTab] = useState('pages'); const [pages, setPages] = useState<Json[]>([]); const [relations, setRelations] = useState<Json[]>([]); const [entities, setEntities] = useState<Json[]>([]);
   const [collections, setCollections] = useState<Json[]>([]); const [categories, setCategories] = useState<Json[]>([]); const [importCollection, setImportCollection] = useState(''); const [importCategoryId, setImportCategoryId] = useState(''); const [categoryFilter, setCategoryFilter] = useState(''); const [importFiles, setImportFiles] = useState<File[]>([]);
   const importInput = useRef<HTMLInputElement>(null);
@@ -54,6 +54,13 @@ export function ManagementView() {
     } catch (e) { setError((e as Error).message); } finally { if (showLoading) setLoading(false); }
   };
   useEffect(() => { void load(); return () => { ++revisionRequest.current; }; }, []);
+  useEffect(() => {
+    if (!initialPageId || loading) return;
+    const target = pages.find((entry) => entry.id === initialPageId);
+    if (target) { setTab('pages'); void choosePage(target); }
+    else setError('검토 대상 지식을 현재 권한으로 열 수 없습니다.');
+    onInitialPageConsumed?.();
+  }, [initialPageId, loading]);
   const choosePage = async (p: Json) => {
     const request = ++revisionRequest.current;
     setPage({ ...blankPage(), ...p, category_id: p.category_id || '', content: (p.body?.sections || []).map((s: string | Json) => typeof s === 'string' ? s : `${s.heading || ''}\n${s.text || s.content || ''}`).join('\n\n') });

@@ -8,6 +8,7 @@ import { ErrorNotice, PageHeading } from './components/ui';
 import type { View } from './types';
 import { AgentView } from './views/agent';
 import { TasksView } from './views/tasks';
+import { ReviewQueueView } from './views/review-queue';
 import { ApprovalsView } from './views/approvals';
 import { DocumentsView } from './views/documents';
 import { GraphView } from './views/graph';
@@ -30,6 +31,7 @@ const navItems: Array<{ id: View; label: string; icon: React.ElementType }> = [
   { id: 'ontology', label: '온톨로지 관리', icon: Boxes },
   { id: 'agent', label: 'Agent Gateway', icon: Braces },
   { id: 'tasks', label: '작업', icon: Activity },
+  { id: 'review', label: '검토함', icon: ShieldCheck },
   { id: 'approvals', label: '승인', icon: ShieldCheck },
   { id: 'operations', label: '운영과 감사', icon: Activity },
   { id: 'users', label: '사용자 관리', icon: UsersRound },
@@ -62,6 +64,7 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
   const [profile, setProfileState] = useState<AccessProfile>(getProfile());
   const [globalQuery, setGlobalQuery] = useState('');
   const [searchSeed, setSearchSeed] = useState('');
+  const [managementSeed, setManagementSeed] = useState('');
   const [ontologyPacks, setOntologyPacks] = useState<Array<{ id: string; name: string; version: string; collection_id?: string | null }>>([]);
   const [wikiCategories, setWikiCategories] = useState<Array<{ id: string; name: string; page_count: number }>>([]);
   const [mobileNav, setMobileNav] = useState(false);
@@ -171,10 +174,11 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
         {view === 'documents' && <DocumentsView />}
         {view === 'graph' && <GraphView />}
         {view === 'knowledge' && <KnowledgeView />}
-        {view === 'management' && (canManageKnowledge ? <ManagementView /> : <ManagementAccessNotice />)}
+        {view === 'management' && (canManageKnowledge ? <ManagementView initialPageId={managementSeed} onInitialPageConsumed={() => setManagementSeed('')} /> : <ManagementAccessNotice />)}
         {view === 'ontology' && (canManageKnowledge ? <OntologyPacksView /> : <ManagementAccessNotice />)}
         {view === 'agent' && <AgentView ontologyPacks={ontologyPacks} />}
         {view === 'tasks' && <TasksView ontologyPacks={ontologyPacks} />}
+        {view === 'review' && <ReviewQueueView onResearch={goSearch} onManage={(pageId) => { setManagementSeed(pageId); navigate('management'); }} />}
         {view === 'approvals' && <ApprovalsView />}
         {view === 'operations' && (canOperate ? <OperationsView /> : <ManagementAccessNotice description="운영·감사·백업은 관리자 권한이 필요합니다." />)}
         {view === 'users' && (canManageUsers ? <UsersView /> : <ManagementAccessNotice description="사용자 관리는 이메일 로그인 서비스의 관리자에게 제공됩니다." />)}

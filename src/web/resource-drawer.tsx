@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from './api';
 import type { SearchResult } from '../shared/types';
 import { WikiMarkdown } from './components/wiki-markdown';
+import { SubscriptionButton } from './components/subscription-button';
 
 export interface ResourceTarget {
   type: SearchResult['type'];
@@ -67,6 +68,7 @@ export function ResourceDrawer({ target: initialTarget, onClose }: { target: Res
     <div className="plan-head"><div><span className="eyebrow">자료 상세</span><h2 id="resource-title">{data?.title || data?.name || target.title}</h2></div><button className="icon-button" type="button" aria-label="자료 상세 닫기" onClick={onClose}>×</button></div>
     <div className="detail-body">
       {error ? <div className="error-notice" role="alert"><span>{error}</span><button onClick={() => setAttempt((value) => value + 1)}>다시 시도</button></div> : !data ? <p role="status">자료를 불러오는 중입니다…</p> : <>
+        {!['wiki','faq'].includes(target.type) && <SubscriptionButton key={`${target.type}:${target.id}`} type={target.type === 'document' ? 'document' : 'entity'} targetId={target.id} />}
         {data.summary && <p>{data.summary}</p>}
         {data.aliases?.length ? <p className="muted">다른 이름: {data.aliases.join(' · ')}</p> : null}
         {data.fragments?.map((fragment) => <section key={fragment.id} ref={fragment.id === target.fragmentId ? selectedFragment : undefined} className={`resource-fragment ${fragment.id === target.fragmentId ? 'resource-fragment-selected' : ''}`}>

@@ -5,6 +5,7 @@ import { ArrowRight, Check, ChevronRight, CircleHelp, FileSearch, FileText, Filt
 import { Badge, Empty, ErrorNotice, handleTabKey, IconButton, Loading, PageHeading } from '../components/ui';
 import { statusLabels, typeLabels } from '../labels';
 import { ResourceDrawer, type ResourceTarget } from '../resource-drawer';
+import { SubscriptionButton } from '../components/subscription-button';
 
 export function SearchView({ seed, onSeedConsumed, ontologyPacks = [], wikiCategories = [] }: {
   seed: string; onSeedConsumed: () => void;
@@ -106,6 +107,7 @@ export function SearchView({ seed, onSeedConsumed, ontologyPacks = [], wikiCateg
         {ontologyPacks.length > 0 && <div className="filter-row ontology-pack-filter"><Filter size={14} /><label>검색 지식 영역<select aria-label="검색 지식 영역과 온톨로지 팩" value={ontologyPackId} onChange={(event) => changeOntologyPack(event.target.value)}><option value="">기본 검색 범위</option>{ontologyPacks.map((pack) => <option key={pack.id} value={pack.id}>{pack.name} · v{pack.version}</option>)}</select></label><span>선택한 팩의 컬렉션과 어휘를 검색에 함께 적용합니다.</span></div>}
       </div>
     </section>
+    {current && query.trim().length <= 200 && <SubscriptionButton key={lastRequest.current?.query} type="topic" keyword={lastRequest.current?.query || query.trim()} />}
     {error && <ErrorNotice message={error} onRetry={retry} />}
     {loading && <div className="search-loading"><div className="scan-line" aria-hidden="true" /><Loading label="권한 범위 안에서 네 경로를 병렬 검색하고 있습니다" /><div className="loading-stages"><span>형태소</span><span>n-gram</span><span>Vector</span><span>Graph</span></div></div>}
     {!loading && !error && !answer && !results && <Empty icon={Search} title={mode === 'ask' ? '질문을 시작하세요' : '검색어를 입력하세요'} body="근거가 부족하거나 상충하면 추측하지 않고 그 상태를 그대로 알려드립니다." />}

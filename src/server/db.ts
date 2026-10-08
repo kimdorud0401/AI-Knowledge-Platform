@@ -1153,6 +1153,20 @@ CREATE TABLE IF NOT EXISTS knowledge_gaps (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS review_resolutions (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  item_type TEXT NOT NULL CHECK (item_type IN ('feedback','gap','stale')),
+  item_id TEXT NOT NULL,
+  item_revision TEXT NOT NULL,
+  decision TEXT NOT NULL CHECK (decision IN ('open','triaged','resolved')),
+  reason TEXT NOT NULL,
+  replacement_id TEXT,
+  principal_id TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_review_resolutions_item ON review_resolutions(tenant_id,item_type,item_id,created_at DESC,id DESC);
+
 CREATE TABLE IF NOT EXISTS sessions (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,

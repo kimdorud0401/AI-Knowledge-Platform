@@ -7740,6 +7740,59 @@
             }
           }
         }
+      },
+      "get": {
+        "operationId": "listOwnSubscriptions",
+        "summary": "List own subscriptions with current source titles; unavailable targets are redacted and can be unsubscribed",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "target_type",
+            "schema": {
+              "enum": [
+                "document",
+                "entity",
+                "topic"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "target_id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "keyword",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Own subscriptions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request, permissions, cursor or revision conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/notifications": {
@@ -7749,12 +7802,21 @@
         "x-contract-detail": "Route and input names checked against source. Dynamic response payloads remain extensible.",
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "Currently visible notifications with source titles, total, unread and cursor",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request, permissions, cursor or revision conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
                 }
               }
             }
@@ -7789,7 +7851,25 @@
           }
         },
         "x-source-route": "src/server/app.ts",
-        "parameters": []
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/documents/bulk-delete": {
@@ -13630,6 +13710,255 @@
           },
           "409": {
             "description": "Invalid request, scope, task state, or optimistic/idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/review-queue": {
+      "get": {
+        "operationId": "listReviewQueue",
+        "summary": "Page through permitted feedback, private gaps and stale knowledge",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "type",
+            "schema": {
+              "enum": [
+                "all",
+                "feedback",
+                "gap",
+                "stale"
+              ],
+              "default": "all"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "all",
+                "open",
+                "triaged",
+                "resolved"
+              ],
+              "default": "open"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current-ACL filtered items and an encrypted, scope-bound cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request, permissions, cursor or revision conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/review-queue/{type}/{id}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "type",
+          "required": true,
+          "schema": {
+            "enum": [
+              "feedback",
+              "gap",
+              "stale"
+            ]
+          }
+        },
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "patch": {
+        "operationId": "recordKnowledgeReview",
+        "summary": "Record a reasoned review without promoting a report to a fact",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "revision",
+                  "status",
+                  "reason"
+                ],
+                "properties": {
+                  "revision": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "enum": [
+                      "open",
+                      "triaged",
+                      "resolved"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 4000
+                  },
+                  "replacement_id": {
+                    "type": "string",
+                    "description": "Resolving a stale item requires a different currently visible Wiki/FAQ with valid current evidence. The old page stays stale."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated item, revision and review reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request, permissions, cursor or revision conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid request, permissions, cursor or revision conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid request, permissions, cursor or revision conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid request, permissions, cursor or revision conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/subscriptions/{id}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "delete": {
+        "operationId": "unsubscribe",
+        "summary": "Idempotently remove an owned subscription without deleting existing notifications",
+        "responses": {
+          "204": {
+            "description": "Unsubscribed, already absent, or not owned"
+          }
+        }
+      }
+    },
+    "/notifications/{id}/read": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "patch": {
+        "operationId": "markNotificationRead",
+        "summary": "Mark an owned currently visible notification as read; repeated calls retain the first read time",
+        "responses": {
+          "200": {
+            "description": "Notification ID and read_at",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid request, permissions, cursor or revision conflict",
             "content": {
               "application/json": {
                 "schema": {

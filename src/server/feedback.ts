@@ -3,6 +3,19 @@ import { getDb } from './db.js';
 import { id, nowIso } from './id.js';
 import { recordStatement } from './knowledge.js';
 import type { SecurityLabel } from '../shared/types.js';
+import type { EffectiveScope } from '../shared/types.js';
+import { AuthorizationService } from './authz.js';
+import { evidenceVisible, entityVisible, relationVisible } from './knowledge-visibility.js';
+
+/** Review access follows the current target ACL. Answer reports remain private to their author. */
+export function feedbackVisible(scope: EffectiveScope, row: FeedbackRecord): boolean {
+  if (!AuthorizationService.canRead(scope, { tenantId: row.tenant_id, securityLabel: row.security_label })) return false;
+  if (row.target_type === 'answer') return row.principal_id === scope.principalId;
+  if (row.target_type === 'evidence') return evidenceVisible(scope, row.target_id);
+  const table = row.target_type === 'entity' ? 'entities' : 'relations';
+  const target = getDb().prepare(`SELECT * FROM ${table} WHERE tenant_id=? AND id=?`).get(scope.tenantId, row.target_id);
+  return Boolean(target && (row.target_type === 'entity' ? entityVisible(scope, target) : relationVisible(scope, target)));
+}
 
 export const feedbackTargetTypes = ['answer', 'evidence', 'entity', 'relation'] as const;
 export const feedbackCategories = [

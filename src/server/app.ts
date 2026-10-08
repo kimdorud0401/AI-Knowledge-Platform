@@ -8,6 +8,8 @@ import { registerMcpRoutes } from './routes/mcp.js';
 import { registerAgentConnectionRoutes, registerAgentPublicRoutes } from './routes/agent-auth.js';
 import { registerKnowledgeChangeRoutes } from './routes/knowledge-changes.js';
 import { registerTaskRoutes } from './routes/tasks.js';
+import { registerReviewQueueRoutes } from './routes/review-queue.js';
+import { ReviewQueueError } from './review-queue.js';
 import { TaskRuntimeError } from './task-control.js';
 import { SourceProvenanceError } from './source-provenance.js';
 import { KnowledgeChangeError } from './knowledge-changes.js';
@@ -62,10 +64,10 @@ import {
   ConnectorError, listConnectorInstances, registerConnectorInstance, syncConnectorInstance, testConnectorInstance,
 } from './connectors.js';
 import {
-  createFeedback, FeedbackError, listFeedback, updateFeedbackStatus, type FeedbackTargetMetadata,
+  createFeedback, feedbackVisible, FeedbackError, listFeedback, updateFeedbackStatus, type FeedbackRecord, type FeedbackTargetMetadata,
   type FeedbackTargetType,
 } from './feedback.js';
-import { normalizeSubscriptionKeyword } from './subscriptions.js';
+import { registerSubscriptionRoutes } from './routes/subscriptions.js';
 import { id, nowIso, sha256 } from './id.js';
 import {
   AdminError, approveDatasetVersion, approvePromptVersion, attachDatasetCandidates, createPromptVersion,
@@ -182,7 +184,7 @@ function resolveFeedbackTarget(
       FROM evidence e JOIN documents d ON d.id = e.document_id
       WHERE e.tenant_id = ? AND e.id = ?`)
       .get(scope.tenantId, targetId) as JsonRecord | undefined;
-    return row && resourceVisible(scope, row)
+    return row && evidenceVisible(scope, targetId)
       ? { securityLabel: String(row.security_label) as SecurityLabel }
       : undefined;
   }
@@ -534,6 +536,8 @@ export function createApp() {
   registerAgentConnectionRoutes(app);
   registerKnowledgeChangeRoutes(app);
   registerTaskRoutes(app);
+  registerReviewQueueRoutes(app);
+  registerSubscriptionRoutes(app);
   app.use((req, res, next) => {
     const protectedPaths = new Set([
       'POST /api/v1/sessions',
@@ -1710,7 +1714,7 @@ export function createApp() {
         ));
         return;
       }
-      const items = listFeedback(scope.tenantId, req.query.status ? String(req.query.status) : undefined);
+      const items = listFeedback(scope.tenantId, req.query.status ? String(req.query.status) : undefined).filter((row) => feedbackVisible(scope, row));
       res.json({ total: items.length, feedback: items });
     } catch (error) { next(error); }
   });
@@ -1725,6 +1729,8 @@ export function createApp() {
         ));
         return;
       }
+      const report = getDb().prepare('SELECT * FROM feedback WHERE tenant_id=? AND id=?').get(scope.tenantId, String(req.params.id)) as FeedbackRecord | undefined;
+      if (!report || !feedbackVisible(scope, report)) throw new FeedbackError(404, 'FEEDBACK_NOT_FOUND', '신고를 찾을 수 없습니다.');
       res.json(updateFeedbackStatus({
         tenantId: scope.tenantId,
         feedbackId: req.params.id,
@@ -2147,87 +2153,6 @@ export function createApp() {
       return;
     }
     res.json({ total: events.length, events });
-  });
-
-  app.post('/api/v1/subscriptions', (req, res) => {
-    const { scope, correlationId } = context(res);
-    const targetType = String(req.body.target_type || '').trim().toLocaleLowerCase();
-    if (!['document', 'entity', 'topic'].includes(targetType)) {
-      res.status(400).type('application/problem+json').json(problem(
-        400, 'SUBSCRIPTION_TARGET_TYPE_INVALID', 'Invalid subscription target',
-        'target_type must be document, entity, or topic.', correlationId,
-      ));
-      return;
-    }
-    const db = getDb();
-    let targetId: string | null = null;
-    let keyword: string | null = null;
-    let normalizedKeyword: string | null = null;
-    if (targetType === 'topic') {
-      keyword = String(req.body.keyword || req.body.topic_keyword || req.body.target_id || '').trim();
-      normalizedKeyword = normalizeSubscriptionKeyword(keyword);
-      if (!normalizedKeyword || keyword.length > 200) {
-        res.status(400).type('application/problem+json').json(problem(
-          400, 'SUBSCRIPTION_KEYWORD_INVALID', 'Invalid topic keyword',
-          'A topic keyword between 1 and 200 characters is required.', correlationId,
-        ));
-        return;
-      }
-    } else {
-      targetId = String(req.body.target_id || '').trim();
-      const row = targetType === 'document'
-        ? db.prepare('SELECT * FROM documents WHERE tenant_id = ? AND id = ?').get(scope.tenantId, targetId) as JsonRecord | undefined
-        : db.prepare('SELECT * FROM entities WHERE tenant_id = ? AND id = ?').get(scope.tenantId, targetId) as JsonRecord | undefined;
-      if (!targetId || !row || !resourceVisible(scope, row)) {
-        const notFound = indistinguishableNotFound();
-        res.status(notFound.status).type('application/problem+json').json(notFound.body);
-        return;
-      }
-    }
-    const existing = db.prepare(`SELECT * FROM subscriptions
-      WHERE tenant_id = ? AND principal_id = ? AND target_type = ?
-        AND COALESCE(target_id, '') = ? AND COALESCE(normalized_keyword, '') = ?`)
-      .get(scope.tenantId, scope.principalId, targetType, targetId || '', normalizedKeyword || '') as JsonRecord | undefined;
-    if (existing) {
-      res.json(existing);
-      return;
-    }
-    const subscriptionId = id('sub');
-    const createdAt = nowIso();
-    db.prepare(`INSERT INTO subscriptions
-      (id, tenant_id, principal_id, target_type, target_id, keyword, normalized_keyword, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(subscriptionId, scope.tenantId, scope.principalId, targetType, targetId, keyword, normalizedKeyword, createdAt);
-    appendAudit({
-      tenantId: scope.tenantId,
-      principalId: scope.principalId,
-      action: 'subscription.create',
-      resourceType: 'subscription',
-      resourceId: subscriptionId,
-      correlationId,
-      details: { target_type: targetType, target_id: targetId, keyword },
-    });
-    const subscription = db.prepare('SELECT * FROM subscriptions WHERE tenant_id = ? AND id = ?')
-      .get(scope.tenantId, subscriptionId);
-    res.status(201).json(subscription);
-  });
-
-  app.get('/api/v1/notifications', (_req, res) => {
-    const { scope } = context(res);
-    const rows = getDb().prepare(`SELECT * FROM notifications
-      WHERE tenant_id = ? AND principal_id = ? ORDER BY created_at DESC, id DESC`)
-      .all(scope.tenantId, scope.principalId) as JsonRecord[];
-    const notifications = rows.filter((row) => {
-      const table = row.target_type === 'document' ? 'documents' : row.target_type === 'entity' ? 'entities' : null;
-      if (!table) return false;
-      const target = getDb().prepare(`SELECT * FROM ${table} WHERE tenant_id = ? AND id = ?`).get(scope.tenantId, String(row.target_id)) as JsonRecord | undefined;
-      return target && resourceVisible(scope, target);
-    }).map((row) => ({
-      ...row,
-      payload: JSON.parse(String(row.payload_json || '{}')),
-      payload_json: undefined,
-    }));
-    res.json({ total: notifications.length, notifications });
   });
 
   app.post('/api/v1/documents/bulk-delete', (req, res, next) => {
@@ -3395,7 +3320,7 @@ export function createApp() {
     const correlationId = context(res)?.correlationId;
     if (error instanceof ContextPackError || error instanceof DocumentComparisonError || error instanceof KnowledgeSelectionError) { res.status(error.status).type('application/problem+json').json(problem(error.status, error.code, 'Request unavailable', error.message, correlationId)); return; }
     if (error instanceof ProviderError) { res.status(error.status).json(problem(error.status, error.code, 'Model provider failed', error.message, correlationId)); return; }
-    if (error instanceof SourceProvenanceError || error instanceof KnowledgeChangeError || error instanceof FactVerificationError || error instanceof TaskRuntimeError) {
+    if (error instanceof SourceProvenanceError || error instanceof KnowledgeChangeError || error instanceof FactVerificationError || error instanceof TaskRuntimeError || error instanceof ReviewQueueError) {
       res.status(error.status).json(problem(error.status, error.code, 'Knowledge verification error', error.message, correlationId)); return;
     }
     if (error instanceof AgentAuthError || error instanceof AuthenticationError) {

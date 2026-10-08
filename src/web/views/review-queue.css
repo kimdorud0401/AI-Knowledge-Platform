@@ -1,0 +1,25 @@
+.review-filters, .review-decision { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 18px; margin-bottom: 20px; }
+.review-page label { display: grid; gap: 8px; font-size: 12px; font-weight: 600; }
+.review-page select, .review-page textarea { min-height: 42px; min-width: 140px; max-width: 100%; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--surface); color: var(--ink); padding: 10px 12px; font: inherit; }
+.review-card { margin-bottom: 22px; padding: 24px; }
+.review-card-heading { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--ink-soft); }
+.review-card h2 { font-size: 17px; line-height: 1.7; overflow-wrap: anywhere; margin: 16px 0 8px; }
+.review-card p { font-size: 13px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-card > small, .review-card blockquote small { font-size: 11px; color: var(--ink-soft); }
+.review-resource-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
+.review-resource-actions button { white-space: normal; text-align: left; }
+.review-card blockquote { border-left: 3px solid var(--line-strong); padding: 10px 18px; margin: 20px 0; font-size: 13px; }
+.review-card form { border-top: 1px solid var(--line); padding-top: 20px; display: grid; gap: 14px; }
+.review-card form > button { justify-self: start; }
+.review-card .review-decision { margin: 0; }
+.review-decision > label:last-child { flex: 1; }
+.review-help { color: var(--ink-soft); margin: 0; }
+.subscription-control { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0 18px; }
+.subscription-control small { font-size: 11px; color: var(--ink-soft); }
+.notification-toolbar { flex-wrap: wrap; }
+.notification-actions { display: grid; gap: 8px; flex: 0 0 auto; }
+@media (max-width: 620px) {
+  .review-card { padding: 18px; }
+  .review-decision { flex-direction: column; }
+  .review-decision > label { width: 100%; }
+}

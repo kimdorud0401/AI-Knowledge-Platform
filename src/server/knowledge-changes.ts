@@ -10,6 +10,8 @@ import { quotaService } from './quota.js';
 import { invalidateSearchCache } from './search.js';
 import { syncKnowledgePacksForEvidence } from './automatic-knowledge.js';
 import { assertTaskActive, currentTaskId, TaskRuntimeError } from './task-control.js';
+import { decryptTenantSecret, encryptTenantSecret } from './enterprise.js';
+import { isTenantEncryptedField } from './crypto.js';
 
 type Row = Record<string, any>;
 type Proposal = { target_type: 'wiki' | 'faq'; target_id?: string; base_revision?: string; title?: string; claims: ProposedClaim[]; as_of?: string; request_key: string };
@@ -82,9 +84,9 @@ export function listKnowledgeChanges(principal: Principal, scope: EffectiveScope
   let position: { at: string; id: string } | null = null;
   if (options.cursor) {
     try {
-      if (options.cursor.length > 1024) throw new Error();
-      const parsed = JSON.parse(Buffer.from(options.cursor, 'base64url').toString('utf8'));
-      if (parsed.fingerprint !== fingerprint || typeof parsed.at !== 'string' || typeof parsed.id !== 'string') throw new Error();
+      if (options.cursor.length > 2048 || !isTenantEncryptedField(options.cursor)) throw new Error();
+      const parsed = JSON.parse(decryptTenantSecret(scope.tenantId, options.cursor)!);
+      if (parsed.purpose !== 'knowledge-change-cursor' || parsed.fingerprint !== fingerprint || typeof parsed.at !== 'string' || typeof parsed.id !== 'string') throw new Error();
       position = parsed;
     } catch { throw new KnowledgeChangeError('CURSOR_INVALID', '조회 범위가 변경되었습니다. 첫 페이지부터 조회하세요.'); }
   }
@@ -105,7 +107,8 @@ export function listKnowledgeChanges(principal: Principal, scope: EffectiveScope
     }
     if (changes.length < limit && rows.length < 200) { exhausted = true; break; }
   }
-  return { changes, cursor: !exhausted && position ? Buffer.from(JSON.stringify({ ...position, fingerprint })).toString('base64url') : null, limit };
+  return { changes, cursor: !exhausted && position
+    ? encryptTenantSecret(scope.tenantId, JSON.stringify({ purpose: 'knowledge-change-cursor', ...position, fingerprint })).ciphertext : null, limit };
 }
 function hold(changeId: string, scope: EffectiveScope, verification: FactVerification | Row, reasons: string[] = []): Row {
   getDb().prepare("UPDATE knowledge_changes SET status = 'held', verification_json = ?, updated_at = ? WHERE id = ? AND tenant_id = ?")

@@ -12,6 +12,8 @@ import { getKnowledgeChange, knowledgeRevision, listKnowledgeChanges, rollbackKn
 import { createLocalSession } from './local-auth.js';
 import { getSourceProvenance, reviewSourceProvenance } from './source-provenance.js';
 import type { Principal } from '../shared/types.js';
+import { isTenantEncryptedField } from './crypto.js';
+import { encryptTenantSecret } from './enterprise.js';
 
 const previousMode = config.authMode;
 const app = createApp();
@@ -166,11 +168,41 @@ describe('verified knowledge changes', () => {
     await request(app).post(`/api/v1/knowledge-changes/${rest.body.id}/rollback`).set('Authorization', auth).send({}).expect(403);
     const second = await submitKnowledgeChange(remote.principal, remote.scope, f.propose({ target_type: 'faq' }));
     const pageOne = listKnowledgeChanges(remote.principal, remote.scope, { limit: 1 });
+    expect(isTenantEncryptedField(pageOne.cursor!)).toBe(true);
     const pageTwo = listKnowledgeChanges(remote.principal, remote.scope, { limit: 1, cursor: pageOne.cursor! });
     expect(new Set([pageOne.changes[0].id, pageTwo.changes[0].id])).toEqual(new Set([rest.body.id, second.id]));
     expect(() => listKnowledgeChanges(f.principal, f.scope, { cursor: pageOne.cursor! })).toThrow('조회 범위');
+    expect(() => listKnowledgeChanges(remote.principal, remote.scope, { cursor: `${pageOne.cursor!.slice(0,-2)}xx` })).toThrow('조회 범위');
+    const wrongPurpose = encryptTenantSecret(remote.scope.tenantId, JSON.stringify({ purpose: 'review-queue-cursor' })).ciphertext;
+    expect(() => listKnowledgeChanges(remote.principal, remote.scope, { cursor: wrongPurpose })).toThrow('조회 범위');
     const list = await request(app).get('/api/v1/knowledge-changes?limit=1&status=applied').set('Cookie', f.cookie).expect(200);
     expect(list.body.changes).toHaveLength(1); expect(list.body.cursor).toBeTruthy();
     await request(app).get('/api/v1/knowledge-changes?ignored=1').set('Authorization', auth).expect(400);
+  });
+
+  it('does not disclose skipped inaccessible change IDs when the history scan reaches its bound', async () => {
+    const f = await fixture(), remote = f.agent();
+    const privateOwner = id('other_owner'), ids: string[] = [];
+    const statement = getDb().prepare(`INSERT INTO knowledge_changes
+      (id,tenant_id,requested_by,request_key,request_hash,target_type,proposal_json,status,created_at,updated_at)
+      VALUES (?,'acme',?,?,?,'wiki',?,'held',?,?)`);
+    try {
+      getDb().exec('BEGIN');
+      for (let index = 0; index < 2001; index++) {
+        const hiddenId = id('hidden_change'); ids.push(hiddenId);
+        statement.run(hiddenId, privateOwner, hiddenId, 'fixture', JSON.stringify(f.propose()), nowIso(), nowIso());
+      }
+      getDb().exec('COMMIT');
+      const page = listKnowledgeChanges(remote.principal, remote.scope, { limit: 1, status: 'held' });
+      expect(page.changes).toEqual([]); expect(page.cursor).toBeTruthy();
+      expect(isTenantEncryptedField(page.cursor!)).toBe(true);
+      expect(ids.some(hiddenId => page.cursor!.includes(hiddenId))).toBe(false);
+      expect(() => JSON.parse(Buffer.from(page.cursor!, 'base64url').toString('utf8'))).toThrow();
+      const next = listKnowledgeChanges(remote.principal, remote.scope, { limit: 1, status: 'held', cursor: page.cursor! });
+      expect(next.changes).toEqual([]); expect(next.cursor).toBeNull();
+    } finally {
+      if (getDb().isTransaction) getDb().exec('ROLLBACK');
+      getDb().prepare("DELETE FROM knowledge_changes WHERE tenant_id='acme' AND requested_by=?").run(privateOwner);
+    }
   });
 });

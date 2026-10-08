@@ -49,6 +49,7 @@ import { listDocumentPage } from './document-list.js';
 import { createBackup, listBackups, verifyStoredArtifacts } from './backup.js';
 import { canUseAgentProfile, getToolCatalog, readResource, ToolError } from './mcp.js';
 import { adapterRegistry } from './adapters.js';
+import { getOcrReadiness } from './ocr-provider.js';
 import {
   exportKnowledgePackage, finalizePackageImportApproval, importKnowledgePackage,
   listKnowledgePackages, PackageError, readKnowledgePackage,
@@ -610,7 +611,7 @@ export function createApp() {
     next();
   });
 
-  app.get('/api/v1/health', (_req, res) => {
+  app.get('/api/v1/health', async (_req, res) => {
     const { scope, principal } = context(res);
     if (!hasAdminRole(principal)) {
       res.json({ status: 'healthy', version: '1.1.0', protocol: 'MCP 2025-11-25', mode: config.offline ? 'offline' : 'connected', checked_at: nowIso() });
@@ -622,7 +623,7 @@ export function createApp() {
       (SELECT count(*) FROM fragments WHERE tenant_id = ?) fragments,
       (SELECT count(*) FROM entities WHERE tenant_id = ?) entities,
       (SELECT count(*) FROM jobs WHERE tenant_id = ? AND status = 'failed') failed_jobs`).get(scope.tenantId, scope.tenantId, scope.tenantId, scope.tenantId);
-    res.json({ status: 'healthy', version: '1.1.0', protocol: 'MCP 2025-11-25', mode: config.offline ? 'offline' : 'connected', database_bytes: databaseSizeBytes(), counts, audit_chain: verifyAuditChain(scope.tenantId), checked_at: nowIso() });
+    res.json({ status: 'healthy', version: '1.1.0', protocol: 'MCP 2025-11-25', mode: config.offline ? 'offline' : 'connected', database_bytes: databaseSizeBytes(), counts, audit_chain: verifyAuditChain(scope.tenantId), ocr: await getOcrReadiness(), checked_at: nowIso() });
   });
 
   app.get('/api/v1/me', (_req, res) => {

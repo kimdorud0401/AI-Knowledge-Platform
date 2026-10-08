@@ -1,3 +1,6 @@
+import { config } from './config.js';
+import { localTesseractOcrAdapter } from './ocr-provider.js';
+
 const koreanParticles = /(으로부터|에게서|에서는|으로는|까지는|이라면|이라도|부터|에게|에서|으로|로서|처럼|보다|까지|부터|은|는|이|가|을|를|의|에|와|과|도|만)$/u;
 
 export interface TextAnalyzer {
@@ -42,7 +45,7 @@ export function getBuiltinOcrInvocationCount(): number {
 }
 
 let selectedOcrAdapter: OcrAdapter | undefined;
-export function getOcrAdapter(): OcrAdapter { return selectedOcrAdapter || builtinOcrAdapter; }
+export function getOcrAdapter(): OcrAdapter { return selectedOcrAdapter || (config.ocr.adapter === 'tesseract' ? localTesseractOcrAdapter : builtinOcrAdapter); }
 /** Trusted application startup integration; never accepts an HTTP-supplied adapter. */
 export function selectOcrAdapter(adapter: OcrAdapter): () => void {
   const previous = selectedOcrAdapter;

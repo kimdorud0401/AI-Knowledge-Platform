@@ -60,6 +60,24 @@ API 계약은 `GET /api/v1/openapi.json`, MCP endpoint는 `POST /mcp`다. 운영
 
 용량 게이트는 `npm.cmd run benchmark:full`, 수집 처리량은 `npm.cmd run benchmark:ingest`로 재현한다. 66개 다국어·자료 범위 Golden query와 UAT-01~08은 `npm.cmd run check`에 포함된다.
 
+## 이미지·스캔 OCR
+
+로컬 Tesseract OCR은 한국어·영어 PNG/JPEG/WebP와 텍스트층이 없는 PDF를 처리한다. 이미지 파일명에서 내용을 추정하지 않으며 인식한 텍스트·페이지·영역 좌표·영역별 신뢰도를 문서 버전에 저장한다. OCR 결과도 출처 검토와 사실 검증을 거쳐야 자동 지식 변경의 근거로 사용할 수 있다.
+
+```powershell
+npm.cmd run ocr:install
+$env:PAIKP_OCR_ADAPTER='tesseract'
+npm.cmd start
+```
+
+설치 명령은 별도 `addons/ocr` 의존성과 고정 버전의 언어 자료를 준비한다. 언어 자료는 [공식 tessdata_fast 저장소](https://github.com/tesseract-ocr/tessdata_fast)에서 받아 SHA-256을 검증한다. 인식 중에는 로컬 파일만 사용하며 외부로 원문을 보내거나 언어 파일을 자동 다운로드하지 않는다. 폐쇄망에서는 연결된 빌드 환경에서 설치한 `addons/ocr` 전체를 함께 옮긴다.
+
+스캔 PDF에는 Poppler의 `pdfinfo`와 `pdftoppm`이 필요하다. Linux에서는 `poppler-utils`를 설치하고, Windows에서는 두 실행파일을 PATH에 두거나 `.env.example`의 `PAIKP_PDFINFO_BIN`·`PAIKP_PDFTOPPM_BIN`에 절대 경로를 설정한다. Dockerfile은 OCR과 Poppler를 이미지에 포함하도록 구성했다. 이 변경의 로컬 Docker 이미지 빌드는 아직 검증하지 않았다.
+
+기본 한도는 PDF 10페이지, 전체 처리 90초, 동시 1건이다. 한도를 넘으면 일부 내용만 조용히 저장하지 않고 실패한다. 텍스트층이 있는 PDF는 기존 텍스트 파서를 사용한다. `운영과 감사` 화면에서 이미지·PDF 설치 상태와 현재 서버 실행 이후 마지막 인식 성공 시각을 확인한다. 설치 상태는 실제 문서의 인식 정확도를 보장하는 지표가 아니다.
+
+`npm.cmd run verify:ocr`는 실제 픽셀 이미지와 두 페이지 스캔 PDF를 수집하고 한국어·영어·페이지·신뢰도·시간 초과·페이지 제한을 검사한다. 엔진이나 Poppler가 없으면 이 명령은 실패한다. 일반 회귀 검사에서는 선택적 OCR 의존성이 없는 환경의 해당 통합 사례를 건너뛰며, `verify:ocr` 결과와 구분한다. 엔진 API는 [Tesseract.js 문서](https://github.com/naptha/tesseract.js/blob/master/docs/api.md)를 따른다.
+
 ## 실제 모델 평가
 
 `npm.cmd run eval -- --output=output/evaluation.json`은 선택한 답변·검색 어댑터를 호출한다. 기본 Codex 연결에는 서비스 실행 계정의 로그인이 필요하며 모델 사용량이 발생한다. 어댑터 오류가 나면 평가를 실패로 기록한다. 평가 명령은 `.env` 파일을 자동으로 읽지 않으므로 필요한 재정의는 프로세스 환경변수로 지정한다. 앱 데이터 대신 새 합성 시연 자료만 사용한다.

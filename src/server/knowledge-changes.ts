@@ -172,7 +172,8 @@ async function verifyAndApply(principal: Principal, scope: EffectiveScope, chang
     if (before && (knowledgeRevision(before) !== proposal.base_revision || before.status === 'pending_approval')) return hold(changeId, scope, verification, ['TARGET_REVISION_CHANGED']);
     if (!verification.passed) return hold(changeId, scope, verification);
     // Verify again inside the write transaction. External/model checks never grant write authority on their own.
-    const current = verifyProposedClaims(scope, proposal.claims, verification.as_of);
+    // An omitted as_of means current evidence, including time elapsed during verification.
+    const current = verifyProposedClaims(scope, proposal.claims, proposal.as_of);
     if (!current.passed || JSON.stringify(current.sources) !== JSON.stringify(verification.sources)) return hold(changeId, scope, current, ['SOURCE_CHANGED_DURING_VERIFICATION']);
     const sourceTitles = current.sources.map((source) => (db.prepare('SELECT title FROM documents WHERE tenant_id = ? AND id = ?')
       .get(scope.tenantId, source.document_id) as Row).title as string);

@@ -143,6 +143,28 @@ describe('verified knowledge changes', () => {
     } finally { mock.mockRestore(); }
   });
 
+  it.each(['wiki', 'faq'])('rechecks current evidence expiry before committing %s, while preserving an explicit historical date', async (targetType) => {
+    const f = await fixture(), start = Date.now();
+    f.review({valid_from: new Date(start - 60_000).toISOString(), valid_to: new Date(start + 1_000).toISOString()});
+    vi.useFakeTimers({toFake: ['Date']});
+    vi.setSystemTime(start);
+    const mock = vi.spyOn(factVerifier, 'verify').mockImplementation(async (scope, claims, asOf) => {
+      const result = verifyProposedClaims(scope, claims, asOf);
+      vi.setSystemTime(start + 2_000);
+      return result;
+    });
+    try {
+      const held = await submitKnowledgeChange(f.principal, f.scope, f.propose({target_type: targetType}));
+      expect(held.status).toBe('held');
+      expect(held.target_id).toBeNull();
+      expect(held.verification.hold_reasons).toContain('SOURCE_CHANGED_DURING_VERIFICATION');
+      expect(getDb().prepare("SELECT count(*) AS n FROM audit_log WHERE resource_id=? AND action='knowledge.change.auto_apply'").get(held.id)!.n).toBe(0);
+      const historical = await submitKnowledgeChange(f.principal, f.scope, f.propose({target_type: targetType, as_of: new Date(start).toISOString()}));
+      expect(historical.status).toBe('applied');
+      expect(JSON.parse(historical.after.body_json).as_of).toBe(new Date(start).toISOString());
+    } finally {mock.mockRestore(); vi.useRealTimers();}
+  });
+
   it('does not publish after an Agent connection is revoked during verification', async () => {
     const f = await fixture(); const remote = f.agent();
     const mock = vi.spyOn(factVerifier, 'verify').mockImplementationOnce(async (scope, claims, asOf) => {

@@ -166,4 +166,9 @@
 - 제품·평가 타입 검사와 빌드를 통과했다(`output/knowledge-source-release-build.log`). 현재 세션에는 BrowserOS 도구와 사용 가능한 브라우저가 없어 새 화면의 실브라우저 검수는 수행하지 못했다. React 화면 검사에서 원문 전체 차이와 과거 버전/현재 버전의 재검토 안내를 확인했다.
 - Statement·관계 변경 제안, 지식 패키지 이동 시 출처 검토·검증 계보 보존, 기본 자료 병합/검증 자동 게시, 일반 외부 실행기 및 운영 HTTPS 검증은 남아 있다. 현재 패키지 export/import의 provenance에는 원문·버전·fragment·evidence만 있어 새 출처/검증 계보 이관을 출시 전에 보완해야 한다. 전체 지식 변경·지식팩·배포 완료 표시는 유지한다.
 
+### 저장 직전 근거 유효기간 재확인
+
+- Wiki·FAQ 검증을 기다리는 사이 근거의 유효기간이 지나도 최초 검사 시각으로 저장하던 오류를 재현했다. 기준 시점을 생략한 제안은 트랜잭션 안에서 현재 시각으로 다시 검사하고, 명시한 과거 기준일은 유지한다. 만료되면 페이지나 자동 적용 감사 기록을 만들지 않는다.
+- 수정 전 새 회귀 2건의 실패를 확인했다(`output/knowledge-commit-time-regression.log`). 수정 후 원문·Wiki/FAQ·감사 이력 관련 **3개 파일 33개 검사 및 제품 타입 검사 통과**(`output/knowledge-commit-time-tests.log`).
+
 화면 증거는 저장소에서 제외되는 `output/document-versions-v3-desktop.png`, `output/document-versions-mobile.png`, `output/agent-connection-issued.png`, `output/agent-connection-revoked.png`에 저장했다.

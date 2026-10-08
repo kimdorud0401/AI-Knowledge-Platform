@@ -3,6 +3,7 @@ import type { Request } from 'express';
 import type { EffectiveScope, Principal, SecurityLabel } from '../shared/types.js';
 import { getDb } from './db.js';
 import { assertTenantActive } from './tenant-access.js';
+import { verifiedSourcePushdown, verifiedSourceReadable } from './source-lineage.js';
 
 const labelRank: Record<SecurityLabel, number> = {
   public: 0,
@@ -45,7 +46,7 @@ export class AuthorizationService {
       collections: [...collections].sort(),
       projects: [...principal.projectIds].filter((id) => id !== '*' || principal.roles.includes('admin')).sort(),
       clearance: principal.clearance,
-      policyVersions: ['knowledge-access@1.2.0', 'existence-leak@1.1.0'],
+      policyVersions: ['knowledge-access@1.3.0', 'existence-leak@1.1.0'],
       ...(principal.agent ? { agent: principal.agent.connectionId, delegatedBy: principal.agent.ownerId, agentScopes: [...principal.agent.scopes].sort() } : {}),
     };
     const aclFingerprint = createHash('sha256').update(JSON.stringify(normalized)).digest('hex');
@@ -76,6 +77,8 @@ export class AuthorizationService {
       resourceId?: string;
       resourceType?: string;
     },
+    lineageDepth = 0,
+    forReview = false,
   ): boolean {
     try {
       assertTenantActive(scope.tenantId);
@@ -101,6 +104,7 @@ export class AuthorizationService {
             allowed: number;
           };
         if (Boolean(acl.managed) && !Boolean(acl.allowed)) return false;
+        if (!verifiedSourceReadable(scope, resource.resourceId, lineageDepth, forReview)) return false;
       }
       return true;
     } catch {
@@ -139,14 +143,15 @@ export class AuthorizationService {
     };
   }
 
-  static documentPushdown(scope: EffectiveScope, alias = 'd'): { clause: string; params: unknown[] } {
+  static documentPushdown(scope: EffectiveScope, alias = 'd', includeLineage = true): { clause: string; params: unknown[] } {
     const base = this.sqlPushdown(scope, alias);
+    const lineage = includeLineage ? verifiedSourcePushdown(scope, alias) : {clause: '1=1', params: []};
     return {
       clause: `${base.clause} AND ${alias}.status IN (${scope.pushdown.statuses.map(() => '?').join(',')})
         AND (NOT EXISTS (SELECT 1 FROM connector_items ci WHERE ci.tenant_id = ${alias}.tenant_id AND ci.document_id = ${alias}.id AND ci.permission_managed = 1)
           OR EXISTS (SELECT 1 FROM resource_acl ra WHERE ra.tenant_id = ${alias}.tenant_id AND ra.resource_type = 'document'
-            AND ra.resource_id = ${alias}.id AND ra.principal_id = ? AND ra.permission = 'read'))`,
-      params: [...base.params, ...scope.pushdown.statuses, scope.aclPrincipalId || scope.principalId],
+            AND ra.resource_id = ${alias}.id AND ra.principal_id = ? AND ra.permission = 'read')) AND ${lineage.clause}`,
+      params: [...base.params, ...scope.pushdown.statuses, scope.aclPrincipalId || scope.principalId, ...lineage.params],
     };
   }
 }

@@ -2,6 +2,7 @@ import { assertTenantActive } from './tenant-access.js';
 import { assertAgentActive } from './agent-auth.js';
 import type { Principal } from '../shared/types.js';
 import { recordSourceProvenance, type ProvenanceInput } from './source-provenance.js';
+import { invalidateVerifiedSources } from './source-lineage.js';
 import path from 'node:path';
 import * as cheerio from 'cheerio';
 import mammoth from 'mammoth';
@@ -55,6 +56,10 @@ export interface IngestInput {
   actingPrincipal?: Principal;
   provenance?: Pick<ProvenanceInput, 'actorKind' | 'contentOrigin' | 'originalUrl' | 'derivedFrom'>;
   allowRestore?: boolean;
+  /** Trusted compound changes require a new immutable provenance version even for identical bytes. */
+  forceVersion?: boolean;
+  /** Verified compound changes may repair a stale derived target while retaining its live proof ACLs. */
+  reviewTarget?: boolean;
   /** Internal synchronous hooks: validate and record a compound change in the ingest transaction. */
   commit?: { check: () => void; record: (result: IngestResult) => void };
 }
@@ -362,6 +367,7 @@ function assertIngestAccess(input: IngestInput): void {
 
 export async function ingestDocument(input: IngestInput): Promise<IngestResult> {
   assertIngestAccess(input);
+  if ((input.forceVersion || input.reviewTarget) && !input.commit) throw new IngestError('CALLER_COMMIT_REQUIRED', '검토 대상 갱신에는 호출자의 저장 전 검사가 필요합니다.', 400);
   assertSafeUpload(input.filename, input.mimeType, input.buffer);
   if (input.documentId && !/^[A-Za-z0-9_-]{1,100}$/u.test(input.documentId)) throw new IngestError('INVALID_DOCUMENT_ID', '내부 문서 ID 형식이 올바르지 않습니다.', 400);
   await assertSafeArchive(input.filename, input.buffer);
@@ -374,7 +380,7 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
     if (input.accessScope && !AuthorizationService.canRead(input.accessScope, {
       tenantId: input.tenantId, collectionId: row.collection_id, projectId: row.project_id,
       securityLabel: row.security_label, resourceId: row.id, resourceType: 'document',
-    })) throw new IngestError('RESOURCE_NOT_FOUND', '요청한 리소스를 찾을 수 없습니다.', 404);
+    }, 0, Boolean(input.reviewTarget))) throw new IngestError('RESOURCE_NOT_FOUND', '요청한 리소스를 찾을 수 없습니다.', 404);
     if (row.status === 'deleted' && input.allowRestore === false) throw new IngestError('CURATOR_REQUIRED', '삭제 문서 복원은 지식 관리자만 할 수 있습니다.', 403);
   };
   const checkTarget = (): Existing | undefined => {
@@ -404,7 +410,7 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
   const duplicate = findExisting();
   assertExistingAccess(duplicate);
   checkDuplicateTarget(duplicate);
-  const unchanged = (row: Existing | undefined): row is Existing => Boolean(row && row.status !== 'deleted' && (!input.documentId || row.title === input.title));
+  const unchanged = (row: Existing | undefined): row is Existing => Boolean(!input.forceVersion && row && row.status !== 'deleted' && (!input.documentId || row.title === input.title));
   const reuse = (row: Existing, jobId = ''): IngestResult => {
     const version = db.prepare('SELECT id FROM document_versions WHERE document_id = ? AND version = ?').get(row.id, row.current_version) as { id: string };
     const count = db.prepare('SELECT count(*) AS count FROM fragments WHERE document_id = ? AND version_id = ?').get(row.id,version.id) as { count: number };
@@ -474,6 +480,7 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
       input.commit?.check();
       checkTarget();
       if (existing) {
+        invalidateVerifiedSources(input.tenantId, documentId, 'SOURCE_CHANGED');
         const previousEvidence = `SELECT e.id FROM evidence e JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id
           WHERE e.tenant_id=? AND e.document_id=?`;
         tx.prepare(`UPDATE materialized_pages SET stale=1,updated_at=? WHERE tenant_id=? AND stale=0 AND EXISTS
@@ -694,6 +701,7 @@ export function deleteDocumentCascade(input: DeleteDocumentCascadeInput): Delete
   const deletedAt = nowIso();
 
   const result = transaction((tx): DeleteDocumentCascadeResult => {
+    invalidateVerifiedSources(input.tenantId, input.documentId, 'SOURCE_DELETED');
     const version = tx.prepare(`SELECT id, version, normalized_content FROM document_versions
       WHERE tenant_id = ? AND document_id = ? ORDER BY version DESC LIMIT 1`)
       .get(input.tenantId, input.documentId) as { id: string; version: number; normalized_content: string } | undefined;
@@ -702,8 +710,8 @@ export function deleteDocumentCascade(input: DeleteDocumentCascadeInput): Delete
     const evidenceRows = tx.prepare('SELECT id FROM evidence WHERE tenant_id = ? AND document_id = ?')
       .all(input.tenantId, input.documentId) as Array<{ id: string }>;
     // Retain ACL metadata, never deleted source text, so a curator can repair stale pages.
-    tx.prepare(`INSERT OR IGNORE INTO deleted_evidence_access(tenant_id,evidence_id,document_id,evidence_label,fragment_label,deleted_at)
-      SELECT e.tenant_id,e.id,e.document_id,e.security_label,f.security_label,? FROM evidence e
+    tx.prepare(`INSERT OR IGNORE INTO deleted_evidence_access(tenant_id,evidence_id,document_id,evidence_label,fragment_label,deleted_at,version_id)
+      SELECT e.tenant_id,e.id,e.document_id,e.security_label,f.security_label,?,f.version_id FROM evidence e
       JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id WHERE e.tenant_id=? AND e.document_id=?`)
       .run(deletedAt,input.tenantId,input.documentId);
     const deletedEvidenceIds = new Set(evidenceRows.map((row) => row.id));
@@ -732,15 +740,12 @@ export function deleteDocumentCascade(input: DeleteDocumentCascadeInput): Delete
         const evidenceIds = parseIdList(statement.evidence_ids_json);
         const remaining = evidenceIds.filter((evidenceId) => !deletedEvidenceIds.has(evidenceId));
         if (remaining.length === evidenceIds.length) continue;
-        if (evidenceIds.length > 0 && remaining.length === 0) {
-          tx.prepare(`UPDATE statements SET knowledge_status = 'deprecated', deprecation_reason = 'source_deleted',
-            evidence_ids_json = '[]' WHERE tenant_id = ? AND id = ?`).run(input.tenantId, statement.id);
-          statementsDeprecated += 1;
-        } else {
-          tx.prepare('UPDATE statements SET evidence_ids_json = ? WHERE tenant_id = ? AND id = ?')
-            .run(JSON.stringify(remaining), input.tenantId, statement.id);
-          statementsUpdated += 1;
-        }
+        // Keep source IDs for provenance and ACL review. Removing the last reference
+        // would turn private source text into an unscoped statement/timeline entry.
+        tx.prepare(`UPDATE statements SET knowledge_status='deprecated',deprecation_reason='source_deleted',superseded=1,superseded_at=?
+          WHERE tenant_id=? AND id=?`).run(deletedAt, input.tenantId, statement.id);
+        statementsDeprecated += 1;
+        if (remaining.length) statementsUpdated += 1;
       }
     }
 
@@ -968,6 +973,8 @@ export async function reprocessDocuments(input: {
     }
     transaction((tx) => {
       for (const update of updates) {
+        const previous = tx.prepare('SELECT document_id,normalized_content FROM document_versions WHERE tenant_id=? AND id=?').get(input.tenantId, update.id);
+        if (previous && previous.normalized_content !== update.parsed.text) invalidateVerifiedSources(input.tenantId, String(previous.document_id), 'SOURCE_REPARSED');
         tx.prepare(`UPDATE document_versions SET parser_id = ?, parser_version = ?, normalized_content = ?,
           ocr_confidence = ?, ocr_regions = ? WHERE tenant_id = ? AND id = ? AND COALESCE(parser_version, '') <> ?`)
           .run(update.parsed.parserId, input.version, update.parsed.text, update.parsed.ocrConfidence,

@@ -5,7 +5,8 @@ import { FactVerificationError } from './fact-verifier.js';
 import { getSourceProvenance, SourceProvenanceError } from './source-provenance.js';
 import { bindTaskDriver, cancelTask, createTask, getTaskRecord, referencedResourcesVisible, retryTask, taskResult, taskView } from './task-runtime.js';
 import { assertTaskActive, currentTaskId, TaskRuntimeError } from './task-control.js';
-import { documentVisible, entityVisible, evidenceVisible, materializedPageVisible, relationVisible } from './knowledge-visibility.js';
+import { documentVisible, entityVisible, evidenceVisible, materializedPageVisible, relationVisible, statementVisible } from './knowledge-visibility.js';
+import { verifiedSourceVersionReadable } from './source-lineage.js';
 import { result } from './mcp/result.js';
 import fs from 'node:fs';
 import { Ajv2020, type ErrorObject } from 'ajv/dist/2020.js';
@@ -136,11 +137,12 @@ const claimSchema = { type: 'object', additionalProperties: false, required: ['i
     } } },
 } };
 const knowledgeChangeTools: ToolDefinition[] = [
-  { ...gatewayTool('knowledge.get_change_target', '기존 Wiki·FAQ의 현재 내용과 변경 제안에 필요한 기준 revision을 조회합니다.', 'R1', {
-    target_type: {enum: ['wiki', 'faq']}, target_id: {type: 'string', minLength: 1, maxLength: 150}, session_id: sessionProperty,
+  { ...gatewayTool('knowledge.get_change_target', '기존 원문·Wiki·FAQ의 현재 내용과 변경 제안에 필요한 기준 revision을 조회합니다.', 'R1', {
+    target_type: {enum: ['wiki', 'faq', 'source']}, target_id: {type: 'string', minLength: 1, maxLength: 150}, session_id: sessionProperty,
   }, ['target_type', 'target_id']), phase: 'MVP', category: 'Knowledge Changes', required_scopes: ['knowledge.read'] },
-  { ...gatewayTool('knowledge.propose_change', '주장별 원문을 검증하고 통과한 Wiki·FAQ 변경을 자동 반영합니다. 실패한 검증은 보류 사유와 함께 보존합니다.', 'R2', {
-    target_type: { enum: ['wiki','faq'] }, target_id: { type: 'string' }, base_revision: { type: 'string' }, title: { type: 'string', maxLength: 300 },
+  { ...gatewayTool('knowledge.propose_change', '주장별 근거를 검증하고 통과한 원문·Wiki·FAQ 변경을 자동 반영합니다. 새 원문에는 collection_id가 필요하며 기존 원문은 위치를 유지합니다. 생성 원문은 파생 자료로 기록합니다.', 'R2', {
+    target_type: { enum: ['wiki','faq','source'] }, target_id: { type: 'string' }, base_revision: { type: 'string' }, title: { type: 'string', maxLength: 300 },
+    collection_id: {type: 'string', minLength: 1, maxLength: 100}, project_id: {type: 'string', minLength: 1, maxLength: 100},
     claims: { type: 'array', minItems: 1, maxItems: 50, items: claimSchema }, as_of: { type: 'string', format: 'date-time' },
     request_key: { type: 'string', minLength: 8, maxLength: 128 }, session_id: sessionProperty,
   }, ['target_type','claims','request_key']), phase: 'MVP', category: 'Knowledge Changes', required_scopes: ['knowledge.propose'] },
@@ -427,6 +429,7 @@ function rowVisible(scope: EffectiveScope, row: JsonRecord): boolean {
   if (row.aliases_json !== undefined) return entityVisible(scope, row);
   const documentId = row.document_id || (row.source_type ? row.id : undefined);
   if (documentId && !documentVisible(scope, String(documentId))) return false;
+  if (row.version_id && !verifiedSourceVersionReadable(scope, String(row.version_id))) return false;
   return AuthorizationService.canRead(scope, {
     tenantId: String(row.tenant_id),
     collectionId: row.collection_id ? String(row.collection_id) : null,
@@ -467,7 +470,7 @@ function readEvidence(scope: EffectiveScope, evidenceId: string): JsonRecord | n
   const row = getDb().prepare(`SELECT e.*, d.title AS document_title, d.collection_id, d.project_id, d.status,
       f.content, f.language FROM evidence e JOIN documents d ON d.id = e.document_id JOIN fragments f ON f.id = e.fragment_id
     WHERE e.id = ? AND e.tenant_id = ?`).get(evidenceId, scope.tenantId) as JsonRecord | undefined;
-  return row && rowVisible(scope, row) ? row : null;
+  return row && rowVisible(scope, row) && evidenceVisible(scope, evidenceId) ? row : null;
 }
 
 interface ToolExecutionMetadata {
@@ -689,7 +692,7 @@ async function executeTool(
       const document = getDocument(scope, String(args.document_id || ''));
       if (!document) throw new ToolError('RESOURCE_NOT_FOUND', '문서를 찾을 수 없습니다.');
       const versions = db.prepare('SELECT id, version, content_hash, parser_id, created_at FROM document_versions WHERE document_id = ? ORDER BY version DESC').all(String(document.id));
-      return result('문서 버전 이력입니다.', versions, invocationId);
+      return result('문서 버전 이력입니다.', versions.filter(version => verifiedSourceVersionReadable(scope, String(version.id), 0, true)), invocationId);
     }
     case 'document.find_related': {
       const document = getDocument(scope, String(args.document_id || ''));
@@ -716,7 +719,11 @@ async function executeTool(
       if (!document) throw new ToolError('RESOURCE_NOT_FOUND', '문서를 찾을 수 없습니다.');
       const evidenceRows = db.prepare('SELECT id FROM evidence WHERE document_id = ?').all(String(document.id)) as Array<{ id: string }>;
       const claims = db.prepare("SELECT * FROM statements WHERE tenant_id = ? AND knowledge_type = 'Claim'").all(scope.tenantId) as JsonRecord[];
-      return result('문서에서 추출된 Claim입니다.', claims.filter((claim) => (JSON.parse(String(claim.evidence_ids_json)) as string[]).some((value) => evidenceRows.some((item) => item.id === value))), invocationId);
+      return result('문서에서 추출된 Claim입니다.', claims.filter((claim) => {
+        const evidenceIds = JSON.parse(String(claim.evidence_ids_json)) as string[];
+        return statementVisible(scope, claim)
+          && evidenceIds.some(value => evidenceRows.some(item => item.id === value));
+      }), invocationId);
     }
     case 'entity.search':
     case 'person.search':

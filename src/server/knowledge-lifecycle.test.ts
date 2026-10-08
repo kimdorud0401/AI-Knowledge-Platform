@@ -17,7 +17,7 @@ const curator = {
 };
 
 function proposeCandidate(predicate: string, objectText: string): string {
-  const evidence = getDb().prepare('SELECT id FROM evidence WHERE tenant_id = ? LIMIT 1').get('acme') as { id: string };
+  const evidence = getDb().prepare("SELECT evidence_id AS id FROM entities WHERE tenant_id='acme' AND id='prj_atlas'").get() as { id: string };
   return recordStatement({
     tenantId: 'acme',
     subjectId: 'prj_atlas',

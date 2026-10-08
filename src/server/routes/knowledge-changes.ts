@@ -32,8 +32,8 @@ export function registerKnowledgeChangeRoutes(app: Express): void {
       res.status(change.status === 'applied' ? 201 : 202).json(change);
     } catch (error) { next(error); }
   });
-  app.post('/api/v1/knowledge-changes/:id/rollback', (req, res, next) => {
-    try { const { principal, scope } = context(res); res.json(rollbackKnowledgeChange(principal, scope, String(req.params.id))); }
+  app.post('/api/v1/knowledge-changes/:id/rollback', async (req, res, next) => {
+    try { const { principal, scope } = context(res); res.json(await rollbackKnowledgeChange(principal, scope, String(req.params.id))); }
     catch (error) { next(error); }
   });
   app.get('/api/v1/documents/:id/source-provenance', (req, res, next) => {

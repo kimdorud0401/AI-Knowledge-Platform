@@ -139,6 +139,13 @@ function unsignedExportBytes(serialized: string): { bytes: Buffer; signature: st
   return { bytes: Buffer.from(unsigned, 'utf8'), signature };
 }
 
+// Append order stays authoritative when the wall clock moves backward.
+function auditTimeBounds(rows: AuditExportRow[]): {from: string | null; to: string | null} {
+  return rows.reduce<{from: string | null; to: string | null}>((range, row) => ({
+    from: range.from === null || row.created_at < range.from ? row.created_at : range.from,
+    to: range.to === null || row.created_at > range.to ? row.created_at : range.to,
+  }), {from: null, to: null});
+}
 /**
  * Creates a finalized, append-only audit export. The response bytes are
  * covered verbatim by the tenant-key HMAC after replacing only the two
@@ -158,19 +165,20 @@ export function createAuditExport(tenantId: string, range: AuditExportRange = {}
   const signingKey = tenantSigningKey(tenantId);
   const first = rows[0];
   const last = rows.at(-1);
+  const times = auditTimeBounds(rows);
   const manifest: AuditExportManifest = {
     format: AUDIT_EXPORT_FORMAT,
     tenant_id: tenantId,
     created_at: nowIso(),
     range: {
-      from: range.from || first?.created_at || null,
-      to: range.to || last?.created_at || null,
+      from: range.from || times.from,
+      to: range.to || times.to,
       from_seq: first?.seq ?? null,
       to_seq: last?.seq ?? null,
     },
     actual_range: {
-      from: first?.created_at || null,
-      to: last?.created_at || null,
+      from: times.from,
+      to: times.to,
       from_seq: first?.seq ?? null,
       to_seq: last?.seq ?? null,
     },
@@ -262,9 +270,10 @@ export function verifyAuditExport(
   const first = rows[0];
   const last = rows.at(-1);
   const actualRange = manifest.actual_range;
+  const times = auditTimeBounds(rows);
   if (!actualRange
-    || actualRange.from !== (first?.created_at || null)
-    || actualRange.to !== (last?.created_at || null)
+    || actualRange.from !== times.from
+    || actualRange.to !== times.to
     || actualRange.from_seq !== (first?.seq ?? null)
     || actualRange.to_seq !== (last?.seq ?? null)
     || manifest.range?.from_seq !== (first?.seq ?? null)

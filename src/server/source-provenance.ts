@@ -5,6 +5,7 @@ import { documentVisible } from './knowledge-visibility.js';
 import { id, nowIso, sha256 } from './id.js';
 import { readDocumentVersion } from './document-comparison.js';
 import { invalidateSearchCache } from './search.js';
+import { invalidateVerifiedSources } from './source-lineage.js';
 
 type Row = Record<string, any>;
 export class SourceProvenanceError extends Error {
@@ -102,6 +103,7 @@ export function reviewSourceProvenance(principal: Principal, scope: EffectiveSco
       published_at = ?, valid_from = ?, valid_to = ?, reviewed_by = ?, reviewed_at = ?, updated_at = ? WHERE tenant_id = ? AND version_id = ?`)
       .run(trust, sourceClass, contentOrigin, originGroup.trim(), sourceUrl(originalUrl), publishedAt, validFrom, validTo, principal.principalId, now, now, scope.tenantId, old.version_id);
     const updated = getSourceProvenance(scope, documentId)!;
+    invalidateVerifiedSources(scope.tenantId, documentId, 'SOURCE_TRUST_CHANGED');
     db.prepare(`INSERT INTO source_reviews (id,tenant_id,version_id,reviewer_id,before_json,after_json,reason,created_at) VALUES (?,?,?,?,?,?,?,?)`)
       .run(id('srcrev'), scope.tenantId, old.version_id, principal.principalId, JSON.stringify(old), JSON.stringify(updated), input.reason.trim(), now);
     appendAudit({ tenantId: scope.tenantId, principalId: principal.principalId, action: 'source.review', resourceType: 'document_version',

@@ -1,8 +1,8 @@
 import { getDb, transaction } from './db.js';
-import { AuthorizationService } from './authz.js';
 import { id, nowIso } from './id.js';
 import { emitSubscriptionNotifications } from './subscriptions.js';
 import { assertOntologyStatement } from './ontology.js';
+import { statementVisible } from './knowledge-visibility.js';
 import type { EffectiveScope, SecurityLabel } from '../shared/types.js';
 
 export interface StatementInput {
@@ -169,30 +169,11 @@ function statementInWindow(row: Record<string, unknown>, asOf?: string): boolean
 export function listStatements(scope: EffectiveScope, options: StatementQueryOptions = {}): Record<string, unknown>[] {
   const rows = getDb().prepare('SELECT * FROM statements WHERE tenant_id = ? ORDER BY observed_at DESC, created_at DESC')
     .all(scope.tenantId) as Array<Record<string, unknown>>;
-  const subjects = new Map((getDb().prepare('SELECT * FROM entities WHERE tenant_id = ?').all(scope.tenantId) as Array<Record<string, unknown>>)
-    .map((row) => [String(row.id), row]));
   return rows
     .filter((row) => !options.subjectId || row.subject_id === options.subjectId)
     .filter((row) => !options.predicate || row.predicate === options.predicate)
     .filter((row) => statementInWindow(row, options.asOf))
-    .filter((row) => AuthorizationService.canRead(scope, {
-      tenantId: String(row.tenant_id), securityLabel: String(row.security_label),
-    }))
-    .filter((row) => {
-      const subject = row.subject_id ? subjects.get(String(row.subject_id)) : undefined;
-      if (!subject) return true;
-      const documentId = String(subject.type || '').toLocaleLowerCase() === 'document' && subject.external_id
-        ? String(subject.external_id)
-        : undefined;
-      return AuthorizationService.canRead(scope, {
-        tenantId: String(subject.tenant_id),
-        projectId: subject.project_id ? String(subject.project_id) : null,
-        securityLabel: String(subject.security_label || 'internal'),
-        status: subject.status ? String(subject.status) : undefined,
-        resourceId: documentId,
-        resourceType: documentId ? 'document' : undefined,
-      });
-    })
+    .filter((row) => statementVisible(scope, row))
     .map((row) => ({
       ...row,
       evidence_ids: JSON.parse(String(row.evidence_ids_json || '[]')) as unknown,

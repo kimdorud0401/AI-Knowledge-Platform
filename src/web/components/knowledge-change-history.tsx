@@ -18,10 +18,13 @@ const reasonNames: Record<string, string> = {
   AUTHORIZATION_CHANGED: '검증 중 계정 또는 Agent 권한이 변경되거나 회수되었습니다.', TARGET_UNAVAILABLE: '변경 대상을 더 이상 조회할 수 없습니다.', TARGET_REVISION_CHANGED: '검증 중 대상 지식이 편집되었습니다.',
   SOURCE_CHANGED_DURING_VERIFICATION: '검증 중 원문이나 출처 신뢰가 변경되었습니다.', TITLE_NOT_GROUNDED: '제목이 원문이나 검증된 주장에 근거하지 않습니다.',
   TASK_CANCELLED: '검증 중 작업이 취소되어 반영하지 않았습니다.',
+  TARGET_MANAGED_BY_CONNECTOR: '외부 연결기가 관리하는 원문입니다. 원래 서비스에서 변경해야 합니다.', SELF_REFERENTIAL_SOURCE: '변경할 원문 자신을 독립된 근거로 사용할 수 없습니다.',
+  SOURCE_WRITE_FAILED: '검증 이후 원문 저장을 완료하지 못했습니다. 저장 상태를 확인하고 다시 제안하세요.', DOCUMENT_CONTENT_CONFLICT: '같은 내용의 다른 원문이 있습니다. 기존 문서를 확인하세요.',
 };
 const explain = (reason: string) => reasonNames[reason] || `추가 검토가 필요합니다 (${reason}).`;
 const snapshotText = (snapshot: Json | null) => {
   if (!snapshot) return '(새 지식)';
+  if (typeof snapshot.normalized_content === 'string') return snapshot.normalized_content;
   let sections: unknown[] = [];
   try { const body = JSON.parse(snapshot.body_json || '{}'); if (Array.isArray(body.sections)) sections = body.sections; } catch { /* Legacy snapshot without structured body. */ }
   return [...new Set([snapshot.title, snapshot.summary, ...sections.map((section) => typeof section === 'string' ? section : JSON.stringify(section))].filter(Boolean))].join('\n\n');
@@ -63,7 +66,7 @@ export function KnowledgeChangeHistory() {
     finally { setAction(''); }
   };
   return <section className="panel knowledge-change-history" aria-label="지식 변경 이력">
-    <div className="panel-head"><div><h2>지식 변경 이력</h2><p>근거 검증을 통과한 Wiki·FAQ는 자동 반영됩니다. 보류 사유와 이전 내용을 확인할 수 있습니다.</p></div><RefreshButton loading={loading} disabled={!!action} onClick={reload} /></div>
+    <div className="panel-head"><div><h2>지식 변경 이력</h2><p>근거 검증을 통과한 원문·Wiki·FAQ는 자동 반영됩니다. 보류 사유와 이전 내용을 확인할 수 있습니다.</p></div><RefreshButton loading={loading} disabled={!!action} onClick={reload} /></div>
     <p className="verification-policy">자동 반영은 검토된 출처와 온전하게 일치하는 주장을 대상으로 합니다. 재서술·불확실한 맥락·상충하는 원문은 보류합니다.</p>
     <label className="change-filter">변경 상태<select aria-label="지식 변경 상태" value={status} disabled={!!action} onChange={(event) => setStatus(event.target.value)}><option value="">전체</option>{Object.entries(statusNames).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
     {error && <ErrorNotice message={error} onRetry={reload} />}{actionError && <ErrorNotice message={actionError} />}{notice && <SuccessNotice message={notice} />}
@@ -71,7 +74,8 @@ export function KnowledgeChangeHistory() {
     {!loading && !error && rows.length === 0 && <Empty title="지식 변경 이력이 없습니다" body="연결된 Agent가 근거와 함께 지식 변경을 제안하면 이곳에 기록됩니다." />}
     {!loading && rows.map((change) => <details className="knowledge-change" key={change.id}>
       <summary><Badge tone={change.status === 'applied' ? 'green' : change.status === 'held' ? 'amber' : 'neutral'}>{statusNames[change.status]}</Badge><strong>{change.after?.title || change.proposal.title || change.proposal.claims[0]?.text || '지식 변경'}</strong><time>{formatDate(change.created_at, true)}</time></summary>
-      <div className="change-detail"><p>{change.connection_id ? '원격 Agent 요청' : '사용자 요청'} · {change.target_type === 'wiki' ? 'Wiki' : 'FAQ'} · {change.proposal.claims.length}개 주장</p>
+      <div className="change-detail"><p>{change.connection_id ? '원격 Agent 요청' : '사용자 요청'} · {change.target_type === 'source' ? '원문' : change.target_type === 'wiki' ? 'Wiki' : 'FAQ'} · {change.proposal.claims.length}개 주장</p>
+        {change.source_review?.stale && <p className="verification-policy">이 반영 버전의 근거가 변경되었거나 유효기간이 지났습니다. {change.source_review.is_current ? '현재 검색과 답변에서 제외됩니다. 최신 근거로 변경안을 다시 제출하세요.' : '과거 반영 이력이므로 현재 문서의 상태는 최신 버전에서 확인하세요.'}</p>}
         {change.verification.hold_reasons?.length > 0 && <ul>{change.verification.hold_reasons.map((reason: string) => <li key={reason}>{explain(reason)}</li>)}</ul>}
         <ol className="claim-checks">{change.proposal.claims.map((claim: Json) => {
           const check = change.verification.claims?.find((item: Json) => item.claim_id === claim.id);

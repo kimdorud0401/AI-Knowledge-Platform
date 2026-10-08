@@ -7,6 +7,7 @@ import { getDb } from './db.js';
 import { id, nowIso, sha256 } from './id.js';
 import { recordStatement } from './knowledge.js';
 import { seedIfEmpty } from './seed.js';
+import { ingestDocument } from './ingest.js';
 
 type Headers = Record<string, string>;
 type JsonRecord = Record<string, any>;
@@ -395,11 +396,10 @@ describe('Ontology extensions, versions, temporal knowledge, and timelines', () 
     const entityId = id('ent');
     const headers = principal(tenantId);
     insertEntity(tenantId, entityId, 'Project', 'Temporal statement project');
-    const evidenceId = id('evd');
-    getDb().prepare(`INSERT INTO evidence
-      (id, tenant_id, document_id, fragment_id, quote, location, confidence, security_label, created_at)
-      VALUES (?, ?, ?, ?, 'Temporal observation', 'test fixture', 1, 'internal', ?)`)
-      .run(evidenceId, tenantId, id('doc'), id('frg'), nowIso());
+    const sourceCollection = id('col'); headers['x-collections'] += `,${sourceCollection}`; headers['x-projects'] = entityId;
+    const source = await ingestDocument({tenantId, principalId: 'fixture', collectionId: sourceCollection, projectId: entityId,
+      title: `Temporal observation ${tenantId}`, filename: 'temporal.txt', mimeType: 'text/plain', buffer: Buffer.from(`Temporal observation ${tenantId}`), securityLabel: 'internal'});
+    const evidenceId = String(getDb().prepare('SELECT id FROM evidence WHERE document_id=? AND tenant_id=?').get(source.documentId, tenantId)!.id);
     const predicate = `release.status.${suiteToken}`;
     const firstObserved = '2026-02-01T00:00:00.000Z';
     const secondObserved = '2026-03-01T00:00:00.000Z';
@@ -548,11 +548,15 @@ describe('Ontology extensions, versions, temporal knowledge, and timelines', () 
       VALUES (?, ?, ?, ?, ?, ?, 'timeline-parser', '1.0.0', ?, NULL, '[]', ?)`) 
       .run(secondVersionId, tenantId, documentId, 2, sha256(`${documentId}:v2`), `${tenantId}/${documentId}/v2.txt`,
         'Timeline version two', '2026-02-05T09:00:00.000Z');
+    const fragmentId = id('frg');
+    getDb().prepare(`INSERT INTO fragments(id,tenant_id,document_id,version_id,collection_id,project_id,ordinal,content,token_count,location,language,security_label,analyzer_id,analyzer_version,vector_json,created_at)
+      VALUES (?,?,?,?,'col_projects',?,0,'Timeline evidence',2,'version 2','en','internal','fixture','1','[]',?)`)
+      .run(fragmentId, tenantId, documentId, secondVersionId, entityId, '2026-02-05T09:00:00.000Z');
     getDb().prepare(`INSERT INTO evidence
       (id, tenant_id, document_id, fragment_id, quote, location, confidence, source_authority,
        security_label, created_at)
       VALUES (?, ?, ?, ?, 'Timeline evidence', 'version 2', 0.95, 'internal', 'internal', ?)`) 
-      .run(evidenceId, tenantId, documentId, id('frg'), '2026-02-05T09:00:00.000Z');
+      .run(evidenceId, tenantId, documentId, fragmentId, '2026-02-05T09:00:00.000Z');
 
     const predicate = `timeline.status.${suiteToken}`;
     const firstStatement = recordStatement({

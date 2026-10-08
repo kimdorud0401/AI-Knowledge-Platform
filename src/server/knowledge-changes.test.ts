@@ -89,7 +89,7 @@ describe('verified knowledge changes', () => {
   it('rejects rollback through a previously authorized local principal after its curator role is removed', async () => {
     const f = await fixture(), applied = await submitKnowledgeChange(f.principal, f.scope, f.propose());
     getDb().prepare("UPDATE local_users SET roles_json='[\"employee\"]' WHERE id=?").run(f.principal.principalId);
-    expect(() => rollbackKnowledgeChange(f.principal, f.scope, applied.id)).toThrow('계정이나 자료 접근 권한이 변경');
+    await expect(rollbackKnowledgeChange(f.principal, f.scope, applied.id)).rejects.toThrow('계정이나 자료 접근 권한이 변경');
     expect(getDb().prepare('SELECT status FROM knowledge_changes WHERE id=?').get(applied.id)!.status).toBe('applied');
   });
 
@@ -104,7 +104,7 @@ describe('verified knowledge changes', () => {
     expect(audit).toEqual([{ principal_id: remote.principal.principalId }]);
     await expect(submitKnowledgeChange(remote.principal, remote.scope, { ...proposal, title: '다른 내용' })).rejects.toMatchObject({ code: 'IDEMPOTENCY_CONFLICT', status: 409 });
     expect(getKnowledgeChange(f.principal, f.scope, one.id).id).toBe(one.id);
-    expect(() => rollbackKnowledgeChange(remote.principal, remote.scope, one.id)).toThrow('지식 관리 화면');
+    await expect(rollbackKnowledgeChange(remote.principal, remote.scope, one.id)).rejects.toThrow('지식 관리 화면');
   });
 
   it('holds distorted, ungrounded and unreviewed proposals without writing their target pages', async () => {
@@ -163,11 +163,11 @@ describe('verified knowledge changes', () => {
       claims: parseProposedClaims([{ id: 'owner', text: '담당 부서는 운영팀이다.', evidence: [f.anchor] }]) });
     const second = await submitKnowledgeChange(f.principal, f.scope, update());
     expect(second.status).toBe('applied');
-    expect(rollbackKnowledgeChange(f.principal, f.scope, second.id).status).toBe('rolled_back');
+    expect((await rollbackKnowledgeChange(f.principal, f.scope, second.id)).status).toBe('rolled_back');
     expect(getDb().prepare('SELECT summary FROM materialized_pages WHERE id=?').get(first.target_id)?.summary).toBe(f.claims[0].text);
     const third = await submitKnowledgeChange(f.principal, f.scope, update());
     getDb().prepare('UPDATE materialized_pages SET summary=? WHERE id=?').run('후속 편집', first.target_id);
-    expect(() => rollbackKnowledgeChange(f.principal, f.scope, third.id)).toThrow('반영 후 다른 편집');
+    await expect(rollbackKnowledgeChange(f.principal, f.scope, third.id)).rejects.toThrow('반영 후 다른 편집');
     const mock = vi.spyOn(factVerifier, 'verify').mockImplementationOnce(async (scope, claims, asOf) => {
       const verified = verifyProposedClaims(scope, claims, asOf);
       getDb().prepare('UPDATE materialized_pages SET summary=? WHERE id=?').run('검증 중 편집', first.target_id);
@@ -179,7 +179,7 @@ describe('verified knowledge changes', () => {
       expect(getDb().prepare('SELECT summary FROM materialized_pages WHERE id=?').get(first.target_id)?.summary).toBe('검증 중 편집');
     } finally { mock.mockRestore(); }
     const fresh = await submitKnowledgeChange(f.principal, f.scope, f.propose({ target_type: 'faq' }));
-    expect(rollbackKnowledgeChange(f.principal, f.scope, fresh.id).status).toBe('rolled_back');
+    expect((await rollbackKnowledgeChange(f.principal, f.scope, fresh.id)).status).toBe('rolled_back');
     expect(getDb().prepare('SELECT status FROM materialized_pages WHERE id=?').get(fresh.target_id)?.status).toBe('deleted');
   });
 

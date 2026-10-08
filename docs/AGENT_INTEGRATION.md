@@ -145,7 +145,7 @@ npm.cmd run verify:agent -- "Atlas 주요 위험"
 
 1. 검색 후 `document.get_fragment`, `resources/read`의 버전 리소스와 `document.get_source`로 원문 전체 인용·문서 버전·해시·출처 검토를 확인한다. `document.get_source`의 REST는 `GET /api/v1/documents/{id}/source-provenance`다.
 2. 주장마다 `id`, `text`, `evidence`를 제출한다. 근거 항목에는 `evidence_id`, `document_version`, `content_hash`, `quote`가 필요하다. `quote`는 주변 맥락을 유지한 전체 fragment여야 한다.
-3. `target_type`은 `wiki` 또는 `faq`다. 새 지식은 대상 ID를 생략한다. 기존 지식의 변경은 `target_id`와 페이지 관리 조회의 `base_revision`이 필요하다. 제목은 기존 제목·원문 제목·검증된 주장과 일치해야 한다.
+3. `target_type`은 `source`, `wiki`, `faq`다. 새 지식은 대상 ID를 생략한다. 새 원문에는 접근 가능한 기존 `collection_id`가 필요하며 `project_id`는 선택이다. 기존 지식은 `knowledge.get_change_target`(REST: `GET /api/v1/knowledge-change-targets/{type}/{id}`)에서 받은 `revision`을 `base_revision`으로 제출한다. 제목은 기존 제목·원문 제목·검증된 주장과 일치해야 한다.
 4. 같은 변경의 네트워크 재시도는 같은 `request_key`를 사용한다. 같은 키의 다른 내용은 409다. 보류된 변경을 새로 검증하려면 새 키를 사용한다. 검증 결과는 `applied` 또는 `held`로 저장되며 `verification.claims[].reasons`와 `hold_reasons`를 확인한다.
 5. `as_of`를 명시하면 해당 시점의 유효성을 검사하고 게시물에 기준 시점을 표시한다. 미래 시점은 허용하지 않는다.
 

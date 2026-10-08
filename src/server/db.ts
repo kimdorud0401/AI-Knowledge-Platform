@@ -306,6 +306,28 @@ CREATE TABLE IF NOT EXISTS knowledge_changes (
   UNIQUE(tenant_id,requested_by,request_key)
 );
 CREATE INDEX IF NOT EXISTS idx_knowledge_changes_owner ON knowledge_changes(tenant_id,requested_by,created_at DESC);
+CREATE TABLE IF NOT EXISTS verified_source_versions (
+  tenant_id TEXT NOT NULL,
+  version_id TEXT PRIMARY KEY,
+  document_id TEXT NOT NULL,
+  change_id TEXT NOT NULL,
+  as_of TEXT,
+  stale INTEGER NOT NULL DEFAULT 0,
+  stale_reason TEXT,
+  created_at TEXT NOT NULL,
+  invalidated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_verified_source_document ON verified_source_versions(tenant_id,document_id);
+CREATE TABLE IF NOT EXISTS verified_source_links (
+  tenant_id TEXT NOT NULL,
+  version_id TEXT NOT NULL,
+  evidence_id TEXT NOT NULL,
+  source_document_id TEXT NOT NULL,
+  source_version_id TEXT NOT NULL,
+  provenance_revision TEXT NOT NULL,
+  PRIMARY KEY(tenant_id,version_id,evidence_id)
+);
+CREATE INDEX IF NOT EXISTS idx_verified_source_dependencies ON verified_source_links(tenant_id,source_document_id);
 
 CREATE TABLE IF NOT EXISTS sensitivity_findings (
   id TEXT PRIMARY KEY,
@@ -606,6 +628,7 @@ CREATE TABLE IF NOT EXISTS deleted_evidence_access (
   evidence_label TEXT NOT NULL,
   fragment_label TEXT NOT NULL,
   deleted_at TEXT NOT NULL,
+  version_id TEXT,
   PRIMARY KEY(tenant_id,evidence_id)
 );
 CREATE TABLE IF NOT EXISTS bundled_entry_operations (
@@ -1569,6 +1592,8 @@ function migrateWorkflowRunsForRecovery(db: DatabaseSync): void {
 }
 
 function applyDefensiveMigrations(db: DatabaseSync): void {
+  const deletedEvidenceColumns = new Set((db.prepare('PRAGMA table_info(deleted_evidence_access)').all() as Array<{name: string}>).map(column => column.name));
+  if (!deletedEvidenceColumns.has('version_id')) db.exec('ALTER TABLE deleted_evidence_access ADD COLUMN version_id TEXT');
   const taskColumns = new Set((db.prepare('PRAGMA table_info(tasks)').all() as Array<{ name: string }>).map((column) => column.name));
   for (const [name, type] of Object.entries({ principal_snapshot_json: 'TEXT', replay_policy: "TEXT NOT NULL DEFAULT 'manual'", request_key: 'TEXT', request_hash: 'TEXT', retry_of: 'TEXT',
     stage: "TEXT NOT NULL DEFAULT 'queued'", attempts: 'INTEGER NOT NULL DEFAULT 0', execution_token: 'TEXT' })) {

@@ -79,7 +79,7 @@ describe('MVP pilot UAT-01–08', () => {
   });
 
   it('UAT-05 preserves contradictory claims and reports ontology constraint violations', async () => {
-    const evidence = getDb().prepare('SELECT id FROM evidence WHERE tenant_id = ? LIMIT 1').get('acme') as { id: string };
+    const evidence = getDb().prepare("SELECT evidence_id AS id FROM entities WHERE tenant_id='acme' AND id='rule_privacy'").get() as { id: string };
     const predicate = `uat.conflict.${crypto.randomUUID()}`;
     recordStatement({ tenantId: 'acme', subjectId: 'rule_privacy', predicate, objectText: '보존 기간은 3년이다.', knowledgeType: 'Claim', knowledgeStatus: 'approved', confidence: .9, evidenceIds: [evidence.id], securityLabel: 'internal' });
     const second = recordStatement({ tenantId: 'acme', subjectId: 'rule_privacy', predicate, objectText: '보존 기간은 4년이다.', knowledgeType: 'Claim', knowledgeStatus: 'candidate', confidence: .6, evidenceIds: [evidence.id], securityLabel: 'internal' });

@@ -1,11 +1,12 @@
-import type { EffectiveScope, Principal } from '../shared/types.js';
+import type { EffectiveScope, Principal, SecurityLabel } from '../shared/types.js';
+import path from 'node:path';
 import { assertAgentActive } from './agent-auth.js';
 import { appendAudit } from './audit.js';
 import { AuthorizationService } from './authz.js';
 import { getDb, transaction } from './db.js';
 import { factVerifier, parseProposedClaims, verifyProposedClaims, type FactVerification, type ProposedClaim } from './fact-verifier.js';
 import { id, nowIso, sha256 } from './id.js';
-import { evidenceVisible, materializedPageEvidenceAvailable } from './knowledge-visibility.js';
+import { evidenceReadableForReview, evidenceVisible, materializedPageEvidenceAvailable } from './knowledge-visibility.js';
 import { quotaService } from './quota.js';
 import { invalidateSearchCache } from './search.js';
 import { syncKnowledgePacksForEvidence } from './automatic-knowledge.js';
@@ -14,9 +15,11 @@ import { decryptTenantSecret, encryptTenantSecret } from './enterprise.js';
 import { isTenantEncryptedField } from './crypto.js';
 import { config } from './config.js';
 import { getActiveLocalAccount } from './local-auth.js';
+import { deleteDocumentCascade, ingestDocument, IngestError } from './ingest.js';
+import { copyVerifiedSource, recordVerifiedSource, verifiedSourceState, verifiedSourceVersionReadable } from './source-lineage.js';
 
 type Row = Record<string, any>;
-type Proposal = { target_type: 'wiki' | 'faq'; target_id?: string; base_revision?: string; title?: string; claims: ProposedClaim[]; as_of?: string; request_key: string };
+type Proposal = { target_type: 'wiki' | 'faq' | 'source'; target_id?: string; base_revision?: string; title?: string; collection_id?: string; project_id?: string; claims: ProposedClaim[]; as_of?: string; request_key: string };
 const inFlight = new Map<string, Promise<Row>>();
 export class KnowledgeChangeError extends Error {
   constructor(public readonly code: string, message: string, public readonly status = 400) { super(message); }
@@ -42,6 +45,7 @@ function pageVisible(scope: EffectiveScope, row: Row): boolean {
 }
 function targetPage(scope: EffectiveScope, proposal: Proposal): Row | null {
   if (!proposal.target_id) return null;
+  if (proposal.target_type === 'source') return sourceSnapshot(scope, proposal.target_id);
   const row = getDb().prepare('SELECT * FROM materialized_pages WHERE id = ? AND tenant_id = ? AND page_type = ?')
     .get(proposal.target_id, scope.tenantId, proposal.target_type) as Row | undefined;
   if (!row || !pageVisible(scope, row)) throw new KnowledgeChangeError('RESOURCE_NOT_FOUND', '변경할 지식을 찾을 수 없습니다.', 404);
@@ -50,30 +54,40 @@ function targetPage(scope: EffectiveScope, proposal: Proposal): Row | null {
 /** Clients receive the server's revision instead of reproducing an internal row hash. */
 export function getKnowledgeChangeTarget(principal: Principal, scope: EffectiveScope, targetType: string, targetId: string): Row {
   allowed(principal);
-  if (!['wiki', 'faq'].includes(targetType) || !targetId || targetId.length > 150) {
+  if (!['wiki', 'faq', 'source'].includes(targetType) || !targetId || targetId.length > 150) {
     throw new KnowledgeChangeError('INVALID_ARGUMENT', '변경 대상 종류와 ID를 확인하세요.');
   }
   const snapshot = targetPage(scope, {target_type: targetType as Proposal['target_type'], target_id: targetId, claims: [], request_key: 'read-target'})!;
   return {target_type: targetType, target_id: targetId, revision: knowledgeRevision(snapshot), snapshot};
 }
 function parseProposal(input: Row): Proposal {
-  const keys = ['target_type','target_id','base_revision','title','claims','as_of','request_key'];
-  if (!input || Array.isArray(input) || Object.keys(input).some((key) => !keys.includes(key)) || !['wiki','faq'].includes(input.target_type)
+  const keys = ['target_type','target_id','base_revision','title','claims','as_of','request_key','collection_id','project_id'];
+  if (!input || Array.isArray(input) || Object.keys(input).some((key) => !keys.includes(key)) || !['wiki','faq','source'].includes(input.target_type)
     || typeof input.request_key !== 'string' || !/^[\w.:-]{8,128}$/u.test(input.request_key)
     || input.title !== undefined && (typeof input.title !== 'string' || !input.title.trim() || input.title.length > 300)
     || input.target_id !== undefined && (typeof input.target_id !== 'string' || !input.target_id || typeof input.base_revision !== 'string' || !/^[a-f0-9]{64}$/u.test(input.base_revision))
     || input.as_of !== undefined && (typeof input.as_of !== 'string' || !Number.isFinite(Date.parse(input.as_of)) || Date.parse(input.as_of) > Date.now())) {
     throw new KnowledgeChangeError('INVALID_PROPOSAL', '변경 대상, 기준 버전, 주장과 요청 키를 확인하세요.');
   }
+  if ((input.target_type !== 'source' || input.target_id) && (input.collection_id !== undefined || input.project_id !== undefined)
+    || input.target_type === 'source' && !input.target_id && (typeof input.collection_id !== 'string' || !/^[\w-]{1,100}$/u.test(input.collection_id))
+    || input.project_id !== undefined && (typeof input.project_id !== 'string' || !/^[\w-]{1,100}$/u.test(input.project_id))) {
+    throw new KnowledgeChangeError('INVALID_PROPOSAL', '새 원문에는 저장할 컬렉션을 지정하세요. 기존 원문의 저장 위치는 변경할 수 없습니다.');
+  }
   if (JSON.stringify(input).length > 1_000_000) throw new KnowledgeChangeError('PROPOSAL_TOO_LARGE', '제안 내용을 1MB 이내로 나누어 제출하세요.', 413);
   return { target_type: input.target_type, ...(input.target_id ? { target_id: input.target_id, base_revision: input.base_revision } : {}),
-    ...(input.title ? { title: input.title.trim() } : {}), claims: parseProposedClaims(input.claims),
+    ...(input.title ? { title: input.title.trim() } : {}), ...(input.collection_id ? {collection_id: input.collection_id} : {}), ...(input.project_id ? {project_id: input.project_id} : {}), claims: parseProposedClaims(input.claims),
     ...(input.as_of ? { as_of: new Date(input.as_of).toISOString() } : {}), request_key: input.request_key };
 }
 function serialize(row: Row): Row {
+  const after = row.after_json ? JSON.parse(row.after_json) : null;
+  const sourceState = row.target_type === 'source' && after ? verifiedSourceState(row.tenant_id, after.version_id) : null;
+  const sourceIsCurrent = sourceState && Boolean(getDb().prepare('SELECT 1 FROM documents WHERE tenant_id=? AND id=? AND current_version=? AND status<>\'deleted\'')
+    .get(row.tenant_id, after.id, after.current_version));
   return { id: row.id, target_type: row.target_type, target_id: row.target_id, requested_by: row.requested_by, connection_id: row.connection_id,
     status: row.status, task_id: row.task_id, proposal: JSON.parse(row.proposal_json), verification: JSON.parse(row.verification_json),
-    before: row.before_json ? JSON.parse(row.before_json) : null, after: row.after_json ? JSON.parse(row.after_json) : null,
+    before: row.before_json ? JSON.parse(row.before_json) : null, after,
+    ...(sourceState ? {source_review: {...sourceState, is_current: sourceIsCurrent}} : {}),
     applied_revision: row.applied_revision, created_at: row.created_at, updated_at: row.updated_at };
 }
 function readable(principal: Principal, scope: EffectiveScope, row: Row): boolean {
@@ -81,10 +95,18 @@ function readable(principal: Principal, scope: EffectiveScope, row: Row): boolea
   const owns = row.requested_by === scope.principalId || connection?.owner_id === scope.principalId;
   if (!owns && (principal.agent || !principal.roles.some((role) => ['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role)))) return false;
   const proposal = JSON.parse(row.proposal_json) as Proposal;
-  if (row.before_json && !pageVisible(scope, JSON.parse(row.before_json))) return false;
+  if (row.target_type === 'source') {
+    if (row.target_id && !sourceSnapshotReadable(scope, row.target_id)) return false;
+    for (const snapshot of [row.before_json, row.after_json]) if (snapshot) {
+      const historical = JSON.parse(snapshot);
+      if (!sourceSnapshotReadable(scope, historical.id, historical.security_label)
+        || !verifiedSourceVersionReadable(scope, historical.version_id, 0, true)) return false;
+    }
+  } else if (row.before_json && !pageVisible(scope, JSON.parse(row.before_json))) return false;
   return proposal.claims.every((claim) => claim.evidence.every((anchor) => {
     const source = getDb().prepare('SELECT id FROM evidence WHERE tenant_id = ? AND id = ?').get(scope.tenantId, anchor.evidence_id);
-    return source ? evidenceVisible(scope, anchor.evidence_id) : row.status === 'held' && owns;
+    return row.target_type === 'source' && evidenceReadableForReview(scope, anchor.evidence_id)
+      || (source ? evidenceVisible(scope, anchor.evidence_id) : row.status === 'held' && owns);
   }));
 }
 export function getKnowledgeChange(principal: Principal, scope: EffectiveScope, changeId: string): Row {
@@ -142,6 +164,7 @@ async function verifyAndApply(principal: Principal, scope: EffectiveScope, chang
   let verification: FactVerification;
   try { verification = await factVerifier.verify(scope, proposal.claims, proposal.as_of); }
   catch { return transaction(() => hold(changeId, scope, { rule_version: 'fact-gate@1.0.0', claims: [] }, ['VERIFIER_UNAVAILABLE'])); }
+  if (proposal.target_type === 'source') return verifyAndApplySource(principal, scope, changeId, proposal, verification);
   return transaction((db) => {
     try { allowed(principal); assertTaskActive(); } catch (error) { return hold(changeId, scope, verification, [error instanceof TaskRuntimeError ? 'TASK_CANCELLED' : 'AUTHORIZATION_CHANGED']); }
     let before: Row | null;
@@ -210,9 +233,10 @@ export async function submitKnowledgeChange(principal: Principal, scope: Effecti
   inFlight.set(stored.id, promise);
   return promise;
 }
-export function rollbackKnowledgeChange(principal: Principal, scope: EffectiveScope, changeId: string): Row {
+export async function rollbackKnowledgeChange(principal: Principal, scope: EffectiveScope, changeId: string): Promise<Row> {
   allowed(principal);
   if (principal.agent) throw new KnowledgeChangeError('HUMAN_REVIEW_REQUIRED', '변경 복구는 지식 관리 화면에서 요청하세요.', 403);
+  if (getKnowledgeChange(principal, scope, changeId).target_type === 'source') return rollbackSourceChange(principal, scope, changeId);
   return transaction((db) => {
     const change = getKnowledgeChange(principal, scope, changeId);
     if (change.status === 'rolled_back') return change;
@@ -233,4 +257,131 @@ export function rollbackKnowledgeChange(principal: Principal, scope: EffectiveSc
     syncKnowledgePacksForEvidence(scope.tenantId, JSON.parse(current.evidence_ids_json)); invalidateSearchCache();
     return serialize(db.prepare('SELECT * FROM knowledge_changes WHERE id=?').get(changeId) as Row);
   });
+}
+
+function sourceSnapshotReadable(scope: EffectiveScope, documentId: string, historicalLabel?: string): boolean {
+  const doc = getDb().prepare('SELECT * FROM documents WHERE tenant_id=? AND id=?').get(scope.tenantId, documentId) as Row | undefined;
+  return Boolean(doc && AuthorizationService.canRead(scope, {tenantId: scope.tenantId, collectionId: doc.collection_id, projectId: doc.project_id,
+    securityLabel: doc.security_label, resourceType: 'document', resourceId: doc.id}, 0, true)
+    && (!historicalLabel || AuthorizationService.canRead(scope, {tenantId: scope.tenantId, securityLabel: historicalLabel})));
+}
+function sourceSnapshot(scope: EffectiveScope, documentId: string): Row {
+  if (!sourceSnapshotReadable(scope, documentId)) throw new KnowledgeChangeError('RESOURCE_NOT_FOUND', '변경할 원문을 찾을 수 없습니다.', 404);
+  const db = getDb(), doc = db.prepare('SELECT * FROM documents WHERE tenant_id=? AND id=?').get(scope.tenantId, documentId) as Row;
+  const version = db.prepare('SELECT id AS version_id,version,normalized_content FROM document_versions WHERE tenant_id=? AND document_id=? AND version=?')
+    .get(scope.tenantId, documentId, doc.current_version) as Row | undefined;
+  const fragments = version && db.prepare('SELECT security_label FROM fragments WHERE tenant_id=? AND version_id=?').all(scope.tenantId, version.version_id);
+  if (doc.status === 'deleted' || !version || fragments?.some(fragment => !AuthorizationService.canRead(scope, {tenantId: scope.tenantId, securityLabel: String(fragment.security_label)}))) {
+    throw new KnowledgeChangeError('RESOURCE_NOT_FOUND', '변경할 원문을 찾을 수 없습니다.', 404);
+  }
+  const provenance = db.prepare('SELECT * FROM source_provenance WHERE tenant_id=? AND version_id=?').get(scope.tenantId, version.version_id);
+  return {...doc, ...version, provenance: provenance || null};
+}
+class SourceChangeHold extends Error {
+  constructor(readonly verification: FactVerification, readonly reasons: string[]) { super(reasons[0] || 'SOURCE_VERIFICATION_HELD'); }
+}
+function prepareSourceChange(principal: Principal, scope: EffectiveScope, proposal: Proposal, verification: FactVerification) {
+  const stop = (...reasons: string[]): never => { throw new SourceChangeHold(verification, reasons); };
+  try {allowed(principal); assertTaskActive();} catch (error) {stop(error instanceof TaskRuntimeError ? 'TASK_CANCELLED' : 'AUTHORIZATION_CHANGED');}
+  let before: Row | null;
+  try {before = targetPage(scope, proposal);} catch {return stop('TARGET_UNAVAILABLE');}
+  if (before && knowledgeRevision(before) !== proposal.base_revision) stop('TARGET_REVISION_CHANGED');
+  if (!verification.passed) stop();
+  const current = verifyProposedClaims(scope, proposal.claims, proposal.as_of);
+  if (!current.passed || JSON.stringify(current.sources) !== JSON.stringify(verification.sources)) throw new SourceChangeHold(current, ['SOURCE_CHANGED_DURING_VERIFICATION']);
+  const db = getDb(), collectionId = before?.collection_id || proposal.collection_id!, projectId = before?.project_id || proposal.project_id;
+  const collection = db.prepare('SELECT id FROM collections WHERE tenant_id=? AND id=?').get(scope.tenantId, collectionId);
+  if (!collection || !AuthorizationService.canRead(scope, {tenantId: scope.tenantId, collectionId, projectId, securityLabel: 'public'})) stop('TARGET_UNAVAILABLE');
+  if (before && db.prepare('SELECT 1 FROM connector_items WHERE tenant_id=? AND document_id=? LIMIT 1').get(scope.tenantId, before.id)) stop('TARGET_MANAGED_BY_CONNECTOR');
+  if (before && current.sources.some(source => source.document_id === before.id)) stop('SELF_REFERENTIAL_SOURCE');
+  const documents = current.sources.map(source => db.prepare('SELECT title,security_label FROM documents WHERE tenant_id=? AND id=?').get(scope.tenantId, source.document_id) as Row);
+  const title = proposal.title || before?.title || documents[0].title;
+  if (title !== before?.title && !documents.some(doc => doc.title === title) && !proposal.claims.some(claim => claim.text === title)) stop('TITLE_NOT_GROUNDED');
+  const labels = ['public', 'internal', 'confidential', 'restricted'];
+  const proofLabels = current.sources.flatMap(source => {
+    const row = db.prepare(`SELECT e.security_label AS evidence_label,f.security_label AS fragment_label FROM evidence e
+      JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id WHERE e.tenant_id=? AND e.id=?`).get(scope.tenantId, source.evidence_id) as Row;
+    return [row.evidence_label, row.fragment_label];
+  });
+  const security = labels[Math.max(0, ...[before?.security_label, ...documents.map(doc => doc.security_label), ...proofLabels].map(label => labels.indexOf(label)))] as SecurityLabel;
+  return {before, current, title, security, collectionId, projectId};
+}
+async function verifyAndApplySource(principal: Principal, scope: EffectiveScope, changeId: string, proposal: Proposal, verification: FactVerification): Promise<Row> {
+  try {
+    const prepared = prepareSourceChange(principal, scope, proposal, verification), documentId = prepared.before?.id || id('doc');
+    const content = `# ${prepared.title}\n\n${proposal.as_of ? `기준 시점: ${proposal.as_of}\n\n` : ''}${proposal.claims.map(claim => claim.text).join('\n\n')}`;
+    quotaService.enforceStorage(scope.tenantId, Buffer.byteLength(content) * 2);
+    const signature = (value: ReturnType<typeof prepareSourceChange>) => JSON.stringify([value.before && knowledgeRevision(value.before), value.title, value.security, value.collectionId, value.projectId, value.current.sources]);
+    const initialSignature = signature(prepared);
+    let current = prepared.current;
+    await ingestDocument({tenantId: scope.tenantId, principalId: scope.principalId, actingPrincipal: principal, accessScope: scope,
+      documentId, expectedVersion: prepared.before?.current_version, collectionId: prepared.collectionId, projectId: prepared.projectId || undefined,
+      title: prepared.title, filename: 'verified-source.md', mimeType: 'text/markdown', securityLabel: prepared.security, buffer: Buffer.from(content),
+      forceVersion: true, reviewTarget: true, allowRestore: false,
+      provenance: {actorKind: principal.agent ? 'agent' : 'human', contentOrigin: 'ai_generated', derivedFrom: current.sources.map(source => `pkp://document/${source.document_id}/version/${source.version}`)},
+      commit: {check: () => {
+        const state = getDb().prepare('SELECT status FROM knowledge_changes WHERE id=?').get(changeId);
+        if (state?.status !== 'verifying') throw new KnowledgeChangeError('CHANGE_ALREADY_FINISHED', '이미 처리된 제안입니다.', 409);
+        const refreshed = prepareSourceChange(principal, scope, proposal, verification);
+        if (signature(refreshed) !== initialSignature) throw new SourceChangeHold(refreshed.current, ['SOURCE_CHANGED_DURING_VERIFICATION']);
+        current = refreshed.current;
+      }, record: result => {
+        recordVerifiedSource({tenantId: scope.tenantId, documentId, versionId: result.versionId, changeId, asOf: proposal.as_of, sources: current.sources});
+        const after = sourceSnapshot(scope, documentId), at = nowIso();
+        getDb().prepare("UPDATE knowledge_changes SET target_id=?,status='applied',verification_json=?,before_json=?,after_json=?,applied_revision=?,updated_at=? WHERE id=?")
+          .run(documentId, JSON.stringify(current), prepared.before ? JSON.stringify(prepared.before) : null, JSON.stringify(after), knowledgeRevision(after), at, changeId);
+        appendAudit({tenantId: scope.tenantId, principalId: scope.principalId, action: 'knowledge.change.auto_apply', resourceType: 'knowledge_change', resourceId: changeId,
+          correlationId: changeId, details: {target_type: 'source', target_id: documentId, document_version: after.current_version, rule_version: current.rule_version,
+            evidence_ids: current.sources.map(source => source.evidence_id), connection_id: principal.agent?.connectionId || null}});
+      }} });
+    return getKnowledgeChange(principal, scope, changeId);
+  } catch (error) {
+    if (getDb().prepare('SELECT status FROM knowledge_changes WHERE id=?').get(changeId)?.status !== 'verifying') return getKnowledgeChange(principal, scope, changeId);
+    const reasons = error instanceof SourceChangeHold ? error.reasons : [error instanceof IngestError ? error.code : 'SOURCE_WRITE_FAILED'];
+    return transaction(() => hold(changeId, scope, error instanceof SourceChangeHold ? error.verification : verification, reasons));
+  }
+}
+
+const sourceRollbacks = new Map<string, Promise<Row>>();
+async function rollbackSourceChange(principal: Principal, scope: EffectiveScope, changeId: string): Promise<Row> {
+  const response = () => {allowed(principal); return getKnowledgeChange(principal, scope, changeId);};
+  if (sourceRollbacks.has(changeId)) {await sourceRollbacks.get(changeId)!; return response();}
+  const run = async () => {
+    const change = getKnowledgeChange(principal, scope, changeId);
+    if (change.status === 'rolled_back') return change;
+    if (change.status !== 'applied') throw new KnowledgeChangeError('CHANGE_NOT_APPLIED', '반영된 변경만 복구할 수 있습니다.', 409);
+    const check = () => {
+      allowed(principal);
+      const current = sourceSnapshot(scope, change.target_id);
+      if (knowledgeRevision(current) !== change.applied_revision) throw new KnowledgeChangeError('ROLLBACK_CONFLICT', '반영 후 다른 편집이나 출처 검토가 있습니다. 현재 내용을 먼저 검토하세요.', 409);
+      if (change.before && !sourceSnapshotReadable(scope, change.target_id, change.before.security_label)) throw new KnowledgeChangeError('RESOURCE_NOT_FOUND', '복구할 원문에 접근할 수 없습니다.', 404);
+      return current;
+    };
+    check();
+    const record = (versionId?: string) => {
+      if (change.before && versionId) copyVerifiedSource(scope.tenantId, change.before.version_id, versionId, changeId);
+      getDb().prepare("UPDATE knowledge_changes SET status='rolled_back',updated_at=? WHERE id=?").run(nowIso(), changeId);
+      appendAudit({tenantId: scope.tenantId, principalId: scope.principalId, action: 'knowledge.change.rollback', resourceType: 'knowledge_change', resourceId: changeId,
+        correlationId: changeId, details: {target_type: 'source', target_id: change.target_id, restored_version_id: versionId || null}});
+    };
+    if (!change.before) transaction(() => {
+      check(); deleteDocumentCascade({tenantId: scope.tenantId, principalId: scope.principalId, documentId: change.target_id, correlationId: changeId}); record();
+    });
+    else {
+      const old = change.before, stored = getDb().prepare('SELECT object_path,content_hash FROM document_versions WHERE tenant_id=? AND document_id=? AND id=?').get(scope.tenantId, old.id, old.version_id) as Row | undefined;
+      if (!stored || stored.content_hash !== old.content_hash) throw new KnowledgeChangeError('ROLLBACK_SOURCE_UNAVAILABLE', '복구할 원문 버전을 찾을 수 없습니다.', 409);
+      const {adapterRegistry} = await import('./adapters.js'), store = adapterRegistry.resolve('objectStore'), bytes = store.read(stored.object_path);
+      if (sha256(bytes) !== old.content_hash) throw new KnowledgeChangeError('ROLLBACK_SOURCE_UNAVAILABLE', '보존된 원문 파일의 해시가 일치하지 않습니다.', 409);
+      const origin = old.provenance;
+      await ingestDocument({tenantId: scope.tenantId, principalId: scope.principalId, actingPrincipal: principal, accessScope: scope,
+        documentId: old.id, expectedVersion: change.after.current_version, title: old.title, collectionId: old.collection_id, projectId: old.project_id || undefined,
+        filename: path.basename(stored.object_path), mimeType: old.mime_type, securityLabel: old.security_label, buffer: bytes, forceVersion: true, reviewTarget: true, allowRestore: false,
+        provenance: {actorKind: 'human', contentOrigin: origin?.content_origin || 'unknown', originalUrl: origin?.original_url || undefined,
+          derivedFrom: origin ? JSON.parse(origin.derived_from_json) : []}, commit: {check, record: result => record(result.versionId)} });
+    }
+    invalidateSearchCache();
+    return serialize(getDb().prepare('SELECT * FROM knowledge_changes WHERE id=?').get(changeId) as Row);
+  };
+  const promise = run().finally(() => sourceRollbacks.delete(changeId)); sourceRollbacks.set(changeId, promise);
+  await promise; return response();
 }

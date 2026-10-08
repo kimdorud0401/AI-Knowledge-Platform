@@ -77,6 +77,23 @@ function expectCredentialExpired(operation: () => unknown): void {
 beforeAll(async () => { await seedIfEmpty(); });
 
 describe('Execution trust requirements', () => {
+  it('exports the actual time bounds after a clock rollback while retaining append order and tamper checks', () => {
+    const tenantId = `audit_clock_${randomUUID()}`, later = '2026-10-09T12:00:00.000Z', earlier = '2026-10-09T11:59:00.000Z';
+    vi.useFakeTimers({toFake: ['Date']});
+    try {
+      for (const at of [later, earlier]) {
+        vi.setSystemTime(new Date(at));
+        appendAudit({tenantId, principalId: 'fixture', action: 'clock.adjustment', resourceType: 'fixture', correlationId: randomUUID()});
+      }
+    } finally {vi.useRealTimers();}
+    const exported = createAuditExport(tenantId), document = JSON.parse(exported.toString());
+    expect(document.rows.map((row: JsonRecord) => row.created_at)).toEqual([later, earlier]);
+    expect(document.manifest.actual_range).toMatchObject({from: earlier, to: later});
+    expect(verifyAuditExport(exported, tenantId)).toMatchObject({valid: true, checked: 2});
+    document.rows[0].action = 'tampered';
+    expect(verifyAuditExport(JSON.stringify(document), tenantId).valid).toBe(false);
+  });
+
   it('SEC-010 exports a tenant-key signed WORM audit range and detects a one-byte row tamper', async () => {
     appendAudit({
       tenantId: 'acme',

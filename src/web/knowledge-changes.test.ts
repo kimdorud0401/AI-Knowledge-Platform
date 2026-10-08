@@ -74,3 +74,14 @@ it('explains a held claim and retries with a fresh key while retaining the origi
   expect(sent.request_key).not.toBe('original-key');
   expect(sent).toMatchObject({ target_id: 'page-1', base_revision: 'b'.repeat(64), claims: [claim] });
 });
+
+it('shows full source snapshots and distinguishes a stale historical attestation from the current document', async () => {
+  vi.mocked(api).mockResolvedValue({changes: [{...change, target_type: 'source',
+    before: {normalized_content: '변경 전 원문 전체'}, after: {...change.after, normalized_content: '변경 후 원문 전체'},
+    source_review: {stale: true, is_current: false}}], cursor: null, can_manage: true});
+  await act(async () => root.render(React.createElement(KnowledgeChangeHistory)));
+  expect(host.querySelector('.change-diff')!.textContent).toContain('변경 전 원문 전체');
+  expect(host.querySelector('.change-diff')!.textContent).toContain('변경 후 원문 전체');
+  expect(host.textContent).toContain('현재 문서의 상태는 최신 버전에서 확인');
+  expect(host.textContent).not.toContain('현재 검색과 답변에서 제외됩니다');
+});

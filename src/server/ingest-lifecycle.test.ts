@@ -492,10 +492,10 @@ API sk-1234567890abcdefghijklmnop
       WHERE tenant_id = ? AND id = ?`).get(scope.tenantId, targetOnlyStatement) as JsonRecord;
     const mixed = getDb().prepare(`SELECT knowledge_status, deprecation_reason, evidence_ids_json FROM statements
       WHERE tenant_id = ? AND id = ?`).get(scope.tenantId, mixedStatement) as JsonRecord;
-    expect(targetStatement).toEqual({ knowledge_status: 'deprecated', deprecation_reason: 'source_deleted', evidence_ids_json: '[]' });
-    expect(mixed.knowledge_status).toBe('published');
-    expect(mixed.deprecation_reason).toBeNull();
-    expect(JSON.parse(String(mixed.evidence_ids_json))).toEqual([controlEvidence[0].id]);
+    expect(targetStatement).toEqual({ knowledge_status: 'deprecated', deprecation_reason: 'source_deleted', evidence_ids_json: JSON.stringify(targetEvidenceIds) });
+    expect(mixed.knowledge_status).toBe('deprecated');
+    expect(mixed.deprecation_reason).toBe('source_deleted');
+    expect(JSON.parse(String(mixed.evidence_ids_json))).toEqual([targetEvidenceIds[0], controlEvidence[0].id]);
 
     const pageStates = getDb().prepare(`SELECT id, stale FROM materialized_pages WHERE tenant_id = ? AND id IN (?, ?, ?)`)
       .all(scope.tenantId, wikiPage, faqPage, controlPage) as JsonRecord[];

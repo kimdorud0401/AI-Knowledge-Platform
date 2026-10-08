@@ -1,6 +1,7 @@
 import { getDb } from './db.js';
 import { documentVisible } from './knowledge-visibility.js';
 import { AuthorizationService } from './authz.js';
+import { verifiedSourceVersionReadable } from './source-lineage.js';
 import type { EffectiveScope } from '../shared/types.js';
 
 export class DocumentComparisonError extends Error {
@@ -25,7 +26,7 @@ export function readDocumentVersion(scope: EffectiveScope, input: unknown) {
       document_id: string; title: string; collection_id: string; project_id: string | null; security_label: string;
       version_id: string; version: number; content_hash: string; normalized_content: string; created_at: string;
     } | undefined;
-  if (!row) throw unavailable();
+  if (!row || !verifiedSourceVersionReadable(scope, row.version_id, 0, true)) throw unavailable();
   const fragments = getDb().prepare('SELECT security_label FROM fragments WHERE tenant_id=? AND version_id=?').all(scope.tenantId, row.version_id);
   if (fragments.some((fragment) => !AuthorizationService.canRead(scope, { tenantId: scope.tenantId,
     collectionId: row.collection_id, projectId: row.project_id, securityLabel: String(fragment.security_label) }))) throw unavailable();

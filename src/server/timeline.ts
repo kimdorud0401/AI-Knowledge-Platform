@@ -1,5 +1,7 @@
 import { AuthorizationService } from './authz.js';
 import { getDb } from './db.js';
+import { evidenceVisible, statementVisible } from './knowledge-visibility.js';
+import { verifiedSourceVersionReadable } from './source-lineage.js';
 import type { EffectiveScope } from '../shared/types.js';
 
 type JsonRecord = Record<string, unknown>;
@@ -86,7 +88,8 @@ function documentVisible(scope: EffectiveScope, row: JsonRecord): boolean {
 }
 
 function knowledgeRowVisible(scope: EffectiveScope, row: JsonRecord): boolean {
-  return AuthorizationService.canRead(scope, {
+  if (row.evidence_ids_json !== undefined) return statementVisible(scope, row);
+  return [...stringArray(row.evidence_ids_json), ...(row.evidence_id ? [String(row.evidence_id)] : [])].every(evidenceId => evidenceVisible(scope, evidenceId)) && AuthorizationService.canRead(scope, {
     tenantId: String(row.tenant_id),
     securityLabel: String(row.security_label || 'internal'),
   });
@@ -173,7 +176,7 @@ export function getEntityTimeline(scope: EffectiveScope, entityId: string): Time
         WHERE e.tenant_id = ? AND e.id IN (${[...evidenceIds].map(() => '?').join(',')})`)
       .all(scope.tenantId, ...evidenceIds) as JsonRecord[]
     : [];
-  const visibleEvidence = evidenceRows.filter((row) => AuthorizationService.canRead(scope, {
+  const visibleEvidence = evidenceRows.filter((row) => evidenceVisible(scope, String(row.id)) && AuthorizationService.canRead(scope, {
     tenantId: String(row.tenant_id),
     collectionId: row.collection_id ? String(row.collection_id) : null,
     projectId: row.project_id ? String(row.project_id) : null,
@@ -213,6 +216,7 @@ export function getEntityTimeline(scope: EffectiveScope, entityId: string): Time
 
   const events: TimelineEvent[] = [];
   for (const version of versions) {
+    if (!verifiedSourceVersionReadable(scope, String(version.id), 0, true)) continue;
     const document = documentsById.get(String(version.document_id));
     if (!document) continue;
     const evidence = visibleEvidence

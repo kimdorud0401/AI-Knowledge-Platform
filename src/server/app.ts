@@ -44,6 +44,7 @@ import {
 } from './ontology.js';
 import { ContextPackError, buildContextPackAsync, compactContextPack, getContextPack, validateContextPack } from './context-pack.js';
 import { compareDocumentVersions, DocumentComparisonError, readDocumentVersion } from './document-comparison.js';
+import { verifiedSourceVersionReadable } from './source-lineage.js';
 import { KnowledgeSelectionError } from './knowledge-selection.js';
 import { listDocumentPage } from './document-list.js';
 import { createBackup, listBackups, verifyStoredArtifacts } from './backup.js';
@@ -102,7 +103,7 @@ import {
   verifySupplyChain,
 } from './supplychain.js';
 import type { AnswerResponse, EffectiveScope, Principal, SecurityLabel } from '../shared/types.js';
-import { entityVisible, evidenceVisible, materializedPageVisible } from './knowledge-visibility.js';
+import { entityVisible, evidenceVisible, materializedPageVisible, statementVisible } from './knowledge-visibility.js';
 
 type JsonRecord = Record<string, unknown>;
 
@@ -2258,7 +2259,7 @@ export function createApp() {
     const versionRows = getDb().prepare(`SELECT id, version, content_hash, parser_id, parser_version,
       ocr_confidence, ocr_regions, created_at FROM document_versions WHERE document_id = ? ORDER BY version DESC`)
       .all(String(row.id)) as JsonRecord[];
-    const versions = versionRows.map((version) => ({
+    const versions = versionRows.filter(version => verifiedSourceVersionReadable(scope, String(version.id), 0, true)).map((version) => ({
       ...version,
       ocr_regions: JSON.parse(String(version.ocr_regions || '[]')),
     }));
@@ -2266,9 +2267,11 @@ export function createApp() {
       analyzer_id, analyzer_version, embedding_version FROM fragments WHERE tenant_id=? AND document_id=? AND version_id IN
         (SELECT id FROM document_versions WHERE tenant_id=? AND document_id=? AND version=?) ORDER BY ordinal`)
       .all(scope.tenantId, String(row.id), scope.tenantId, String(row.id), Number(row.current_version));
-    const sensitivityFindings = getDb().prepare(`SELECT id, fragment_id, category, pattern_name, masked_sample, created_at
-      FROM sensitivity_findings WHERE tenant_id = ? AND document_id = ? ORDER BY created_at, id`)
-      .all(scope.tenantId, String(row.id));
+    const sensitivityFindings = getDb().prepare(`SELECT s.id, s.fragment_id, s.category, s.pattern_name, s.masked_sample, s.created_at, f.version_id
+      FROM sensitivity_findings s JOIN fragments f ON f.tenant_id=s.tenant_id AND f.id=s.fragment_id
+      WHERE s.tenant_id = ? AND s.document_id = ? ORDER BY s.created_at, s.id`)
+      .all(scope.tenantId, String(row.id)).filter(item => verifiedSourceVersionReadable(scope, String(item.version_id), 0, true))
+      .map(({version_id: _version, ...item}) => item);
     appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'document.read', resourceType: 'document', resourceId: String(row.id), correlationId, details: { versionCount: (versions as unknown[]).length } });
     const affectedPages = getDb().prepare(`SELECT DISTINCT p.id,p.title,p.status,p.stale,p.security_label,p.evidence_ids_json FROM materialized_pages p
       JOIN json_each(p.evidence_ids_json) refs JOIN evidence e ON e.id=refs.value AND e.tenant_id=p.tenant_id
@@ -2616,9 +2619,9 @@ export function createApp() {
       res.status(400).json(problem(400, 'KNOWLEDGE_STATUS_INVALID', 'Invalid knowledge status', 'The requested knowledge status is not supported.', correlationId));
       return;
     }
-    const row = getDb().prepare('SELECT id, tenant_id, knowledge_status, security_label FROM statements WHERE tenant_id = ? AND id = ?')
+    const row = getDb().prepare('SELECT * FROM statements WHERE tenant_id = ? AND id = ?')
       .get(scope.tenantId, req.params.id) as JsonRecord | undefined;
-    if (!row || !resourceVisible(scope, row)) {
+    if (!row || !statementVisible(scope, row)) {
       const notFound = indistinguishableNotFound();
       res.status(notFound.status).json(notFound.body);
       return;
@@ -2806,8 +2809,9 @@ export function createApp() {
       const statementIds = JSON.parse(String(row.statement_ids_json)) as string[];
       const statements = statementIds.length ? getDb().prepare(`SELECT * FROM statements WHERE tenant_id = ? AND id IN (${statementIds.map(() => '?').join(',')})`)
         .all(scope.tenantId, ...statementIds) as JsonRecord[] : [];
-      return { ...row, statement_ids: statementIds, statements: statements.filter((statement) => AuthorizationService.canRead(scope, { tenantId: String(statement.tenant_id), securityLabel: String(statement.security_label) })), statement_ids_json: undefined };
-    }).filter((row) => row.statements.length > 1);
+      const readable = statementIds.length > 1 && statements.length === statementIds.length && statements.every(statement => statementVisible(scope, statement));
+      return readable ? { ...row, statement_ids: statementIds, statements, statement_ids_json: undefined } : null;
+    }).filter(Boolean);
     res.json({ total: conflicts.length, conflicts });
   });
 

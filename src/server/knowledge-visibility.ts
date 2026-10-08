@@ -1,5 +1,6 @@
 import { getDb } from './db.js';
 import { AuthorizationService } from './authz.js';
+import { verifiedSourceVersionReadable } from './source-lineage.js';
 import type { EffectiveScope } from '../shared/types.js';
 
 type Row = Record<string, unknown>;
@@ -15,10 +16,10 @@ export function documentVisible(scope: EffectiveScope, documentId: string): bool
 }
 
 export function evidenceVisible(scope: EffectiveScope, evidenceId: string): boolean {
-  const row = getDb().prepare(`SELECT e.document_id, e.security_label, f.security_label AS fragment_label FROM evidence e
+  const row = getDb().prepare(`SELECT e.document_id, e.security_label, f.security_label AS fragment_label, f.version_id FROM evidence e
     JOIN fragments f ON f.tenant_id = e.tenant_id AND f.id = e.fragment_id WHERE e.tenant_id = ? AND e.id = ?`)
     .get(scope.tenantId, evidenceId) as Row | undefined;
-  return Boolean(row && documentVisible(scope, String(row.document_id)) && [row.security_label, row.fragment_label]
+  return Boolean(row && documentVisible(scope, String(row.document_id)) && verifiedSourceVersionReadable(scope, String(row.version_id)) && [row.security_label, row.fragment_label]
     .every((label) => AuthorizationService.canRead(scope, { tenantId: scope.tenantId, securityLabel: String(label) })));
 }
 
@@ -33,14 +34,14 @@ function pageEvidenceIds(row: Row): string[] {
 
 /** Curator review only. Deleted evidence never becomes eligible for answers, publication or fact checks. */
 export function evidenceReadableForReview(scope:EffectiveScope,evidenceId:string):boolean {
-  const source=getDb().prepare(`SELECT e.document_id,e.security_label AS evidence_label,f.security_label AS fragment_label FROM evidence e
+  const source=getDb().prepare(`SELECT e.document_id,e.security_label AS evidence_label,f.security_label AS fragment_label,f.version_id FROM evidence e
     JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id WHERE e.tenant_id=? AND e.id=?
-    UNION ALL SELECT document_id,evidence_label,fragment_label FROM deleted_evidence_access WHERE tenant_id=? AND evidence_id=? LIMIT 1`)
+    UNION ALL SELECT document_id,evidence_label,fragment_label,version_id FROM deleted_evidence_access WHERE tenant_id=? AND evidence_id=? LIMIT 1`)
     .get(scope.tenantId,evidenceId,scope.tenantId,evidenceId) as Row|undefined;
   if(!source)return false;
   const document=getDb().prepare('SELECT * FROM documents WHERE tenant_id=? AND id=?').get(scope.tenantId,String(source.document_id)) as Row|undefined;
-  return Boolean(document&&AuthorizationService.canRead(scope,{tenantId:scope.tenantId,collectionId:String(document.collection_id),
-    projectId:document.project_id?String(document.project_id):null,securityLabel:String(document.security_label),resourceType:'document',resourceId:String(document.id)})
+  return Boolean(document&&(!source.version_id||verifiedSourceVersionReadable(scope,String(source.version_id),0,true))&&AuthorizationService.canRead(scope,{tenantId:scope.tenantId,collectionId:String(document.collection_id),
+    projectId:document.project_id?String(document.project_id):null,securityLabel:String(document.security_label),resourceType:'document',resourceId:String(document.id)},0,true)
     &&[source.evidence_label,source.fragment_label].every(label=>AuthorizationService.canRead(scope,{tenantId:scope.tenantId,securityLabel:String(label)})));
 }
 
@@ -74,6 +75,16 @@ export function entityVisible(scope: EffectiveScope, row: Row): boolean {
     securityLabel: String(row.security_label), status: String(row.status),
   }) && (row.type !== 'Document' || documentVisible(scope, String(row.external_id)))
     && (!row.evidence_id || evidenceVisible(scope, String(row.evidence_id)));
+}
+
+export function statementVisible(scope: EffectiveScope, row: Row): boolean {
+  if (row.tenant_id !== scope.tenantId || !AuthorizationService.canRead(scope, {tenantId: scope.tenantId, securityLabel: String(row.security_label)})) return false;
+  let evidenceIds: unknown;
+  try {evidenceIds = JSON.parse(String(row.evidence_ids_json || '[]'));} catch {return false;}
+  if (!Array.isArray(evidenceIds) || row.deprecation_reason === 'source_deleted' && !evidenceIds.length
+    || !evidenceIds.every(evidenceId => typeof evidenceId === 'string' && evidenceVisible(scope, evidenceId))) return false;
+  const subject = row.subject_id ? getDb().prepare('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId, String(row.subject_id)) as Row | undefined : undefined;
+  return !row.subject_id || Boolean(subject && entityVisible(scope, subject));
 }
 
 export function relationVisible(scope: EffectiveScope, row: Row): boolean {

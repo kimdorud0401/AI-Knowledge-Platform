@@ -12985,7 +12985,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Human curator only. Source rollback requires an unchanged target revision, restores exact stored original bytes as a new version (or deletes a newly created source), and retains original proof lineage and stale state. It does not restore source trust automatically."
       }
     },
     "/tasks": {
@@ -15472,7 +15473,8 @@
             "type": "string",
             "enum": [
               "wiki",
-              "faq"
+              "faq",
+              "source"
             ]
           }
         },
@@ -15489,7 +15491,7 @@
       ],
       "get": {
         "operationId": "getKnowledgeChangeTarget",
-        "summary": "Read the current Wiki/FAQ snapshot and server revision for an update proposal",
+        "summary": "Read the current source/Wiki/FAQ snapshot and server revision for an update proposal",
         "description": "Curator access required; Agent connections need knowledge:propose. Current source ACL is checked before returning the snapshot. Supply revision as base_revision in a subsequent proposal. Concurrent edits reject the proposal. This read performs no mutation.",
         "responses": {
           "200": {
@@ -15509,7 +15511,8 @@
                       "type": "string",
                       "enum": [
                         "wiki",
-                        "faq"
+                        "faq",
+                        "source"
                       ]
                     },
                     "target_id": {
@@ -16009,7 +16012,8 @@
           "target_type": {
             "enum": [
               "wiki",
-              "faq"
+              "faq",
+              "source"
             ]
           },
           "target_id": {
@@ -16018,7 +16022,7 @@
           "base_revision": {
             "type": "string",
             "pattern": "^[a-f0-9]{64}$",
-            "description": "Required with target_id; hash returned by page-management."
+            "description": "Required with target_id; use revision from GET /knowledge-change-targets/{type}/{id} or knowledge.get_change_target."
           },
           "title": {
             "type": "string",
@@ -16093,8 +16097,68 @@
                 }
               }
             }
+          },
+          "collection_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,100}$",
+            "description": "Required only when creating a source; destination must be an existing readable collection. Existing sources retain their collection and project."
+          },
+          "project_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,100}$",
+            "description": "Optional project for a new source. Must be readable within the connection scope."
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "target_id"
+              ]
+            },
+            "then": {
+              "required": [
+                "base_revision"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "target_type": {
+                  "const": "source"
+                }
+              },
+              "not": {
+                "required": [
+                  "target_id"
+                ]
+              }
+            },
+            "then": {
+              "required": [
+                "collection_id"
+              ]
+            },
+            "else": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "collection_id"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "project_id"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "description": "Only complete extractive claims that pass server evidence consistency, source trust, independence, time, conflict and current ACL checks apply automatically. Source outputs are AI-derived records, never independent proof. Connector-managed sources cannot be overwritten. Source writes and proof lineage are one transaction; current source state is rechecked immediately before commit."
       },
       "KnowledgeChange": {
         "type": "object",
@@ -16113,7 +16177,8 @@
           "target_type": {
             "enum": [
               "wiki",
-              "faq"
+              "faq",
+              "source"
             ]
           },
           "target_id": {
@@ -16178,6 +16243,29 @@
               "string",
               "null"
             ]
+          },
+          "source_review": {
+            "type": "object",
+            "required": [
+              "stale",
+              "reason",
+              "is_current"
+            ],
+            "description": "Present for applied source versions. Describes the historical applied version; is_current is false if the document has been replaced or deleted. Stale current sources are excluded from normal reads/search/answers; review history still requires original source and destination ACLs.",
+            "properties": {
+              "stale": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "is_current": {
+                "type": "boolean"
+              }
+            }
           }
         }
       },

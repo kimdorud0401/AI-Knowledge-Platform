@@ -60,7 +60,11 @@ API 계약은 `GET /api/v1/openapi.json`, MCP endpoint는 `POST /mcp`다. 운영
 
 용량 게이트는 `npm.cmd run benchmark:full`, 수집 처리량은 `npm.cmd run benchmark:ingest`로 재현한다. 66개 다국어·자료 범위 Golden query와 UAT-01~08은 `npm.cmd run check`에 포함된다.
 
-기존 Wiki·FAQ를 원격 Agent로 갱신하려면 먼저 `knowledge.get_change_target`(REST: `GET /api/v1/knowledge-change-targets/{wiki|faq}/{id}`)으로 현재 내용과 `revision`을 받는다. 이 값을 `knowledge.propose_change`의 `base_revision`으로 전달하면 중간 편집을 덮어쓰지 않는다. 대상 조회와 변경 제안 모두 현재 자료 접근 권한과 `knowledge:propose` 연결 권한을 검사한다.
+기존 원문·Wiki·FAQ를 원격 Agent로 갱신하려면 먼저 `knowledge.get_change_target`(REST: `GET /api/v1/knowledge-change-targets/{source|wiki|faq}/{id}`)으로 현재 내용과 `revision`을 받는다. 이 값을 `knowledge.propose_change`의 `base_revision`으로 전달하면 중간 편집을 덮어쓰지 않는다. 대상 조회와 변경 제안 모두 현재 자료 접근 권한과 `knowledge:propose` 연결 권한을 검사한다.
+
+`target_type: "source"`로 새 원문을 만들 때는 접근 가능한 기존 `collection_id`를 지정한다. 기존 원문은 저장 위치를 유지하며, 외부 연결기 관리 원문은 원래 서비스에서 변경한다. 검증한 문장으로 생성된 원문은 AI 파생 자료로 기록하므로 독립된 사실 근거로 다시 사용할 수 없다. 원문·검증 계보·반영 이력을 한 번에 저장하고, 저장 직전에 권한·근거·대상 버전을 다시 확인한다.
+
+자동 생성 원문을 읽으려면 저장 위치와 원래 근거 모두에 접근할 수 있어야 한다. 근거의 버전·신뢰·유효기간이 바뀌면 해당 반영 버전은 재검토 대상이 되며, 현재 사용 중인 버전이면 검색·답변에서 제외된다. 과거 본문·근거·이력에도 당시 근거의 현재 접근 권한을 적용한다. 사람이 복구하면 이전 파일을 새 버전으로 보존하며 과거 파생 계보와 재검토 상태를 유지한다. 이 기능은 원문 문장과 출처 정책의 일치 검사이며 범용 의미 판단을 완료한 것은 아니다.
 
 ## 기본 자료 팩 일괄 관리
 

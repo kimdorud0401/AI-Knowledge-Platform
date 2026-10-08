@@ -55,6 +55,8 @@ export interface IngestInput {
   actingPrincipal?: Principal;
   provenance?: Pick<ProvenanceInput, 'actorKind' | 'contentOrigin' | 'originalUrl' | 'derivedFrom'>;
   allowRestore?: boolean;
+  /** Internal synchronous hooks: validate and record a compound change in the ingest transaction. */
+  commit?: { check: () => void; record: (result: IngestResult) => void };
 }
 
 export interface IngestResult {
@@ -402,13 +404,16 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
   const duplicate = findExisting();
   assertExistingAccess(duplicate);
   checkDuplicateTarget(duplicate);
-  if (duplicate && duplicate.status !== 'deleted') {
-    transaction(() => syncDocumentKnowledge(input.tenantId, duplicate.id, !input.deferKnowledgePackSync));
+  const unchanged = (row: Existing | undefined): row is Existing => Boolean(row && row.status !== 'deleted' && (!input.documentId || row.title === input.title));
+  const reuse = (row: Existing, jobId = ''): IngestResult => {
+    const version = db.prepare('SELECT id FROM document_versions WHERE document_id = ? AND version = ?').get(row.id, row.current_version) as { id: string };
+    const count = db.prepare('SELECT count(*) AS count FROM fragments WHERE document_id = ? AND version_id = ?').get(row.id,version.id) as { count: number };
+    const result: IngestResult = {documentId:row.id,versionId:version.id,jobId,status:'duplicate',fragmentCount:count.count,contentHash};
+    transaction(() => { input.commit?.check(); syncDocumentKnowledge(input.tenantId,row.id,!input.deferKnowledgePackSync); input.commit?.record(result); });
     invalidateSearchCache();
-    const version = db.prepare('SELECT id FROM document_versions WHERE document_id = ? AND version = ?').get(duplicate.id, duplicate.current_version) as { id: string };
-    const count = db.prepare('SELECT count(*) AS count FROM fragments WHERE document_id = ?').get(duplicate.id) as { count: number };
-    return { documentId: duplicate.id, versionId: version.id, jobId: '', status: 'duplicate', fragmentCount: count.count, contentHash };
-  }
+    return result;
+  };
+  if (unchanged(duplicate)) return reuse(duplicate);
 
   const jobId = id('job');
   const createdAt = nowIso();
@@ -418,6 +423,7 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
   assertIngestAccess(input);
   if (!store.exists(objectPath)) store.write(objectPath, input.buffer, { overwrite: false });
   const ingestCheckpoint = {
+    callerManaged: Boolean(input.commit),
     contentHash, objectPath,
     input: {
       title: input.title, filename: input.filename, mimeType: input.mimeType, collectionId: input.collectionId,
@@ -447,13 +453,10 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
     assertExistingAccess(existingByHash);
     const existingById = checkTarget();
     checkDuplicateTarget(existingByHash);
-    if (existingByHash && existingByHash.status !== 'deleted') {
-      transaction(() => syncDocumentKnowledge(input.tenantId, existingByHash.id, !input.deferKnowledgePackSync));
-      invalidateSearchCache();
-      const version = db.prepare('SELECT id FROM document_versions WHERE document_id = ? AND version = ?').get(existingByHash.id, existingByHash.current_version) as { id: string };
-      const count = db.prepare('SELECT count(*) AS count FROM fragments WHERE document_id = ?').get(existingByHash.id) as { count: number };
+    if (unchanged(existingByHash)) {
+      const result = reuse(existingByHash,jobId);
       db.prepare("UPDATE jobs SET resource_id = ?, status = 'completed', stage = 'duplicate', progress = 1, updated_at = ? WHERE id = ?").run(existingByHash.id, nowIso(), jobId);
-      return { documentId: existingByHash.id, versionId: version.id, jobId, status: 'duplicate', fragmentCount: count.count, contentHash };
+      return result;
     }
     const existing = existingById || existingByHash;
     if (existing) input = { ...input, collectionId: existing.collection_id, projectId: existing.project_id || undefined };
@@ -468,6 +471,7 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
     const language = input.language || parsed.language;
 
     transaction((tx) => {
+      input.commit?.check();
       checkTarget();
       if (existing) {
         const previousEvidence = `SELECT e.id FROM evidence e JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id
@@ -579,6 +583,7 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
         .run(input.collectionId, input.tenantId, nowIso(), input.collectionId);
       tx.prepare("UPDATE jobs SET resource_id = ?, status = 'completed', stage = 'published', progress = 1, checkpoint_json = ?, updated_at = ? WHERE id = ?")
         .run(documentId, JSON.stringify({ documentId, versionId, fragmentCount: chunks.length }), nowIso(), jobId);
+      input.commit?.record({documentId,versionId,jobId,status:'indexed',fragmentCount:chunks.length,contentHash});
     });
     invalidateSearchCache();
     return { documentId, versionId, jobId, status: 'indexed', fragmentCount: chunks.length, contentHash };
@@ -596,7 +601,8 @@ export async function retryIngestJob(jobId: string, tenantId: string, principalI
   const row = db.prepare("SELECT * FROM jobs WHERE id = ? AND tenant_id = ? AND job_type = 'ingest' AND status = 'failed'")
     .get(jobId, tenantId) as { checkpoint_json: string; attempts: number } | undefined;
   if (!row) throw new IngestError('JOB_NOT_RETRYABLE', '실패 상태의 수집 Job을 찾을 수 없습니다.', 409);
-  const checkpoint = JSON.parse(row.checkpoint_json) as { objectPath?: string; input?: Record<string, unknown> };
+  const checkpoint = JSON.parse(row.checkpoint_json) as { callerManaged?: boolean; objectPath?: string; input?: Record<string, unknown> };
+  if (checkpoint.callerManaged) throw new IngestError('JOB_CALLER_RETRY_REQUIRED', '원래 기본 자료 변경 화면에서 최신 내용을 확인하고 재시도하세요.',409);
   if (!checkpoint.objectPath || !checkpoint.input) throw new IngestError('JOB_CHECKPOINT_INCOMPLETE', '재시도에 필요한 원본과 Checkpoint가 없습니다.', 409);
   assertTenantActive(tenantId);
   if (accessScope && !AuthorizationService.canRead(accessScope, {
@@ -695,6 +701,11 @@ export function deleteDocumentCascade(input: DeleteDocumentCascadeInput): Delete
       .get(input.tenantId, input.documentId) as { count: number }).count);
     const evidenceRows = tx.prepare('SELECT id FROM evidence WHERE tenant_id = ? AND document_id = ?')
       .all(input.tenantId, input.documentId) as Array<{ id: string }>;
+    // Retain ACL metadata, never deleted source text, so a curator can repair stale pages.
+    tx.prepare(`INSERT OR IGNORE INTO deleted_evidence_access(tenant_id,evidence_id,document_id,evidence_label,fragment_label,deleted_at)
+      SELECT e.tenant_id,e.id,e.document_id,e.security_label,f.security_label,? FROM evidence e
+      JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id WHERE e.tenant_id=? AND e.document_id=?`)
+      .run(deletedAt,input.tenantId,input.documentId);
     const deletedEvidenceIds = new Set(evidenceRows.map((row) => row.id));
     const affectedIds = new Set<string>([input.documentId, ...deletedEvidenceIds]);
     const entities = tx.prepare("SELECT id FROM entities WHERE tenant_id = ? AND type = 'Document' AND external_id = ?").all(input.tenantId, input.documentId) as Array<{ id: string }>;

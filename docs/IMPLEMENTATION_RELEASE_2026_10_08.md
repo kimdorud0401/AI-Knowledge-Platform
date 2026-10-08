@@ -102,4 +102,13 @@
 - 전체 69개 파일에서 **351개 통과, 성능 항목 1개 판정 보류**였다(`output/bundled-review-full-tests.log`, `.json`). 해당 성능 항목은 별도 실행에서 통과했다(`output/bundled-review-performance.log`). 타입 검사와 제품 빌드도 통과했다. 불확실했던 성능 실행을 통과로 계산하지 않는다.
 - 브라우저에서 현재 원문의 7일과 배포 변경의 14일 비교, 사용자 Wiki 초안 보존 및 편집 이동을 확인했다. 화면 증거는 `output/bundled-source-comparison.png`다.
 
+### 기본 자료 항목의 명시적 처리
+
+- 비교한 항목에 판단 근거를 남기고 원문 설치·갱신·복원·삭제 또는 이번 배포 보류를 실행한다. 저장 직전에 원문/Wiki/배포 hash/현재 권한을 다시 검사한다. 원문 버전과 설치 기준·요청 키·처리 이력은 같은 트랜잭션에 저장한다. 이력 저장 실패도 원문 변경을 되돌린다. 같은 요청의 중복 제출과 응답 유실 재시도는 한 번만 반영한다.
+- 사용자 Wiki 본문을 보존하고 새 Wiki는 초안으로 만든다. 새 원문은 출처 미검토 상태이며, 원문을 설치했다는 이유로 사실 검증을 통과한 것으로 처리하지 않는다. 갱신·복원한 근거와 이전 Wiki 사이에는 재검토 상태를 유지한다. 일반 수집 작업 재시도로 이 검사를 우회할 수 없다.
+- 삭제된 근거의 문서 ID·보안 등급 메타데이터만 남겨 관리자가 기존 Wiki를 복구 검토할 수 있게 했다. 원문 내용은 이 기록에 복사하지 않는다. 현재 문서 ACL과 당시 근거 보안 등급을 함께 검사하며 삭제 근거는 답변·게시·사실 검증에서 계속 제외한다. 이전 배포에서 이미 삭제되어 접근 기록이 없는 근거의 연결을 추정 복원하지 않는다.
+- 브라우저에서 원문 7일→14일 갱신, 새 항목 설치, 삭제·명시적 복원, 기존 7일 Wiki 본문 보존 및 편집 연결을 확인했다(`output/bundled-source-restored.png`). 관련 기능·권한·복구·접근성·API 계약 **36개 검사 통과**, `tsc -b`와 Vite 빌드 통과.
+- 최초 전체 실행은 362개 중 361개 통과, 체크박스 접근성 검사 1개 실패였다(`output/bundled-operations-full-tests.log`). 접근 가능한 이름을 명시하고 해당 검사를 재검증했다. 최종 전체 실행은 **70개 파일, 361개 통과, 성능 측정 1개 판정 보류**였다(`output/bundled-operations-final-tests.log`, `.json`). 보류된 성능 항목은 단독 실행에서 통과했다(`output/bundled-operations-performance.log`).
+- 팩 전체의 일괄 설치/삭제, 사용자 수정과 배포본의 자동 병합, 검증된 팩 변경의 자동 게시 경로는 남아 있다. F01과 지식팩 전체 완료 조건을 아직 완료로 표시하지 않는다.
+
 화면 증거는 저장소에서 제외되는 `output/document-versions-v3-desktop.png`, `output/document-versions-mobile.png`, `output/agent-connection-issued.png`, `output/agent-connection-revoked.png`에 저장했다.

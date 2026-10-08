@@ -87,7 +87,7 @@ export async function seedWorldHistory(): Promise<void> {
     .run(tenantId, tenantId === 'acme' ? 'Acme Knowledge Lab' : tenantId, timestamp);
   const tenant = db.prepare('SELECT status FROM tenants WHERE id = ?').get(tenantId) as { status: string } | undefined;
   if (!tenant || tenant.status !== 'active') return;
-  if (!beginBundledPack(tenantId,'world-history')) return;
+  if (!beginBundledPack(tenantId,'world-history',collectionId)) return;
   db.prepare(`INSERT OR IGNORE INTO collections (id, tenant_id, name, description, updated_at)
     VALUES (?, ?, '세계사', '세계사 주제 Wiki와 근거가 연결된 역사 지식 그래프', ?)`)
     .run(collectionId, tenantId, timestamp);

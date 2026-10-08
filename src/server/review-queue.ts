@@ -2,7 +2,7 @@ import { getDb, transaction } from './db.js';
 import { AuthorizationService } from './authz.js';
 import { appendAudit } from './audit.js';
 import { feedbackVisible, updateFeedbackStatus } from './feedback.js';
-import { evidenceVisible, materializedPageVisible } from './knowledge-visibility.js';
+import { evidenceVisible, evidenceReadableForReview, materializedPageVisible } from './knowledge-visibility.js';
 import { id, nowIso, sha256 } from './id.js';
 import { decryptTenantSecret, encryptTenantSecret } from './enterprise.js';
 import { isTenantEncryptedField } from './crypto.js';
@@ -16,14 +16,6 @@ export class ReviewQueueError extends Error {
 }
 export const canReviewKnowledge = (principal: Principal) => !principal.agent && principal.roles.some((role) => ['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role));
 const revision = (row: Row) => sha256(JSON.stringify(row));
-function sourceReadableForReview(scope: EffectiveScope, evidenceId: string): boolean {
-  const source = getDb().prepare(`SELECT d.*,e.security_label AS evidence_label,f.security_label AS fragment_label FROM evidence e
-    JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id JOIN documents d ON d.tenant_id=e.tenant_id AND d.id=e.document_id
-    WHERE e.tenant_id=? AND e.id=?`).get(scope.tenantId, evidenceId) as Row | undefined;
-  return Boolean(source && AuthorizationService.canRead(scope, { tenantId: scope.tenantId, collectionId: source.collection_id, projectId: source.project_id,
-    securityLabel: source.security_label, resourceType: 'document', resourceId: source.id }) && [source.evidence_label,source.fragment_label]
-      .every((label) => AuthorizationService.canRead(scope, { tenantId: scope.tenantId, securityLabel: label })));
-}
 function readItem(principal: Principal, scope: EffectiveScope, kind: Kind, itemId: string): Row {
   if (!Object.hasOwn(tables, kind)) throw new ReviewQueueError('INVALID_ARGUMENT', '검토 항목 유형을 확인하세요.');
   const row = getDb().prepare(`SELECT * FROM ${tables[kind]} WHERE tenant_id=? AND id=?`).get(scope.tenantId, itemId) as Row | undefined;
@@ -31,7 +23,7 @@ function readItem(principal: Principal, scope: EffectiveScope, kind: Kind, itemI
     : kind === 'feedback' ? canReviewKnowledge(principal) && feedbackVisible(scope, row as any)
     : canReviewKnowledge(principal) && ['wiki','faq'].includes(row.page_type) && row.status !== 'deleted'
       && AuthorizationService.canRead(scope, { tenantId: scope.tenantId, securityLabel: row.security_label })
-      && (JSON.parse(row.evidence_ids_json || '[]') as string[]).every((entry) => sourceReadableForReview(scope, entry)));
+      && (JSON.parse(row.evidence_ids_json || '[]') as string[]).every((entry) => evidenceReadableForReview(scope, entry)));
   if (!allowed) throw new ReviewQueueError('RESOURCE_NOT_FOUND', '검토 항목을 찾을 수 없습니다.', 404);
   return row;
 }

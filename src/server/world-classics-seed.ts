@@ -42,7 +42,7 @@ export async function seedWorldClassics(): Promise<void> {
     .run(tenantId, tenantId === 'acme' ? 'Acme Knowledge Lab' : tenantId, timestamp);
   const tenant = db.prepare('SELECT status FROM tenants WHERE id = ?').get(tenantId) as { status: string } | undefined;
   if (!tenant || tenant.status !== 'active') return;
-  if (!beginBundledPack(tenantId,'world-classics')) return;
+  if (!beginBundledPack(tenantId,'world-classics',collectionId)) return;
   db.prepare(`INSERT OR IGNORE INTO collections (id, tenant_id, name, description, updated_at)
     VALUES (?, ?, '세계 고전 문학', '고전문학 작품·저자·주제와 원문 근거를 연결한 지식', ?)`)
     .run(collectionId, tenantId, timestamp);

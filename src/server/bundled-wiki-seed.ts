@@ -22,7 +22,7 @@ export async function seedBundledWiki(input: {
   const timestamp = nowIso();
   db.prepare('INSERT OR IGNORE INTO tenants (id,name,created_at) VALUES (?,?,?)').run(tenantId, tenantId, timestamp);
   if (db.prepare('SELECT status FROM tenants WHERE id = ?').get(tenantId)?.status !== 'active') return;
-  if (!beginBundledPack(tenantId,input.key)) return;
+  if (!beginBundledPack(tenantId,input.key,input.collectionId)) return;
   db.prepare(`INSERT OR IGNORE INTO collections (id,tenant_id,name,description,updated_at) VALUES (?,?,?,?,?)`)
     .run(input.collectionId, tenantId, input.collectionName, input.description, timestamp);
   db.prepare(`INSERT OR IGNORE INTO collection_policies

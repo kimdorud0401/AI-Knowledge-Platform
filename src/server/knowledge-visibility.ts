@@ -31,6 +31,19 @@ function pageEvidenceIds(row: Row): string[] {
   }
 }
 
+/** Curator review only. Deleted evidence never becomes eligible for answers, publication or fact checks. */
+export function evidenceReadableForReview(scope:EffectiveScope,evidenceId:string):boolean {
+  const source=getDb().prepare(`SELECT e.document_id,e.security_label AS evidence_label,f.security_label AS fragment_label FROM evidence e
+    JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id WHERE e.tenant_id=? AND e.id=?
+    UNION ALL SELECT document_id,evidence_label,fragment_label FROM deleted_evidence_access WHERE tenant_id=? AND evidence_id=? LIMIT 1`)
+    .get(scope.tenantId,evidenceId,scope.tenantId,evidenceId) as Row|undefined;
+  if(!source)return false;
+  const document=getDb().prepare('SELECT * FROM documents WHERE tenant_id=? AND id=?').get(scope.tenantId,String(source.document_id)) as Row|undefined;
+  return Boolean(document&&AuthorizationService.canRead(scope,{tenantId:scope.tenantId,collectionId:String(document.collection_id),
+    projectId:document.project_id?String(document.project_id):null,securityLabel:String(document.security_label),resourceType:'document',resourceId:String(document.id)})
+    &&[source.evidence_label,source.fragment_label].every(label=>AuthorizationService.canRead(scope,{tenantId:scope.tenantId,securityLabel:String(label)})));
+}
+
 export function materializedPageEvidenceAvailable(tenantId: string, row: Row): boolean {
   if (String(row.tenant_id) !== tenantId || Number(row.stale || 0) !== 0) return false;
   const evidenceIds = pageEvidenceIds(row);

@@ -599,6 +599,26 @@ CREATE TABLE IF NOT EXISTS bundled_seed_events (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_bundled_seed_events ON bundled_seed_events(tenant_id,pack_key,created_at DESC,id DESC);
+CREATE TABLE IF NOT EXISTS deleted_evidence_access (
+  tenant_id TEXT NOT NULL,
+  evidence_id TEXT NOT NULL,
+  document_id TEXT NOT NULL,
+  evidence_label TEXT NOT NULL,
+  fragment_label TEXT NOT NULL,
+  deleted_at TEXT NOT NULL,
+  PRIMARY KEY(tenant_id,evidence_id)
+);
+CREATE TABLE IF NOT EXISTS bundled_entry_operations (
+  tenant_id TEXT NOT NULL,
+  principal_id TEXT NOT NULL,
+  request_key TEXT NOT NULL,
+  request_hash TEXT NOT NULL,
+  pack_key TEXT NOT NULL,
+  entry_key TEXT NOT NULL,
+  result_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY(tenant_id,principal_id,request_key)
+);
 CREATE INDEX IF NOT EXISTS idx_evidence_fragment_anchor ON evidence(tenant_id, fragment_id, created_at, id);
 
 CREATE TABLE IF NOT EXISTS wiki_categories (
@@ -1543,6 +1563,10 @@ function applyDefensiveMigrations(db: DatabaseSync): void {
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_task_request_key ON tasks(tenant_id,principal_id,request_key) WHERE request_key IS NOT NULL');
   db.exec('CREATE INDEX IF NOT EXISTS idx_task_owner_created ON tasks(tenant_id,principal_id,created_at DESC,id DESC)');
   const changeColumns = new Set((db.prepare('PRAGMA table_info(knowledge_changes)').all() as Array<{ name: string }>).map((column) => column.name));
+  const bundledColumns = new Set((db.prepare('PRAGMA table_info(bundled_seed_entries)').all() as Array<{name:string}>).map(column=>column.name));
+  if (!bundledColumns.has('reviewed_hash')) db.exec('ALTER TABLE bundled_seed_entries ADD COLUMN reviewed_hash TEXT');
+  const installationColumns=new Set((db.prepare('PRAGMA table_info(bundled_pack_installations)').all() as Array<{name:string}>).map(column=>column.name));
+  if(!installationColumns.has('collection_id'))db.exec('ALTER TABLE bundled_pack_installations ADD COLUMN collection_id TEXT');
   if (!changeColumns.has('task_id')) db.exec('ALTER TABLE knowledge_changes ADD COLUMN task_id TEXT');
   // Legacy originals keep their immutable hash, but receive no inferred trust or authorship.
   db.exec(`INSERT OR IGNORE INTO source_provenance

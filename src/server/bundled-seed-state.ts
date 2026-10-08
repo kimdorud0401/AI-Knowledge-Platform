@@ -13,13 +13,16 @@ interface BundledEntry {
 type Row = Record<string, any>;
 
 /** A completed pack never treats newly shipped entries as a fresh installation. */
-export function beginBundledPack(tenantId: string, packKey: string): boolean {
+export function beginBundledPack(tenantId: string, packKey: string, collectionId?:string): boolean {
   return transaction((db) => {
     const existing = db.prepare('SELECT * FROM bundled_pack_installations WHERE tenant_id=? AND pack_key=?').get(tenantId,packKey);
-    if (existing) return Boolean(existing.enabled);
+    if (existing) {
+      if(collectionId&&!existing.collection_id)db.prepare('UPDATE bundled_pack_installations SET collection_id=? WHERE tenant_id=? AND pack_key=?').run(collectionId,tenantId,packKey);
+      return Boolean(existing.enabled);
+    }
     const prior = db.prepare(`SELECT 1 FROM materialized_pages WHERE tenant_id=? AND generator_version=? LIMIT 1`).get(tenantId,`${packKey}-pack@1`);
     const at = nowIso();
-    db.prepare('INSERT INTO bundled_pack_installations VALUES (?,?,1,?,?)').run(tenantId,packKey,at,prior ? at : null);
+    db.prepare('INSERT INTO bundled_pack_installations(tenant_id,pack_key,enabled,started_at,completed_at,collection_id) VALUES (?,?,1,?,?,?)').run(tenantId,packKey,at,prior ? at : null,collectionId||null);
     return true;
   });
 }

@@ -4,7 +4,7 @@ import { context } from '../http/context.js';
 import { getDb, transaction } from '../db.js';
 import { id, nowIso, sha256 } from '../id.js';
 import { AuthorizationService } from '../authz.js';
-import { evidenceVisible, entityVisible } from '../knowledge-visibility.js';
+import { evidenceVisible, evidenceReadableForReview, entityVisible } from '../knowledge-visibility.js';
 import { adapterRegistry } from '../adapters.js';
 import { createApproval } from '../approvals.js';
 import { assertOntologyRelation, getEffectiveOntology, getOntologyPack } from '../ontology.js';
@@ -50,9 +50,9 @@ function wikiSummary(content: string, title: string): string {
   return summaryText.replace(/^\s*>\s?/gmu, '').slice(0, 10000);
 }
 
-function visible(scope: EffectiveScope, row: Row): boolean {
+function visible(scope: EffectiveScope, row: Row, review=false): boolean {
   return AuthorizationService.canRead(scope, { tenantId: row.tenant_id, securityLabel: row.security_label })
-    && (JSON.parse(row.evidence_ids_json || '[]') as string[]).every((eid) => evidenceVisible(scope, eid));
+    && (JSON.parse(row.evidence_ids_json || '[]') as string[]).every((eid) => review?evidenceReadableForReview(scope,eid):evidenceVisible(scope, eid));
 }
 function canManageKnowledge(principal: { roles: string[] }): boolean {
   return principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin', 'platform-admin'].includes(role));
@@ -103,7 +103,7 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
     const { scope, principal } = context(res);
     const curator = canManageKnowledge(principal);
     const pages = (getDb().prepare("SELECT * FROM materialized_pages WHERE tenant_id = ? AND page_type = 'wiki'").all(scope.tenantId) as Row[])
-      .filter((row) => visible(scope, row) && (curator || (['published', 'approved'].includes(row.status) && !row.stale)));
+      .filter((row) => visible(scope, row,curator) && (curator || (['published', 'approved'].includes(row.status) && !row.stale)));
     const counts = new Map<string, number>();
     let uncategorizedCount = 0;
     for (const page of pages) {
@@ -182,7 +182,7 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
   app.get('/api/v1/page-management', (_req, res) => {
     const { scope } = context(res);
     const rows = getDb().prepare('SELECT * FROM materialized_pages WHERE tenant_id = ? ORDER BY updated_at DESC').all(scope.tenantId) as Row[];
-    res.json({ pages: rows.filter((row) => visible(scope, row)).map(serialize) });
+    res.json({ pages: rows.filter((row) => visible(scope, row,true)).map(serialize) });
   });
   app.post('/api/v1/page-management', async (req, res) => {
     const { scope, correlationId } = context(res);
@@ -328,16 +328,16 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
   app.get('/api/v1/page-management/:id/revisions', (req, res) => {
     const { scope } = context(res);
     const row = getDb().prepare('SELECT * FROM materialized_pages WHERE tenant_id = ? AND id = ?').get(scope.tenantId, req.params.id) as Row | undefined;
-    if (!row || !visible(scope, row)) { res.status(404).json({ detail: '페이지를 찾을 수 없습니다.' }); return; }
+    if (!row || !visible(scope, row,true)) { res.status(404).json({ detail: '페이지를 찾을 수 없습니다.' }); return; }
     const revisions = (getDb().prepare('SELECT * FROM page_revisions WHERE tenant_id = ? AND page_id = ? ORDER BY rowid DESC').all(scope.tenantId, row.id) as Row[])
-      .map((rev): Row => ({ ...rev, page: JSON.parse(rev.snapshot_json) })).filter((rev) => visible(scope, rev.page))
+      .map((rev): Row => ({ ...rev, page: JSON.parse(rev.snapshot_json) })).filter((rev) => visible(scope, rev.page,true))
       .map((rev) => ({ id: rev.id, created_at: rev.created_at, created_by: rev.created_by, page: serialize(rev.page) }));
     res.json({ revisions });
   });
   app.patch('/api/v1/page-management/:id', (req, res) => {
     const { scope, correlationId } = context(res);
     const row = getDb().prepare('SELECT * FROM materialized_pages WHERE tenant_id = ? AND id = ?').get(scope.tenantId, req.params.id) as Row | undefined;
-    if (!row || !visible(scope, row)) { res.status(404).json({ detail: '페이지를 찾을 수 없습니다.' }); return; }
+    if (!row || !visible(scope, row,true)) { res.status(404).json({ detail: '페이지를 찾을 수 없습니다.' }); return; }
     if (req.body.revision !== serialize(row).revision) { res.status(409).json({ detail: '다른 사용자가 변경했습니다. 새로고침 후 다시 편집하세요.' }); return; }
     if (row.status === 'pending_approval') { res.status(409).json({ detail: '검토 중인 페이지는 편집할 수 없습니다. 승인 또는 반려 후 수정하세요.' }); return; }
     const categoryId = req.body.category_id === undefined ? (row.category_id ? String(row.category_id) : null)
@@ -361,7 +361,7 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
   app.post('/api/v1/page-management/:id/publish', (req, res) => {
     const { scope, principal, correlationId } = context(res);
     const row = getDb().prepare('SELECT * FROM materialized_pages WHERE tenant_id = ? AND id = ?').get(scope.tenantId, req.params.id) as Row | undefined;
-    if (!row || !visible(scope, row)) { res.status(404).json({ detail: '페이지를 찾을 수 없습니다.' }); return; }
+    if (!row || !visible(scope, row,true)) { res.status(404).json({ detail: '페이지를 찾을 수 없습니다.' }); return; }
     if (req.body.revision !== serialize(row).revision) { res.status(409).json({ detail: '페이지가 변경되었습니다. 내용을 다시 검토하세요.' }); return; }
     const approval = createApproval({ tenantId: scope.tenantId, requestedBy: principal, requestType: 'page_publish', riskLevel: 'R3',
       summary: `${row.title} 게시 검토`, action: { pageId: row.id, pageType: row.page_type }, preview: serialize(row),

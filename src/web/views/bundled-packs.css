@@ -23,5 +23,11 @@
 .bundled-history li { margin: 16px 0; }
 .bundled-history b, .bundled-history span { display: block; margin-top: 5px; }
 .bundled-history time, .bundled-history span { color: var(--ink-soft); }
+.bundled-operation { display: grid; gap: 16px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.bundled-operation h4, .bundled-operation p { margin: 0; }
+.bundled-operation p { font-size: 12px; color: var(--ink-soft); line-height: 1.8; }
+.bundled-operation textarea { width: 100%; padding: 12px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--surface); color: var(--ink); resize: vertical; }
+.bundled-operation button[type="submit"] { justify-self: start; }
+.bundled-operation .bundled-delete-confirm { display: flex; align-items: start; gap: 10px; line-height: 1.8; }
 @media (max-width: 1050px) { .bundled-layout { grid-template-columns: minmax(0,1fr); } .bundled-entry-list { max-height: 280px; overflow: auto; } }
 @media (max-width: 640px) { .bundled-comparison { grid-template-columns: minmax(0,1fr); } .bundled-detail { padding: 18px; } }

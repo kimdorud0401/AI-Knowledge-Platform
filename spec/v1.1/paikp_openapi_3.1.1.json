@@ -15034,6 +15034,128 @@
           }
         }
       }
+    },
+    "/bundled-packs/{key}/entries/{entryKey}/operations": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "key",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "path",
+          "name": "entryKey",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "operateBundledEntry",
+        "summary": "Explicit human-curator source install, update, restore, defer or deletion; preserves existing Wiki and unreviewed provenance",
+        "description": "Requires the revision from the current comparison. Recheck current user, ACL, source and Wiki inside the ingest transaction; request_key replays the same committed result. New Wiki pages remain drafts. Conflicts return 409. A generic ingest retry cannot bypass this operation.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "action",
+                  "revision",
+                  "reason",
+                  "request_key"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "install_source",
+                      "update_source",
+                      "restore_source",
+                      "keep_current",
+                      "delete_source"
+                    ]
+                  },
+                  "revision": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 2000
+                  },
+                  "request_key": {
+                    "type": "string",
+                    "pattern": "^[\\w.:-]{8,128}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Committed operation, source version and Wiki preservation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "operation_id": {
+                      "type": "string"
+                    },
+                    "action": {
+                      "type": "string"
+                    },
+                    "pack_key": {
+                      "type": "string"
+                    },
+                    "entry_key": {
+                      "type": "string"
+                    },
+                    "document_id": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "wiki_preserved": {
+                      "type": "boolean"
+                    },
+                    "created_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid scope, permission, cursor or unavailable resource",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

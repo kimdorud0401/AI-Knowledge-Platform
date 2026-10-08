@@ -5,7 +5,7 @@ import { nowIso } from './id.js';
 export function recoverInterruptedWork(): void {
   const at = nowIso();
   transaction((db) => {
-    db.prepare(`UPDATE tasks SET status = 'failed', result_json = ?, updated_at = ? WHERE status IN ('queued', 'running')`)
+    db.prepare(`UPDATE tasks SET status = 'failed', result_json = ?, updated_at = ? WHERE status IN ('queued', 'running') AND principal_snapshot_json IS NULL`)
       .run(JSON.stringify({ status: 'failed', code: 'PROCESS_INTERRUPTED', message: 'Execution was interrupted; inspect side effects before resubmission.' }), at);
     db.prepare("UPDATE jobs SET status = 'failed', stage = 'dead_letter', error = 'PROCESS_INTERRUPTED', updated_at = ? WHERE status IN ('queued', 'running')").run(at);
     // A persisted file-approval pause is resumable. In-flight side effects are not.

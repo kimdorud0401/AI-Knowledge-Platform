@@ -17,6 +17,7 @@ const reasonNames: Record<string, string> = {
   SOURCE_CHECK_BUDGET_EXCEEDED: '원문 분량이 검사 한도를 초과했습니다. 제안을 나누어 주세요.', VERIFIER_UNAVAILABLE: '검증을 완료하지 못했습니다. 다시 시도하세요.',
   AUTHORIZATION_CHANGED: '검증 중 Agent 권한이 변경되거나 회수되었습니다.', TARGET_UNAVAILABLE: '변경 대상을 더 이상 조회할 수 없습니다.', TARGET_REVISION_CHANGED: '검증 중 대상 지식이 편집되었습니다.',
   SOURCE_CHANGED_DURING_VERIFICATION: '검증 중 원문이나 출처 신뢰가 변경되었습니다.', TITLE_NOT_GROUNDED: '제목이 원문이나 검증된 주장에 근거하지 않습니다.',
+  TASK_CANCELLED: '검증 중 작업이 취소되어 반영하지 않았습니다.',
 };
 const explain = (reason: string) => reasonNames[reason] || `추가 검토가 필요합니다 (${reason}).`;
 const snapshotText = (snapshot: Json | null) => {

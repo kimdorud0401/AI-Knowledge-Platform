@@ -7,6 +7,8 @@ import { context, featureFlagScope, problem, type RequestContext } from './http/
 import { registerMcpRoutes } from './routes/mcp.js';
 import { registerAgentConnectionRoutes, registerAgentPublicRoutes } from './routes/agent-auth.js';
 import { registerKnowledgeChangeRoutes } from './routes/knowledge-changes.js';
+import { registerTaskRoutes } from './routes/tasks.js';
+import { TaskRuntimeError } from './task-control.js';
 import { SourceProvenanceError } from './source-provenance.js';
 import { KnowledgeChangeError } from './knowledge-changes.js';
 import { FactVerificationError } from './fact-verifier.js';
@@ -531,6 +533,7 @@ export function createApp() {
   });
   registerAgentConnectionRoutes(app);
   registerKnowledgeChangeRoutes(app);
+  registerTaskRoutes(app);
   app.use((req, res, next) => {
     const protectedPaths = new Set([
       'POST /api/v1/sessions',
@@ -3392,7 +3395,7 @@ export function createApp() {
     const correlationId = context(res)?.correlationId;
     if (error instanceof ContextPackError || error instanceof DocumentComparisonError || error instanceof KnowledgeSelectionError) { res.status(error.status).type('application/problem+json').json(problem(error.status, error.code, 'Request unavailable', error.message, correlationId)); return; }
     if (error instanceof ProviderError) { res.status(error.status).json(problem(error.status, error.code, 'Model provider failed', error.message, correlationId)); return; }
-    if (error instanceof SourceProvenanceError || error instanceof KnowledgeChangeError || error instanceof FactVerificationError) {
+    if (error instanceof SourceProvenanceError || error instanceof KnowledgeChangeError || error instanceof FactVerificationError || error instanceof TaskRuntimeError) {
       res.status(error.status).json(problem(error.status, error.code, 'Knowledge verification error', error.message, correlationId)); return;
     }
     if (error instanceof AgentAuthError || error instanceof AuthenticationError) {

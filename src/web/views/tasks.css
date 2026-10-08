@@ -1,0 +1,31 @@
+.task-form, .task-history, .task-result { padding: 24px; margin-bottom: 24px; }
+.task-form { display: grid; gap: 18px; }
+.task-form h2 { margin: 0; font-size: 17px; }
+.task-form label, .task-history label { display: grid; gap: 8px; font-size: 12px; font-weight: 600; }
+.task-form input, .task-form select, .task-form textarea, .task-history select { width: 100%; min-width: 0; padding: 10px 12px; min-height: 42px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--surface); color: var(--ink); font: inherit; }
+.task-form-top, .task-comparison-inputs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+.task-document-choice { display: grid; gap: 16px; min-width: 0; margin: 0 0 16px; border: 1px solid var(--line); padding: 16px; border-radius: 8px; }
+.task-document-choice legend { font-size: 13px; padding-inline: 6px; }
+.task-document-choice small { color: var(--ink-soft); }
+.task-submit { display: flex; gap: 20px; align-items: center; justify-content: space-between; }
+.task-submit p, .task-row p { font-size: 12px; line-height: 1.7; color: var(--ink-soft); }
+.task-submit .primary-button { flex: 0 0 auto; }
+.task-history .panel-head, .task-result .panel-head { padding: 0 0 16px; gap: 20px; }
+.task-history .panel-head label { min-width: 140px; }
+.task-row { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 22px 0; border-top: 1px solid var(--line); }
+.task-row > div:first-child { min-width: 0; }
+.task-row h3 { font-size: 14px; margin: 9px 0 6px; overflow-wrap: anywhere; }
+.task-row p { margin: 0; }
+.task-row small { font-size: 11px; color: var(--ink-soft); }
+.task-row-actions { display: flex; gap: 10px; flex: 0 0 auto; }
+.task-result > p, .task-result section { font-size: 14px; line-height: 1.9; }
+.task-result h3 { font-size: 15px; margin-top: 24px; }
+.task-report-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.task-result blockquote { border-left: 3px solid var(--line-strong); padding: 12px 18px; margin: 16px 0; }
+.task-result small { font-size: 11px; color: var(--ink-soft); overflow-wrap: anywhere; }
+@media (max-width: 620px) {
+  .task-form, .task-history, .task-result { padding: 18px; }
+  .task-form-top, .task-comparison-inputs { grid-template-columns: 1fr; }
+  .task-submit, .task-row { flex-direction: column; align-items: flex-start; }
+  .task-history .panel-head, .task-result .panel-head { align-items: flex-start; flex-direction: column; }
+}

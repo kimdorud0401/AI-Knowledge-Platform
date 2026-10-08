@@ -173,7 +173,7 @@ export function agentToolAllowed(principal: Principal, tool: { name: string; req
   if (!principal.agent) return true;
   const scopes = principal.agent.scopes;
   if (['knowledge.propose_change', 'knowledge.get_change'].includes(tool.name)) return scopes.includes('knowledge:propose');
-  if (['task.submit', 'task.status', 'task.cancel', 'task.result', 'run.start', 'run.status', 'run.complete'].includes(tool.name)) return scopes.includes('tasks:execute');
+  if (['task.submit', 'task.status', 'task.cancel', 'task.result', 'task.retry', 'run.start', 'run.status', 'run.complete'].includes(tool.name)) return scopes.includes('tasks:execute');
   return scopes.includes('knowledge:read') && tool.required_scopes.length > 0 && tool.required_scopes.every((scope) => readToolScopes.has(scope));
 }
 export function assertAgentHttpAccess(principal: Principal, method: string, path: string): void {
@@ -184,7 +184,7 @@ export function assertAgentHttpAccess(principal: Principal, method: string, path
   const query = /^\/api\/v1\/(?:ask|documents\/compare|sessions|context-packs(?:\/[^/]+\/compact)?)$/u;
   const upload = /^\/api\/v1\/documents(?:\/[^/]+\/versions)?$/u;
   const changes = /^\/api\/v1\/knowledge-changes(?:\/[^/]+)?$/u;
-  const tasks = /^\/api\/v1\/(?:tasks|runs)(?:\/[^/]+(?:\/(?:cancel|result))?)?$/u;
+  const tasks = /^\/api\/v1\/(?:tasks|runs)(?:\/[^/]+(?:\/(?:cancel|result|retry|complete|export))?)?$/u;
   if ((scopes.includes('knowledge:read') && ((method === 'GET' && read.test(path)) || (method === 'POST' && query.test(path))))
     || (scopes.includes('documents:write') && method === 'POST' && upload.test(path))
     || (scopes.includes('knowledge:propose') && ['GET', 'POST'].includes(method) && changes.test(path))

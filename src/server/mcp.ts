@@ -3,6 +3,8 @@ import { AgentAuthError, agentToolAllowed, assertAgentActive } from './agent-aut
 import { getKnowledgeChange, KnowledgeChangeError, submitKnowledgeChange } from './knowledge-changes.js';
 import { FactVerificationError } from './fact-verifier.js';
 import { getSourceProvenance, SourceProvenanceError } from './source-provenance.js';
+import { bindTaskDriver, cancelTask, createTask, getTaskRecord, referencedResourcesVisible, retryTask, taskResult, taskView } from './task-runtime.js';
+import { assertTaskActive, currentTaskId, TaskRuntimeError } from './task-control.js';
 import { documentVisible, entityVisible, evidenceVisible, materializedPageVisible, relationVisible } from './knowledge-visibility.js';
 import { result } from './mcp/result.js';
 import fs from 'node:fs';
@@ -100,6 +102,7 @@ const gatewayTools: ToolDefinition[] = [
     tool_name: { type: 'string', minLength: 1 },
     args: { type: 'object', default: {} },
     arguments: { type: 'object', default: {} },
+    request_key: { type: 'string', minLength: 8, maxLength: 128 },
     session_id: sessionProperty,
   }),
   gatewayTool('task.status', '비동기 Task 상태와 진행률을 조회합니다.', 'R0', {
@@ -110,6 +113,9 @@ const gatewayTools: ToolDefinition[] = [
   }, ['task_id']),
   gatewayTool('task.result', '완료된 비동기 Task 결과를 조회합니다.', 'R1', {
     task_id: { type: 'string', minLength: 1 }, session_id: sessionProperty,
+  }, ['task_id']),
+  gatewayTool('task.retry', '실패·취소한 작업을 현재 권한으로 재시도합니다. 이전 이력은 보존합니다.', 'R2', {
+    task_id: { type: 'string', minLength: 1 }, request_key: { type: 'string', minLength: 8, maxLength: 128 }, session_id: sessionProperty,
   }, ['task_id']),
   gatewayTool('run.start', '여러 Tool 호출과 하위 Task를 묶는 Agent Run을 시작합니다.', 'R2', {
     objective: { type: 'string' }, session_id: sessionProperty,
@@ -155,8 +161,7 @@ const baselineGrowthTools = new Set([
 ]);
 const hermesGrowthTools = new Set(['workflow.simulate', 'agent.delegate']);
 const orchestrationProfiles = new Set(['knowledge-orchestrator', 'knowledge-curator', 'workflow-operator', 'platform-admin']);
-const mutatingGatewayTools = new Set(['task.submit', 'task.cancel', 'run.start', 'run.complete']);
-const taskDispatchDelayMs = 100;
+const mutatingGatewayTools = new Set(['task.submit', 'task.cancel', 'task.retry', 'run.start', 'run.complete']);
 
 type MeteredOperation = 'model' | 'embedding' | 'rerank' | 'connector';
 
@@ -483,16 +488,6 @@ function storedJson(value: unknown): unknown {
   try { return JSON.parse(String(value)); } catch { return value; }
 }
 
-function taskForPrincipal(scope: EffectiveScope, taskId: string, sessionId?: string | null): JsonRecord {
-  const task = getDb().prepare(`SELECT * FROM tasks WHERE tenant_id = ? AND id = ?
-    AND (principal_id IS NULL OR principal_id = ?)`).get(scope.tenantId, taskId, scope.principalId) as JsonRecord | undefined;
-  if (!task) throw new ToolError('RESOURCE_NOT_FOUND', 'Task를 찾을 수 없습니다.', 404, 'Task not found');
-  if (task.session_id && String(task.session_id) !== sessionId) {
-    throw new ToolError('TASK_SESSION_MISMATCH', 'Task와 요청 Session이 일치하지 않습니다.', 409, 'Task session mismatch');
-  }
-  return task;
-}
-
 function agentRun(scope: EffectiveScope, runId: string, sessionId?: string | null): JsonRecord {
   const run = getDb().prepare('SELECT * FROM agent_runs WHERE tenant_id = ? AND id = ? AND principal_id = ?')
     .get(scope.tenantId, runId, scope.principalId) as JsonRecord | undefined;
@@ -513,94 +508,10 @@ function assertRunAcceptsWork(scope: EffectiveScope, runId: string, sessionId: s
   }
 }
 
-function taskView(task: JsonRecord): JsonRecord {
-  return {
-    task_id: String(task.id),
-    tool: String(task.tool),
-    status: String(task.status),
-    progress: Number(task.progress),
-    run_id: task.run_id == null ? null : String(task.run_id),
-    created_at: task.created_at,
-    updated_at: task.updated_at,
-  };
-}
-
-async function executeQueuedTask(
-  taskId: string,
-  toolName: string,
-  toolArgs: JsonRecord,
-  principal: Principal,
-  scope: EffectiveScope,
-  sessionId: string | null,
-  runId?: string,
-): Promise<void> {
-  const db = getDb();
-  const initial = db.prepare('SELECT status FROM tasks WHERE tenant_id = ? AND id = ?').get(scope.tenantId, taskId) as JsonRecord | undefined;
-  if (!initial || initial.status !== 'queued') return;
-  db.prepare("UPDATE tasks SET status = 'running', progress = 10, updated_at = ? WHERE tenant_id = ? AND id = ? AND status = 'queued'")
-    .run(nowIso(), scope.tenantId, taskId);
-
-  // Keep a small cancellable window after the submit response can reach the client.
-  await new Promise<void>((resolve) => setTimeout(resolve, taskDispatchDelayMs));
-  const claimed = db.prepare('SELECT status FROM tasks WHERE tenant_id = ? AND id = ?').get(scope.tenantId, taskId) as JsonRecord | undefined;
-  if (!claimed || claimed.status !== 'running') return;
-
-  const dispatchArgs: JsonRecord = { ...toolArgs };
-  if (sessionId && dispatchArgs.session_id == null) dispatchArgs.session_id = sessionId;
-  if (runId) dispatchArgs.metadata = { run_id: runId };
-  try {
-    assertTenantActive(scope.tenantId);
-    const output = await callTool(toolName, dispatchArgs, principal, scope);
-    db.prepare(`UPDATE tasks SET status = 'succeeded', progress = 100, result_json = ?, updated_at = ?
-      WHERE tenant_id = ? AND id = ? AND status = 'running'`)
-      .run(JSON.stringify(output), nowIso(), scope.tenantId, taskId);
-    const final = db.prepare('SELECT status FROM tasks WHERE tenant_id = ? AND id = ?').get(scope.tenantId, taskId) as JsonRecord;
-    if (final.status === 'succeeded') appendAudit({
-      tenantId: scope.tenantId,
-      principalId: scope.principalId,
-      action: 'task.complete',
-      resourceType: 'task',
-      resourceId: taskId,
-      correlationId: taskId,
-      details: { tool: toolName, status: 'succeeded', runId: runId || null },
-    });
-  } catch (error) {
-    const code = error instanceof ToolError ? error.code : 'TASK_EXECUTION_FAILED';
-    const status = error instanceof ToolError ? error.status : 500;
-    const failure = problemDetails(status, code, 'Task execution failed', error instanceof Error ? error.message : String(error));
-    db.prepare(`UPDATE tasks SET status = 'failed', progress = 100, result_json = ?, updated_at = ?
-      WHERE tenant_id = ? AND id = ? AND status = 'running'`)
-      .run(JSON.stringify(failure), nowIso(), scope.tenantId, taskId);
-    const final = db.prepare('SELECT status FROM tasks WHERE tenant_id = ? AND id = ?').get(scope.tenantId, taskId) as JsonRecord;
-    if (final.status === 'failed') appendAudit({
-      tenantId: scope.tenantId,
-      principalId: scope.principalId,
-      action: 'task.complete',
-      resourceType: 'task',
-      resourceId: taskId,
-      decision: 'error',
-      correlationId: taskId,
-      details: { tool: toolName, status: 'failed', code, runId: runId || null },
-    });
-  }
-}
-
-function scheduleTask(
-  taskId: string,
-  toolName: string,
-  toolArgs: JsonRecord,
-  principal: Principal,
-  scope: EffectiveScope,
-  sessionId: string | null,
-  runId?: string,
-): void {
-  setImmediate(() => { void executeQueuedTask(taskId, toolName, toolArgs, principal, scope, sessionId, runId).catch(() => undefined); });
-}
-
 function scheduleDelegationTask(taskId: string, delegation: JsonRecord, scope: EffectiveScope): void {
   // There is no registered delegation runner. Persist a truthful terminal result.
   const output = { status: 'failed', code: 'AGENT_RUNTIME_UNAVAILABLE', message: 'No delegation executor is configured.' };
-  getDb().prepare(`UPDATE tasks SET status = 'failed', result_json = ?, updated_at = ? WHERE tenant_id = ? AND id = ? AND status = 'queued'`)
+  getDb().prepare(`UPDATE tasks SET status = 'failed', stage = 'failed', progress = 100, result_json = ?, updated_at = ? WHERE tenant_id = ? AND id = ? AND status = 'queued'`)
     .run(JSON.stringify(output), nowIso(), scope.tenantId, taskId);
   appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'task.complete', resourceType: 'task', resourceId: taskId,
     decision: 'error', correlationId: taskId, details: { tool: 'agent.delegate', status: 'failed', code: output.code, runId: delegation.run_id || null } });
@@ -610,10 +521,10 @@ function runStatusData(scope: EffectiveScope, runId: string, sessionId?: string 
   const run = agentRun(scope, runId, sessionId);
   const toolCalls = (getDb().prepare(`SELECT id, tool_name, status, policy_decision, result_json, created_at, updated_at
     FROM tool_calls WHERE tenant_id = ? AND run_id = ? ORDER BY created_at, id`).all(scope.tenantId, runId) as JsonRecord[])
-    .map((call) => ({ ...call, invocation_id: call.id, result: storedJson(call.result_json), result_json: undefined }));
+    .map((call) => ({ ...call, invocation_id: call.id, result: referencedResourcesVisible(scope, storedJson(call.result_json)) ? storedJson(call.result_json) : null, result_json: undefined }));
   const tasks = (getDb().prepare(`SELECT id, tool, status, progress, result_json, created_at, updated_at
     FROM tasks WHERE tenant_id = ? AND run_id = ? ORDER BY created_at, id`).all(scope.tenantId, runId) as JsonRecord[])
-    .map((task) => ({ ...task, task_id: task.id, result: storedJson(task.result_json), result_json: undefined }));
+    .map((task) => ({ ...task, task_id: task.id, result: referencedResourcesVisible(scope, storedJson(task.result_json)) ? storedJson(task.result_json) : null, result_json: undefined }));
   return {
     run_id: run.id,
     status: run.status,
@@ -1014,62 +925,30 @@ async function executeTool(
       delete toolArgs.run_id;
       delete toolArgs.metadata;
       delete toolArgs._meta;
-      const taskId = id('tsk');
-      const createdAt = nowIso();
-      db.prepare(`INSERT INTO tasks
-        (id, tenant_id, principal_id, session_id, run_id, tool, args_json, status, progress, result_json, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, 'queued', 0, NULL, ?, ?)`)
-        .run(taskId, scope.tenantId, scope.principalId, targetSessionId, metadata.runId || null, toolName,
-          JSON.stringify(toolArgs), createdAt, createdAt);
-      appendAudit({
-        tenantId: scope.tenantId,
-        principalId: scope.principalId,
-        action: 'task.submit',
-        resourceType: 'task',
-        resourceId: taskId,
-        correlationId: invocationId,
-        details: { tool: toolName, runId: metadata.runId || null, sessionId: targetSessionId },
-      });
-      scheduleTask(taskId, toolName, toolArgs, principal, scope, targetSessionId, metadata.runId);
-      return result('비동기 Task를 대기열에 추가했습니다.', {
-        task_id: taskId, status: 'queued', progress: 0, tool: toolName, run_id: metadata.runId || null,
-      }, invocationId, { status: 'queued', taskId });
+      const target = submittedTool!;
+      const core = target.core_tool || target.name;
+      const canonicalArgs = mergePresetArguments(toolArgs, target.preset_arguments || {});
+      const readOnly = ['R0','R1','R2'].includes(target.risk_level) && target.required_scopes.length > 0 && target.required_scopes.every((scope) => scope.endsWith('.read') || scope === 'policy.evaluate');
+      const task = createTask(principal, scope, { tool: core, args: canonicalArgs, sessionId: targetSessionId, runId: metadata.runId,
+        requestKey: args.request_key === undefined ? undefined : String(args.request_key),
+        replayPolicy: core === 'knowledge.propose_change' ? 'verified' : readOnly ? 'read' : 'manual' });
+      return result('비동기 작업을 대기열에 추가했습니다.', task, invocationId, { status: String(task.status), taskId: String(task.task_id) });
     }
     case 'task.status': {
-      const task = taskForPrincipal(scope, String(args.task_id || ''), metadata.sessionId);
-      return result('비동기 Task 상태입니다.', taskView(task), invocationId, { taskId: String(task.id) });
+      const task = getTaskRecord(principal, scope, String(args.task_id || ''), metadata.sessionId);
+      return result('비동기 작업 상태입니다.', taskView(task), invocationId, { taskId: String(task.id) });
     }
     case 'task.cancel': {
-      const taskId = String(args.task_id || '');
-      const task = taskForPrincipal(scope, taskId, metadata.sessionId);
-      if (!['queued', 'running'].includes(String(task.status))) {
-        throw new ToolError('TASK_STATE_INVALID', '대기 또는 실행 중인 Task만 취소할 수 있습니다.', 409, 'Invalid Task state');
-      }
-      const cancelledAt = nowIso();
-      const cancellation = problemDetails(409, 'TASK_CANCELLED', 'Task cancelled', 'Task가 취소되었습니다.');
-      db.prepare(`UPDATE tasks SET status = 'cancelled', result_json = ?, updated_at = ?
-        WHERE tenant_id = ? AND id = ? AND status IN ('queued', 'running')`)
-        .run(JSON.stringify(cancellation), cancelledAt, scope.tenantId, taskId);
-      const cancelled = taskForPrincipal(scope, taskId, metadata.sessionId);
-      appendAudit({
-        tenantId: scope.tenantId,
-        principalId: scope.principalId,
-        action: 'task.cancel',
-        resourceType: 'task',
-        resourceId: taskId,
-        correlationId: invocationId,
-        details: { previousStatus: task.status, runId: task.run_id || null },
-      });
-      return result('비동기 Task를 취소했습니다.', taskView(cancelled), invocationId, { taskId });
+      const task = cancelTask(principal, scope, String(args.task_id || ''), metadata.sessionId);
+      return result('작업을 취소했습니다.', task, invocationId, { taskId: String(task.task_id) });
+    }
+    case 'task.retry': {
+      const task = retryTask(principal, scope, String(args.task_id || ''), args.request_key === undefined ? undefined : String(args.request_key), metadata.sessionId);
+      return result('작업 재시도를 대기열에 추가했습니다.', task, invocationId, { status: String(task.status), taskId: String(task.task_id) });
     }
     case 'task.result': {
-      const task = taskForPrincipal(scope, String(args.task_id || ''), metadata.sessionId);
-      if (['queued', 'running'].includes(String(task.status))) {
-        throw new ToolError('TASK_NOT_FINISHED', 'Task가 아직 완료되지 않았습니다.', 409, 'Task not finished');
-      }
-      return result('비동기 Task 결과입니다.', {
-        ...taskView(task), result: storedJson(task.result_json),
-      }, invocationId, { status: String(task.status), taskId: String(task.id) });
+      const completed = taskResult(principal, scope, String(args.task_id || ''), metadata.sessionId);
+      return result('비동기 작업 결과입니다.', completed, invocationId, { status: String(completed.status), taskId: String(completed.task_id) });
     }
     case 'run.start': {
       const runId = id('run');
@@ -1183,8 +1062,10 @@ async function executeTool(
       if (!run) throw new ToolError('RESOURCE_NOT_FOUND', 'Workflow run not found.');
       return result('Workflow execution status.', run, invocationId);
     }
-    case 'agent.get_task_status':
-      return result('요청한 실행 상태입니다.', { id: args.workflow_instance_id || args.task_id, status: 'not_started', updated_at: nowIso() }, invocationId);
+    case 'agent.get_task_status': {
+      const task = getTaskRecord(principal, scope, String(args.task_id || args.workflow_instance_id || ''), metadata.sessionId);
+      return result('요청한 작업의 저장된 실행 상태입니다.', taskView(task), invocationId);
+    }
     case 'agent.delegate': {
       const taskId = id('tsk');
       const createdAt = nowIso();
@@ -1211,9 +1092,9 @@ async function executeTool(
         details: { tool: 'agent.delegate', runId: metadata.runId || null, targetProfile: args.target_profile },
       });
       scheduleDelegationTask(taskId, delegation, scope);
-      return result('하위 Agent 위임 작업을 대기열에 추가했습니다.', {
-        ...delegation, status: 'queued', progress: 0,
-      }, invocationId, { status: 'queued', taskId });
+      return result('Agent 위임 실행기가 연결되지 않아 작업을 실행하지 못했습니다.', {
+        ...delegation, status: 'failed', progress: 100, code: 'AGENT_RUNTIME_UNAVAILABLE',
+      }, invocationId, { status: 'failed', taskId });
     }
     case 'agent.get_capabilities':
       return result('현재 Profile에 노출된 Tool과 제한입니다.', {
@@ -1482,6 +1363,7 @@ export async function callTool(name: string, args: JsonRecord, principal: Princi
       profile,
     });
     assertAgentActive(principal);
+    assertTaskActive();
     if (operations.length) {
       const usagePayload = JSON.stringify({ arguments: executionArgs, output });
       const tokens = Math.ceil(usagePayload.length / 4);
@@ -1515,7 +1397,7 @@ export async function callTool(name: string, args: JsonRecord, principal: Princi
       .run(JSON.stringify(output), nowIso(), invocationId);
     appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'tool.call', resourceType: 'tool', resourceId: name, correlationId: invocationId,
       details: { risk: tool.risk_level, argumentsHash, coreToolName, aliasBindingHash: tool.alias_binding_hash || null,
-        approvalId: approvalId || null, runId: associatedRunId || null } });
+        approvalId: approvalId || null, runId: associatedRunId || null, task_id: currentTaskId() || null } });
     return output;
   } catch (error) {
     getDb().prepare("UPDATE tool_calls SET status = 'failed', result_json = ?, updated_at = ? WHERE id = ?")
@@ -1525,7 +1407,7 @@ export async function callTool(name: string, args: JsonRecord, principal: Princi
         aliasBindingHash: tool.alias_binding_hash || null, runId: associatedRunId || null } });
     if (error instanceof ApprovalError) throw new ToolError(error.code, error.message);
     if (error instanceof ContextPackError || error instanceof DocumentComparisonError || error instanceof KnowledgeSelectionError || error instanceof AgentAuthError
-      || error instanceof SourceProvenanceError || error instanceof KnowledgeChangeError || error instanceof FactVerificationError) throw new ToolError(error.code, error.message, error.status);
+      || error instanceof SourceProvenanceError || error instanceof KnowledgeChangeError || error instanceof FactVerificationError || error instanceof TaskRuntimeError) throw new ToolError(error.code, error.message, error.status);
     throw error;
   }
 }
@@ -1603,6 +1485,7 @@ export async function handleMcp(body: JsonRecord, principal: Principal, scope: E
 }
 
 bindBuiltinAgentRuntime(handleMcp);
+bindTaskDriver(callTool);
 
 export function readResource(scope: EffectiveScope, uri: string): JsonRecord | null {
   const versionMatch = uri.match(/^pkp:\/\/document\/([^/]+)\/version\/([1-9]\d*)$/);

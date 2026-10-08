@@ -1469,6 +1469,15 @@ function migrateWorkflowRunsForRecovery(db: DatabaseSync): void {
 }
 
 function applyDefensiveMigrations(db: DatabaseSync): void {
+  const taskColumns = new Set((db.prepare('PRAGMA table_info(tasks)').all() as Array<{ name: string }>).map((column) => column.name));
+  for (const [name, type] of Object.entries({ principal_snapshot_json: 'TEXT', replay_policy: "TEXT NOT NULL DEFAULT 'manual'", request_key: 'TEXT', request_hash: 'TEXT', retry_of: 'TEXT',
+    stage: "TEXT NOT NULL DEFAULT 'queued'", attempts: 'INTEGER NOT NULL DEFAULT 0', execution_token: 'TEXT' })) {
+    if (!taskColumns.has(name)) db.exec(`ALTER TABLE tasks ADD COLUMN ${name} ${type}`);
+  }
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_task_request_key ON tasks(tenant_id,principal_id,request_key) WHERE request_key IS NOT NULL');
+  db.exec('CREATE INDEX IF NOT EXISTS idx_task_owner_created ON tasks(tenant_id,principal_id,created_at DESC,id DESC)');
+  const changeColumns = new Set((db.prepare('PRAGMA table_info(knowledge_changes)').all() as Array<{ name: string }>).map((column) => column.name));
+  if (!changeColumns.has('task_id')) db.exec('ALTER TABLE knowledge_changes ADD COLUMN task_id TEXT');
   // Legacy originals keep their immutable hash, but receive no inferred trust or authorship.
   db.exec(`INSERT OR IGNORE INTO source_provenance
     (version_id,tenant_id,document_id,original_hash,ingested_by,actor_kind,content_origin,source_class,trust_level,origin_group,captured_at,updated_at)

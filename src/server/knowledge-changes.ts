@@ -9,6 +9,7 @@ import { evidenceVisible, materializedPageEvidenceAvailable } from './knowledge-
 import { quotaService } from './quota.js';
 import { invalidateSearchCache } from './search.js';
 import { syncKnowledgePacksForEvidence } from './automatic-knowledge.js';
+import { assertTaskActive, currentTaskId, TaskRuntimeError } from './task-control.js';
 
 type Row = Record<string, any>;
 type Proposal = { target_type: 'wiki' | 'faq'; target_id?: string; base_revision?: string; title?: string; claims: ProposedClaim[]; as_of?: string; request_key: string };
@@ -52,7 +53,7 @@ function parseProposal(input: Row): Proposal {
 }
 function serialize(row: Row): Row {
   return { id: row.id, target_type: row.target_type, target_id: row.target_id, requested_by: row.requested_by, connection_id: row.connection_id,
-    status: row.status, proposal: JSON.parse(row.proposal_json), verification: JSON.parse(row.verification_json),
+    status: row.status, task_id: row.task_id, proposal: JSON.parse(row.proposal_json), verification: JSON.parse(row.verification_json),
     before: row.before_json ? JSON.parse(row.before_json) : null, after: row.after_json ? JSON.parse(row.after_json) : null,
     applied_revision: row.applied_revision, created_at: row.created_at, updated_at: row.updated_at };
 }
@@ -122,7 +123,7 @@ async function verifyAndApply(principal: Principal, scope: EffectiveScope, chang
   try { verification = await factVerifier.verify(scope, proposal.claims, proposal.as_of); }
   catch { return transaction(() => hold(changeId, scope, { rule_version: 'fact-gate@1.0.0', claims: [] }, ['VERIFIER_UNAVAILABLE'])); }
   return transaction((db) => {
-    try { allowed(principal); } catch { return hold(changeId, scope, verification, ['AUTHORIZATION_CHANGED']); }
+    try { allowed(principal); assertTaskActive(); } catch (error) { return hold(changeId, scope, verification, [error instanceof TaskRuntimeError ? 'TASK_CANCELLED' : 'AUTHORIZATION_CHANGED']); }
     let before: Row | null;
     try { before = targetPage(scope, proposal); } catch { return hold(changeId, scope, verification, ['TARGET_UNAVAILABLE']); }
     if (before && (knowledgeRevision(before) !== proposal.base_revision || before.status === 'pending_approval')) return hold(changeId, scope, verification, ['TARGET_REVISION_CHANGED']);
@@ -184,6 +185,7 @@ export async function submitKnowledgeChange(principal: Principal, scope: Effecti
       proposal.request_key, requestHash, proposal.target_type, proposal.target_id || null, proposal.base_revision || null, JSON.stringify(proposal), now, now);
     stored = getDb().prepare('SELECT * FROM knowledge_changes WHERE id=?').get(changeId) as Row;
   }
+  if (currentTaskId()) getDb().prepare('UPDATE knowledge_changes SET task_id=COALESCE(task_id,?) WHERE id=?').run(currentTaskId()!, stored.id);
   const promise = verifyAndApply(principal, scope, stored.id, proposal).finally(() => inFlight.delete(stored!.id));
   inFlight.set(stored.id, promise);
   return promise;

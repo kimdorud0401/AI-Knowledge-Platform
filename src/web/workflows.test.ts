@@ -8,6 +8,7 @@ import { WorkflowRolePolicies } from './components/workflow-roles';
 import { ApprovalsView } from './views/approvals';
 import { WorkflowInput } from './components/workflow-form';
 import { WorkflowsView } from './views/workflows';
+import { WorkflowFailureDecision } from './components/workflow-failure';
 
 vi.mock('./api',async original=>({...await original<typeof import('./api')>(),api:vi.fn()}));
 Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true});
@@ -23,6 +24,48 @@ async function field(label:string,value:string) {
     Object.getOwnPropertyDescriptor(prototype,'value')!.set!.call(node,value);node.dispatchEvent(new Event(node instanceof HTMLSelectElement?'change':'input',{bubbles:true}));});
 }
 const workflow={...newWorkflow(),id:'wf_test',workflow_id:'wf_test',title:'자료 검토',revision:'current-revision',created_by:'owner',version:'1.0.0'};
+
+it('saves analysis failure policy overrides and clears them when switching to external changes',async()=>{
+  vi.mocked(api).mockImplementation(async(url,options)=>options?.method==='POST'?workflow:catalog(url));
+  await act(async()=>root.render(React.createElement(WorkflowEditor,{initial:newWorkflow(),editing:false,onSaved:vi.fn(),onClose:vi.fn()})));
+  await field('분석 실패 기본 처리','escalate');await field('review 단계 종류','agent');await field('review 실패 후 처리','continue');
+  await submit(host.querySelector('form')!);
+  let requests=vi.mocked(api).mock.calls.filter(([,options])=>options?.method==='POST');
+  expect(JSON.parse(String(requests[0][1]?.body)).definition).toMatchObject({on_failure:'escalate',steps:[{on_failure:'continue',mode:'analysis'}]});
+  await field('review 작업 범위','external_action');await submit(host.querySelector('form')!);
+  requests=vi.mocked(api).mock.calls.filter(([,options])=>options?.method==='POST');
+  expect(JSON.parse(String(requests[1][1]?.body)).definition.steps[0].on_failure).toBeUndefined();
+  expect(host.querySelector('[aria-label="review 실패 후 처리"]')).toBeNull();
+});
+
+it('preserves the failure decision reason and request key after a lost response, and submits once on receipt',async()=>{
+  let attempts=0;const decided=vi.fn();vi.mocked(api).mockImplementation(async()=>{if(++attempts===1)throw new Error('판단 응답 유실');return {action:'continue'};});
+  await act(async()=>root.render(React.createElement(WorkflowFailureDecision,{runId:'run',failure:{step_id:'research',failure_id:'failure-1',error:'조사 실패'},onDecided:decided})));
+  expect(button('판단 제출').disabled).toBe(true);
+  await field('research 판단 사유','보조 조사 실패를 남기고 계속');await submit(host.querySelector('form')!);
+  expect(host.textContent).toContain('판단 응답 유실');expect(host.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe('보조 조사 실패를 남기고 계속');
+  await submit(host.querySelector('form')!);
+  const bodies=vi.mocked(api).mock.calls.map(([,options])=>JSON.parse(String(options?.body)));
+  expect(bodies[0]).toEqual(bodies[1]);expect(bodies[0]).toMatchObject({failure_id:'failure-1',action:'continue',reason:'보조 조사 실패를 남기고 계속'});
+  expect(decided).toHaveBeenCalledTimes(1);expect(host.querySelector('form')).toBeNull();expect(host.textContent).toContain('판단을 저장했습니다');
+});
+
+it('shows pending failure decisions in run records and preserves a failed step after continuation',async()=>{
+  let resolved=false;
+  vi.mocked(api).mockImplementation(async url=>{
+    if(url.startsWith('/api/v1/workflow-runs?'))return {items:[{id:'failed_analysis',workflow_title:'보조 조사',workflow_version:'1.0.0',status:'running',pending_failure_count:1,created_at:'2026-10-09'}]};
+    if(url.endsWith('/failure-decision')){resolved=true;return {action:'continue'};}
+    if(url==='/api/v1/workflow-runs/failed_analysis')return {id:'failed_analysis',workflow_title:'보조 조사',workflow_version:'1.0.0',created_at:'2026-10-09',status:resolved?'completed':'running',runtime_steps:[{id:'research',type:'agent'}],
+      step_state:[{step_id:'research',status:resolved?'failed':'waiting_resolution',failure_tolerated:resolved,failure_id:'f1',error:'자료 없음'}],outputs:{research:{status:'failed'}},
+      pending_failures:resolved?[]:[{step_id:'research',failure_id:'f1',error:'자료 없음'}]};
+    return catalog(url);
+  });
+  await act(async()=>root.render(React.createElement(WorkflowsView)));await click('실행 기록');
+  const item=[...host.querySelectorAll('button')].find(node=>node.textContent?.startsWith('보조 조사'))!;
+  expect(item.textContent).toContain('실패 판단 1건 대기');await act(async()=>item.click());
+  expect(host.textContent).toContain('실패 후 판단 대기');await field('research 판단 사유','보조 조사 생략');await submit(host.querySelector('form')!);
+  expect(host.textContent).toContain('실패 후 계속 진행');expect(host.querySelector('[aria-label="research 실패 처리"]')).toBeNull();
+});
 const summary={id:'wf_test',title:'자료 검토',version:'1.0.0',step_count:1,created_by:'owner'};
 function catalog(url:string):any {
   if(url==='/api/v1/workflow-role-policies')return {can_manage:false,policies:[{id:'research_review',title:'연구 검토자',enabled:true,revision:1}]};

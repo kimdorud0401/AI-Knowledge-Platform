@@ -273,7 +273,7 @@ export function remoteWorkflowStepResult(context: WorkflowContext, row: Row, sta
   if (task.status !== 'succeeded') {
     const code = remoteFailureCode(task, result);
     if (state.mode === 'analysis' && WORKFLOW_RETRY_ERRORS.includes(code as typeof WORKFLOW_RETRY_ERRORS[number])) currentAnalysisArguments(principal, scope, task);
-    throw new WorkflowRemoteStepFailure(task.id, code);
+    throw new WorkflowRemoteStepFailure(task.id, code, result || {});
   }
   if (!result || result.status !== 'succeeded' || result.data?.kind !== 'remote_agent_result') fail('WORKFLOW_RESULT_INVALID', '검증 가능한 원격 실행 결과가 없습니다.');
   return { ...result, task_id: task.id, status: 'completed' };

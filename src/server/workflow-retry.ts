@@ -35,7 +35,7 @@ export function workflowRetryDefinitionErrors(steps: JsonRecord[]): string[] {
 
 /** Created only from a bound, terminal task record; an Agent cannot select this code in its report. */
 export class WorkflowRemoteStepFailure extends TaskRuntimeError {
-  constructor(public readonly taskId: string, public readonly failureCode: string) {
+  constructor(public readonly taskId: string, public readonly failureCode: string, public readonly result: JsonRecord = {}) {
     super('WORKFLOW_REMOTE_STEP_FAILED', `원격 작업이 실패했습니다 (${failureCode}).`, 409);
   }
   get safeAnalysisFailure(): boolean { return (WORKFLOW_RETRY_ERRORS as readonly string[]).includes(this.failureCode); }

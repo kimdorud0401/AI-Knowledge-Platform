@@ -878,6 +878,20 @@ CREATE TABLE IF NOT EXISTS workflow_signals (
 CREATE INDEX IF NOT EXISTS idx_workflow_signal_pending ON workflow_signals(tenant_id,run_id,step_id,kind,consumed_at,received_at);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_workflow_signal_consumed ON workflow_signals(run_id,step_id) WHERE consumed_at IS NOT NULL;
 
+CREATE TABLE IF NOT EXISTS workflow_failure_decisions (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  run_id TEXT NOT NULL REFERENCES workflow_runs(id) ON DELETE CASCADE,
+  step_id TEXT NOT NULL,
+  failure_id TEXT NOT NULL,
+  request_key TEXT NOT NULL,
+  request_hash TEXT NOT NULL,
+  receipt_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE(tenant_id,run_id,step_id,request_key),
+  UNIQUE(tenant_id,run_id,step_id,failure_id)
+);
+
 CREATE TABLE IF NOT EXISTS workflow_snapshots (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,

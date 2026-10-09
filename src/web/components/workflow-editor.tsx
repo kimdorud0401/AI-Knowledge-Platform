@@ -7,6 +7,12 @@ import { WorkflowRoleDeclarations, WorkflowRoleAssignment, WorkflowApprovalRole 
 
 export const workflowStepNames:Record<string,string>={agent:'원격 Agent',manual:'사용자 입력',condition:'조건 분기',wait:'대기',tool:'도구',connector:'연결기',map:'반복',approval:'승인'};
 export const workflowRetryErrorLabels:Record<string,string>={DELEGATION_LEASE_EXPIRED:'Agent 응답 중단',DELEGATION_EXPIRED:'작업 수명 만료',AGENT_REPORTED_FAILURE:'Agent가 보고한 실패'};
+function FailureEditor({step,label,onChange}:{step:Json;label:string;onChange:(value:string|undefined)=>void}) {
+  if(step.mode!=='analysis')return null;
+  return <label>재시도 후에도 실패하면<select aria-label={`${label} 실패 후 처리`} value={step.on_failure ?? ''} onChange={event=>onChange(event.target.value || undefined)}>
+    <option value="">흐름 기본 설정 사용</option><option value="fail">실행 실패 처리</option><option value="continue">실패를 기록하고 계속 진행</option><option value="escalate">소유자의 판단 대기</option>
+  </select><small>분석 실패에 적용합니다. 권한 오류와 취소는 실행을 중단합니다.</small></label>;
+}
 function RetryEditor({step,label,onChange}:{step:Json;label:string;onChange:(value:Json|undefined)=>void}) {
   if(step.mode!=='analysis' || step.approval_policy!=null)return null;
   const value=step.retry || {},selected:string[]=value.retryable_errors ?? ['DELEGATION_LEASE_EXPIRED','DELEGATION_EXPIRED'];
@@ -93,9 +99,10 @@ function MapEditor({step,label,onChange,executors,tools,roles,onError,depth=0}:{
     {child.type==='agent'&&<><label>실행기<select aria-label={`${label} 항목 실행기`} value={child.executor_id || ''} onChange={event=>{const executor=executors.find(item=>item.id===event.target.value);patchChild({executor_id:executor?.id,executor_revision:executor?.revision,profile:executor?.profile || child.profile});}}>
       <option value="">프로필로 선택</option>{executors.map(executor=><option key={executor.id} value={executor.id}>{executor.name || executor.profile} · {executor.state==='ready'?'연결됨':'연결 확인 필요'}</option>)}</select></label>
       <div className="wf-two"><label>실행기 프로필<input aria-label={`${label} 항목 프로필`} value={child.profile || ''} required onChange={event=>patchChild({profile:event.target.value})}/></label>
-        <label>작업 범위<select aria-label={`${label} 항목 작업 범위`} value={child.mode || 'analysis'} onChange={event=>patchChild({mode:event.target.value,...(event.target.value==='external_action'?{retry:undefined}:{})})}><option value="analysis">조사·산출물 작성</option><option value="external_action">외부 변경 · 항목마다 승인 필요</option></select></label></div>
+        <label>작업 범위<select aria-label={`${label} 항목 작업 범위`} value={child.mode || 'analysis'} onChange={event=>patchChild({mode:event.target.value,...(event.target.value==='external_action'?{retry:undefined,on_failure:undefined}:{})})}><option value="analysis">조사·산출물 작성</option><option value="external_action">외부 변경 · 항목마다 승인 필요</option></select></label></div>
       <label>항목마다 Agent에게 맡길 일<textarea aria-label={`${label} 항목 업무 요청`} value={child.objective || ''} required rows={3} onChange={event=>patchChild({objective:event.target.value})}/></label>
       <RetryEditor step={child} label={`${label} 항목`} onChange={retry=>patchChild({retry})}/>
+      <FailureEditor step={child} label={`${label} 항목`} onChange={on_failure=>patchChild({on_failure})}/>
     </>}
     {child.type==='manual'&&<><WorkflowRoleAssignment step={child} label={`${label} 항목`} roles={roles} onChange={patchChild}/><SchemaEditor label={`${label} 항목 입력 폼`} value={child.form_schema || {type:'object'}} onChange={value=>patchChild({form_schema:value})}/></>}
     {child.type==='approval'&&<WorkflowApprovalRole step={child} label={`${label} 항목`} roles={roles} onChange={patchChild}/>}
@@ -137,6 +144,9 @@ export function WorkflowEditor({initial,editing,onSaved,onClose}:{initial:Json;e
         <label>버전<input aria-label="흐름 버전" value={draft.version || ''} pattern="[0-9]+\.[0-9]+\.[0-9]+" required onChange={event=>patch({version:event.target.value})}/></label></div>
       <label>설명<textarea aria-label="흐름 설명" value={draft.description || ''} rows={2} onChange={event=>patch({description:event.target.value})}/></label>
       <label>전체 Agent·도구 동시 실행 수<input aria-label="전체 원격 동시 실행 수" type="number" min={1} max={16} required value={draft.max_concurrency ?? 1} onChange={event=>patch({max_concurrency:Number(event.target.value)})}/></label>
+      <label>분석 실패 기본 처리<select aria-label="분석 실패 기본 처리" value={draft.on_failure || 'fail'} onChange={event=>patch({on_failure:event.target.value})}>
+        <option value="fail">실행 실패 처리</option><option value="escalate">소유자의 판단 대기</option>
+      </select><small>원격 분석 작업의 재시도가 끝난 뒤 적용합니다. 다른 종류의 오류는 기존 중단·복구 정책을 따릅니다.</small></label>
       <SchemaEditor label="시작할 때 받는 입력" value={draft.inputs_schema || {type:'object'}} onChange={value=>patch({inputs_schema:value})}/>
       <WorkflowRoleDeclarations roles={draft.roles || {}} policies={policies} onChange={roles=>patch({roles})}/>
       <div className="wf-step-list">{steps.map((step,index)=><fieldset className="wf-step-editor" key={step.id}>
@@ -158,9 +168,10 @@ export function WorkflowEditor({initial,editing,onSaved,onClose}:{initial:Json;e
         {step.type==='agent' && <><label>실행기<select aria-label={`${step.id} 실행기`} value={step.executor_id || ''} onChange={event=>{const executor=executors.find(item=>item.id===event.target.value);patchStep(index,{executor_id:executor?.id,executor_revision:executor?.revision,profile:executor?.profile || step.profile});}}>
           <option value="">프로필로 선택</option>{executors.map(executor=><option key={executor.id} value={executor.id}>{executor.name || executor.profile} · {executor.state==='ready'?'연결됨':executor.state==='offline'?'연결 대기':'사용 불가'}</option>)}</select></label>
           <div className="wf-two"><label>실행기 프로필<input aria-label={`${step.id} 프로필`} value={step.profile || ''} required onChange={event=>patchStep(index,{profile:event.target.value})}/></label>
-          <label>작업 범위<select aria-label={`${step.id} 작업 범위`} value={step.mode || 'analysis'} onChange={event=>patchStep(index,{mode:event.target.value,...(event.target.value==='external_action'?{retry:undefined}:{})})}><option value="analysis">조사·산출물 작성</option><option value="external_action">외부 변경 · 실행 승인 필요</option></select></label></div>
+          <label>작업 범위<select aria-label={`${step.id} 작업 범위`} value={step.mode || 'analysis'} onChange={event=>patchStep(index,{mode:event.target.value,...(event.target.value==='external_action'?{retry:undefined,on_failure:undefined}:{})})}><option value="analysis">조사·산출물 작성</option><option value="external_action">외부 변경 · 실행 승인 필요</option></select></label></div>
           <label>Agent에게 맡길 일<textarea aria-label={`${step.id} 업무 요청`} required rows={3} value={step.objective || ''} onChange={event=>patchStep(index,{objective:event.target.value})}/></label>
           <RetryEditor step={step} label={step.id} onChange={retry=>patchStep(index,{retry})}/>
+          <FailureEditor step={step} label={step.id} onChange={on_failure=>patchStep(index,{on_failure})}/>
           <WorkflowApprovalRole step={step} label={step.id} roles={draft.roles || {}} onChange={value=>patchStep(index,value)} optional/>
           {jsonField(`${step.id} 전달할 입력`,step.inputs || {},value=>patchStep(index,{inputs:value}))}
         </>}

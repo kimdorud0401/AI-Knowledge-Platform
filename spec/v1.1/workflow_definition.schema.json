@@ -37,7 +37,7 @@
       "minItems": 1,
       "items": { "$ref": "#/$defs/step" }
     },
-    "on_failure": { "enum": ["fail", "escalate"], "default": "fail" },
+    "on_failure": { "enum": ["fail", "escalate"], "default": "fail", "description": "원격 analysis의 확인된 실패에 대한 기본 정책. 재시도 후 escalate는 소유자의 판단을 기다린다. 권한 오류·취소·외부 변경 불확실성은 중단한다." },
     "timeouts": {
       "type": "object",
       "additionalProperties": false,
@@ -120,7 +120,7 @@
         "retry": { "$ref": "#/$defs/retry" },
         "idempotency_key": { "$ref": "#/$defs/expr_string" },
         "compensation": { "$ref": "#/$defs/compensation" },
-        "on_failure": { "enum": ["fail", "continue", "escalate"] }
+        "on_failure": { "enum": ["fail", "continue", "escalate"], "description": "continue·escalate는 원격 analysis에만 적용한다. continue는 실패 결과를 보존하고 다음 단계로 진행한다. escalate는 소유자의 웹 판단을 기다린다." }
       }
     },
     "step": {
@@ -168,7 +168,7 @@
           ]
         },
         {
-          "if": { "required": ["retry"] },
+          "if": { "anyOf": [ { "required": ["retry"] }, { "required": ["on_failure"], "properties": { "on_failure": { "enum": ["continue", "escalate"] } } } ] },
           "then": {
             "anyOf": [
               { "required": ["runtime", "mode"], "properties": { "type": { "const": "agent" }, "runtime": { "const": "remote" }, "mode": { "const": "analysis" } } },

@@ -118,6 +118,7 @@ export function listWorkflowRuns(context: WorkflowContext, query: Query) {
     row => { try { assertWorkflowReadable(context,row); return true; } catch { return false; } }, row => ({
       id:row.id,workflow_id:row.workflow_id,workflow_title:workflowSnapshot(row).definition?.title || row.workflow_id,
       workflow_version:row.workflow_version,status:row.status,created_at:row.created_at,updated_at:row.updated_at,
+      pending_failure_count:(JSON.parse(row.step_state_json) as Row[]).filter(state => state.status === 'waiting_resolution').length,
     }));
 }
 

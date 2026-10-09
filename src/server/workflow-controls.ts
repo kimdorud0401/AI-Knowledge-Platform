@@ -10,7 +10,7 @@ import { sanitizeExecutionOutput } from './secrets.js';
 import { TaskRuntimeError } from './task-control.js';
 import { referencedResourcesVisible } from './task-runtime.js';
 import { resolveWorkflowValue, type WorkflowItemBinding } from './workflow-bindings.js';
-import { workflowExecutionSteps, workflowItemBinding } from './workflow-map.js';
+import { workflowExecutionSteps, workflowItemBinding, workflowStateSettled } from './workflow-map.js';
 import { assertWorkflowReadable, remoteWorkflowIdentity, workflowSnapshot } from './workflow-remote.js';
 import { compileWorkflowSchema } from './workflow-schema.js';
 import type { JsonRecord, WorkflowContext } from './workflows.js';
@@ -24,7 +24,7 @@ const canonical = (value: any): string => Array.isArray(value) ? `[${value.map(c
   : record(value) ? `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(',')}}` : JSON.stringify(value);
 const fail = (code: string, detail: string, status = 409): never => { throw new TaskRuntimeError(code, detail, status); };
 export const isWorkflowControl = (step: JsonRecord): boolean => ['condition', 'wait', 'manual','approval'].includes(String(step.type));
-const terminal = (state: Row) => ['completed', 'skipped'].includes(state.status);
+const terminal = workflowStateSettled;
 const validSeconds = (value: unknown, minimum = 1) => Number.isSafeInteger(value) && Number(value) >= minimum && Number(value) <= 31_536_000;
 
 export function workflowControlErrors(workflow: JsonRecord, steps: JsonRecord[]): string[] {
@@ -46,7 +46,6 @@ export function workflowControlErrors(workflow: JsonRecord, steps: JsonRecord[])
     const at = `/steps/${String(step.id)}`;
     inspectChecks(step.conditions, `${at}/when`);
     if (step.join !== undefined && !['all', 'any'].includes(String(step.join))) errors.push(`${at}/join must be all or any`);
-    if (step.on_failure === 'continue') errors.push(`${at}/on_failure continue is not supported`);
     if (step.type === 'condition') {
       inspectChecks(step.checks, `${at}/checks`);
       if (!Array.isArray(step.checks) || !step.checks.length) errors.push(`${at}/checks cannot be empty`);

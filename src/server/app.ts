@@ -18,6 +18,7 @@ import { BundledPackReviewError } from './bundled-pack-review.js';
 import { ReviewQueueError } from './review-queue.js';
 import { TaskRuntimeError } from './task-control.js';
 import { assertWorkflowOrigin, registerWorkflowCatalogRoutes } from './routes/workflow-catalog.js';
+import { workflowRoleApprovalVisible, canDecideWorkflowRoleApproval } from './workflow-roles.js';
 import { SourceProvenanceError } from './source-provenance.js';
 import { KnowledgeChangeError } from './knowledge-changes.js';
 import { FactVerificationError } from './fact-verifier.js';
@@ -2749,14 +2750,15 @@ export function createApp() {
         'expiring_within_minutes must be a non-negative number.', correlationId));
       return;
     }
-    const approvals = listApprovals(scope.tenantId, status, correlationId, expiryFilter);
+    const approvals = listApprovals(scope.tenantId, status, correlationId, expiryFilter).filter(approval=>workflowRoleApprovalVisible(approval,context(res).principal))
+      .map(approval=>({...approval,...(approval.action.workflow_role ? {can_decide:canDecideWorkflowRoleApproval(approval,context(res).principal)} : {})}));
     res.json({ total: approvals.length, approvals });
   });
 
   app.post('/api/v1/approvals/renotify', (req, res, next) => {
     try {
       const { scope, correlationId } = context(res);
-      const approvals = renotifyExpiringApprovals(scope.tenantId, correlationId);
+      const approvals = renotifyExpiringApprovals(scope.tenantId, correlationId).filter(approval=>workflowRoleApprovalVisible(approval,context(res).principal));
       res.json({ total: approvals.length, approvals });
     } catch (error) { next(error); }
   });

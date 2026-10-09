@@ -4,6 +4,7 @@ import { context } from '../http/context.js';
 import { TaskRuntimeError } from '../task-control.js';
 import { listWorkflows, listWorkflowInputs, listWorkflowRuns, workflowReadiness, workflowVersions, workflowToolCatalog } from '../workflow-catalog.js';
 import { cancelWorkflowRun, updateWorkflowDefinition, validateWorkflowDefinition } from '../workflows.js';
+import { listWorkflowRolePolicies, saveWorkflowRolePolicy } from '../workflow-roles.js';
 
 const actor = (res: Response) => {
   const { principal, scope, correlationId } = context(res);
@@ -21,6 +22,11 @@ export function registerWorkflowCatalogRoutes(app: Express) {
   });
   get('/api/v1/workflows',(req,res)=>listWorkflows(actor(res),req.query));
   get('/api/v1/workflow-tools',(_req,res)=>workflowToolCatalog(actor(res)));
+  get('/api/v1/workflow-role-policies',(_req,res)=>listWorkflowRolePolicies(context(res).principal));
+  app.put('/api/v1/workflow-role-policies/:id',(req,res,next)=>{
+    try { assertWorkflowOrigin(req,res); res.json(saveWorkflowRolePolicy(context(res).principal,String(req.params.id),req.body,context(res).correlationId)); }
+    catch(error) { next(error); }
+  });
   get('/api/v1/workflow-runs',(req,res)=>listWorkflowRuns(actor(res),req.query));
   get('/api/v1/workflow-inputs',(req,res)=>listWorkflowInputs(actor(res),req.query));
   get('/api/v1/workflows/:id/versions',(req,res)=>workflowVersions(actor(res),String(req.params.id)));

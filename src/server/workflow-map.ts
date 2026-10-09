@@ -65,8 +65,8 @@ export function workflowExecutionSteps(definition: JsonRecord, states: JsonRecor
   return result;
 }
 
-export function freezeWorkflowMap(step: JsonRecord, inputs: JsonRecord, outputs: JsonRecord, runId: string): unknown[] {
-  const items = resolveWorkflowValue(step.items, inputs, outputs, runId, false, workflowItemBinding(step));
+export function freezeWorkflowMap(step: JsonRecord, inputs: JsonRecord, outputs: JsonRecord, runId: string, roles: Record<string,string> = {}): unknown[] {
+  const items = resolveWorkflowValue(step.items, inputs, outputs, runId, false, workflowItemBinding(step), roles);
   if (!Array.isArray(items)) throw new Error('WORKFLOW_MAP_ITEMS_INVALID: items must resolve to an array');
   if (items.length > WORKFLOW_MAP_LIMITS.items || JSON.stringify(items).length > WORKFLOW_MAP_LIMITS.bytes) throw new Error('WORKFLOW_MAP_LIMIT_EXCEEDED');
   return items;

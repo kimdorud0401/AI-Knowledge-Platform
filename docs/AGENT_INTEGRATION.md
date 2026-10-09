@@ -398,7 +398,7 @@ node scripts/remote-agent-worker.mjs --config worker.json --once
 
 모든 단계가 끝나면 서버가 저장된 출력, 정의의 결과 조건, `outputs_schema`와 현재 권한을 검사해 실행을 완료한다. 요청의 `step_outputs`, `outputs`, `policy_check`로 원격 실행 결과나 사실 검증을 대신할 수 없다. 완료된 실행의 산출물 기록은 지식 후보로만 남으며, Agent 보고에는 계속 `agent_reported`를 표시한다. 사실의 자동 반영은 별도의 `knowledge.propose_change` 근거 검증을 통과해야 한다.
 
-원격 단계 외에 아래 조건·대기·사용자 입력·`map`을 실행할 수 있다. 범용 연결기 실행, 정책에 따른 역할 담당자 검색과 전체 DSL 검증은 아직 남아 있다. `on_failure: continue`는 등록 시 거절한다. 설치되지 않은 로컬 단계 실행기는 실패로 처리한다.
+원격 단계 외에 아래 조건·대기·사용자 입력·`map`, 내장 도구와 역할 정책에 연결한 승인 단계를 실행할 수 있다. 범용 연결기 실행과 전체 DSL 검증은 아직 남아 있다. `on_failure: continue`는 등록 시 거절한다. 설치되지 않은 로컬 단계 실행기는 실패로 처리한다.
 
 ### 조사·분석 단계 재시도
 
@@ -466,7 +466,7 @@ node scripts/remote-agent-worker.mjs --config worker.json --once
 }
 ```
 
-`manual`은 해당 웹 계정의 입력을 기다린다. `assignee_principal_id`를 생략하면 실행 요청자에게 배정한다. `assignee_role: requester`는 요청자 본인만 가능하며, 그 밖에는 배정된 계정에 실제로 있는 역할 이름을 사용한다. 임의의 정책 역할 이름을 담당자 계정으로 해석하지 않는다. 배정 계정은 폼과 실행 자료에 현재 접근할 수 있어야 한다. Agent는 이 입력을 대신 제출할 수 없다. `manual` 입력 자체가 외부 변경 승인이나 사실 검증을 뜻하지 않는다.
+`manual`은 해당 웹 계정의 입력을 기다린다. `assignee_role: requester`는 실행 요청자의 사용자 계정이다. `roles`에 선언한 이름을 사용하면 아래 역할 정책으로 고정된 계정에 배정하며 `assignee_principal_id`로 덮어쓸 수 없다. 기존 직접 배정에서는 계정 ID와 실제 계정 역할을 사용한다. 배정 계정은 폼과 실행 자료에 현재 접근할 수 있어야 한다. Agent는 이 입력을 대신 제출할 수 없다. `manual` 입력 자체가 외부 변경 승인이나 사실 검증을 뜻하지 않는다.
 
 | 경로 | 입력·결과 |
 |---|---|
@@ -596,7 +596,7 @@ MCP 생성은 `{definition, request_key}`, 수정은 `{workflow_id, definition, 
 
 웹 편집기에서 **단계 종류 → 반복**을 선택하면 처리할 목록 입력, 동시 처리 수, 허용 실패 수와 항목별 단계를 설정할 수 있다. 실행 화면은 항목 번호와 진행률, 허용된 실패를 표시한다. 계획·준비 상태·시뮬레이션에도 내장 단계가 나타나며 시뮬레이션의 `per_item` 단계는 **항목 하나당** 예상이다. 전체 목록이 확정되지 않았으므로 반복이 포함된 시뮬레이션의 전체 호출·승인 수와 비용은 `null`로 반환한다.
 
-반복의 완료와 실패 허용은 지식의 사실성을 보증하지 않는다. 조사 결과를 지식으로 반영하는 요청은 동일한 근거·사실 검증 경로를 통과해야 한다. 전체 DSL의 임의 재시도·역할 정책·실행기 레지스트리 기능을 모두 지원한다는 뜻은 아니다.
+반복의 완료와 실패 허용은 지식의 사실성을 보증하지 않는다. 조사 결과를 지식으로 반영하는 요청은 동일한 근거·사실 검증 경로를 통과해야 한다. 전체 DSL의 임의 재시도·실행기 레지스트리 기능을 모두 지원한다는 뜻은 아니다.
 
 ## Workflow에서 내장 도구 실행
 
@@ -623,6 +623,37 @@ MCP 생성은 `{definition, request_key}`, 수정은 `{workflow_id, definition, 
 - 도구가 승인을 요청하면 Workflow도 `approval_required`에서 기다린다. 승인은 원래 요청자·도구·입력에 묶이고 자기 승인은 불가능하다. 승인 후 같은 입력으로 별도의 Task를 만들며 도구의 승인 검사를 다시 적용한다. 승인 거절·만료, 전체/단계 기한, 연결 회수, 계정 권한 또는 근거 접근 범위 변경은 후속 실행을 중단한다. 접수된 Agent Workflow는 접근 토큰 교체 후에도 유효한 연결 권한으로 계속한다. 일반 API 요청과 독립 Task의 토큰 검증을 완화하지 않는다.
 - `knowledge.propose_change`는 기존 사실 검증기를 그대로 사용한다. 요청 키는 서버가 실행·단계별로 고정한다. 호출의 완료와 변경의 반영은 다르므로 `steps.<id>.output.data.status`의 `applied`/`held`를 확인한다. 검증 실패·상충은 검토함에 남으며 승인으로 사실 판정을 우회할 수 없다. `session_id`, `run_id`, `metadata`, `_meta`, `approval_id`를 도구 입력에 직접 넣을 수 없다.
 - 준비되지 않은 서버 실행기, 중첩 Task/Workflow 실행, 승인 관리, 승인 결정 자체가 게시하는 `wiki.publish`/`faq.publish`, 별도 온톨로지 적용 승인 경로는 목록에 포함하지 않는다. Wiki 자동 반영은 `knowledge.propose_change`를 사용한다. 내장 도구의 자동 보상과 DSL `retry` 정책은 아직 지원하지 않는다. 반복의 변경 도구에는 `compensation:"manual"`을 명시하며 작업 키는 서버가 항목마다 구분한다.
+
+## Workflow 역할 정책과 지정 승인자
+
+웹 **업무 흐름 → 역할 정책**에서 관리자 사용자가 정책을 생성·수정·중지한다. 특정 활성 계정(`fixed`)을 지정하거나, 지정 계정 역할을 가진 활성 계정이 정확히 한 명인 경우(`unique_role`) 그 계정에 배정한다. 후보가 없거나 여러 명이면 실행하지 않는다. 정책에는 필요한 계정 역할, 요청자 제외 여부와 수정 사유가 포함되며 변경 전후를 감사 기록으로 보존한다. 역할 배정은 자료 권한이나 도구 실행 권한을 추가하지 않는다.
+
+담당자 배정과 승인 결정은 현재 `local` 인증의 활성 사용자 계정을 기준으로 한다. 이전에 실행에 사용되지 않던 `roles.*.profile` 선언은 지원하지 않는다. 역할 정책이 필요한 정의는 `runtime: durable`과 `roles.*.policy`로 전환한다. 역할 배정이 필요 없는 레거시 정의는 해당 메타데이터를 제거한다. 지식의 검증 후 자동 반영 정책은 유지되며, 이 사람 승인 단계는 작성자가 흐름에 명시적으로 추가한 경우에만 적용된다.
+
+- `workflow.list_role_policies` / `GET /api/v1/workflow-role-policies`: 테넌트의 정책 코드·선택 조건·활성 여부·revision. 관리자 사용자에게만 계정 선택 목록을 제공한다.
+- `PUT /api/v1/workflow-role-policies/{id}`: 로컬 관리자 사용자와 동일 출처 요청 전용. `{revision,title,selection,principal_id,required_role,exclude_requester,enabled,reason}`을 전달한다. 신규 revision은 0, 수정은 조회한 값이며 stale revision은 409다. Agent는 정책을 변경할 수 없다.
+- `roles.<name>.policy`로 정책을 참조한다. `requester`는 실행 요청자의 사용자 계정이며 Agent 연결로 시작해도 연결 소유자다. `distinct_from:["requester"]` 또는 다른 역할 이름으로 계정 분리를 요구한다. 실제 승인자는 이 설정과 무관하게 요청자와 달라야 한다.
+- 실행 시작 때 담당자·정책 revision을 `resolved_roles`에 고정한다. `${roles.research_reviewer}`는 고정된 계정 ID다. 입력·조건·이벤트·반복에서도 같은 값을 사용한다. 담당자를 자동 교체하지 않으며 정책 수정·중지, 계정 비활성화·필수 역할 상실은 진행 중 실행을 중단한다. 새 실행은 새 정책을 사용한다.
+- `manual.assignee_role`에는 선언한 역할 이름을 쓴다. `approval` 단계의 `policy`에는 정책 코드를, `approver_role`에는 선언한 역할 이름을 지정한다. 여러 역할이 같은 정책을 참조하면 `approver_role`이 필수다. 원격 Agent 단계에도 같은 `approval_policy`와 `approver_role`을 지정할 수 있다. 이 추가 승인과 자동 재시도를 함께 설정할 수 없다.
+- 승인 요청은 지정된 사람과 요청자에게 현재 원문 접근 범위 안에서만 표시한다. 지정된 사람만 결정할 수 있고 요청자·Agent의 대리 승인은 불가능하다. 승인 결정 이후에도 정책과 원문 접근권을 다시 검사한다. 승인·상태 저장은 함께 커밋하며 재시작 때 같은 승인 ID를 유지한다. 거절·만료·기한 초과·취소는 후속 진행을 막고 사용하지 않은 지정 승인을 종료한다. 기본 승인 수명은 24시간이며 단계 기한을 지정하면 그 기한을 따른다.
+
+먼저 `research_review` 정책을 만든 다음 아래 흐름을 저장한다. 사람의 업무 승인은 지식의 사실 검증을 대체하지 않는다. `knowledge.propose_change`의 자동 반영 기준은 계속 같은 사실 검증기를 따른다.
+
+```json
+{
+  "workflow_id": "wf_reviewed_research",
+  "version": "1.0.0",
+  "title": "담당자 검토 후 조사",
+  "runtime": "durable",
+  "risk": "R3",
+  "inputs_schema": {"type":"object","required":["question"],"properties":{"question":{"type":"string"}}},
+  "roles": {"requester":{},"research_reviewer":{"policy":"research_review","distinct_from":["requester"]}},
+  "steps": [
+    {"id":"review","type":"approval","policy":"research_review","approver_role":"research_reviewer","summary_template":"조사 계획 확인: ${inputs.question}","inputs":{"question":"${inputs.question}"}},
+    {"id":"search","type":"tool","runtime":"core","tool":"knowledge.search","inputs":{"query":"${inputs.question}","max_results":5},"depends_on":["review"]}
+  ]
+}
+```
 
 ## 배포 Wiki와 사용자 편집의 병합·자동 게시
 

@@ -16,6 +16,7 @@ import { workflowItemBinding, workflowTemplateSteps } from './workflow-map.js';
 import { WORKFLOW_RETRY_ERRORS, WorkflowRemoteStepFailure, workflowRetryPolicy } from './workflow-retry.js';
 import type { JsonRecord, WorkflowContext } from './workflows.js';
 import { isCoreWorkflowStep, pinWorkflowTools } from './workflow-runtime.js';
+import { assertWorkflowRoles, resolveWorkflowRoles, workflowRoleApprovalBinding, assertWorkflowRoleApproval } from './workflow-roles.js';
 
 type Row = Record<string, any>;
 const canonical = (value: any): string => Array.isArray(value) ? `[${value.map(canonical).join(',')}]`
@@ -45,7 +46,7 @@ function localIdentity(tenantId: string, ownerId: string, connectionId?: string)
 /** Public Agent orchestration never acquires the server's local file/credential/adapter authority. */
 export function assertAgentWorkflowDefinition(definition: JsonRecord): void {
   if (!isDurableWorkflow(definition) || workflowTemplateSteps(definition.steps as Row[]).some(step =>
-    !(isRemoteWorkflowStep(step) || isCoreWorkflowStep(step) || ['manual','wait','condition','map'].includes(String(step.type)))
+    !(isRemoteWorkflowStep(step) || isCoreWorkflowStep(step) || ['manual','approval','wait','condition','map'].includes(String(step.type)))
     || step.compensation != null && step.compensation !== 'manual')) {
     fail('WORKFLOW_AGENT_RUNTIME_UNSUPPORTED', 'Agent 실행은 원격 실행기·내장 도구·반복·조건·대기·사용자 입력 단계로 구성하세요. 로컬 실행기와 자동 보상 단계는 지원하지 않습니다.', 400);
   }
@@ -64,7 +65,7 @@ export function createWorkflowSnapshot(context: WorkflowContext, definition: Jso
   const identity = managed ? localIdentity(context.tenantId, ownerId, agent?.connectionId) : null;
   return { definition, principal_id: ownerId, requester_id: context.principalId, connection_id: agent?.connectionId || null,
     auth_mode: config.authMode, managed_remote: managed,
-    ...(identity ? { acl_fingerprint: identity.scope.aclFingerprint,
+    ...(identity ? { acl_fingerprint: identity.scope.aclFingerprint, resolved_roles:resolveWorkflowRoles(context.tenantId,ownerId,definition),
       core_tools: pinWorkflowTools(identity.principal, workflowTemplateSteps(definition.steps as Row[])) } : {}) };
 }
 
@@ -101,6 +102,7 @@ export function remoteWorkflowIdentity(context: WorkflowContext, row: Row): { pr
   const snapshot = workflowSnapshot(row), identity = localIdentity(context.tenantId, snapshot.principal_id, snapshot.connection_id);
   if (snapshot.auth_mode !== config.authMode
     || snapshot.acl_fingerprint !== identity.scope.aclFingerprint) fail('WORKFLOW_AUTH_CHANGED', '자료 접근 권한이 변경되어 Workflow를 중단했습니다.', 403);
+  assertWorkflowRoles(context.tenantId,snapshot);
   assertWorkflowReadable({ ...context, principalId: identity.principal.principalId, principal: identity.principal }, row);
   return identity;
 }
@@ -235,11 +237,16 @@ export function startRemoteWorkflowStep(context: WorkflowContext, row: Row, step
       if (!approval || approval.status !== 'approved' || approval.request_type !== 'manual' || approval.requested_by !== principal.principalId
         || approval.action.kind !== 'workflow_agent_delegation' || approval.action.run_id !== row.id || approval.action.step_id !== step.id
         || approval.action.arguments_hash !== argsHash) fail('WORKFLOW_APPROVAL_INVALID', '이 단계의 입력과 실행기에 승인된 요청이 필요합니다.');
+      if (approval!.action.workflow_role) {
+        const decider = getActiveLocalAccount(context.tenantId,String(approval!.decided_by));
+        if (!decider) fail('WORKFLOW_APPROVER_REQUIRED','승인 담당자 계정을 사용할 수 없습니다.',403);
+        assertWorkflowRoleApproval(approval!,decider!);
+      }
     } else if (args.mode === 'external_action' || step.approval_policy != null) {
       const approval = createApproval({ tenantId: context.tenantId, requestedBy: principal, requestType: 'manual', riskLevel: 'R3',
         summary: `원격 Agent 실행: ${args.objective}`, correlationId: context.correlationId,
         action: { kind: 'workflow_agent_delegation', run_id: row.id, step_id: step.id, arguments_hash: argsHash,
-          executor_id: args.executor_id, executor_revision: args.executor_revision },
+          executor_id: args.executor_id, executor_revision: args.executor_revision, workflow_role:workflowRoleApprovalBinding(row,step) },
         preview: args, diff: { mode: args.mode, objective: args.objective, inputs: args.inputs || {} } });
       persistRemoteWaiting(context, row.id, step, { step_id: step.id, status: 'approval_required', started_at: started, attempt,
         approval_id: approval.id, pending_remote: args, output: { status: 'approval_required', approval_id: approval.id, mode: args.mode } }, states, outputs);

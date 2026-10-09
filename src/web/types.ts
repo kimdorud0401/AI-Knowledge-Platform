@@ -10,4 +10,5 @@ export type Approval = {
   diff?: unknown;
   preview?: unknown;
   request_type?: string;
+  can_decide?: boolean;
 };

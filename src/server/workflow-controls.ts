@@ -1,6 +1,7 @@
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { agentConnectionPrincipal } from './agent-auth.js';
 import { appendAudit } from './audit.js';
+import { createApproval, getApproval, markApprovalExecuted } from './approvals.js';
 import { AuthorizationService } from './authz.js';
 import { getDb, transaction } from './db.js';
 import { id, nowIso, sha256 } from './id.js';
@@ -13,6 +14,7 @@ import { workflowExecutionSteps, workflowItemBinding } from './workflow-map.js';
 import { assertWorkflowReadable, remoteWorkflowIdentity, workflowSnapshot } from './workflow-remote.js';
 import { compileWorkflowSchema } from './workflow-schema.js';
 import type { JsonRecord, WorkflowContext } from './workflows.js';
+import { workflowRoleValues, workflowRoleApprovalBinding, assertWorkflowRoles } from './workflow-roles.js';
 
 type Row = Record<string, any>;
 const ajv = new Ajv2020({ strict: false, validateFormats: false, allErrors: true });
@@ -21,7 +23,7 @@ const record = (value: unknown): value is Row => value !== null && typeof value 
 const canonical = (value: any): string => Array.isArray(value) ? `[${value.map(canonical).join(',')}]`
   : record(value) ? `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(',')}}` : JSON.stringify(value);
 const fail = (code: string, detail: string, status = 409): never => { throw new TaskRuntimeError(code, detail, status); };
-export const isWorkflowControl = (step: JsonRecord): boolean => ['condition', 'wait', 'manual'].includes(String(step.type));
+export const isWorkflowControl = (step: JsonRecord): boolean => ['condition', 'wait', 'manual','approval'].includes(String(step.type));
 const terminal = (state: Row) => ['completed', 'skipped'].includes(state.status);
 const validSeconds = (value: unknown, minimum = 1) => Number.isSafeInteger(value) && Number(value) >= minimum && Number(value) <= 31_536_000;
 
@@ -79,10 +81,10 @@ export function workflowControlErrors(workflow: JsonRecord, steps: JsonRecord[])
   return errors;
 }
 
-export function evaluateWorkflowChecks(checks: JsonRecord[], inputs: JsonRecord, outputs: JsonRecord, runId: string, binding?: WorkflowItemBinding): { passed: boolean; checks: JsonRecord[] } {
+export function evaluateWorkflowChecks(checks: JsonRecord[], inputs: JsonRecord, outputs: JsonRecord, runId: string, binding?: WorkflowItemBinding, roles:Record<string,string> = {}): { passed: boolean; checks: JsonRecord[] } {
   const results = checks.map((check) => {
-    const left = resolveWorkflowValue(check.left, inputs, outputs, runId, true, binding);
-    const right = check.op === 'exists' ? undefined : resolveWorkflowValue(check.right, inputs, outputs, runId, true, binding);
+    const left = resolveWorkflowValue(check.left, inputs, outputs, runId, true, binding,roles);
+    const right = check.op === 'exists' ? undefined : resolveWorkflowValue(check.right, inputs, outputs, runId, true, binding,roles);
     let passed = check.op === 'exists' && left !== undefined;
     if (left !== undefined && right !== undefined) {
       if (check.op === 'eq') passed = canonical(left) === canonical(right);
@@ -100,7 +102,7 @@ export function evaluateWorkflowChecks(checks: JsonRecord[], inputs: JsonRecord,
   return { passed: results.every((result) => result.passed), checks: results };
 }
 
-export function workflowStepGate(step: Row, steps: Row[], states: Row[], inputs: Row, outputs: Row, runId: string): 'ready' | 'waiting' | string {
+export function workflowStepGate(step: Row, steps: Row[], states: Row[], inputs: Row, outputs: Row, runId: string, roles:Record<string,string> = {}): 'ready' | 'waiting' | string {
   const dependencies = step.depends_on.map((dependency: string) => states.find((state) => state.step_id === dependency));
   if (dependencies.some((state: Row | undefined) => !state || !terminal(state))) return 'waiting';
   for (const gate of steps.filter((candidate) => candidate.type === 'condition' && [...candidate.then, ...(candidate.else || [])].includes(step.id))) {
@@ -109,7 +111,7 @@ export function workflowStepGate(step: Row, steps: Row[], states: Row[], inputs:
   }
   if (dependencies.length && (step.join === 'any' ? dependencies.every((state: Row) => state.status === 'skipped')
     : dependencies.some((state: Row) => state.status === 'skipped'))) return 'dependency_skipped';
-  if (!evaluateWorkflowChecks(step.conditions || [], inputs, outputs, runId, workflowItemBinding(step)).passed) return 'condition_not_met';
+  if (!evaluateWorkflowChecks(step.conditions || [], inputs, outputs, runId, workflowItemBinding(step),roles).passed) return 'condition_not_met';
   return 'ready';
 }
 
@@ -129,11 +131,11 @@ function ensurePayload(schema: unknown, payload: unknown): void {
   if (!validate(payload)) fail('WORKFLOW_INPUT_INVALID', `입력 형식이 맞지 않습니다: ${ajv.errorsText(validate.errors)}`, 400);
 }
 function signalActorCanRead(scope: ReturnType<typeof actorScope>['scope'], row: Row): boolean {
-  return ['inputs_json', 'outputs_json', 'step_state_json', 'evidence_refs_json', 'recovery_json']
+  return ['execution_snapshot_json', 'inputs_json', 'outputs_json', 'step_state_json', 'evidence_refs_json', 'recovery_json']
     .every((field) => referencedResourcesVisible(scope, JSON.parse(row[field] || '{}')));
 }
-function eventExpectation(step: Row, inputs: Row, outputs: Row, runId: string): Row {
-  const until = resolveWorkflowValue(step.until, inputs, outputs, runId, false, workflowItemBinding(step)) as Row;
+function eventExpectation(step: Row, inputs: Row, outputs: Row, runId: string, roles:Record<string,string> = {}): Row {
+  const until = resolveWorkflowValue(step.until, inputs, outputs, runId, false, workflowItemBinding(step),roles) as Row;
   if (typeof until.event_type !== 'string' || !until.event_type.trim() || until.event_type.length > 256
     || typeof until.correlation !== 'string' || !until.correlation.trim() || until.correlation.length > 1024
     || until.source_connection_id !== undefined && (typeof until.source_connection_id !== 'string' || !until.source_connection_id.trim())) {
@@ -161,9 +163,10 @@ function takeSignal(context: WorkflowContext, row: Row, step: Row, state: Row): 
 }
 
 export function executeWorkflowControl(context: WorkflowContext, row: Row, step: Row, previous: Row, inputs: Row, outputs: Row): { output?: Row; waiting?: Row } {
-  const resolve = (value: unknown) => resolveWorkflowValue(value, inputs, outputs, row.id, false, workflowItemBinding(step));
+  const snapshot = workflowSnapshot(row), roles = workflowRoleValues(snapshot);
+  const resolve = (value: unknown) => resolveWorkflowValue(value, inputs, outputs, row.id, false, workflowItemBinding(step),roles);
   if (step.type === 'condition') {
-    const result = evaluateWorkflowChecks(step.checks, inputs, outputs, row.id);
+    const result = evaluateWorkflowChecks(step.checks, inputs, outputs, row.id,workflowItemBinding(step),roles);
     return { output: { status: 'completed', matched: result.passed, checks: result.checks, selected_steps: result.passed ? step.then : step.else || [] } };
   }
   const startedAt = String(previous.started_at || nowIso()), definition = workflowSnapshot(row).definition;
@@ -173,15 +176,39 @@ export function executeWorkflowControl(context: WorkflowContext, row: Row, step:
   const assertStepDeadline = () => {
     if (deadlineAt && Date.now() >= Date.parse(deadlineAt)) fail('WORKFLOW_STEP_TIMEOUT', `단계 ${step.id}의 대기 기한이 지났습니다.`);
   };
+  if (step.type === 'approval') {
+    assertStepDeadline();
+    const binding = workflowRoleApprovalBinding(row,step);
+    if (!binding) fail('WORKFLOW_ROLE_POLICY_UNAVAILABLE','승인 역할 정책을 확인하세요.');
+    state.pending_role = true; state.status = 'approval_required'; state.assignee_id = binding!.principal_id; state.assignee_role = binding!.role;
+    if (!state.approval_id) {
+      const preview = resolve(step.inputs || {}), summary = resolve(step.summary_template || step.title || '업무 흐름 단계 승인');
+      if (typeof summary !== 'string' || !summary.trim() || summary.length > 4000) fail('WORKFLOW_APPROVAL_INVALID','승인 요약을 확인하세요.',400);
+      const approval = createApproval({tenantId:context.tenantId,requestedBy:context.principal!,requestType:'manual',riskLevel:String(step.risk || definition.risk || 'R3'),
+        summary:String(summary),action:{kind:'workflow_role_step',run_id:row.id,step_id:step.id,workflow_role:binding},preview,
+        expiresInSeconds:deadlineAt ? Math.max(1,Math.ceil((Date.parse(deadlineAt)-Date.now())/1000)) : 86400,correlationId:context.correlationId});
+      state.approval_id = approval.id;
+    }
+    const approval = getApproval(context.tenantId,state.approval_id,context.correlationId);
+    if (approval?.status === 'pending') return {waiting:state};
+    if (approval?.status !== 'approved' || approval.action.kind !== 'workflow_role_step' || approval.action.run_id !== row.id
+      || approval.action.step_id !== step.id || (approval.action.workflow_role as Row)?.principal_id !== binding!.principal_id
+      || approval.decided_by !== binding!.principal_id) fail('WORKFLOW_APPROVAL_STOPPED','승인이 거절되었거나 만료되어 실행을 중단했습니다.');
+    assertWorkflowRoles(context.tenantId,snapshot);
+    const reviewer = getActiveLocalAccount(context.tenantId,binding!.principal_id);
+    if (!reviewer || !signalActorCanRead(AuthorizationService.resolveScope(reviewer),row)) fail('WORKFLOW_APPROVER_REQUIRED','승인자의 현재 자료 접근 범위를 확인하세요.',403);
+    markApprovalExecuted(context.tenantId,approval!.id,approval!.requested_by,context.correlationId);
+    return {output:{status:'completed',decision:'approved',approval_id:approval!.id,decided_by:approval!.decided_by,decided_at:approval!.decided_at,role:binding!.role}};
+  }
   if (step.type === 'manual') {
     state.status = 'waiting_input';
-    state.assignee_id = previous.assignee_id || resolve(step.assignee_principal_id || workflowSnapshot(row).principal_id);
+    state.assignee_id = previous.assignee_id || (step.assignee_principal_id ? resolve(step.assignee_principal_id) : roles[step.assignee_role] || snapshot.principal_id);
     state.assignee_role = step.assignee_role;
     state.form_schema = step.form_schema || { type: 'object' };
     state.input_context = previous.input_context || resolve(step.inputs || {});
     if (typeof state.assignee_id !== 'string' || !state.assignee_id) fail('WORKFLOW_ASSIGNEE_INVALID', '입력을 받을 계정을 확인하세요.');
     const assignee = getActiveLocalAccount(context.tenantId, state.assignee_id);
-    if (!assignee || step.assignee_role !== 'requester' && !assignee.roles.includes(step.assignee_role)) fail('WORKFLOW_ASSIGNEE_INVALID', '배정된 계정의 현재 역할로 이 입력을 제출할 수 없습니다.');
+    if (!assignee || step.assignee_role !== 'requester' && !roles[step.assignee_role] && !assignee.roles.includes(step.assignee_role)) fail('WORKFLOW_ASSIGNEE_INVALID', '배정된 계정의 현재 역할로 이 입력을 제출할 수 없습니다.');
     if (step.assignee_role === 'requester' && state.assignee_id !== workflowSnapshot(row).principal_id) fail('WORKFLOW_ASSIGNEE_INVALID', 'requester 역할은 실행 요청자에게만 배정할 수 있습니다.');
   } else {
     state.status = 'waiting_event';
@@ -193,7 +220,7 @@ export function executeWorkflowControl(context: WorkflowContext, row: Row, step:
       assertStepDeadline();
       return { waiting: state };
     }
-    const event = eventExpectation(step, inputs, outputs, row.id);
+    const event = eventExpectation(step, inputs, outputs, row.id,roles);
     state.wait_kind = 'event'; state.event_type = event.event_type; state.correlation = event.correlation;
   }
   const output = takeSignal(context, row, step, state);
@@ -213,11 +240,12 @@ function signalContext(context: WorkflowContext, runId: string, stepId: string, 
   const inputs = JSON.parse(row!.inputs_json), outputs = JSON.parse(row!.outputs_json);
   if (kind === 'input') {
     if (actor.principal.agent) fail('HUMAN_SESSION_REQUIRED', '사용자 입력 단계는 배정된 웹 계정에서 제출하세요.', 403);
-    const assignee = state.assignee_id || resolveWorkflowValue(step.assignee_principal_id || snapshot.principal_id, inputs, outputs, runId, false, workflowItemBinding(step));
-    if (actor.principal.principalId !== assignee || step.assignee_role !== 'requester' && !actor.principal.roles.includes(step.assignee_role)) fail('RESOURCE_NOT_FOUND', '입력할 단계를 찾을 수 없습니다.', 404);
+    const roles = workflowRoleValues(snapshot);
+    const assignee = state.assignee_id || (step.assignee_principal_id ? resolveWorkflowValue(step.assignee_principal_id,inputs,outputs,runId,false,workflowItemBinding(step),roles) : roles[step.assignee_role] || snapshot.principal_id);
+    if (actor.principal.principalId !== assignee || step.assignee_role !== 'requester' && !roles[step.assignee_role] && !actor.principal.roles.includes(step.assignee_role)) fail('RESOURCE_NOT_FOUND', '입력할 단계를 찾을 수 없습니다.', 404);
   } else {
     assertWorkflowReadable({ ...context, principal: actor.principal }, row!);
-    const expected = eventExpectation(step, inputs, outputs, runId);
+    const expected = eventExpectation(step, inputs, outputs, runId,workflowRoleValues(snapshot));
     if (expected.source_connection_id && actor.principal.agent?.connectionId !== expected.source_connection_id) fail('WORKFLOW_EVENT_SOURCE_DENIED', '이 이벤트를 제출할 수 있는 연결이 아닙니다.', 403);
   }
   if (!signalActorCanRead(actor.scope, row!)) fail('RESOURCE_NOT_FOUND', '입력 단계의 자료에 접근할 수 없습니다.', 404);
@@ -256,7 +284,7 @@ export function submitWorkflowSignal(context: WorkflowContext, runId: string, st
     if (state.deadline_at && Date.now() >= Date.parse(state.deadline_at)) fail('WORKFLOW_STEP_TIMEOUT', '단계의 대기 기한이 지났습니다.');
     if (db.prepare('SELECT 1 FROM workflow_signals WHERE tenant_id=? AND run_id=? AND step_id=?').get(context.tenantId, runId, stepId)) fail('WORKFLOW_INPUT_ALREADY_RECEIVED', '이 단계에는 이미 입력이 도착했습니다. 같은 요청 키로 수신 확인을 조회하세요.');
     if (kind === 'event') {
-      const until = eventExpectation(step, inputs, outputs, runId);
+      const until = eventExpectation(step, inputs, outputs, runId,workflowRoleValues(workflowSnapshot(row)));
       if (typeof body.event_type !== 'string' || typeof body.correlation !== 'string' || !body.correlation
         || body.event_type !== until.event_type || body.correlation !== until.correlation) fail('WORKFLOW_EVENT_MISMATCH', '이벤트 종류와 연결 값이 대기 조건과 일치하지 않습니다.');
     }

@@ -39,6 +39,37 @@
     }
   ],
   "paths": {
+    "/workflow-role-policies": {
+      "get": {
+        "operationId": "listWorkflowRolePolicies",
+        "summary": "Workflow 담당자 정책과 관리자 편집 가능 여부",
+        "x-source-route": "src/server/routes/workflow-catalog.ts",
+        "security": [{ "localSession": [] }, { "agentBearer": [] }],
+        "x-agent-scopes-any-of": ["knowledge:read", "workflows:write", "workflows:execute"],
+        "responses": {
+          "200": { "description": "MCP workflow.list_role_policies와 같은 정책 목록. 관리자 사용자에게만 활성 계정 선택 목록을 제공한다.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkflowRolePolicyCatalog" } } } },
+          "default": { "description": "인증 또는 권한 오류" }
+        }
+      }
+    },
+    "/workflow-role-policies/{id}": {
+      "put": {
+        "operationId": "saveWorkflowRolePolicy",
+        "summary": "관리자가 역할 정책 생성·수정·사용 중지",
+        "description": "로컬 관리자 사용자와 동일 출처 요청이 필요하다. 신규 revision은 0, 수정은 조회한 revision을 전달한다. 저장하면 revision이 증가하고 이전 revision으로 진행 중인 실행은 중단된다. Agent 변경은 금지한다.",
+        "x-source-route": "src/server/routes/workflow-catalog.ts",
+        "security": [{ "localSession": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkflowRolePolicyWrite" } } } },
+        "responses": {
+          "200": { "description": "저장된 정책과 새 revision", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkflowRolePolicy" } } } },
+          "400": { "description": "잘못된 정책 또는 사용할 수 없는 담당 계정" },
+          "403": { "description": "관리자·사용자 세션·출처 조건 미충족" },
+          "409": { "description": "정책 revision 충돌" }
+        }
+      }
+    },
     "/workflow-tools": {
       "get": {
         "operationId": "get_workflow_core_tools",
@@ -18371,6 +18402,44 @@
       }
     },
     "schemas": {
+      "WorkflowRolePolicyWrite": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["revision", "title", "selection", "required_role", "exclude_requester", "enabled", "reason"],
+        "properties": {
+          "revision": { "type": "integer", "minimum": 0 },
+          "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "selection": { "enum": ["fixed", "unique_role"] },
+          "principal_id": { "type": ["string", "null"], "maxLength": 128 },
+          "required_role": { "enum": ["employee", "knowledge-curator", "knowledge-admin", "admin"] },
+          "exclude_requester": { "type": "boolean" },
+          "enabled": { "type": "boolean" },
+          "reason": { "type": "string", "minLength": 1, "maxLength": 2000 }
+        },
+        "allOf": [{ "if": { "properties": { "selection": { "const": "fixed" } } },
+          "then": { "required": ["principal_id"], "properties": { "principal_id": { "type": "string", "minLength": 1 } } },
+          "else": { "properties": { "principal_id": { "enum": [null, ""] } } } }]
+      },
+      "WorkflowRolePolicy": {
+        "type": "object",
+        "required": ["id", "title", "selection", "principal_id", "required_role", "exclude_requester", "enabled", "revision", "updated_at"],
+        "properties": {
+          "id": { "type": "string" }, "title": { "type": "string" }, "selection": { "enum": ["fixed", "unique_role"] },
+          "principal_id": { "type": ["string", "null"] }, "required_role": { "type": "string" },
+          "exclude_requester": { "type": "boolean" }, "enabled": { "type": "boolean" },
+          "revision": { "type": "integer", "minimum": 1 }, "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "WorkflowRolePolicyCatalog": {
+        "type": "object", "required": ["can_manage", "policies"],
+        "properties": {
+          "can_manage": { "type": "boolean" }, "policies": { "type": "array", "items": { "$ref": "#/components/schemas/WorkflowRolePolicy" } },
+          "accounts": { "type": "array", "description": "정책을 관리할 수 있는 사용자에게만 제공한다.",
+            "items": { "type": "object", "required": ["id", "display_name", "roles"], "properties": {
+              "id": { "type": "string" }, "display_name": { "type": "string" }, "roles": { "type": "array", "items": { "type": "string" } }
+            } } }
+        }
+      },
       "WorkflowToolCatalog": {
         "type": "object",
         "required": [

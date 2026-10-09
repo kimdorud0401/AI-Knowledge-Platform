@@ -5,15 +5,15 @@ const expression = /\$\{([^{}]*)\}/gu;
 
 function pathParts(source: string): string[] {
   const parts = source.replace(/\[item_index\]/gu, '.@item_index').replace(/\[(\d+)\]/gu, '.$1').split('.');
-  if (!/^(?:(?:inputs|item|steps\.[a-z][a-z0-9_]*\.output)(?:\.[a-zA-Z0-9_]+|\[(?:\d+|item_index)\])*|item_index|instance\.id)$/u.test(source)
+  if (!/^(?:(?:inputs|item|steps\.[a-z][a-z0-9_]*\.output)(?:\.[a-zA-Z0-9_]+|\[(?:\d+|item_index)\])*|item_index|instance\.id|roles\.[a-z][a-z0-9_]*)$/u.test(source)
     || parts.some((part) => blocked.has(part))) throw new Error(`WORKFLOW_EXPRESSION_INVALID: ${source}`);
   return parts;
 }
 
 /** References are data paths, never JavaScript. Inserted output is not evaluated again. */
-export function resolveWorkflowValue(value: unknown, inputs: RecordValue, outputs: RecordValue, runId: string, allowMissing = false, binding?: WorkflowItemBinding): unknown {
+export function resolveWorkflowValue(value: unknown, inputs: RecordValue, outputs: RecordValue, runId: string, allowMissing = false, binding?: WorkflowItemBinding, roles: Record<string,string> = {}): unknown {
   const scopedOutputs = { ...outputs, ...Object.fromEntries(Object.entries(binding?.output_aliases || {}).filter(([, id]) => Object.hasOwn(outputs, id)).map(([alias, id]) => [alias, outputs[id]])) };
-  const environment = { inputs, steps: Object.fromEntries(Object.entries(scopedOutputs).map(([key, output]) => [key, { output }])), instance: { id: runId },
+  const environment = { inputs, roles, steps: Object.fromEntries(Object.entries(scopedOutputs).map(([key, output]) => [key, { output }])), instance: { id: runId },
     ...(binding ? { item: binding.item, item_index: binding.item_index } : {}) };
   let nodes = 0;
   const read = (source: string): unknown => {
@@ -59,7 +59,7 @@ export function resolveWorkflowValue(value: unknown, inputs: RecordValue, output
   return resolved;
 }
 
-export function workflowBindingErrors(steps: RecordValue[]): string[] {
+export function workflowBindingErrors(steps: RecordValue[], roleNames: string[] = ['requester']): string[] {
   const errors: string[] = [];
   const ancestors = (step: RecordValue, found = new Set<string>()): Set<string> => {
     for (const dependency of step.depends_on as string[]) {
@@ -79,6 +79,7 @@ export function workflowBindingErrors(steps: RecordValue[]): string[] {
         for (const match of value.matchAll(expression)) {
           try {
             const parts = pathParts(match[1]);
+            if (parts[0] === 'roles' && !roleNames.includes(parts[1])) errors.push(`/steps/${String(step.id)} references an undeclared role`);
             if (!insideMap && (['item','item_index'].includes(parts[0]) || parts.includes('@item_index'))) errors.push(`/steps/${String(step.id)} item bindings require an embedded map step`);
             if (parts[0] === 'steps' && !dependencies.has(parts[1]) && !(compensation && parents.includes(parts[1]))) {
               errors.push(`/steps/${String(step.id)} may only reference outputs of dependencies`);

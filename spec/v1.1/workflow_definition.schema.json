@@ -18,14 +18,19 @@
     "outputs_schema": { "$ref": "#/$defs/json_schema" },
     "roles": {
       "type": "object",
+      "maxProperties": 32,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]{0,63}$", "not": { "enum": ["constructor", "prototype", "__proto__"] } },
+      "description": "영속 실행 시작 때 정책으로 담당 계정을 고정한다. requester는 실행 요청자의 사용자 계정이다. 다른 역할에는 현재 활성 정책이 필요하다.",
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "policy": { "type": "string", "description": "역할 해석 정책 ref (예: quality_owner)" },
-          "description": { "type": "string" }
+          "policy": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$", "description": "workflow.list_role_policies의 정책 코드. 계정 지정 또는 유일한 계정 역할로 해석한다." },
+          "description": { "type": "string", "maxLength": 2000 },
+          "distinct_from": { "type": "array", "maxItems": 32, "uniqueItems": true, "items": { "type": "string" }, "description": "다른 계정에 배정해야 하는 역할 이름. requester를 포함할 수 있다." }
         }
-      }
+      },
+      "$comment": "requester에는 policy 또는 distinct_from을 지정할 수 없고 나머지 역할에는 policy가 필수다. 서버가 이름, 정책 존재, 상호 분리 및 승인자와 요청자의 분리를 검증한다."
     },
     "steps": {
       "type": "array",
@@ -191,6 +196,8 @@
         "expected_outputs": { "type": "array", "items": { "type": "string" } },
         "constraints": { "$ref": "#/$defs/arguments" },
         "policy": { "type": "string" },
+        "approver_role": { "type": "string", "description": "선언된 승인 담당 역할. 여러 역할이 같은 정책을 참조하면 명시해야 한다." },
+        "approval_policy": { "type": ["string", "object", "null"], "description": "원격 Agent 단계의 추가 승인 정책. 문자열은 선언된 담당 역할의 정책을 참조한다." },
         "summary_template": { "$ref": "#/$defs/expr_string" },
         "connector": { "type": "string" },
         "action": { "type": "string" },

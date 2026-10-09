@@ -4,6 +4,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { api } from './api';
 import { WorkflowEditor, newWorkflow } from './components/workflow-editor';
+import { WorkflowRolePolicies } from './components/workflow-roles';
+import { ApprovalsView } from './views/approvals';
 import { WorkflowInput } from './components/workflow-form';
 import { WorkflowsView } from './views/workflows';
 
@@ -23,6 +25,7 @@ async function field(label:string,value:string) {
 const workflow={...newWorkflow(),id:'wf_test',workflow_id:'wf_test',title:'자료 검토',revision:'current-revision',created_by:'owner',version:'1.0.0'};
 const summary={id:'wf_test',title:'자료 검토',version:'1.0.0',step_count:1,created_by:'owner'};
 function catalog(url:string):any {
+  if(url==='/api/v1/workflow-role-policies')return {can_manage:false,policies:[{id:'research_review',title:'연구 검토자',enabled:true,revision:1}]};
   if(url==='/api/v1/workflow-tools')return {tools:[{name:'knowledge.search',description:'자료 검색',input_schema:{type:'object',properties:{query:{type:'string'}},required:['query']},replay_policy:'read',approval_required:false},
     {name:'knowledge.propose_change',description:'근거 기반 지식 갱신',input_schema:{type:'object'},replay_policy:'verified',approval_required:false}]};
   if(url.startsWith('/api/v1/workflows?'))return {items:[summary],capabilities:{author:true,execute:true},next_cursor:null};
@@ -198,4 +201,37 @@ it('shows a retry schedule and preserves failed attempt history after success',a
   await act(async()=>refresh.click());
   expect(host.textContent).toContain('시도 이력 (2건)');expect(host.textContent).toContain('1회차 · Agent 응답 중단');expect(host.textContent).toContain('2회차 · 완료');
   expect(host.textContent).not.toContain('재시도 예정:');
+});
+
+it('saves a declared role and an approval gate without treating it as a knowledge verification',async()=>{
+  const saved=vi.fn();
+  vi.mocked(api).mockImplementation(async(url,options)=>options?.method==='POST'?{...workflow}:catalog(url));
+  await act(async()=>root.render(React.createElement(WorkflowEditor,{initial:newWorkflow(),editing:false,onSaved:saved,onClose:vi.fn()})));
+  await field('추가할 역할 이름','research_reviewer');await click('역할 추가');
+  await field('research_reviewer 담당자 정책','research_review');await field('review 단계 종류','approval');
+  await field('review 승인 담당 역할','research_reviewer');await field('review 승인 요청 내용','근거 자료를 검토하세요');
+  await submit(host.querySelector('form')!);
+  const sent=vi.mocked(api).mock.calls.find(([,options])=>options?.method==='POST')!;
+  expect(JSON.parse(String(sent[1]?.body))).toMatchObject({definition:{roles:{research_reviewer:{policy:'research_review',distinct_from:['requester']}},
+    steps:[{type:'approval',policy:'research_review',approver_role:'research_reviewer',summary_template:'근거 자료를 검토하세요'}]}});
+  expect(host.textContent).toContain('지식 변경의 사실 검증은 별도로 적용됩니다.');
+});
+
+it('preserves role policy revisions and explains conflicts without resubmitting a stale edit',async()=>{
+  const policy={id:'review_policy',title:'검토자',selection:'fixed',principal_id:'reviewer',required_role:'employee',exclude_requester:true,enabled:true,revision:2,updated_at:'2026-01-01'};
+  vi.mocked(api).mockImplementation(async(_url,options)=>{if(options?.method==='PUT')throw new Error('역할 정책이 변경되었습니다. 새로고침 후 저장하세요.');
+    return {can_manage:true,policies:[policy],accounts:[{id:'reviewer',display_name:'검토자',roles:['employee']}]};});
+  await act(async()=>root.render(React.createElement(WorkflowRolePolicies)));
+  await click('정책 review_policy 편집');await field('정책 수정 사유','담당 범위 확인');await submit(host.querySelector('form')!);
+  const sent=vi.mocked(api).mock.calls.find(([,options])=>options?.method==='PUT')!;
+  const payload=JSON.parse(String(sent[1]?.body));expect(payload.revision).toBe(2);expect(payload.updated_at).toBeUndefined();
+  expect(host.textContent).toContain('새로고침 후 저장하세요.');expect(host.querySelector<HTMLInputElement>('[aria-label="정책 코드"]')!.disabled).toBe(true);
+});
+
+it('keeps an owner from seeing approval decision controls for another assigned reviewer',async()=>{
+  vi.mocked(api).mockResolvedValue({total:1,approvals:[{id:'role_approval',summary:'연구 검토',risk_level:'R3',requested_by:'owner',expires_at:'2026-12-01',can_decide:false}]});
+  await act(async()=>root.render(React.createElement(ApprovalsView)));
+  expect(host.textContent).toContain('현재 배정된 승인자만 결정할 수 있습니다.');
+  expect(host.querySelector('[aria-label="role_approval 결정 사유"]')).toBeNull();
+  expect([...host.querySelectorAll('button')].some(button=>button.textContent?.trim()==='승인')).toBe(false);
 });

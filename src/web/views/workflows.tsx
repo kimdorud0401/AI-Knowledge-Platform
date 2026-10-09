@@ -5,6 +5,7 @@ import { newWorkflow, WorkflowEditor, workflowStepNames, workflowRetryErrorLabel
 import { WorkflowFields, workflowFormData, WorkflowInput, useWorkflowMutation } from '../components/workflow-form';
 import type { Json } from '../types';
 import './workflows.css';
+import { WorkflowRolePolicies } from '../components/workflow-roles';
 
 const labels:Record<string,string>={planned:'계획됨',pending:'예정',running:'실행 중',verifying:'결과 확인 중',completed:'완료',failed:'실패',compensated:'복구됨',cancelled:'취소됨',skipped:'조건에 따라 제외',waiting_map:'항목 처리 중',waiting_retry:'재시도 대기',waiting_agent:'Agent 실행 대기',waiting_tool:'도구 실행 대기',waiting_input:'사용자 입력 대기',waiting_event:'시간·이벤트 대기',approval_required:'승인 대기'};
 const active=(status:string)=>['planned','running','verifying'].includes(status);
@@ -68,6 +69,8 @@ function DefinitionDetail({id,canAuthor,canExecute,onEdit,onRun}:{id:string;canA
     <details><summary>저장된 버전</summary><div className="wf-toolbar">{(versions.data?.versions || []).map((version:Json)=><button key={version.version} className="outline-button" onClick={async()=>{const value=await mutation.send(`/api/v1/workflows/${id}/versions/${version.version}`,{},'GET');if(value)setOldVersion(value);}}>v{version.version}</button>)}</div>{oldVersion&&<pre aria-label="이전 버전 정의">{JSON.stringify(oldVersion,null,2)}</pre>}</details>
     <section className="wf-launch"><h3>이 버전 실행하기</h3><p className="wf-hint">실행 완료는 결과 수신·형식 확인 상태입니다. 지식 자동 반영에는 별도의 근거·사실 검증이 적용됩니다.</p>
       {readiness.error&&<ErrorNotice message={readiness.error} onRetry={readiness.refresh}/>}
+      {readiness.data?.reason&&<p className="wf-readiness">{readiness.data.reason}</p>}
+      {Object.keys(readiness.data?.resolved_roles || {}).length>1&&<p className="wf-hint">담당자 배정: {Object.entries(readiness.data!.resolved_roles).map(([role,value])=>`${role}: ${(value as Json).principal_id}`).join(' · ')}</p>}
       {readiness.data?.steps.filter((step:Json)=>!step.ready).map((step:Json)=><p key={step.step_id} className="wf-readiness"><strong>{step.step_id}</strong> · {step.reason}</p>)}
       {!canExecute&&<p className="wf-readiness">실행하려면 지식 관리 권한이 있는 로컬 계정으로 로그인하세요.</p>}
       <form key={wf.revision} onSubmit={event=>{event.preventDefault();void start(event.currentTarget);}}>
@@ -104,6 +107,7 @@ function RunDetail({id,onApprovals}:{id:string;onApprovals:()=>void}) {
     {run.error&&<ErrorNotice message={run.error} onRetry={run.refresh}/>}
     {!data&&!run.error?<Loading label="실행 상태를 불러옵니다"/>:data&&<>
       <div className="wf-toolbar"><h2>{data.workflow_title}</h2><State value={data.status}/></div><p>v{data.workflow_version} · {formatDate(data.created_at,true)}</p><code className="wf-run-id">{data.id}</code>
+      {Object.keys(data.resolved_roles || {}).length>1&&<details><summary>실행 시작 때 배정된 담당자</summary><ul>{Object.entries(data.resolved_roles).map(([role,value])=><li key={role}>{role} · {(value as Json).principal_id}{(value as Json).policy_id?` · 정책 ${(value as Json).policy_id} v${(value as Json).policy_revision}`:''}</li>)}</ul></details>}
       <div className="wf-toolbar"><RefreshButton onClick={run.refresh} loading={run.loading}/><button className="outline-button" disabled={mutation.busy||!!run.error} onClick={async()=>{
         const fresh=await mutation.send(`/api/v1/workflow-runs/${id}`,{},'GET');if(!fresh)return;
         const url=URL.createObjectURL(new Blob([JSON.stringify({...fresh,knowledge_notice:'실행 결과 수신은 지식 사실 검증을 의미하지 않습니다.'},null,2)],{type:'application/json'}));
@@ -142,9 +146,10 @@ function Inbox() {
 export function WorkflowsView({onApprovals=()=>{location.hash='/approvals';}}:{onApprovals?:()=>void}) {
   const [tab,setTab]=useState('library'),[runId,setRunId]=useState('');
   return <div className="page workflows-page"><PageHeading eyebrow="Workflows" title="업무 흐름" description="업무를 단계로 저장하고, 연결된 Agent와 함께 진행하세요."/>
-    <div className="wf-tabs" role="tablist" aria-label="업무 흐름 메뉴">{[['library','내 흐름'],['runs','실행 기록'],['inbox','내 입력']].map(([id,title])=><button type="button" id={`wf-tab-${id}`} key={id} role="tab" tabIndex={tab===id?0:-1} aria-selected={tab===id} aria-controls="wf-panel" onKeyDown={handleTabKey} onClick={()=>setTab(id)}>{title}</button>)}</div>
+    <div className="wf-tabs" role="tablist" aria-label="업무 흐름 메뉴">{[['library','내 흐름'],['runs','실행 기록'],['inbox','내 입력'],['roles','역할 정책']].map(([id,title])=><button type="button" id={`wf-tab-${id}`} key={id} role="tab" tabIndex={tab===id?0:-1} aria-selected={tab===id} aria-controls="wf-panel" onKeyDown={handleTabKey} onClick={()=>setTab(id)}>{title}</button>)}</div>
     <div id="wf-panel" role="tabpanel" aria-labelledby={`wf-tab-${tab}`}>
       <div hidden={tab!=='library'}><Library onRun={id=>{setRunId(id);setTab('runs');}}/></div>{tab==='runs'&&<Runs initialId={runId} onApprovals={onApprovals}/>} {tab==='inbox'&&<Inbox/>}
+      {tab==='roles'&&<WorkflowRolePolicies/>}
     </div>
   </div>;
 }

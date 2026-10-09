@@ -3,6 +3,7 @@ import { getDb, transaction } from './db.js';
 import { id, nowIso, sha256 } from './id.js';
 import { materializedPageEvidenceAvailable } from './knowledge-visibility.js';
 import type { Principal } from '../shared/types.js';
+import { assertWorkflowRoleApproval } from './workflow-roles.js';
 
 type JsonRecord = Record<string, unknown>;
 
@@ -523,6 +524,8 @@ export function decideApproval(
       ? 'Expired approval requests cannot be decided.'
       : 'Only pending approval requests can be decided.');
   }
+
+  assertWorkflowRoleApproval(serializeApproval(row),principal);
 
   const decidedAt = nowIso();
   return transaction((db) => {

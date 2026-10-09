@@ -2,6 +2,7 @@ import type { EffectiveScope, Principal } from '../shared/types.js';
 import { result } from './mcp/result.js';
 import { listWorkflows, listWorkflowRuns, workflowReadiness, workflowVersions, workflowToolCatalog } from './workflow-catalog.js';
 import { submitWorkflowSignal } from './workflow-controls.js';
+import { listWorkflowRolePolicies } from './workflow-roles.js';
 import { assertAgentWorkflowDefinition } from './workflow-remote.js';
 import { cancelWorkflowRun, createWorkflowDefinition, getWorkflowDefinition, getWorkflowRun, resumeWorkflowRun,
   startWorkflowRun, updateWorkflowDefinition, validateWorkflowDefinition, WorkflowError, type JsonRecord } from './workflows.js';
@@ -24,6 +25,7 @@ function tool(name: string, description: string, properties: JsonRecord, require
 export const workflowMcpTools = [
   tool('workflow.list', '현재 자료 권한으로 읽을 수 있는 내 업무 흐름과 공통 템플릿을 페이지별로 조회합니다.', { ...page, q: { type: 'string', maxLength: 200 } }),
   tool('workflow.list_tools', 'Workflow의 core 단계로 실행할 수 있는 내장 도구·입력 형식·승인 및 재개 정책을 현재 권한으로 조회합니다.', {}),
+  tool('workflow.list_role_policies', 'Workflow에 배정할 수 있는 역할 정책과 현재 revision을 조회합니다. Agent는 역할 정책을 변경하거나 사람 승인을 대신할 수 없습니다.', {}),
   tool('workflow.get', '업무 흐름의 현재 정의·revision 또는 지정한 불변 버전을 조회합니다.', { workflow_id: identifier, version: identifier }, ['workflow_id']),
   tool('workflow.list_versions', '업무 흐름의 변경 버전·revision·작성자를 조회합니다.', { workflow_id: identifier }, ['workflow_id']),
   tool('workflow.readiness', '업무 흐름의 단계와 등록된 원격 실행기의 준비 상태를 조회합니다.', { workflow_id: identifier }, ['workflow_id']),
@@ -58,6 +60,7 @@ export function executeWorkflowMcpTool(name: string, args: JsonRecord, principal
       if (!data) throw new WorkflowError(404,'WORKFLOW_NOT_FOUND','Workflow를 찾을 수 없습니다.');
       break;
     case 'workflow.list_tools': data = workflowToolCatalog(context); break;
+    case 'workflow.list_role_policies': data = listWorkflowRolePolicies(principal); break;
     case 'workflow.list_versions': data = workflowVersions(context,workflowId); break;
     case 'workflow.readiness': data = workflowReadiness(context,workflowId); break;
     case 'workflow.validate': data = validateWorkflowDefinition(args.definition as JsonRecord); break;

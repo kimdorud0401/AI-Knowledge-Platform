@@ -816,6 +816,20 @@ CREATE TABLE IF NOT EXISTS workflow_plans (
   updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS workflow_role_policies (
+  tenant_id TEXT NOT NULL,
+  id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  selection TEXT NOT NULL CHECK(selection IN ('fixed','unique_role')),
+  principal_id TEXT,
+  required_role TEXT NOT NULL,
+  exclude_requester INTEGER NOT NULL DEFAULT 1,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  revision INTEGER NOT NULL,
+  updated_by TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY(tenant_id,id)
+);
 CREATE TABLE IF NOT EXISTS workflow_runs (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,

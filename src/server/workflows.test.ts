@@ -8,8 +8,8 @@ import { config } from './config.js';
 import { getDb } from './db.js';
 import { seedIfEmpty } from './seed.js';
 
-// State-machine tests use an explicit test executor. Production has no manual,
-// connector, or agent runner; audit-remediation.test.ts covers that fail-closed boundary.
+// Legacy state-machine tests use an explicit test executor. Named role policies,
+// manual input and remote Agents use the durable runtime and have separate tests.
 vi.mock('./workflow-runtime.js', async importOriginal => ({
   ...await importOriginal<typeof import('./workflow-runtime.js')>(),
   executeRegisteredStep: (_context: unknown, step: Record<string, any>, inputs: Record<string, any>) =>
@@ -44,7 +44,6 @@ function definition(id: string, steps: JsonRecord[]): JsonRecord {
     risk: 'R3',
     inputs_schema: { type: 'object' },
     outputs_schema: { type: 'object' },
-    roles: { analyst: { profile: 'knowledge-curator' }, reviewer: { profile: 'knowledge-curator' } },
     steps,
   };
 }

@@ -7,6 +7,7 @@ import { assertAgentWorkflowDefinition, assertWorkflowReadable, isDurableWorkflo
 import { hasStepExecutor, isCoreWorkflowStep, listWorkflowTools, requireWorkflowTool, workflowToolHash } from './workflow-runtime.js';
 import { workflowInspectionSteps } from './workflow-map.js';
 import { getWorkflowDefinition, WorkflowError, type WorkflowContext } from './workflows.js';
+import { resolveWorkflowRoles } from './workflow-roles.js';
 
 type Row = Record<string, any>;
 type Query = { limit?: unknown; cursor?: unknown; q?: unknown; workflow_id?: unknown; status?: unknown };
@@ -85,6 +86,11 @@ export function workflowReadiness(context: WorkflowContext, id: string) {
     try { assertAgentWorkflowDefinition(definition); }
     catch (error) { runtimeReason = error instanceof Error ? error.message : '연결에서 지원하지 않는 단계입니다.'; }
   }
+  let resolvedRoles:Row = {};
+  if (isDurableWorkflow(definition)) {
+    try { resolvedRoles = resolveWorkflowRoles(context.tenantId,principal.agent?.ownerId || principal.principalId,definition); }
+    catch(error) { runtimeReason = error instanceof Error ? error.message : '역할 담당자를 확인하세요.'; }
+  }
   const steps = workflowInspectionSteps(definition.steps as Row[]).map((step: Row) => {
     if (isCoreWorkflowStep(step)) {
       try { requireWorkflowTool(principal, step.tool); return { step_id: step.id, ready: true, reason: '현재 권한으로 내장 도구 사용 가능' }; }
@@ -98,10 +104,10 @@ export function workflowReadiness(context: WorkflowContext, id: string) {
         && (!args.executor_revision || args.executor_revision === matches[0].revision);
       return { step_id:step.id,ready,reason:ready ? '실행기 연결됨' : '실행기가 연결되지 않았거나 설정이 변경되었습니다.' };
     }
-    const supported = isDurableWorkflow(definition) && ['manual','wait','condition','map'].includes(step.type) || hasStepExecutor(step);
+    const supported = isDurableWorkflow(definition) && ['manual','approval','wait','condition','map'].includes(step.type) || hasStepExecutor(step);
     return { step_id:step.id,ready:supported,reason:supported ? '사용 가능' : '이 단계의 실행기가 설치되지 않았습니다.' };
   });
-  return { ready:config.authMode === 'local' && canExecuteWorkflow(principal) && !runtimeReason && steps.every(step => step.ready), steps, ...(runtimeReason ? { reason:runtimeReason } : {}) };
+  return { ready:config.authMode === 'local' && canExecuteWorkflow(principal) && !runtimeReason && steps.every(step => step.ready), steps, resolved_roles:resolvedRoles, ...(runtimeReason ? { reason:runtimeReason } : {}) };
 }
 
 export function listWorkflowRuns(context: WorkflowContext, query: Query) {

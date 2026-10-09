@@ -14,6 +14,7 @@ import {analyzeImpact} from './graph.js';
 import {callTool} from './mcp.js';
 import {createApp} from './app.js';
 import {createLocalSession} from './local-auth.js';
+import {createAgentConnection,revokeAgentConnection} from './agent-auth.js';
 import type {Principal} from '../shared/types.js';
 import fs from 'node:fs';
 import {Ajv2020} from 'ajv/dist/2020.js';
@@ -158,6 +159,16 @@ it('keeps REST and MCP results identical and rejects invalid options',async()=>{
  const app=createApp(),cookie=`paikp_session=${createLocalSession(f.principal.principalId).token}`;
  const response=await request(app).get('/api/v1/impact/'+root).query({mode:'dependency',depth:4,max_nodes:50,as_of:asOf}).set('Cookie',cookie).expect(200);
  expect(response.body).toEqual(expected);
+ const grant=createAgentConnection(f.principal,{name:'Impact reader',scopes:['knowledge:read']});
+ const remoteHeaders={'Authorization':'Bearer '+grant.access_token};
+ try{
+  const remote=await request(app).get('/api/v1/impact/'+root).query({mode:'dependency',depth:4,max_nodes:50,as_of:asOf}).set(remoteHeaders).expect(200);
+  expect(remote.body).toEqual(expected);
+  const rpc=await request(app).post('/mcp').set(remoteHeaders).send({jsonrpc:'2.0',id:id('rpc'),method:'tools/call',params:{name:'graph.analyze_impact',arguments:{target:{entity_id:root},mode:'dependency',relation_depth:4,max_nodes:50,as_of:asOf}}}).expect(200);
+  expect(rpc.body.result.structuredContent.data).toEqual(expected);
+  await request(app).post('/api/v1/impact/'+root).set(remoteHeaders).send({}).expect(403);
+ }finally{revokeAgentConnection(f.principal,grant.connection_id);}
+ await request(app).get('/api/v1/impact/'+root).set(remoteHeaders).expect(401);
  const spec=JSON.parse(fs.readFileSync(config.openApiPath,'utf8')),catalog=JSON.parse(fs.readFileSync(config.toolCatalogPath,'utf8'));
  const ajv=new Ajv2020({strict:false,validateFormats:false});
  const validate=ajv.compile(spec.paths['/impact/{id}'].get.responses['200'].content['application/json'].schema);

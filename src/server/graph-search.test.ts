@@ -9,6 +9,8 @@ import {ingestDocument} from './ingest.js';
 import {answerQuestion,searchKnowledge,visibleFragmentRows,buildQueryPlan} from './search.js';
 import type {Principal} from '../shared/types.js';
 import {buildContextPack} from './context-pack.js';
+import {createFixture} from '../../eval/ontology-fixture.js';
+import {config} from './config.js';
 
 type Row = Record<string,any>;
 it('searches an empty tenant before its lazy ontology baseline exists',()=>{
@@ -129,6 +131,7 @@ it('does not let thousands of inaccessible relation anchors consume the visible 
 
 it('keeps document ACLs, current versions and scan warnings consistent at the whole-graph limit',async()=>{
   const f=await fixture(),hidden=await ingestDocument({...f.input,title:'Private relation authority',buffer:Buffer.from('This connection is visible only to another account.')});
+  f.db.prepare("UPDATE relations SET verification_json='' WHERE id=?").run(f.edge);
   const anchor=f.db.prepare('SELECT id FROM evidence WHERE document_id=? LIMIT 1').get(hidden.documentId)!.id;
   const managed=(documentId:string)=>f.db.prepare("INSERT INTO connector_items VALUES (?,?,?, ?,NULL,1,'now','now')")
     .run(f.tenantId,'graph-private',documentId,documentId);
@@ -151,6 +154,36 @@ it('keeps document ACLs, current versions and scan warnings consistent at the wh
     f.db.prepare('UPDATE documents SET current_version=1 WHERE id=?').run(f.source.documentId);
     expect(run().results.map(row=>row.documentId)).toEqual([f.source.documentId]);
   }
+});
+
+it('checks current proof and source access before traversing bounded registered edges',async()=>{
+  const previous=config.authMode;config.authMode='local';
+  try {
+    const f=createFixture('bounded-registered-graph'),docs=[];
+    for(const [a,b] of [['A','B'],['B','C']]) {
+      const text=`Server ${a} depends on Server ${b}.`,source=await f.upload(text,a+'-'+b);
+      f.review(source.documentId);docs.push({documentId:source.documentId,text});
+    }
+    const registered=await f.register(['Server A','Server B','Server C'],docs);await f.settle();
+    const edge=f.db.prepare("SELECT * FROM relations WHERE tenant_id=? AND evidence_id IN (SELECT id FROM evidence WHERE document_id=?) AND status='published'")
+      .get(f.tenantId,docs[1].documentId)!;
+    const reachable=()=>searchKnowledge('Server A dependency relationship',f.scope,{collectionId:f.collections.main,noCache:true,limit:20})
+      .results.some(row=>row.documentId===docs[1].documentId&&row.matchedBy.includes('graph'));
+    expect(reachable()).toBe(true);
+    f.db.prepare("UPDATE relations SET verification_json='{}' WHERE id=?").run(edge.id);
+    expect(reachable()).toBe(false);
+    f.db.prepare('UPDATE relations SET verification_json=? WHERE id=?').run(edge.verification_json,edge.id);
+    expect(reachable()).toBe(true);
+    f.db.prepare('UPDATE documents SET current_version=2 WHERE id=?').run(docs[1].documentId);
+    expect(reachable()).toBe(false);
+    f.db.prepare('UPDATE documents SET current_version=1 WHERE id=?').run(docs[1].documentId);
+    expect(reachable()).toBe(true);
+    f.db.prepare("INSERT INTO connector_items VALUES (?,?,?, ?,NULL,1,'now','now')")
+      .run(f.tenantId,'private-registry',registered.inventory.documentId,registered.inventory.documentId);
+    expect(reachable()).toBe(false);
+    f.db.prepare('DELETE FROM connector_items WHERE tenant_id=?').run(f.tenantId);
+    expect(reachable()).toBe(true);
+  }finally {config.authMode=previous;}
 });
 
 it('preserves the lexical anchor when a narrower graph passage would remove the question subject',async () => {

@@ -355,13 +355,14 @@ function graphRows(plan: QueryPlan, scope: EffectiveScope, options: SearchOption
   if (!roots.length && !relationTypes.length) return {rows:[],truncated:false};
   // If the whole tenant graph fits, document ACLs can run once in relationVisible:
   // inaccessible candidates cannot displace another edge from the bounded scan.
-  const fitsScan=Number(prepareRead('SELECT count(*) AS n FROM (SELECT 1 FROM relations WHERE tenant_id=? LIMIT ?)')
-    .get(scope.tenantId,scanLimit+1)!.n)<=scanLimit;
+  const relationCount=Number(prepareRead('SELECT count(*) AS n FROM (SELECT 1 FROM relations WHERE tenant_id=? LIMIT ?)')
+    .get(scope.tenantId,scanLimit+1)!.n);
+  const fitsScan=relationCount<=scanLimit;
   const documentAcl=()=>fitsScan?{clause:'1=1',params:[]}:AuthorizationService.documentPushdown(scope,'d');
   const labels=['public','internal','confidential','restricted'].slice(0,['public','internal','confidential','restricted'].indexOf(scope.pushdown.securityLabelMax)+1);
   const marks=(values:unknown[])=>values.map(()=>'?').join(',');
-  // Apply basic endpoint/evidence ACL before the bounded scan; dynamic attestations
-  // and complete source lineage are still checked through relationVisible below.
+  // Registered, attested edges may defer duplicate checks only when the entire
+  // graph fits; relationVisible still validates their current proof and full ACL.
   const entityAcl=(alias:string) => {
     const projects=scope.pushdown.projectIds, doc=documentAcl();
     const project=projects.includes('*')?'1=1':`(${alias}.project_id IS NULL OR ${alias}.project_id=''${projects.length?` OR ${alias}.project_id IN (${marks(projects)})`:''})`;
@@ -398,11 +399,11 @@ function graphRows(plan: QueryPlan, scope: EffectiveScope, options: SearchOption
     JOIN entities t ON t.tenant_id=r.tenant_id AND t.id=r.target_id
     WHERE r.tenant_id=? AND (${selector}) ${scanned.size?`AND r.id NOT IN (${marks([...scanned])})`:''}
       AND r.status IN ('approved','published','validated') AND r.superseded=0 AND r.security_label IN (${marks(labels)})
-      AND ${sourceAcl.clause} AND ${targetAcl.clause}
+      AND ${fitsScan?`((coalesce(r.verification_json,'')<>'' AND instr(s.external_id,'ontology-instance:')=1 AND instr(t.external_id,'ontology-instance:')=1) OR (`:''}${sourceAcl.clause} AND ${targetAcl.clause}
       AND (r.evidence_id IS NULL OR EXISTS(SELECT 1 FROM evidence e JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id
         JOIN documents d ON d.tenant_id=e.tenant_id AND d.id=e.document_id WHERE e.tenant_id=r.tenant_id AND e.id=r.evidence_id
         AND e.security_label IN (${marks(labels)}) AND f.security_label IN (${marks(labels)}) AND ${relationDoc.clause}
-        AND f.version_id IN (SELECT id FROM document_versions WHERE tenant_id=d.tenant_id AND document_id=d.id AND version=d.current_version)))
+        AND f.version_id IN (SELECT id FROM document_versions WHERE tenant_id=d.tenant_id AND document_id=d.id AND version=d.current_version)))${fitsScan?'))':''}
       ORDER BY r.id LIMIT ?`)
       .all(scope.tenantId,...frontier,...frontier,...relationTypes,...scanned,...labels,...sourceAcl.params as any[],...targetAcl.params as any[],
         ...labels,...labels,...relationDoc.params as any[],remaining+1) as Array<Record<string, unknown>>;
@@ -422,6 +423,7 @@ function graphRows(plan: QueryPlan, scope: EffectiveScope, options: SearchOption
       }
     }
     frontier=[...next];
+    if(fitsScan&&scanned.size===relationCount)break;
   }
   const entities = entityIds.size ? prepareRead(`SELECT * FROM entities WHERE tenant_id=? AND id IN (${marks([...entityIds])}) ORDER BY id`)
     .all(scope.tenantId,...entityIds) as Array<Record<string,unknown>> : [];

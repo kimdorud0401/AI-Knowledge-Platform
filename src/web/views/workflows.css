@@ -34,6 +34,9 @@
   .wf-rail li[data-state=failed]::before { background:var(--red); border-color:var(--red); }
   .wf-rail li[data-state=skipped] { opacity:.7; }
   .wf-rail .wf-toolbar { margin:0 0 7px; }
+  .wf-rail li[data-map-child=true] { margin-left:18px; }
+  .wf-map-progress { max-width:520px; margin:12px 0; font-size:13px; color:var(--ink-soft); }
+  .wf-map-progress progress { width:100%; height:8px; accent-color:var(--cobalt); }
   .wf-launch { border-top:1px solid var(--line); padding-top:14px; }
   .wf-readiness { border-left:3px solid var(--evidence); padding:8px 12px; background:var(--paper); font-size:13px; line-height:1.7; }
   .wf-preview { padding:16px; border:1px solid var(--line); border-radius:10px; font-size:13px; }

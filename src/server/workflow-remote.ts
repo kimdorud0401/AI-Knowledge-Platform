@@ -12,6 +12,7 @@ import { quotaService } from './quota.js';
 import { referencedResourcesVisible, taskResult, getTaskRecord } from './task-runtime.js';
 import { TaskRuntimeError } from './task-control.js';
 import { canExecuteWorkflow, workflowOwnerId } from './workflow-access.js';
+import { workflowItemBinding, workflowTemplateSteps } from './workflow-map.js';
 import type { JsonRecord, WorkflowContext } from './workflows.js';
 
 type Row = Record<string, any>;
@@ -21,7 +22,7 @@ const fail = (code: string, message: string, status = 409): never => { throw new
 export const isRemoteWorkflowStep = (step: JsonRecord): boolean => step.type === 'agent' && step.runtime === 'remote'
   || step.type === 'tool' && step.tool === 'agent.delegate';
 export const isDurableWorkflow = (definition: JsonRecord): boolean => definition.runtime === 'durable'
-  || (definition.steps as JsonRecord[]).some(isRemoteWorkflowStep);
+  || (definition.steps as JsonRecord[]).some(step => step.type === 'map' || isRemoteWorkflowStep(step));
 export const workflowSnapshot = (row: Row): Row => JSON.parse(row.execution_snapshot_json || '{}');
 
 function localIdentity(tenantId: string, ownerId: string, connectionId?: string): { principal: Principal; scope: EffectiveScope } {
@@ -41,10 +42,10 @@ function localIdentity(tenantId: string, ownerId: string, connectionId?: string)
 
 /** Public Agent orchestration never acquires the server's local file/credential/adapter authority. */
 export function assertAgentWorkflowDefinition(definition: JsonRecord): void {
-  if (!isDurableWorkflow(definition) || (definition.steps as Row[]).some(step =>
-    !(isRemoteWorkflowStep(step) || ['manual','wait','condition'].includes(step.type))
+  if (!isDurableWorkflow(definition) || workflowTemplateSteps(definition.steps as Row[]).some(step =>
+    !(isRemoteWorkflowStep(step) || ['manual','wait','condition','map'].includes(String(step.type)))
     || step.compensation != null && step.compensation !== 'manual')) {
-    fail('WORKFLOW_AGENT_RUNTIME_UNSUPPORTED', 'Agent 실행은 원격 실행기·조건·대기·사용자 입력 단계로 구성하세요. 로컬 실행기와 자동 보상 단계는 지원하지 않습니다.', 400);
+    fail('WORKFLOW_AGENT_RUNTIME_UNSUPPORTED', 'Agent 실행은 원격 실행기·반복·조건·대기·사용자 입력 단계로 구성하세요. 로컬 실행기와 자동 보상 단계는 지원하지 않습니다.', 400);
   }
 }
 
@@ -54,7 +55,7 @@ export function createWorkflowSnapshot(context: WorkflowContext, definition: Jso
   if (agent || context.remoteOnly) assertAgentWorkflowDefinition(definition);
   if (agent) {
     assertAgentActive(context.principal!);
-    if ((definition.steps as Row[]).some(isRemoteWorkflowStep) && !agent.scopes.includes('tasks:execute')) {
+    if (workflowTemplateSteps(definition.steps as Row[]).some(isRemoteWorkflowStep) && !agent.scopes.includes('tasks:execute')) {
       fail('AGENT_SCOPE_DENIED', '원격 실행기 단계에는 연결의 작업 실행 권한도 필요합니다.', 403);
     }
   }
@@ -157,7 +158,7 @@ function workflowProvenance(row: Row): Row[] {
 
 function persistRemoteWaiting(context: WorkflowContext, runId: string, step: Row, state: Row, states: JsonRecord[], outputs: JsonRecord): void {
   const waiting = states.map((candidate) => candidate.step_id === step.id ? state : candidate);
-  const nextOutputs = { ...outputs, [String(step.id)]: state.output };
+  const nextOutputs = workflowItemBinding(step) ? outputs : { ...outputs, [String(step.id)]: state.output };
   getDb().prepare(`UPDATE workflow_runs SET step_state_json=?,outputs_json=?,current_step_id=?,updated_at=? WHERE tenant_id=? AND id=? AND status='running'`)
     .run(JSON.stringify(waiting), JSON.stringify(nextOutputs), step.id, nowIso(), context.tenantId, runId);
   appendAudit({ tenantId: context.tenantId, principalId: context.principalId, correlationId: context.correlationId,
@@ -223,11 +224,12 @@ export function remoteWorkflowStepResult(context: WorkflowContext, row: Row, sta
 }
 
 /** Internal stop uses the saved run/owner binding, even after that owner's grants have been revoked. */
-export function stopRemoteWorkflowTasks(row: Row, reason: string): void {
+export function stopRemoteWorkflowTasks(row: Row, reason: string, stepIds?: Set<string>): void {
   const snapshot = workflowSnapshot(row);
   const tasks = getDb().prepare("SELECT id FROM tasks WHERE tenant_id=? AND principal_id=? AND run_id=? AND tool='agent.delegate' AND status IN ('queued','running')")
     .all(row.tenant_id, snapshot.requester_id || snapshot.principal_id, row.id) as { id: string }[];
   for (const task of tasks) {
+    if (stepIds && !(JSON.parse(row.step_state_json) as Row[]).some(state => state.task_id === task.id && stepIds.has(state.step_id))) continue;
     getDb().prepare("UPDATE tasks SET status='cancelled',stage='cancelled',result_json=?,updated_at=? WHERE id=?")
       .run(JSON.stringify({ code: 'WORKFLOW_STOPPED', detail: reason }), nowIso(), task.id);
     appendAudit({ tenantId: row.tenant_id, principalId: snapshot.requester_id || snapshot.principal_id, action: 'task.cancel', resourceType: 'task', resourceId: task.id,

@@ -8,7 +8,8 @@ import { getActiveLocalAccount } from './local-auth.js';
 import { sanitizeExecutionOutput } from './secrets.js';
 import { TaskRuntimeError } from './task-control.js';
 import { referencedResourcesVisible } from './task-runtime.js';
-import { resolveWorkflowValue } from './workflow-bindings.js';
+import { resolveWorkflowValue, type WorkflowItemBinding } from './workflow-bindings.js';
+import { workflowExecutionSteps, workflowItemBinding } from './workflow-map.js';
 import { assertWorkflowReadable, remoteWorkflowIdentity, workflowSnapshot } from './workflow-remote.js';
 import { compileWorkflowSchema } from './workflow-schema.js';
 import type { JsonRecord, WorkflowContext } from './workflows.js';
@@ -79,10 +80,10 @@ export function workflowControlErrors(workflow: JsonRecord, steps: JsonRecord[])
   return errors;
 }
 
-export function evaluateWorkflowChecks(checks: JsonRecord[], inputs: JsonRecord, outputs: JsonRecord, runId: string): { passed: boolean; checks: JsonRecord[] } {
+export function evaluateWorkflowChecks(checks: JsonRecord[], inputs: JsonRecord, outputs: JsonRecord, runId: string, binding?: WorkflowItemBinding): { passed: boolean; checks: JsonRecord[] } {
   const results = checks.map((check) => {
-    const left = resolveWorkflowValue(check.left, inputs, outputs, runId, true);
-    const right = check.op === 'exists' ? undefined : resolveWorkflowValue(check.right, inputs, outputs, runId, true);
+    const left = resolveWorkflowValue(check.left, inputs, outputs, runId, true, binding);
+    const right = check.op === 'exists' ? undefined : resolveWorkflowValue(check.right, inputs, outputs, runId, true, binding);
     let passed = check.op === 'exists' && left !== undefined;
     if (left !== undefined && right !== undefined) {
       if (check.op === 'eq') passed = canonical(left) === canonical(right);
@@ -109,7 +110,7 @@ export function workflowStepGate(step: Row, steps: Row[], states: Row[], inputs:
   }
   if (dependencies.length && (step.join === 'any' ? dependencies.every((state: Row) => state.status === 'skipped')
     : dependencies.some((state: Row) => state.status === 'skipped'))) return 'dependency_skipped';
-  if (!evaluateWorkflowChecks(step.conditions || [], inputs, outputs, runId).passed) return 'condition_not_met';
+  if (!evaluateWorkflowChecks(step.conditions || [], inputs, outputs, runId, workflowItemBinding(step)).passed) return 'condition_not_met';
   return 'ready';
 }
 
@@ -133,7 +134,7 @@ function signalActorCanRead(scope: ReturnType<typeof actorScope>['scope'], row: 
     .every((field) => referencedResourcesVisible(scope, JSON.parse(row[field] || '{}')));
 }
 function eventExpectation(step: Row, inputs: Row, outputs: Row, runId: string): Row {
-  const until = resolveWorkflowValue(step.until, inputs, outputs, runId) as Row;
+  const until = resolveWorkflowValue(step.until, inputs, outputs, runId, false, workflowItemBinding(step)) as Row;
   if (typeof until.event_type !== 'string' || !until.event_type.trim() || until.event_type.length > 256
     || typeof until.correlation !== 'string' || !until.correlation.trim() || until.correlation.length > 1024
     || until.source_connection_id !== undefined && (typeof until.source_connection_id !== 'string' || !until.source_connection_id.trim())) {
@@ -161,7 +162,7 @@ function takeSignal(context: WorkflowContext, row: Row, step: Row, state: Row): 
 }
 
 export function executeWorkflowControl(context: WorkflowContext, row: Row, step: Row, previous: Row, inputs: Row, outputs: Row): { output?: Row; waiting?: Row } {
-  const resolve = (value: unknown) => resolveWorkflowValue(value, inputs, outputs, row.id);
+  const resolve = (value: unknown) => resolveWorkflowValue(value, inputs, outputs, row.id, false, workflowItemBinding(step));
   if (step.type === 'condition') {
     const result = evaluateWorkflowChecks(step.checks, inputs, outputs, row.id);
     return { output: { status: 'completed', matched: result.passed, checks: result.checks, selected_steps: result.passed ? step.then : step.else || [] } };
@@ -205,7 +206,7 @@ export function executeWorkflowControl(context: WorkflowContext, row: Row, step:
 function signalContext(context: WorkflowContext, runId: string, stepId: string, kind: 'input' | 'event') {
   const row = getDb().prepare('SELECT * FROM workflow_runs WHERE tenant_id=? AND id=?').get(context.tenantId, runId) as Row | undefined;
   if (!row || !workflowSnapshot(row).managed_remote) fail('RESOURCE_NOT_FOUND', 'Workflow 실행을 찾을 수 없습니다.', 404);
-  const snapshot = workflowSnapshot(row!), step = snapshot.definition.steps.find((item: Row) => item.id === stepId);
+  const snapshot = workflowSnapshot(row!), step = workflowExecutionSteps(snapshot.definition, JSON.parse(row!.step_state_json)).find(item => item.id === stepId) as Row;
   if (!step || step.type !== (kind === 'input' ? 'manual' : 'wait') || kind === 'event' && step.until.duration_seconds !== undefined) fail('RESOURCE_NOT_FOUND', '입력할 단계를 찾을 수 없습니다.', 404);
   const ownerContext = { tenantId: context.tenantId, principalId: snapshot.principal_id, correlationId: context.correlationId };
   const owner = remoteWorkflowIdentity(ownerContext, row!), actor = actorScope(context.principal || { tenantId: context.tenantId, principalId: context.principalId });
@@ -213,7 +214,7 @@ function signalContext(context: WorkflowContext, runId: string, stepId: string, 
   const inputs = JSON.parse(row!.inputs_json), outputs = JSON.parse(row!.outputs_json);
   if (kind === 'input') {
     if (actor.principal.agent) fail('HUMAN_SESSION_REQUIRED', '사용자 입력 단계는 배정된 웹 계정에서 제출하세요.', 403);
-    const assignee = state.assignee_id || resolveWorkflowValue(step.assignee_principal_id || snapshot.principal_id, inputs, outputs, runId);
+    const assignee = state.assignee_id || resolveWorkflowValue(step.assignee_principal_id || snapshot.principal_id, inputs, outputs, runId, false, workflowItemBinding(step));
     if (actor.principal.principalId !== assignee || step.assignee_role !== 'requester' && !actor.principal.roles.includes(step.assignee_role)) fail('RESOURCE_NOT_FOUND', '입력할 단계를 찾을 수 없습니다.', 404);
   } else {
     assertWorkflowReadable({ ...context, principal: actor.principal }, row!);
@@ -227,6 +228,7 @@ export function getWorkflowInput(context: WorkflowContext, runId: string, stepId
   const { row, step, state } = signalContext(context, runId, stepId, 'input');
   if (!state.assignee_id) fail('WORKFLOW_INPUT_NOT_PENDING', '아직 사용자 입력을 기다리는 단계가 아닙니다.');
   return { run_id: runId, step_id: stepId, status: state.status, workflow_title: workflowSnapshot(row).definition.title,
+    ...(workflowItemBinding(step) ? { parent_id: workflowItemBinding(step)!.parent_id, item_index: workflowItemBinding(step)!.item_index } : {}),
     assignee_id: state.assignee_id, assignee_role: step.assignee_role, form_schema: state.form_schema, context: state.input_context, deadline_at: state.deadline_at };
 }
 

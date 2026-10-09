@@ -5,6 +5,7 @@ import { getWorkflowInput } from './workflow-controls.js';
 import { canAuthorWorkflow, canExecuteWorkflow, workflowDefinitionVisible, workflowPrincipal } from './workflow-access.js';
 import { assertAgentWorkflowDefinition, assertWorkflowReadable, isDurableWorkflow, isRemoteWorkflowStep, workflowSnapshot } from './workflow-remote.js';
 import { hasStepExecutor } from './workflow-runtime.js';
+import { workflowInspectionSteps } from './workflow-map.js';
 import { getWorkflowDefinition, WorkflowError, type WorkflowContext } from './workflows.js';
 
 type Row = Record<string, any>;
@@ -73,7 +74,7 @@ export function workflowReadiness(context: WorkflowContext, id: string) {
     try { assertAgentWorkflowDefinition(definition); }
     catch (error) { runtimeReason = error instanceof Error ? error.message : '연결에서 지원하지 않는 단계입니다.'; }
   }
-  const steps = (definition.steps as Row[]).map(step => {
+  const steps = workflowInspectionSteps(definition.steps as Row[]).map((step: Row) => {
     if (isRemoteWorkflowStep(step)) {
       const args = step.type === 'tool' ? step.inputs : step;
       const matches = executors.filter(executor => executor.enabled && executor.profile === (args.profile || args.agent || args.target_profile)
@@ -82,7 +83,7 @@ export function workflowReadiness(context: WorkflowContext, id: string) {
         && (!args.executor_revision || args.executor_revision === matches[0].revision);
       return { step_id:step.id,ready,reason:ready ? '실행기 연결됨' : '실행기가 연결되지 않았거나 설정이 변경되었습니다.' };
     }
-    const supported = isDurableWorkflow(definition) && ['manual','wait','condition'].includes(step.type) || hasStepExecutor(step);
+    const supported = isDurableWorkflow(definition) && ['manual','wait','condition','map'].includes(step.type) || hasStepExecutor(step);
     return { step_id:step.id,ready:supported,reason:supported ? '사용 가능' : '이 단계의 실행기가 설치되지 않았습니다.' };
   });
   return { ready:config.authMode === 'local' && canExecuteWorkflow(principal) && !runtimeReason && steps.every(step => step.ready), steps, ...(runtimeReason ? { reason:runtimeReason } : {}) };

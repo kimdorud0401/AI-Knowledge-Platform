@@ -104,3 +104,32 @@ it('does not present unavailable remote executors as ready to start',async()=>{
   await act(async()=>root.render(React.createElement(WorkflowsView)));await click('자료 검토v1.0.0 · 1개 단계 · 내 흐름');
   expect(button('실행 시작').disabled).toBe(true);expect(host.textContent).toContain('실행기가 연결되지 않았습니다.');
 });
+
+it('creates a repeat step with a typed list, bounded concurrency and per-item input without editing the whole JSON',async()=>{
+  const saved=vi.fn();vi.mocked(api).mockImplementation(async(url,options)=>options?.method==='POST'?{id:'wf_map'}:catalog(url));
+  await act(async()=>root.render(React.createElement(WorkflowEditor,{initial:newWorkflow(),editing:false,onSaved:saved,onClose:vi.fn()})));
+  await field('review 단계 종류','map');await field('review 동시 처리 수','3');await field('review 허용 실패 수','1');
+  await field('전체 원격 동시 실행 수','4');await field('review 항목 업무 요청','자료를 검토하고 출처를 정리하세요.');
+  await submit(host.querySelector('form')!);
+  const request=vi.mocked(api).mock.calls.find(([,options])=>options?.method==='POST')!;
+  expect(JSON.parse(String(request[1]?.body)).definition).toMatchObject({max_concurrency:4,
+    inputs_schema:{properties:{items:{type:'array'}},required:expect.arrayContaining(['items'])},
+    steps:[{id:'review',type:'map',items:'${inputs.items}',max_concurrency:3,failure_threshold:1,
+      step:{runtime:'remote',objective:'자료를 검토하고 출처를 정리하세요.',inputs:{item:'${item}',index:'${item_index}'}}}]});
+  expect(saved).toHaveBeenCalledOnce();
+});
+
+it('shows ordered item progress and tolerated failures even when the run is completed',async()=>{
+  const run={id:'map_run',workflow_title:'자료별 반복',workflow_version:'1.0.0',status:'completed',created_at:'2026-01-01',definition:workflow,
+    runtime_steps:[{id:'batch',type:'map',title:'자료 조사'},{id:'batch__map_0',type:'agent',parent_id:'batch',item_index:0,title:'조사'},{id:'batch__map_1',type:'agent',parent_id:'batch',item_index:1,title:'조사'}],
+    step_state:[{step_id:'batch',status:'completed',map_progress:{total:2,completed:1,skipped:0,failed:1}},
+      {step_id:'batch__map_0',status:'completed'},{step_id:'batch__map_1',status:'failed',failure_tolerated:true,error:'원격 처리 실패'}],outputs:{batch:[{status:'completed'},{status:'failed'}]}};
+  vi.mocked(api).mockImplementation(async url=>url==='/api/v1/workflow-runs/map_run'?run:url.startsWith('/api/v1/workflow-runs?')?{items:[run]}:catalog(url));
+  await act(async()=>root.render(React.createElement(WorkflowsView)));await click('실행 기록');
+  await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="실행 기록 목록"] > button')!.click());
+  const detail=host.querySelector('[aria-label="업무 흐름 실행 결과"]')!;
+  expect(detail.textContent).toContain('전체 2개 · 완료 1 · 제외 0 · 실패 1');expect(detail.textContent).toContain('2번째 항목');
+  expect(detail.textContent).toContain('허용 범위 내 실패');expect(detail.textContent).toContain('원격 처리 실패');
+  expect(detail.textContent).toContain('상위 반복: batch');
+  expect(detail.querySelector('progress')?.value).toBe(2);
+});

@@ -1,21 +1,25 @@
 type RecordValue = Record<string, unknown>;
+export interface WorkflowItemBinding { parent_id: string; item_index: number; item: unknown; template_id?: string; output_aliases?: Record<string, string> }
 const blocked = new Set(['__proto__', 'prototype', 'constructor']);
 const expression = /\$\{([^{}]*)\}/gu;
 
 function pathParts(source: string): string[] {
-  const parts = source.split('.');
-  if (!/^(?:inputs(?:\.[a-zA-Z0-9_]+)*|steps\.[a-z][a-z0-9_]*\.output(?:\.[a-zA-Z0-9_]+)*|instance\.id)$/u.test(source)
+  const parts = source.replace(/\[item_index\]/gu, '.@item_index').replace(/\[(\d+)\]/gu, '.$1').split('.');
+  if (!/^(?:(?:inputs|item|steps\.[a-z][a-z0-9_]*\.output)(?:\.[a-zA-Z0-9_]+|\[(?:\d+|item_index)\])*|item_index|instance\.id)$/u.test(source)
     || parts.some((part) => blocked.has(part))) throw new Error(`WORKFLOW_EXPRESSION_INVALID: ${source}`);
   return parts;
 }
 
 /** References are data paths, never JavaScript. Inserted output is not evaluated again. */
-export function resolveWorkflowValue(value: unknown, inputs: RecordValue, outputs: RecordValue, runId: string, allowMissing = false): unknown {
-  const environment = { inputs, steps: Object.fromEntries(Object.entries(outputs).map(([key, output]) => [key, { output }])), instance: { id: runId } };
+export function resolveWorkflowValue(value: unknown, inputs: RecordValue, outputs: RecordValue, runId: string, allowMissing = false, binding?: WorkflowItemBinding): unknown {
+  const scopedOutputs = { ...outputs, ...Object.fromEntries(Object.entries(binding?.output_aliases || {}).filter(([, id]) => Object.hasOwn(outputs, id)).map(([alias, id]) => [alias, outputs[id]])) };
+  const environment = { inputs, steps: Object.fromEntries(Object.entries(scopedOutputs).map(([key, output]) => [key, { output }])), instance: { id: runId },
+    ...(binding ? { item: binding.item, item_index: binding.item_index } : {}) };
   let nodes = 0;
   const read = (source: string): unknown => {
     let current: unknown = environment;
-    for (const part of pathParts(source)) {
+    for (const key of pathParts(source)) {
+      const part = key === '@item_index' && binding ? String(binding.item_index) : key;
       if (!current || typeof current !== 'object' || !Object.hasOwn(current, part)) {
         if (allowMissing) return undefined;
         throw new Error(`WORKFLOW_REFERENCE_UNAVAILABLE: ${source}`);
@@ -68,19 +72,24 @@ export function workflowBindingErrors(steps: RecordValue[]): string[] {
   };
   for (const step of steps) {
     const dependencies = ancestors(step);
-    const inspect = (value: unknown, depth = 0): void => {
+    const inspect = (value: unknown, depth = 0, insideMap = false, compensation = false, parents: string[] = []): void => {
       if (depth > 40) { errors.push(`/steps/${String(step.id)} input nesting exceeds 40`); return; }
       if (typeof value === 'string') {
         if (value.replace(expression, '').includes('${')) errors.push(`/steps/${String(step.id)} malformed expression`);
         for (const match of value.matchAll(expression)) {
           try {
             const parts = pathParts(match[1]);
-            if (parts[0] === 'steps' && (!dependencies.has(parts[1]) || parts[1] === step.id)) {
+            if (!insideMap && (['item','item_index'].includes(parts[0]) || parts.includes('@item_index'))) errors.push(`/steps/${String(step.id)} item bindings require an embedded map step`);
+            if (parts[0] === 'steps' && !dependencies.has(parts[1]) && !(compensation && parents.includes(parts[1]))) {
               errors.push(`/steps/${String(step.id)} may only reference outputs of dependencies`);
             }
           } catch (error) { errors.push(String(error)); }
         }
-      } else if (value && typeof value === 'object') Object.values(value).forEach((child) => inspect(child, depth + 1));
+      } else if (value && typeof value === 'object') Object.entries(value).forEach(([key, child]) => {
+        const mapChild = key === 'step' && (value as RecordValue).type === 'map';
+        inspect(child, depth + 1, insideMap || mapChild, compensation || key === 'compensation',
+          mapChild ? [...parents, String((value as RecordValue).id)] : parents);
+      });
     };
     inspect(step);
   }

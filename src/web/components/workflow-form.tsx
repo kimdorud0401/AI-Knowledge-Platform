@@ -63,7 +63,7 @@ export function WorkflowInput({input,onReceived}:{input:Json;onReceived:()=>void
   const mutation=useWorkflowMutation(),[received,setReceived]=useState(false),keys=useRef(new Map<string,string>());
   const schema=input.form_schema || {type:'object'};
   return <section className="wf-input panel" aria-label={`${input.workflow_title} 입력`}>
-    <h3>{input.workflow_title}</h3><p>담당 단계: {input.step_id}{input.deadline_at ? ` · 입력 기한 ${new Date(input.deadline_at).toLocaleString('ko-KR')}`:''}</p>
+    <h3>{input.workflow_title}</h3><p>담당 단계: {input.step_id}{input.item_index!==undefined?` · ${input.item_index+1}번째 항목`:''}{input.deadline_at ? ` · 입력 기한 ${new Date(input.deadline_at).toLocaleString('ko-KR')}`:''}</p>
     {input.context && Object.keys(input.context).length>0 && <details><summary>입력에 필요한 맥락</summary><pre>{JSON.stringify(input.context,null,2)}</pre></details>}
     {received || input.received ? <SuccessNotice message="입력을 접수했습니다. 다음 단계로 진행되면 입력함에서 사라집니다."/> : <form onSubmit={async event=>{
       event.preventDefault();

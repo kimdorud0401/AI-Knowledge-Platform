@@ -6,7 +6,7 @@ import { WorkflowFields, workflowFormData, WorkflowInput, useWorkflowMutation } 
 import type { Json } from '../types';
 import './workflows.css';
 
-const labels:Record<string,string>={planned:'계획됨',pending:'예정',running:'실행 중',verifying:'결과 확인 중',completed:'완료',failed:'실패',compensated:'복구됨',cancelled:'취소됨',skipped:'분기에서 제외',waiting_agent:'Agent 실행 대기',waiting_input:'사용자 입력 대기',waiting_event:'시간·이벤트 대기',approval_required:'승인 대기'};
+const labels:Record<string,string>={planned:'계획됨',pending:'예정',running:'실행 중',verifying:'결과 확인 중',completed:'완료',failed:'실패',compensated:'복구됨',cancelled:'취소됨',skipped:'조건에 따라 제외',waiting_map:'항목 처리 중',waiting_agent:'Agent 실행 대기',waiting_input:'사용자 입력 대기',waiting_event:'시간·이벤트 대기',approval_required:'승인 대기'};
 const active=(status:string)=>['planned','running','verifying'].includes(status);
 function useWorkflowQuery(path:string,poll:'none'|'list'|'run'='none') {
   const [data,setData]=useState<Json | null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[tick,setTick]=useState(0);
@@ -29,15 +29,19 @@ function useWorkflowQuery(path:string,poll:'none'|'list'|'run'='none') {
 }
 function State({value}:{value:string}) {return <Badge tone={value==='completed'?'green':value==='failed'?'red':value.startsWith('waiting')||value==='approval_required'?'amber':'neutral'}>{labels[value] || value}</Badge>;}
 function Pages({cursor,next,onChange}:{cursor:string;next?:string;onChange:(value:string)=>void}) {return <div className="wf-toolbar">{cursor&&<button className="outline-button" onClick={()=>onChange('')}>처음으로</button>}{next&&<button className="outline-button" onClick={()=>onChange(next)}>다음 페이지</button>}</div>;}
-function Steps({definition,states=[]}:{definition:Json;states?:Json[]}) {return <ul className="wf-rail" aria-label="단계와 의존 관계">{(definition.steps || []).map((step:Json)=>{
-  const state=states.find(item=>item.step_id===step.id);
-  return <li key={step.id} data-state={state?.status || 'pending'}><div className="wf-toolbar"><strong>{step.title || step.id}</strong>{state?<State value={state.status}/>:<Badge>{workflowStepNames[step.type] || step.type}</Badge>}</div>
-    <small><code>{step.id}</code> · {(step.depends_on || []).length?`선행: ${step.depends_on.join(', ')}`:'독립 시작'}{step.join==='any'?' · 하나 이상 완료 시 합류':''}</small>
+function Steps({definition,states=[]}:{definition:Json;states?:Json[]}) {
+  const [limit,setLimit]=useState(100),byId=new Map(states.map(state=>[state.step_id,state])),steps:Json[]=definition.steps || [];
+  return <><ul className="wf-rail" aria-label="단계와 의존 관계">{steps.slice(0,limit).map((step:Json)=>{
+  const state=byId.get(step.id),progress=state?.map_progress;
+  return <li key={step.id} data-state={state?.status || 'pending'} data-map-child={!!step.parent_id}><div className="wf-toolbar"><strong>{step.title || (step.parent_id?workflowStepNames[step.type]:step.id)}{step.item_index!==undefined?` · ${step.item_index+1}번째 항목`:''}</strong>{state?<State value={state.status}/>:<Badge>{workflowStepNames[step.type] || step.type}</Badge>}{state?.failure_tolerated&&<Badge tone="amber">허용 범위 내 실패</Badge>}</div>
+    <small><code>{step.id}</code> · {step.parent_id?`상위 반복: ${step.parent_id}`:(step.depends_on || []).length?`선행: ${step.depends_on.join(', ')}`:'독립 시작'}{step.join==='any'?' · 하나 이상 완료 시 합류':''}</small>
+    {step.type==='map'&&step.step&&<p className="wf-hint">항목마다 {workflowStepNames[step.step.type] || step.step.type} · 동시 {step.max_concurrency ?? 1}개 · 실패 {step.failure_threshold ?? 0}개까지 허용{step.step.objective?` · ${step.step.objective}`:''}</p>}
     {step.type==='condition'&&<p className="wf-hint">참 → {(step.then || []).join(', ')}{step.else?.length?` / 거짓 → ${step.else.join(', ')}`:''}</p>}
+    {progress&&<div className="wf-map-progress"><progress aria-label={`${step.title || step.id} 항목 처리 진행률`} max={Math.max(1,progress.total)} value={progress.completed+progress.skipped+progress.failed}/><p>전체 {progress.total}개 · 완료 {progress.completed} · 제외 {progress.skipped} · 실패 {progress.failed}</p></div>}
     {state?.error&&<p className="error-text">{String(state.error)}</p>}
     {state?.status==='waiting_event'&&<p>{state.wait_kind==='timer'?`대기 종료: ${new Date(state.due_at).toLocaleString('ko-KR')}`:`이벤트: ${state.event_type || ''} · 연결 값: ${state.correlation || ''}`}</p>}
   </li>;
-})}</ul>;}
+})}</ul>{steps.length>limit&&<button className="outline-button" onClick={()=>setLimit(value=>value+100)}>다음 100개 단계 보기 ({limit}/{steps.length})</button>}</>;}
 
 function DefinitionDetail({id,canAuthor,canExecute,onEdit,onRun}:{id:string;canAuthor:boolean;canExecute:boolean;onEdit:(draft:Json,editing:boolean)=>void;onRun:(id:string)=>void}) {
   const definition=useWorkflowQuery(`/api/v1/workflows/${id}`),readiness=useWorkflowQuery(`/api/v1/workflows/${id}/readiness`),versions=useWorkflowQuery(`/api/v1/workflows/${id}/versions`);
@@ -67,7 +71,7 @@ function DefinitionDetail({id,canAuthor,canExecute,onEdit,onRun}:{id:string;canA
         }}>영향과 승인 확인</button><button className="primary-button" disabled={!canExecute||!readiness.data?.ready||!!readiness.error||mutation.busy}>{mutation.busy?'처리 중…':'실행 시작'}</button></div>
       </form>
       {notice&&<SuccessNotice message={notice}/>}{mutation.error&&<ErrorNotice message={mutation.error}/>}
-      {preview&&<div className="wf-preview"><h4>예상 실행 단계</h4><p>실제 작업은 실행 시작 후 수행합니다. 비용은 연결한 실행기와 외부 서비스에서 확인하세요.</p>{(preview.steps || []).map((step:Json)=><p key={step.step_id}><strong>{step.step_id}</strong> · 승인 {(step.required_approvals || []).length?'필요':'없음'} · 외부 호출 {(step.external_calls || []).length}개</p>)}</div>}
+      {preview&&<div className="wf-preview"><h4>예상 실행 단계</h4><p>실제 작업은 실행 시작 후 수행합니다. 비용은 연결한 실행기와 외부 서비스에서 확인하세요.</p>{preview.summary?.note&&<p>{preview.summary.note}</p>}{(preview.steps || []).map((step:Json)=><p key={step.step_id}><strong>{step.step_id}</strong>{step.per_item?' · 항목마다':''} · 승인 {(step.required_approvals || []).length?'필요':'없음'} · 외부 호출 {(step.external_calls || []).length}개</p>)}</div>}
     </section>
   </section>;
 }
@@ -101,7 +105,8 @@ function RunDetail({id,onApprovals}:{id:string;onApprovals:()=>void}) {
       {active(data.status)&&<button className="outline-button" disabled={mutation.busy||!!run.error} onClick={async()=>{if(await mutation.send(`/api/v1/workflow-runs/${id}/cancel`,{}))run.refresh();}}>실행 취소</button>}</div>
       {active(data.status)&&<p className="wf-hint">취소하면 후속 실행을 중단합니다. 이미 처리된 외부 변경은 자동으로 되돌리지 않습니다.</p>}
       {mutation.error&&<ErrorNotice message={mutation.error}/>}{data.error&&<ErrorNotice message={data.error}/>}
-      <Steps definition={data.definition || {steps:[]}} states={data.step_state}/>
+      {data.step_state?.some((state:Json)=>state.failure_tolerated)&&<p className="wf-readiness">설정한 허용 범위 안에서 실패한 항목이 있습니다. 단계별 실패 사유와 결과를 확인하세요.</p>}
+      <Steps definition={data.runtime_steps?.length?{steps:data.runtime_steps}:data.definition || {steps:[]}} states={data.step_state}/>
       {data.pending_approval&&<div className="wf-readiness"><p>{data.pending_approval.step_id} 단계의 실행 승인이 필요합니다.</p><button className="outline-button" onClick={onApprovals}>승인 화면으로</button></div>}
       {!!data.pending_inputs?.length&&<p className="wf-readiness">사용자 입력을 기다리고 있습니다. 배정된 계정의 ‘내 입력’에서 제출하세요.</p>}
       <details open={data.status==='completed'}><summary>단계별 실제 결과</summary><p className="wf-hint">Agent가 보고한 결과는 별도의 근거·사실 검증을 통과해야 지식으로 자동 반영됩니다.</p><pre>{JSON.stringify(data.outputs,null,2)}</pre></details>

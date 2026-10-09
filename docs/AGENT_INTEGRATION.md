@@ -330,7 +330,7 @@ node scripts/remote-agent-worker.mjs --config worker.json --once
 
 서버는 각 원격 단계의 작업 ID를 `pending_agent.task_id`와 `step_state`에 저장한다. 단계 상태가 `waiting_agent`인 동안 실행 전체는 `running`이다. `GET /api/v1/workflow-runs/{id}`로 상태와 실제 산출물을 읽을 수 있으며, 작업 화면에서도 위임 작업을 조회·취소할 수 있다. 시작한 서버는 2초마다 대기 실행을 재검사한다. 브라우저를 닫아도 계속 진행하며, 재시작 후에는 저장된 작업을 확인해 이어간다. 완료된 단계와 결과를 알 수 없는 로컬 부작용 단계는 재실행하지 않는다.
 
-허용 참조는 `${inputs.path}`, `${steps.<선행 단계>.output.path}`, `${instance.id}`다. 배열 항목은 `.0`처럼 숫자 경로로 읽는다. 표현식 하나로만 된 값은 객체·배열·숫자 타입을 유지하고, 문장 안에 넣는 값은 스칼라여야 한다. 함수·환경변수·프로토타입 접근은 거절한다. 전달된 Agent 결과 안의 `${...}` 문자열은 다시 해석하지 않는다. `depends_on`은 의존 순서대로 정렬하며, 독립 단계도 현재는 순차 실행한다. 최대 256단계다.
+허용 참조는 `${inputs.path}`, `${steps.<선행 단계>.output.path}`, `${instance.id}`다. 배열 항목은 `.0`처럼 숫자 경로로 읽는다. 표현식 하나로만 된 값은 객체·배열·숫자 타입을 유지하고, 문장 안에 넣는 값은 스칼라여야 한다. 함수·환경변수·프로토타입 접근은 거절한다. 전달된 Agent 결과 안의 `${...}` 문자열은 다시 해석하지 않는다. `depends_on`은 의존 순서대로 정렬한다. 독립된 입력·시간·이벤트 대기는 함께 진행할 수 있고, 최상위 `max_concurrency`로 동시에 대기할 원격 단계 수를 1~16개로 정한다(기본 1). 실행기 하나는 작업 하나씩 처리하므로 실제 원격 병렬 처리는 별도 실행기를 배정한다. 최대 256단계다.
 
 시작 당시 정의·버전·계정·접근 범위를 저장한다. 실행 도중 정의를 바꿔도 저장된 실행에는 적용하지 않는다. 매 재개 시 현재 계정과 자료 권한을 검사하며, 앞 단계에서 요약문만 가져와도 원래 자료의 접근 조건을 다음 실행기에 적용한다. 다른 계정이나 더 좁은 연결로 결과를 읽을 수 없다. 작업 실패·취소·수명 만료·권한 변경은 다음 단계 진행을 중단한다.
 
@@ -340,4 +340,66 @@ node scripts/remote-agent-worker.mjs --config worker.json --once
 
 모든 단계가 끝나면 서버가 저장된 출력, 정의의 결과 조건, `outputs_schema`와 현재 권한을 검사해 실행을 완료한다. 요청의 `step_outputs`, `outputs`, `policy_check`로 원격 실행 결과나 사실 검증을 대신할 수 없다. 완료된 실행의 산출물 기록은 지식 후보로만 남으며, Agent 보고에는 계속 `agent_reported`를 표시한다. 사실의 자동 반영은 별도의 `knowledge.propose_change` 근거 검증을 통과해야 한다.
 
-이 경로는 원격 단계의 영속 대기·재개와 의존 결과 전달을 구현한다. 조건 분기, `map` 병렬 실행, 이벤트/시간 `wait`, 입력 폼 `manual`, 범용 연결기 실행과 자동 재시도는 아직 전체 DSL 완료 범위에 남아 있다. 현재 원격 Workflow의 `conditions`/`when`은 등록 시 거절하고, 설치되지 않은 로컬 단계 실행기는 실패로 처리한다.
+원격 단계 외에 아래 조건·대기·사용자 입력을 실행할 수 있다. `map`, 범용 연결기 실행, 정책에 따른 역할 담당자 검색, 일반 Workflow 편집·입력 폼 화면과 전체 DSL 검증은 아직 남아 있다. 자동 재시도와 `on_failure: continue`는 등록 시 거절한다. 설치되지 않은 로컬 단계 실행기는 실패로 처리한다.
+
+### 조건 분기, 시간·이벤트 대기와 사용자 입력
+
+원격 단계가 없는 실행은 최상위 `runtime: durable`을 명시한다. 원격 단계가 있는 실행에도 같은 제어 규칙을 적용한다. 실행에는 앞 절과 동일한 활성 로컬 계정·지식 관리 권한·`request_key`가 필요하다.
+
+각 단계의 `when`(별칭 `conditions`)은 `[{left, op, right}]` 형식이며 모든 비교가 참이어야 실행한다. 서로 다른 `when`과 `conditions`를 함께 지정할 수 없다. 비교 연산은 `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in`, `exists`다. 동등 비교는 JSON 타입을 유지하고 숫자 비교는 실제 숫자끼리만 한다. 없는 경로는 비교 실패이며 `exists`에서는 필드 존재 여부를 검사한다(`null`은 존재하는 값). 실행 코드를 넣거나 클라이언트의 `passed: true`로 판단을 대신할 수 없다.
+
+`condition` 단계는 `checks`를 평가해 `then` 또는 `else`의 단계 ID를 선택한다. 각 대상은 조건 단계를 직접 `depends_on`에 포함해야 하며 두 가지에 중복 배정할 수 없다. 선택하지 않은 가지와 그 후속 단계는 `skipped`로 기록한다. `join: all`(기본)은 의존 단계가 모두 완료되어야 실행한다. 가지를 합칠 때 쓰는 `join: any`는 모든 의존 단계가 완료 또는 건너뛰기 상태가 된 뒤 하나 이상 완료했으면 실행한다. 건너뛴 단계의 산출물은 `{status: "skipped", reason: ...}`이며 실제 처리 결과로 사용할 수 없다.
+
+다음 정의는 사용자의 입력에 따라 5초를 기다리거나 외부 이벤트를 기다리고, 끝에 메모를 받는다. 두 번째 사용자 입력은 두 가지가 합쳐지는 지점이다.
+
+```json
+{
+  "workflow_id": "wf_durable_controls",
+  "runtime": "durable",
+  "version": "1.0.0",
+  "title": "입력에 따라 대기하고 메모 남기기",
+  "risk": "R1",
+  "inputs_schema": {"type": "object"},
+  "timeouts": {"instance_seconds": 86400, "default_step_seconds": 3600},
+  "steps": [
+    {
+      "id": "preferences", "type": "manual", "assignee_role": "requester",
+      "form_schema": {"type": "object", "required": ["mode"], "additionalProperties": false,
+        "properties": {"mode": {"enum": ["timer", "event"]}}}
+    },
+    {
+      "id": "route", "type": "condition",
+      "checks": [{"left": "${steps.preferences.output.data.mode}", "op": "eq", "right": "timer"}],
+      "then": ["pause"], "else": ["notification"]
+    },
+    {"id": "pause", "type": "wait", "depends_on": ["route"], "until": {"duration_seconds": 5}},
+    {
+      "id": "notification", "type": "wait", "depends_on": ["route"],
+      "until": {"event_type": "data.ready", "correlation": "${instance.id}"},
+      "event_schema": {"type": "object", "required": ["summary"], "properties": {"summary": {"type": "string"}}}
+    },
+    {
+      "id": "note", "type": "manual", "assignee_role": "requester",
+      "depends_on": ["pause", "notification"], "join": "any",
+      "inputs": {"mode": "${steps.preferences.output.data.mode}"},
+      "form_schema": {"type": "object", "required": ["memo"], "properties": {"memo": {"type": "string"}}}
+    }
+  ]
+}
+```
+
+`manual`은 해당 웹 계정의 입력을 기다린다. `assignee_principal_id`를 생략하면 실행 요청자에게 배정한다. `assignee_role: requester`는 요청자 본인만 가능하며, 그 밖에는 배정된 계정에 실제로 있는 역할 이름을 사용한다. 임의의 정책 역할 이름을 담당자 계정으로 해석하지 않는다. 배정 계정은 폼과 실행 자료에 현재 접근할 수 있어야 한다. Agent는 이 입력을 대신 제출할 수 없다. `manual` 입력 자체가 외부 변경 승인이나 사실 검증을 뜻하지 않는다.
+
+| 경로 | 입력·결과 |
+|---|---|
+| `GET /api/v1/workflow-runs/{runId}/steps/{stepId}/input` | 배정된 계정의 웹 세션으로 `form_schema`, `context`, 담당자, 현재 상태, `deadline_at` 조회 |
+| `POST /api/v1/workflow-runs/{runId}/steps/{stepId}/input` | 같은 웹 세션과 사이트 `Origin` 헤더로 `{"request_key":"input-0001","data":{"mode":"timer"}}` 제출 |
+| `POST /api/v1/workflow-runs/{runId}/steps/{stepId}/events` | `{"request_key":"event-0001","event_type":"data.ready","correlation":"<runId>","data":{"summary":"실제 처리 결과"}}` 제출 |
+
+이벤트는 실행 소유자의 웹 세션(같은 사이트 Origin) 또는 소유자의 `tasks:execute` Agent Bearer로 제출한다. `until.source_connection_id`를 지정하면 해당 Agent 연결만 제출할 수 있다. 이벤트 종류·연결 값·대상 단계가 모두 일치해야 하며 JSON 객체 `data`는 저장된 스키마로 검사한다. 의존 단계가 아직 끝나지 않았더라도 대기 조건의 참조를 해석할 수 있으면 먼저 저장한다. 해당 가지가 실제 실행될 때만 소비한다. Agent는 같은 권한으로 `GET /api/v1/workflow-runs/{id}`를 조회할 수 있다.
+
+입력·이벤트 요청은 256,000자 이하이고 단계마다 한 건만 수신한다. 키는 8~128자의 영문·숫자·밑줄·점·콜론·하이픈이다. 같은 키와 내용은 기존 영수증을 돌려주며, 다른 내용이나 다른 키로 두 번째 입력을 보내면 409다. 응답의 `received`는 수신, `consumed`는 단계에서 사용했음을 뜻한다. 응답이 유실되면 같은 요청을 재전송한다. 후속 단계는 서버의 다음 실행 주기에 진행하며 현재 소유자·담당자·이벤트 제공자의 권한과 모든 참조 자료를 다시 확인한다. 소비 기록과 단계 결과는 같은 DB 트랜잭션에 저장한다.
+
+시간 대기는 `due_at`을 저장해 재시작 때 시간을 처음부터 세지 않는다. `wait`·`manual`의 `timeout_seconds` 또는 기본 `timeouts.default_step_seconds`는 대기 시작부터 계산한다. 기한 전에 수신한 입력·이벤트와 기한 안에 도달한 타이머는 재시작이 늦어져도 처리한다. 전체 `timeouts.instance_seconds`가 지나면 실행을 중단한다. 원격 Agent의 `timeout_seconds`는 별도 위임 작업의 수명 계약(최대 24시간)을 따른다. 대기 중인 승인이나 입력 때문에 의존 관계가 없는 다른 단계가 멈추지는 않는다.
+
+조회 응답의 `pending_inputs`, `pending_waits`와 전체 `step_state`로 진행을 확인한다. 이 API의 입력 폼 스키마와 수신 경로는 구현되어 있지만, 일반 사용자가 화면에서 Workflow를 편집하고 입력을 제출하는 UI는 아직 제공하지 않는다. 입력·이벤트 원장은 DB 백업에 포함되며 지식 패키지와는 별도다. 실행 완료가 지식의 사실 검증을 대신하지 않는다는 원칙은 동일하다.

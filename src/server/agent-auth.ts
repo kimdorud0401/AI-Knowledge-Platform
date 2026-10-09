@@ -186,6 +186,8 @@ export function agentToolAllowed(principal: Principal, tool: { name: string; req
 export function assertAgentHttpAccess(principal: Principal, method: string, path: string): void {
   if (!principal.agent || path === '/mcp') return;
   const scopes = principal.agent.scopes;
+  if (scopes.includes('tasks:execute') && (method === 'GET' && /^\/api\/v1\/workflow-runs\/[^/]+$/u.test(path)
+    || method === 'POST' && /^\/api\/v1\/workflow-runs\/[^/]+\/steps\/[^/]+\/events$/u.test(path))) return;
   if (scopes.includes('tasks:execute') && ((method === 'GET' && path === '/api/v1/agent-executors')
     || (method === 'POST' && /^\/api\/v1\/agent-executors\/[^/]+\/(?:claim|heartbeat|complete)$/u.test(path))
     || (method === 'POST' && path === '/api/v1/agent-delegations'))) return;

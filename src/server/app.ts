@@ -7,6 +7,7 @@ import { context, featureFlagScope, problem, type RequestContext } from './http/
 import { registerMcpRoutes } from './routes/mcp.js';
 import { registerAgentConnectionRoutes, registerAgentPublicRoutes } from './routes/agent-auth.js';
 import { registerAgentDelegationRoutes } from './routes/agent-delegation.js';
+import { registerWorkflowControlRoutes } from './routes/workflow-controls.js';
 import { registerKnowledgeChangeRoutes } from './routes/knowledge-changes.js';
 import { registerTaskRoutes } from './routes/tasks.js';
 import { registerReviewQueueRoutes } from './routes/review-queue.js';
@@ -543,6 +544,7 @@ export function createApp() {
   });
   registerAgentConnectionRoutes(app);
   registerAgentDelegationRoutes(app);
+  registerWorkflowControlRoutes(app);
   registerKnowledgeChangeRoutes(app);
   registerTaskRoutes(app);
   registerReviewQueueRoutes(app);

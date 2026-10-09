@@ -10413,6 +10413,15 @@
               "type": "string"
             }
           }
+        ],
+        "description": "실행 소유자의 웹 세션 또는 tasks:execute를 가진 소유자의 Agent 연결로 현재 자료 권한 범위에서 조회한다.",
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "agentBearer": []
+          }
         ]
       }
     },
@@ -16719,6 +16728,240 @@
           }
         }
       }
+    },
+    "/workflow-runs/{id}/steps/{stepId}/input": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stepId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-source-route": "src/server/routes/workflow-controls.ts",
+        "operationId": "getWorkflowInput",
+        "summary": "배정된 입력 폼과 맥락 조회",
+        "security": [
+          {
+            "localSession": []
+          }
+        ],
+        "description": "배정된 활성 로컬 계정만 조회한다. 현재 역할과 실행 자료 접근 권한을 검사한다. 입력 대기를 시작한 단계만 폼을 반환하며 종료 후 상태도 함께 반환한다.",
+        "responses": {
+          "200": {
+            "description": "저장된 스키마와 입력 맥락",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowInputForm"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "correlation_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stepId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-source-route": "src/server/routes/workflow-controls.ts",
+        "operationId": "submitWorkflowInput",
+        "summary": "배정된 사용자 입력 제출",
+        "description": "배정된 활성 로컬 계정의 세션과 동일 사이트 Origin 헤더가 필요하다. Agent는 제출할 수 없다.",
+        "security": [
+          {
+            "localSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowInputSubmission"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "저장된 입력·이벤트 수신 확인",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowSignalReceipt"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "correlation_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workflow-runs/{id}/steps/{stepId}/events": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stepId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-source-route": "src/server/routes/workflow-controls.ts",
+        "operationId": "submitWorkflowEvent",
+        "summary": "Workflow 대기 이벤트 제출",
+        "description": "실행 소유자 세션(동일 사이트 Origin) 또는 소유자의 tasks:execute Agent 연결이 필요하다. source_connection_id가 지정되면 해당 연결만 제출할 수 있다.",
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "agentBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowEventSubmission"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "저장된 입력·이벤트 수신 확인",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowSignalReceipt"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "correlation_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -18534,8 +18777,11 @@
                     "pending",
                     "running",
                     "waiting_agent",
+                    "waiting_input",
+                    "waiting_event",
                     "approval_required",
                     "completed",
+                    "skipped",
                     "failed",
                     "compensated"
                   ]
@@ -18578,9 +18824,170 @@
               "null"
             ],
             "additionalProperties": true
+          },
+          "pending_inputs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "배정된 계정과 form_schema를 포함한 입력 대기 단계"
+          },
+          "pending_waits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "시간 또는 이벤트 대기 단계. 타이머는 due_at, 이벤트는 event_type과 correlation을 포함한다."
           }
         },
-        "description": "A remote run pins its definition and owner. waiting_agent is a step state while the run stays running. Completion confirms execution and output checks; agent_reported output is not fact-verified knowledge."
+        "description": "A durable run pins its definition and owner. waiting_agent, waiting_input, waiting_event and approval_required are step states while the run stays running. skipped branches are explicit. Completion confirms execution and output checks; reported output is not fact-verified knowledge."
+      },
+      "WorkflowInputSubmission": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "request_key",
+          "data"
+        ],
+        "properties": {
+          "request_key": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_.:-]+$"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "description": "JSON 객체를 저장된 form_schema로 검증한다. 본문 전체는 256,000자 이하. 재전송은 같은 키와 입력을 사용한다."
+      },
+      "WorkflowEventSubmission": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "request_key",
+          "data",
+          "event_type",
+          "correlation"
+        ],
+        "properties": {
+          "request_key": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_.:-]+$"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "event_type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "correlation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        },
+        "description": "해당 실행·단계의 저장된 이벤트 종류 및 연결 값과 일치해야 한다. event_schema로 검증한다. 본문 전체는 256,000자 이하. 의존 단계 대기 중에도 참조를 해석할 수 있으면 수신한다."
+      },
+      "WorkflowSignalReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "signal_id",
+          "run_id",
+          "step_id",
+          "status",
+          "received_at",
+          "consumed_at"
+        ],
+        "properties": {
+          "signal_id": {
+            "type": "string"
+          },
+          "run_id": {
+            "type": "string"
+          },
+          "step_id": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "received",
+              "consumed"
+            ]
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "consumed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "description": "수신 영수증. 수신은 후속 실행의 완료를 뜻하지 않는다. 동일 키/내용은 기존 영수증, 다른 내용은 409. 단계당 한 입력만 수신하며 소비와 단계 완료는 같은 트랜잭션으로 저장한다."
+      },
+      "WorkflowInputForm": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "run_id",
+          "step_id",
+          "status",
+          "workflow_title",
+          "assignee_id",
+          "assignee_role",
+          "form_schema",
+          "context",
+          "deadline_at"
+        ],
+        "properties": {
+          "run_id": {
+            "type": "string"
+          },
+          "step_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "workflow_title": {
+            "type": "string"
+          },
+          "assignee_id": {
+            "type": "string"
+          },
+          "assignee_role": {
+            "type": "string"
+          },
+          "form_schema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "context": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "deadline_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
       }
     }
   }

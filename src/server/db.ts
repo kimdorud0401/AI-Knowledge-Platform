@@ -801,6 +801,26 @@ CREATE TABLE IF NOT EXISTS workflow_runs (
   completed_at TEXT
 );
 
+CREATE TABLE IF NOT EXISTS workflow_signals (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  run_id TEXT NOT NULL REFERENCES workflow_runs(id) ON DELETE CASCADE,
+  step_id TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('input','event')),
+  event_type TEXT NOT NULL DEFAULT '',
+  correlation_key TEXT NOT NULL DEFAULT '',
+  payload_json TEXT NOT NULL,
+  actor_json TEXT NOT NULL,
+  actor_acl TEXT NOT NULL,
+  request_key TEXT NOT NULL,
+  request_hash TEXT NOT NULL,
+  received_at TEXT NOT NULL,
+  consumed_at TEXT,
+  UNIQUE(tenant_id,run_id,step_id,request_key)
+);
+CREATE INDEX IF NOT EXISTS idx_workflow_signal_pending ON workflow_signals(tenant_id,run_id,step_id,kind,consumed_at,received_at);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_workflow_signal_consumed ON workflow_signals(run_id,step_id) WHERE consumed_at IS NOT NULL;
+
 CREATE TABLE IF NOT EXISTS workflow_snapshots (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,

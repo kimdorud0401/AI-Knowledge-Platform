@@ -6,6 +6,7 @@ import { config } from './config.js';
 import { getDb } from './db.js';
 import { validateContextPack } from './context-pack.js';
 import { createApp } from './app.js';
+import { validateWorkflowDefinition } from './workflows.js';
 
 describe('v1.1 source-of-contract artifacts', () => {
   it('documents every registered API route including aliases and local authentication', () => {
@@ -51,6 +52,19 @@ describe('v1.1 source-of-contract artifacts', () => {
     const row = getDb().prepare('SELECT definition_json FROM workflows WHERE id = ?').get('wf_corrective_action') as { definition_json: string };
     const workflow = JSON.parse(row.definition_json);
     expect(validate(workflow), JSON.stringify(validate.errors)).toBe(true);
+  });
+
+  it('keeps the documented Workflow examples valid against the DSL and executable definition checks', () => {
+    const schema = JSON.parse(fs.readFileSync(config.workflowSchemaPath, 'utf8'));
+    const validate = new Ajv2020({ strict: false, validateFormats: false }).compile(schema);
+    const guide = fs.readFileSync('docs/AGENT_INTEGRATION.md', 'utf8');
+    const examples = [...guide.matchAll(/```json\r?\n([\s\S]*?)\r?\n```/gu)].map((match) => JSON.parse(match[1]))
+      .filter((value) => value.workflow_id && value.steps);
+    expect(examples.length).toBeGreaterThanOrEqual(2);
+    for (const example of examples) {
+      expect(validate(example), JSON.stringify(validate.errors)).toBe(true);
+      expect(validateWorkflowDefinition(example)).toEqual({ valid: true, errors: [] });
+    }
   });
 
   it('rejects a Context Pack without the ACL binding contract', () => {

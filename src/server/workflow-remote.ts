@@ -18,6 +18,8 @@ const canonical = (value: any): string => Array.isArray(value) ? `[${value.map(c
 const fail = (code: string, message: string, status = 409): never => { throw new TaskRuntimeError(code, message, status); };
 export const isRemoteWorkflowStep = (step: JsonRecord): boolean => step.type === 'agent' && step.runtime === 'remote'
   || step.type === 'tool' && step.tool === 'agent.delegate';
+export const isDurableWorkflow = (definition: JsonRecord): boolean => definition.runtime === 'durable'
+  || (definition.steps as JsonRecord[]).some(isRemoteWorkflowStep);
 export const workflowSnapshot = (row: Row): Row => JSON.parse(row.execution_snapshot_json || '{}');
 
 function localIdentity(context: WorkflowContext): { principal: Principal; scope: EffectiveScope } {
@@ -31,7 +33,7 @@ function localIdentity(context: WorkflowContext): { principal: Principal; scope:
 }
 
 export function createWorkflowSnapshot(context: WorkflowContext, definition: JsonRecord): Row {
-  const managed = (definition.steps as JsonRecord[]).some(isRemoteWorkflowStep);
+  const managed = isDurableWorkflow(definition);
   const identity = managed ? localIdentity(context) : null;
   return { definition, principal_id: context.principalId, auth_mode: config.authMode, managed_remote: managed,
     ...(identity ? { acl_fingerprint: identity.scope.aclFingerprint } : {}) };
@@ -64,12 +66,8 @@ export function remoteWorkflowIdentity(context: WorkflowContext, row: Row): { pr
 }
 
 export function remoteWorkflowDefinitionErrors(steps: JsonRecord[]): string[] {
-  if (!steps.some(isRemoteWorkflowStep)) return [];
   const errors: string[] = [];
   for (const step of steps) {
-    if ((step.conditions as unknown[]).length || step.when && (step.when as unknown[]).length) {
-      errors.push(`/steps/${String(step.id)} conditional execution is not supported by the remote runtime yet`);
-    }
     if (!isRemoteWorkflowStep(step)) continue;
     if (step.type === 'agent' && !(typeof (step.profile || step.agent) === 'string' && (step.profile || step.agent))) {
       errors.push(`/steps/${String(step.id)}/profile is required for a remote agent step`);
@@ -140,6 +138,8 @@ export function startRemoteWorkflowStep(context: WorkflowContext, row: Row, step
     if (row.status !== 'running' || savedState?.status !== (approved ? 'approval_required' : 'running')
       || approved && savedState?.approval_id !== approved.approvalId) fail('WORKFLOW_RUN_STATE_INVALID', 'Workflow 단계 상태가 변경되었습니다.');
     const { principal, scope } = remoteWorkflowIdentity(context, row);
+    const maxConcurrency = Number(workflowSnapshot(row).definition.max_concurrency ?? 1);
+    if (approved && (JSON.parse(row.step_state_json) as Row[]).filter((state) => state.status === 'waiting_agent').length >= maxConcurrency) return;
     const prepared = prepareDelegation(principal, scope, approved?.args || {
       ...delegationArguments(step, row.id), workflow_provenance: workflowProvenance(row),
     });

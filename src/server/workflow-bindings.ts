@@ -10,13 +10,16 @@ function pathParts(source: string): string[] {
 }
 
 /** References are data paths, never JavaScript. Inserted output is not evaluated again. */
-export function resolveWorkflowValue(value: unknown, inputs: RecordValue, outputs: RecordValue, runId: string): unknown {
+export function resolveWorkflowValue(value: unknown, inputs: RecordValue, outputs: RecordValue, runId: string, allowMissing = false): unknown {
   const environment = { inputs, steps: Object.fromEntries(Object.entries(outputs).map(([key, output]) => [key, { output }])), instance: { id: runId } };
   let nodes = 0;
   const read = (source: string): unknown => {
     let current: unknown = environment;
     for (const part of pathParts(source)) {
-      if (!current || typeof current !== 'object' || !Object.hasOwn(current, part)) throw new Error(`WORKFLOW_REFERENCE_UNAVAILABLE: ${source}`);
+      if (!current || typeof current !== 'object' || !Object.hasOwn(current, part)) {
+        if (allowMissing) return undefined;
+        throw new Error(`WORKFLOW_REFERENCE_UNAVAILABLE: ${source}`);
+      }
       current = (current as RecordValue)[part];
     }
     return current;
@@ -31,11 +34,14 @@ export function resolveWorkflowValue(value: unknown, inputs: RecordValue, output
       }
       if (item.replace(expression, '').includes('${')) throw new Error('WORKFLOW_EXPRESSION_INVALID');
       if (matches.length === 1 && matches[0][0] === item) return read(matches[0][1]);
-      return item.replace(expression, (_all, source: string) => {
+      let missing = false;
+      const interpolated = item.replace(expression, (_all, source: string) => {
         const result = read(source);
+        if (result === undefined) missing = true;
         if (result !== null && typeof result === 'object') throw new Error('WORKFLOW_INTERPOLATION_REQUIRES_SCALAR');
         return String(result ?? '');
       });
+      return missing ? undefined : interpolated;
     }
     if (Array.isArray(item)) return item.map((child) => visit(child, depth + 1));
     if (item && typeof item === 'object') return Object.fromEntries(Object.entries(item).map(([key, child]) => {
@@ -45,7 +51,7 @@ export function resolveWorkflowValue(value: unknown, inputs: RecordValue, output
     return item;
   };
   const resolved = visit(value, 0);
-  if (JSON.stringify(resolved).length > 4_000_000) throw new Error('WORKFLOW_INPUT_TOO_LARGE');
+  if ((JSON.stringify(resolved)?.length || 0) > 4_000_000) throw new Error('WORKFLOW_INPUT_TOO_LARGE');
   return resolved;
 }
 
@@ -81,7 +87,7 @@ export function workflowBindingErrors(steps: RecordValue[]): string[] {
   return errors;
 }
 
-/** Stable topological order; independent steps remain sequential in this runtime. */
+/** Stable topological order; independent remote steps may wait concurrently. */
 export function orderWorkflowSteps(steps: RecordValue[]): RecordValue[] {
   const ordered: RecordValue[] = [], done = new Set<string>();
   while (ordered.length < steps.length) {

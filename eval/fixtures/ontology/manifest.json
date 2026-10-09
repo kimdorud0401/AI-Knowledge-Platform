@@ -1,0 +1,24 @@
+{
+  "version": "ontology@1.0.0",
+  "baseline_commit": "517a74d",
+  "sha256": "e9b474bb8574672cb4c7ae4e6d07df8f51fdc81300097fdc5a578cc25c1a298c",
+  "search": {
+    "alias": 10,
+    "direct": 10,
+    "multihop": 10,
+    "identity": 10,
+    "context": 10,
+    "scope": 10
+  },
+  "search_split": {
+    "development": 40,
+    "holdout": 20
+  },
+  "relations": {
+    "positive": 20,
+    "negative": 20,
+    "conditional": 20,
+    "identity": 20
+  },
+  "note": "Frozen before ONT-07 runner and search tuning. Holdout labels must not be changed in response to observed failures."
+}

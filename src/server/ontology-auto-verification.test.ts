@@ -63,7 +63,7 @@ describe('automatic ontology relation fact gate', () => {
     f.db.prepare("UPDATE ontology_relation_candidates SET extractor_version='ontology-auto@2.0.0' WHERE relation_id=?").run(relationId);
     expect(relationVisible(f.scope,f.relation())).toBe(false);
     recoverAutomaticRelationVerifications(100);
-    expect(f.candidate()).toMatchObject({state:'applied',extractor_version:'ontology-auto@3.0.0',task_id:taskId});
+    expect(f.candidate()).toMatchObject({state:'applied',extractor_version:'ontology-auto@3.1.0',task_id:taskId});
     expect(f.relation().id).toBe(relationId);expect(relationVisible(f.scope,f.relation())).toBe(true);
   });
 
@@ -138,7 +138,7 @@ describe('automatic ontology relation fact gate', () => {
     f.db.prepare('DELETE FROM ontology_relation_candidates WHERE tenant_id=?').run(f.tenantId);
     expect(relationVisible(f.scope,legacy)).toBe(false);
     recoverAutomaticRelationVerifications(100);
-    expect(f.relation()).toMatchObject({status:'draft',extractor_version:'ontology-auto@3.0.0'});
+    expect(f.relation()).toMatchObject({status:'draft',extractor_version:'ontology-auto@3.1.0'});
     expect(f.candidate().state).toBe('held');
   });
 

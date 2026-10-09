@@ -89,6 +89,7 @@ function bestClassMatch(
   predicate: SurfaceMatch,
   side: 'source' | 'target',
   sourceMatch?: SurfaceMatch,
+  sourceOrder: 'nearest' | 'first' = 'nearest',
 ): { type: string; match: SurfaceMatch } | undefined {
   const candidates = definitions.flatMap((definition) => {
     if (!allowedTypes.includes(definition.name)) return [];
@@ -98,7 +99,7 @@ function bestClassMatch(
         || Boolean(sourceMatch && match.index >= sourceMatch.end && match.end <= predicate.index));
     if (!validMatches.length) return [];
     validMatches.sort((a, b) => b.length - a.length
-      || (side === 'source' ? b.index - a.index
+      || (side === 'source' ? (sourceOrder === 'first' ? a.index - b.index : b.index - a.index)
         : Number(b.index >= predicate.end) - Number(a.index >= predicate.end) || a.index - b.index));
     return [{ type: definition.name, match: validMatches[0] }];
   });
@@ -118,7 +119,7 @@ function typeList(value: unknown): string[] {
 function mentionName(sentence:string,match:SurfaceMatch,end:number,definition:OntologyItem,start=match.index):string|undefined {
   let surface=sentence.slice(start,end).trim().replace(/[.!?。！？]+$/u,'').trim();
   if(itemTerms(definition).some(term=>normalized(term)===normalized(surface))) return undefined;
-  surface=surface.replace(/(?:은|는|이|가|을|를)$/u,'').trim();
+  surface=surface.replace(/(?:에게|에서|으로|은|는|이|가|을|를|에|로)$/u,'').trim();
   if(itemTerms(definition).some(term=>normalized(term)===normalized(surface))) return undefined;
   return surface || sentence.slice(match.index,match.end).trim();
 }
@@ -163,8 +164,18 @@ function extractCandidates(input: {
       const predicateTerms = relation.terms.filter((term) => !endpointTerms.has(normalized(term)));
       if (!predicateTerms.length) continue;
       for (const predicateMatch of termMatches(sentence, predicateTerms)) {
-        const source = bestClassMatch(classDefinitions, sources, sentence, predicateMatch, 'source');
-        const target = bestClassMatch(classDefinitions, targets, sentence, predicateMatch, 'target', source?.match);
+        let source = bestClassMatch(classDefinitions, sources, sentence, predicateMatch, 'source');
+        let target = bestClassMatch(classDefinitions, targets, sentence, predicateMatch, 'target', source?.match);
+        // With identical endpoint types, nearest-to-verb selects the Korean object.
+        // Retry SOV only for a Korean predicate and an explicit subject/topic particle.
+        if (!target && /[\p{Script=Hangul}]/u.test(sentence.slice(predicateMatch.index,predicateMatch.end))) {
+          const first = bestClassMatch(classDefinitions, sources, sentence, predicateMatch, 'source', undefined, 'first');
+          const next = bestClassMatch(classDefinitions, targets, sentence, predicateMatch, 'target', first?.match);
+          if (first && next && next.match.end <= predicateMatch.index
+            && /(?:은|는|이|가)\s*$/u.test(sentence.slice(first.match.index,next.match.index))) {
+            source=first;target=next;
+          }
+        }
         // Accept explicit English SVO and Korean SOV word order while keeping domain/range direction fixed.
         if (!source || !target) continue;
         const subjectVerbObject = source.match.end <= predicateMatch.index && target.match.index >= predicateMatch.end;

@@ -19,6 +19,8 @@ npm.cmd start
 
 ## 구현 범위
 
+온톨로지 비교 평가는 `npm.cmd run eval:ontology -- --output=output/ontology-development.json`으로 실행한다. 기본값은 개발용 자료이며 새 임시 DB와 내장 모델을 강제한다. 전체 평가는 `--split=all`, 개별 단계는 `--phase=relations|search|impact|performance`로 선택한다. 부분 실행 또는 미달 항목이 있으면 종료 코드 1과 `release_ready: false`를 반환한다. 기준과 현재 한계는 [온톨로지와 검색](docs/ONTOLOGY_AND_SEARCH.md#검색-품질-평가-ont-07)를 참고한다. ONT-07 전체 수용 기준은 아직 충족하지 않았다.
+
 - PDF/DOCX/XLSX/PPTX/HTML/Markdown/TXT/EML/JSON/CSV 업로드, 보안 검사, SHA-256 불변 보관, 구조 Chunk와 Job checkpoint
 - 한국어 형태소-lite + 문자 2–3gram 이중 FTS, 192차원 토큰 해시 벡터, Metadata·Graph를 RRF로 융합
 - 단일 AuthorizationService의 ACL pushdown·후검증·fingerprint와 S1–S12 누출 방지 구조

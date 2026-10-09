@@ -778,3 +778,5 @@ REST도 `POST /api/v1/knowledge-changes`와 `GET /api/v1/knowledge-change-target
 `DEPENDS_ON`은 의존하는 대상 → 의존받는 대상으로 저장된다. 위 호출은 역방향으로 현재 검증된 실제 개체만 탐색한다. `data.impacted[].steps`의 관계·방향·적용 시점과 `evidence`의 문서 버전·해시를 인용하며 실제 장애가 확정되었다고 표현하지 않는다. `truncated`가 true면 `truncationReasons`와 함께 부분 결과임을 알려야 한다. `eligibilityReason: "REGISTERED_INSTANCE_REQUIRED"`이면 먼저 원천 ID를 등록하거나 일반 연관 조회인 `mode: "related"`를 사용한다. mode 생략도 related다.
 
 선택적인 `as_of`는 ISO 날짜·시각 문자열이며 현재 증명에 대한 관계 적용 시점 필터다. 폐기·철회된 근거나 당시 권한을 복원하지 않는다. REST는 `GET /api/v1/impact/{id}?mode=dependency&depth=4&max_nodes=100`을 사용한다. 깊이는 1~8, 시작점을 포함한 노드는 1~120이며 검사할 관계가 5,000개를 넘으면 부분 결과를 반환한다. 접근할 수 없는 중간 개체를 건너뛰어 경로를 만들지 않는다.
+
+개발용 `eval:ontology`의 A/B/C 선택은 원격 Agent API 옵션이 아니다. 검색의 `matchedBy: graph`는 후보를 찾은 경로이며, 그것만으로 현재 검증된 관계나 인과를 주장해서는 안 된다. 관계·의존 영향 결과의 검증된 원문 근거를 확인해야 한다. [ONT-07 현황](ONTOLOGY_AND_SEARCH.md#검색-품질-평가-ont-07)은 검색 평가와 외부 모델·업무 자동화 품질 평가를 구분한다.

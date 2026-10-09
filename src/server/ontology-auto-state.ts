@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { nowIso, sha256 } from './id.js';
 
 type Row = Record<string, any>;
-export const ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION = 'ontology-auto@3.0.0';
+export const ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION = 'ontology-auto@3.1.0';
 export const autoRelationRevision = (row: Row) => sha256(JSON.stringify(row));
 
 /** An extraction candidate is not a fact. It retains the original source and the row it may replace. */

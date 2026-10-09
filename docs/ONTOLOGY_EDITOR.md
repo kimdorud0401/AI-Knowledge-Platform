@@ -48,3 +48,5 @@
 관련 구현: `src/web/components/ontology-editor.tsx`, `src/web/ontology-editor-model.ts`, `src/web/views/ontology-packs.tsx`.
 
 회귀 검사: `src/web/ontology-packs.test.ts`는 폼 작성·미리보기·수정·삭제·규칙·오류 복구·묶음별 초안을 검사한다. `src/server/ontology-editor.test.ts`는 같은 폼 변환 결과를 실제 API에 보내 저장·독립 승인·삭제·필수 조건 검증을 확인한다. 테스트는 운영 저장소와 분리된 임시 데이터베이스를 사용한다.
+
+개발 중인 `ontology-auto@3.1.0`은 같은 클래스의 한국어 의존문(`서버 A는 서버 B에 의존한다.`)에서 주제·주격 조사를 확인해 주어와 목적어를 구분하고 대상의 격조사를 이름에서 분리한다. 후보 추출은 자동 승인이 아니며 원천 ID 대응과 기존 사실 검증을 계속 요구한다. 이 수정은 ONT-07 평가 중 발견한 결함에 대한 것으로, 운영 배포 여부는 릴리스 기록에서 확인한다. [평가 기준과 현황](ONTOLOGY_AND_SEARCH.md#검색-품질-평가-ont-07)을 참고한다.

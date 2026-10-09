@@ -9,6 +9,7 @@ import { documentVisible, evidenceVisible, entityVisible, materializedPageVisibl
 import { structuredVisibilityRevision } from './structured-knowledge.js';
 import { verifiedSourceVisibilityRevision } from './source-lineage.js';
 import { KnowledgeSelectionError } from './knowledge-selection.js';
+import { searchEvaluationMode } from './search-evaluation.js';
 import type { AnswerResponse, EffectiveScope, EvidenceRef, QueryPlan, SearchResponse, SearchResult, StageTiming } from '../shared/types.js';
 
 interface SearchOptions {
@@ -204,7 +205,10 @@ export function buildQueryPlan(query: string, scope: EffectiveScope, options: Se
   }
   const ontologyPackageId = options.ontologyPackageId
     || (options.collectionId ? activeOntologyPackForCollection(scope.tenantId, options.collectionId) : undefined);
-  const ontology = expandQueryWithOntology(scope.tenantId, query, ontologyPackageId);
+  const mode = searchEvaluationMode();
+  const ontology = mode === 'A'
+    ? {terms: [], classNames: [], relationTypes: [], matches: [], version: 'evaluation:baseline'}
+    : expandQueryWithOntology(scope.tenantId, query, ontologyPackageId);
   ontology.terms.forEach((term) => expanded.add(term));
   const ontologyEntityRows = ontology.classNames.length
     ? db.prepare(`SELECT e.*, ev.document_id AS source_document_id FROM entities e
@@ -218,8 +222,8 @@ export function buildQueryPlan(query: string, scope: EffectiveScope, options: Se
   })).map((row) => String(row.id));
   const intent = detectIntent(query);
   const routes: QueryPlan['routes'] = ['keyword', 'ngram', 'vector', 'metadata'];
-  if (visibleAliases.length > 0 || ontologyEntityIds.length > 0 || ontology.relationTypes.length > 0
-    || intent === 'impact' || intent === 'explore') routes.push('graph');
+  if (mode === 'C' && (visibleAliases.length > 0 || ontologyEntityIds.length > 0 || ontology.relationTypes.length > 0
+    || intent === 'impact' || intent === 'explore')) routes.push('graph');
   return {
     intent,
     locale: detectLocale(query, options.locale),
@@ -509,7 +513,7 @@ export function searchKnowledge(query: string, scope: EffectiveScope, options: S
     UNION ALL SELECT valid_to AS boundary FROM relations WHERE tenant_id=? AND valid_to>?)`).get(scope.tenantId,nowIso(),scope.tenantId,nowIso())?.value;
   const paginationFingerprint = sha256(JSON.stringify({ query: plan.normalizedQuery, locale: plan.locale, filters: plan.filters, wikiCategoryId: options.wikiCategoryId,
     fingerprint: scope.aclFingerprint, knowledgeVersion, pageVersion, sourceVisibility, structuredVisibility, graphRevision,graphTimeBoundary,ontologyVersion: plan.ontologyVersion, connectorAclVersion, packageAccessVersion: packageAccessRevision(scope.tenantId), documentIds: options.documentIds,
-    entityClass: options.entityClass, retrievalKey: options.retrievalKey }));
+    entityClass: options.entityClass, retrievalKey: options.retrievalKey, evaluationMode: searchEvaluationMode() }));
   let offset = Math.max(0, options.offset || 0);
   if (options.cursor !== undefined) {
     try {
@@ -554,7 +558,7 @@ export function searchKnowledge(query: string, scope: EffectiveScope, options: S
   const ngramList = sparseUnknownLatin ? [] : keywordRanks('fragment_fts_ngram', ftsQuery(ngramTokens.slice(0, 14)), scope, options);
   const matchedIds = [...new Set([...keywordList, ...ngramList, ...(options.vectorIds || [])])];
   const matchedRows = visibleFragmentRows(scope, options, Math.max(1, matchedIds.length), matchedIds);
-  const graph=graphRows(plan,scope,options);
+  const graph=searchEvaluationMode() === 'C' ? graphRows(plan,scope,options) : {rows:[],truncated:false};
   if(graph.truncated) plan.retrievalWarnings=['GRAPH_RETRIEVAL_LIMIT'];
   // Keep the original text-search anchor when the same fragment is found by
   // lexical retrieval. A narrow graph passage must not erase its query context.

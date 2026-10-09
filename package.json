@@ -18,6 +18,7 @@
     "verify:agent": "node scripts/verify-agent.mjs",
     "check": "tsc -b && tsc -p tsconfig.eval.json && vitest run",
     "eval": "tsx eval/cli.ts",
+    "eval:ontology": "tsx eval/ontology-cli.ts",
     "eval:review": "tsx eval/review-cli.ts",
     "eval:facts": "tsx eval/fact-cli.ts",
     "eval:facts:independent": "tsx eval/independent-fact-smoke.ts",

@@ -207,16 +207,17 @@ export function structuredSnapshotReadable(scope: EffectiveScope, row: Row, type
   const evidenceIds=structuredEvidenceIds(row);
   if (row.verification_json && !evidenceIds.length) return false;
   if (!evidenceIds.every(evidenceId => forReview ? evidenceReadableForReview(scope, evidenceId) : evidenceVisible(scope, evidenceId))) return false;
-  return (type === 'statement' ? [row.subject_id] : [row.source_id,row.target_id]).filter(Boolean).every(entityId => {
-    const entity = prepareRead('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId, entityId) as Row | undefined;
-    if (entity?.type === 'Document') {
-      const document = prepareRead('SELECT * FROM documents WHERE tenant_id=? AND id=?').get(scope.tenantId, entity.external_id) as Row | undefined;
-      if (!document || !AuthorizationService.canRead(scope, {tenantId: scope.tenantId, collectionId: document.collection_id, projectId: document.project_id,
-        securityLabel: document.security_label, resourceType: 'document', resourceId: document.id}, 0, forReview)) return false;
-    }
-    return Boolean(entity && (forReview ? AuthorizationService.canRead(scope, {tenantId: scope.tenantId, projectId: entity.project_id, securityLabel: entity.security_label})
-      && (!entity.evidence_id || evidenceReadableForReview(scope, entity.evidence_id)) : entityVisible(scope, entity)));
-  });
+  return (type === 'statement' ? [row.subject_id] : [row.source_id,row.target_id]).filter(Boolean).every(entityId =>
+    memoKnowledgeRead(scope.tenantId,'structured-endpoint-readable',[scope,entityId,forReview],()=>{
+      const entity = prepareRead('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId, entityId) as Row | undefined;
+      if (entity?.type === 'Document') {
+        const document = prepareRead('SELECT * FROM documents WHERE tenant_id=? AND id=?').get(scope.tenantId, entity.external_id) as Row | undefined;
+        if (!document || !AuthorizationService.canRead(scope, {tenantId: scope.tenantId, collectionId: document.collection_id, projectId: document.project_id,
+          securityLabel: document.security_label, resourceType: 'document', resourceId: document.id}, 0, forReview)) return false;
+      }
+      return Boolean(entity && (forReview ? AuthorizationService.canRead(scope, {tenantId: scope.tenantId, projectId: entity.project_id, securityLabel: entity.security_label})
+        && (!entity.evidence_id || evidenceReadableForReview(scope, entity.evidence_id)) : entityVisible(scope, entity)));
+    }));
 }
 export function structuredState(row: Row, type: StructuredType): {stale: boolean; reason: string | null} | null {
   return memoKnowledgeProof(String(row.tenant_id),'structured-state',[row,type],()=>structuredStateUncached(row,type));

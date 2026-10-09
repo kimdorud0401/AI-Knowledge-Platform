@@ -127,6 +127,32 @@ it('does not let thousands of inaccessible relation anchors consume the visible 
   expect(result.results.every(row=>row.evidence?.evidenceId!==hidden)).toBe(true);
 });
 
+it('keeps document ACLs, current versions and scan warnings consistent at the whole-graph limit',async()=>{
+  const f=await fixture(),hidden=await ingestDocument({...f.input,title:'Private relation authority',buffer:Buffer.from('This connection is visible only to another account.')});
+  const anchor=f.db.prepare('SELECT id FROM evidence WHERE document_id=? LIMIT 1').get(hidden.documentId)!.id;
+  const managed=(documentId:string)=>f.db.prepare("INSERT INTO connector_items VALUES (?,?,?, ?,NULL,1,'now','now')")
+    .run(f.tenantId,'graph-private',documentId,documentId);
+  managed(hidden.documentId);
+  const addHidden=()=>f.db.prepare(`INSERT INTO relations(id,tenant_id,source_id,target_id,type,label,confidence,status,extractor_version,evidence_id,security_label,created_at)
+    VALUES(?,?,?,?,'USES','private connection',1,'approved','reviewed-test@1',?,'internal',?)`)
+    .run(id('hidden_relation'),f.tenantId,f.root,f.target,anchor,nowIso());
+  transaction(()=>{for(let n=0;n<2047;n++)addHidden();});
+  const run=()=>searchKnowledge(f.alias,f.scope,{type:'fragment',vectorIds:[],noCache:true});
+  for(const fits of [true,false]) {
+    if(!fits)addHidden();
+    const visible=run();
+    expect(visible.results.map(row=>row.documentId)).toEqual([f.source.documentId]);
+    expect(visible.plan.retrievalWarnings).toBeUndefined();
+    managed(f.source.documentId);
+    expect(run().results).toEqual([]);
+    f.db.prepare('DELETE FROM connector_items WHERE tenant_id=? AND document_id=?').run(f.tenantId,f.source.documentId);
+    f.db.prepare('UPDATE documents SET current_version=2 WHERE id=?').run(f.source.documentId);
+    expect(run().results).toEqual([]);
+    f.db.prepare('UPDATE documents SET current_version=1 WHERE id=?').run(f.source.documentId);
+    expect(run().results.map(row=>row.documentId)).toEqual([f.source.documentId]);
+  }
+});
+
 it('preserves the lexical anchor when a narrower graph passage would remove the question subject',async () => {
   const f=await fixture(),narrow=id('narrow_anchor');
   f.db.prepare('INSERT INTO entity_aliases(tenant_id,entity_id,alias,normalized_alias) VALUES(?,?,?,?)').run(f.tenantId,f.root,'measured','measured');

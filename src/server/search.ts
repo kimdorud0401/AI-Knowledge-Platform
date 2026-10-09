@@ -351,12 +351,17 @@ function graphRows(plan: QueryPlan, scope: EffectiveScope, options: SearchOption
   const scanLimit=2048, resultLimit=240, roots=plan.entityIds.slice(0,scanLimit);
   const relationTypes = plan.ontologyRelationTypes || [];
   if (!roots.length && !relationTypes.length) return {rows:[],truncated:false};
+  // If the whole tenant graph fits, document ACLs can run once in relationVisible:
+  // inaccessible candidates cannot displace another edge from the bounded scan.
+  const fitsScan=Number(prepareRead('SELECT count(*) AS n FROM (SELECT 1 FROM relations WHERE tenant_id=? LIMIT ?)')
+    .get(scope.tenantId,scanLimit+1)!.n)<=scanLimit;
+  const documentAcl=()=>fitsScan?{clause:'1=1',params:[]}:AuthorizationService.documentPushdown(scope,'d');
   const labels=['public','internal','confidential','restricted'].slice(0,['public','internal','confidential','restricted'].indexOf(scope.pushdown.securityLabelMax)+1);
   const marks=(values:unknown[])=>values.map(()=>'?').join(',');
   // Apply basic endpoint/evidence ACL before the bounded scan; dynamic attestations
   // and complete source lineage are still checked through relationVisible below.
   const entityAcl=(alias:string) => {
-    const projects=scope.pushdown.projectIds, doc=AuthorizationService.documentPushdown(scope,'d');
+    const projects=scope.pushdown.projectIds, doc=documentAcl();
     const project=projects.includes('*')?'1=1':`(${alias}.project_id IS NULL OR ${alias}.project_id=''${projects.length?` OR ${alias}.project_id IN (${marks(projects)})`:''})`;
     const anchor=(expression:string)=>`EXISTS(SELECT 1 FROM evidence e JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id
       JOIN documents d ON d.tenant_id=e.tenant_id AND d.id=e.document_id WHERE e.tenant_id=${alias}.tenant_id AND e.id=${expression}
@@ -367,7 +372,7 @@ function graphRows(plan: QueryPlan, scope: EffectiveScope, options: SearchOption
       AND (${alias}.evidence_id IS NULL OR ${anchor(`${alias}.evidence_id`)})`,
       params:[...labels,...scope.pushdown.statuses,...(projects.includes('*')?[]:projects),...doc.params,...labels,...labels,...doc.params]};
   };
-  const sourceAcl=entityAcl('s'),targetAcl=entityAcl('t'),relationDoc=AuthorizationService.documentPushdown(scope,'d');
+  const sourceAcl=entityAcl('s'),targetAcl=entityAcl('t'),relationDoc=documentAcl();
   const typeClause = relationTypes.length ? `r.type IN (${marks(relationTypes)})` : '';
   const entityIds = new Set(roots), directEvidence=new Set<string>(),scanned=new Set<string>();
   let frontier=roots,truncated=plan.entityIds.length>scanLimit;
@@ -378,7 +383,7 @@ function graphRows(plan: QueryPlan, scope: EffectiveScope, options: SearchOption
     if(frontier.length>scanLimit)truncated=true;
     frontier=frontier.slice(0,scanLimit);
     const remaining=scanLimit-scanned.size;
-    if(remaining<=0){truncated=true;break;}
+    if(remaining<=0){if(!fitsScan)truncated=true;break;}
     const entityClause=frontier.length?`(r.source_id IN (${marks(frontier)}) OR r.target_id IN (${marks(frontier)}))`:'';
     const selector=[entityClause,typeClause].filter(Boolean).join(' AND ');
     if(!selector)break;

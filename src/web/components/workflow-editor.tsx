@@ -5,6 +5,23 @@ import { useWorkflowMutation } from './workflow-form';
 import type { Json } from '../types';
 
 export const workflowStepNames:Record<string,string>={agent:'원격 Agent',manual:'사용자 입력',condition:'조건 분기',wait:'대기',tool:'도구',connector:'연결기',map:'반복',approval:'승인'};
+export const workflowRetryErrorLabels:Record<string,string>={DELEGATION_LEASE_EXPIRED:'Agent 응답 중단',DELEGATION_EXPIRED:'작업 수명 만료',AGENT_REPORTED_FAILURE:'Agent가 보고한 실패'};
+function RetryEditor({step,label,onChange}:{step:Json;label:string;onChange:(value:Json|undefined)=>void}) {
+  if(step.mode!=='analysis' || step.approval_policy!=null)return null;
+  const value=step.retry || {},selected:string[]=value.retryable_errors ?? ['DELEGATION_LEASE_EXPIRED','DELEGATION_EXPIRED'];
+  return <fieldset><legend>실패 시 재시도</legend>
+    <label className="wf-check"><input type="checkbox" aria-label={`${label} 자동 재시도`} checked={!!step.retry}
+      onChange={event=>onChange(event.target.checked?{max_attempts:3,backoff_seconds:30,retryable_errors:selected}:undefined)}/>조사·분석 작업 자동 재시도</label>
+    {step.retry&&<><div className="wf-two"><label>전체 시도 횟수<input aria-label={`${label} 전체 시도 횟수`} type="number" min={1} max={10} required value={value.max_attempts ?? 1}
+      onChange={event=>onChange({...value,max_attempts:Number(event.target.value)})}/></label>
+      <label>다시 시도하기 전 대기 (초)<input aria-label={`${label} 재시도 대기 시간`} type="number" min={0} max={86400} required value={value.backoff_seconds ?? 30}
+        onChange={event=>onChange({...value,backoff_seconds:Number(event.target.value)})}/></label></div><p className="wf-hint">전체 시도 횟수에는 첫 실행도 포함됩니다.</p>
+      {Object.entries(workflowRetryErrorLabels).map(([code,name])=><label key={code} className="wf-check"><input type="checkbox" aria-label={`${label} ${name} 재시도`} checked={selected.includes(code)}
+        onChange={event=>onChange({...value,retryable_errors:event.target.checked?[...selected,code]:selected.filter(item=>item!==code)})}/>{name}</label>)}
+      <p className="wf-hint">각 시도는 호출 한도를 사용합니다. 입력과 실행기를 유지하며, 권한 변경·취소·전체 기한 만료 시 중단합니다.</p>
+    </>}
+  </fieldset>;
+}
 export const newWorkflow = ():Json => ({workflow_id:`wf_${crypto.randomUUID().replaceAll('-','')}`,title:'새 업무 흐름',description:'',version:'1.0.0',runtime:'durable',
   inputs_schema:{type:'object',properties:{question:{type:'string',title:'업무 요청'}},required:['question']},
   steps:[{id:'review',type:'manual',title:'진행할 내용 확인',assignee_role:'requester',inputs:{question:'${inputs.question}'},
@@ -58,8 +75,9 @@ function MapEditor({step,label,onChange,executors,onError,depth=0}:{step:Json;la
     {child.type==='agent'&&<><label>실행기<select aria-label={`${label} 항목 실행기`} value={child.executor_id || ''} onChange={event=>{const executor=executors.find(item=>item.id===event.target.value);patchChild({executor_id:executor?.id,executor_revision:executor?.revision,profile:executor?.profile || child.profile});}}>
       <option value="">프로필로 선택</option>{executors.map(executor=><option key={executor.id} value={executor.id}>{executor.name || executor.profile} · {executor.state==='ready'?'연결됨':'연결 확인 필요'}</option>)}</select></label>
       <div className="wf-two"><label>실행기 프로필<input aria-label={`${label} 항목 프로필`} value={child.profile || ''} required onChange={event=>patchChild({profile:event.target.value})}/></label>
-        <label>작업 범위<select aria-label={`${label} 항목 작업 범위`} value={child.mode || 'analysis'} onChange={event=>patchChild({mode:event.target.value})}><option value="analysis">조사·산출물 작성</option><option value="external_action">외부 변경 · 항목마다 승인 필요</option></select></label></div>
+        <label>작업 범위<select aria-label={`${label} 항목 작업 범위`} value={child.mode || 'analysis'} onChange={event=>patchChild({mode:event.target.value,...(event.target.value==='external_action'?{retry:undefined}:{})})}><option value="analysis">조사·산출물 작성</option><option value="external_action">외부 변경 · 항목마다 승인 필요</option></select></label></div>
       <label>항목마다 Agent에게 맡길 일<textarea aria-label={`${label} 항목 업무 요청`} value={child.objective || ''} required rows={3} onChange={event=>patchChild({objective:event.target.value})}/></label>
+      <RetryEditor step={child} label={`${label} 항목`} onChange={retry=>patchChild({retry})}/>
     </>}
     {child.type==='manual'&&<SchemaEditor label={`${label} 항목 입력 폼`} value={child.form_schema || {type:'object'}} onChange={value=>patchChild({form_schema:value})}/>}
     {child.type==='wait'&&child.until?.duration_seconds!==undefined&&<label>항목별 대기 시간 (초)<input aria-label={`${label} 항목 대기 시간`} type="number" min={0} max={31536000} required value={child.until.duration_seconds} onChange={event=>patchChild({until:{duration_seconds:Number(event.target.value)}})}/></label>}
@@ -107,8 +125,9 @@ export function WorkflowEditor({initial,editing,onSaved,onClose}:{initial:Json;e
         {step.type==='agent' && <><label>실행기<select aria-label={`${step.id} 실행기`} value={step.executor_id || ''} onChange={event=>{const executor=executors.find(item=>item.id===event.target.value);patchStep(index,{executor_id:executor?.id,executor_revision:executor?.revision,profile:executor?.profile || step.profile});}}>
           <option value="">프로필로 선택</option>{executors.map(executor=><option key={executor.id} value={executor.id}>{executor.name || executor.profile} · {executor.state==='ready'?'연결됨':executor.state==='offline'?'연결 대기':'사용 불가'}</option>)}</select></label>
           <div className="wf-two"><label>실행기 프로필<input aria-label={`${step.id} 프로필`} value={step.profile || ''} required onChange={event=>patchStep(index,{profile:event.target.value})}/></label>
-          <label>작업 범위<select aria-label={`${step.id} 작업 범위`} value={step.mode || 'analysis'} onChange={event=>patchStep(index,{mode:event.target.value})}><option value="analysis">조사·산출물 작성</option><option value="external_action">외부 변경 · 실행 승인 필요</option></select></label></div>
+          <label>작업 범위<select aria-label={`${step.id} 작업 범위`} value={step.mode || 'analysis'} onChange={event=>patchStep(index,{mode:event.target.value,...(event.target.value==='external_action'?{retry:undefined}:{})})}><option value="analysis">조사·산출물 작성</option><option value="external_action">외부 변경 · 실행 승인 필요</option></select></label></div>
           <label>Agent에게 맡길 일<textarea aria-label={`${step.id} 업무 요청`} required rows={3} value={step.objective || ''} onChange={event=>patchStep(index,{objective:event.target.value})}/></label>
+          <RetryEditor step={step} label={step.id} onChange={retry=>patchStep(index,{retry})}/>
           {jsonField(`${step.id} 전달할 입력`,step.inputs || {},value=>patchStep(index,{inputs:value}))}
         </>}
         {step.type==='manual' && <><SchemaEditor label={`${step.id} 입력 폼`} value={step.form_schema || {type:'object'}} onChange={value=>patchStep(index,{form_schema:value})}/>

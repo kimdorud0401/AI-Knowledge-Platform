@@ -28,13 +28,16 @@
   .workflows-page .wf-check { display:flex; gap:8px; align-items:center; font-weight:400; }
   .wf-check input { width:16px; height:16px; accent-color:var(--cobalt); }
   .wf-rail { list-style:none; margin:28px 0; padding:0 0 0 22px; border-left:2px solid var(--wf-rail); }
-  .wf-rail li { position:relative; padding:0 0 22px; }
-  .wf-rail li::before { content:''; position:absolute; width:10px; height:10px; border:2px solid var(--wf-rail); border-radius:50%; left:-29px; top:8px; background:var(--surface); }
-  .wf-rail li[data-state=completed]::before { background:var(--mint); border-color:var(--mint); }
-  .wf-rail li[data-state=failed]::before { background:var(--red); border-color:var(--red); }
-  .wf-rail li[data-state=skipped] { opacity:.7; }
+  .wf-rail > li { position:relative; padding:0 0 22px; }
+  .wf-rail > li::before { content:''; position:absolute; width:10px; height:10px; border:2px solid var(--wf-rail); border-radius:50%; left:-29px; top:8px; background:var(--surface); }
+  .wf-rail > li[data-state=completed]::before { background:var(--mint); border-color:var(--mint); }
+  .wf-rail > li[data-state=failed]::before { background:var(--red); border-color:var(--red); }
+  .wf-rail > li[data-state=skipped] { opacity:.7; }
   .wf-rail .wf-toolbar { margin:0 0 7px; }
-  .wf-rail li[data-map-child=true] { margin-left:18px; }
+  .wf-rail > li[data-map-child=true] { margin-left:18px; }
+  .wf-attempts { list-style:none; padding:0; font-size:13px; line-height:1.7; }
+  .wf-attempts li { margin:8px 0; }
+  .wf-attempts small { display:block; }
   .wf-map-progress { max-width:520px; margin:12px 0; font-size:13px; color:var(--ink-soft); }
   .wf-map-progress progress { width:100%; height:8px; accent-color:var(--cobalt); }
   .wf-launch { border-top:1px solid var(--line); padding-top:14px; }

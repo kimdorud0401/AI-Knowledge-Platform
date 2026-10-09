@@ -15,12 +15,13 @@ import { executeRegisteredStep } from './workflow-runtime.js';
 import type { Principal } from '../shared/types.js';
 import { orderWorkflowSteps, resolveWorkflowValue, workflowBindingErrors } from './workflow-bindings.js';
 import { assertWorkflowManageable, assertWorkflowReadable, createWorkflowSnapshot, isDurableWorkflow, isRemoteWorkflowStep, remoteWorkflowDefinitionErrors,
-  remoteWorkflowIdentity, remoteWorkflowStepResult, startRemoteWorkflowStep, stopRemoteWorkflowTasks, workflowSnapshot } from './workflow-remote.js';
+  prepareRemoteWorkflowRetry, remoteWorkflowIdentity, remoteWorkflowStepResult, startRemoteWorkflowStep, stopRemoteWorkflowTasks, workflowSnapshot } from './workflow-remote.js';
 import { assertWorkflowDeadline, executeWorkflowControl, isWorkflowControl, workflowControlErrors, workflowStepGate } from './workflow-controls.js';
 import { compileWorkflowSchema } from './workflow-schema.js';
 import { assertWorkflowAuthor, assertWorkflowDefinitionReadable, workflowOwnerId } from './workflow-access.js';
 import { freezeWorkflowMap, WORKFLOW_MAP_LIMITS, workflowExecutionSteps, workflowInspectionSteps, workflowItemBinding, workflowMapCanStart, workflowMapChildren,
   workflowMapDescendant, workflowMapErrors, workflowStateSettled, workflowTemplateSteps } from './workflow-map.js';
+import { WorkflowRemoteStepFailure, workflowRetryDefinitionErrors, workflowRetryPolicy } from './workflow-retry.js';
 
 export type JsonRecord = Record<string, unknown>;
 
@@ -179,6 +180,7 @@ export function validateWorkflowDefinition(value: unknown): WorkflowValidationRe
 
   const allSteps = workflowTemplateSteps(value.steps.filter(isRecord));
   errors.push(...workflowMapErrors(value.steps.filter(isRecord)));
+  errors.push(...workflowRetryDefinitionErrors(allSteps));
   for (const [index, candidate] of allSteps.entries()) {
     if (!validateSchema({ version: '1.0.0', title: 'Step', steps: [candidate] })) errors.push(...(validateSchema.errors || []).map(formatSchemaError));
 
@@ -468,6 +470,7 @@ export function createWorkflowPlan(context: WorkflowContext, workflowId: string,
       owner: step.role,
       dependencies: step.depends_on,
       risks: stepRisks(step, workflowRisk),
+      ...(step.retry ? { retry: workflowRetryPolicy(step) } : {}),
     };
   });
   const owners = uniqueStrings(steps.map((step) => step.owner));
@@ -527,6 +530,7 @@ export function simulateWorkflow(context: WorkflowContext, workflowId: string, i
       ...(step.per_item ? { per_item: true, map_parent_id: step.map_parent_id } : {}),
       impact: { targets: stepTargets(step), changes: stepChanges(step), risk_level: riskLevel },
       external_calls: externalCalls,
+      max_attempts: isRemoteWorkflowStep(step) ? workflowRetryPolicy(step).max_attempts : 1,
       required_approvals: requiredApprovals,
       risk_level: riskLevel,
       estimated_cost: estimatedCost,
@@ -547,9 +551,13 @@ export function simulateWorkflow(context: WorkflowContext, workflowId: string, i
       step_count: steps.length,
       contains_map: containsMap,
       external_call_count: containsMap ? null : steps.reduce((count, step) => count + step.external_calls.length, 0),
+      max_external_call_count: containsMap ? null : steps.reduce((count, step) => count + step.external_calls.length * step.max_attempts, 0),
       required_approval_count: containsMap ? null : steps.reduce((count, step) => count + step.required_approvals.length, 0),
       estimated_cost: containsMap ? null : Number(steps.reduce((cost, step) => cost + step.estimated_cost, 0).toFixed(2)),
-      ...(containsMap ? { note: '반복 내부의 호출·승인은 항목 하나에 대한 예상입니다. 전체 횟수와 비용은 실행 중 목록이 확정된 뒤 결정됩니다.' } : {}),
+      ...((containsMap || steps.some(step => step.max_attempts > 1)) ? { note: [
+        ...(containsMap ? ['반복 내부의 호출·승인은 항목 하나에 대한 예상입니다. 전체 횟수와 비용은 실행 중 목록이 확정된 뒤 결정됩니다.'] : []),
+        ...(steps.some(step => step.max_attempts > 1) ? ['호출 수와 모의 비용은 첫 시도 기준입니다. 재시도 시 추가 호출을 사용하며 단계별 최대 시도 수를 함께 확인하세요.'] : []),
+      ].join(' ') } : {}),
     },
     created_at: nowIso(),
   };
@@ -854,7 +862,7 @@ function runResponse(row: JsonRecord): JsonRecord {
     workflow_title: workflowSnapshot(row).definition?.title || row.workflow_id,
     definition: workflowSnapshot(row).definition || null,
     runtime_steps: workflowSnapshot(row).definition ? workflowExecutionSteps(workflowSnapshot(row).definition, stepState.filter(isRecord))
-      .map(step => ({ id: step.id, type: step.type, title: step.title, depends_on: step.depends_on, join: step.join, then: step.then, else: step.else,
+      .map(step => ({ id: step.id, type: step.type, title: step.title, depends_on: step.depends_on, join: step.join, then: step.then, else: step.else, retry: step.retry,
         ...(workflowItemBinding(step) ? { parent_id: workflowItemBinding(step)!.parent_id, item_index: workflowItemBinding(step)!.item_index } : {}) })) : [],
     owner_id: workflowSnapshot(row).principal_id || null,
     requested_by: workflowSnapshot(row).requester_id || workflowSnapshot(row).principal_id || null,
@@ -884,6 +892,7 @@ function runResponse(row: JsonRecord): JsonRecord {
       step_id: pendingStep.step_id,
     } : null,
     pending_agent: stepState.find((step) => isRecord(step) && step.status === 'waiting_agent') || null,
+    pending_retries: stepState.filter((step) => isRecord(step) && step.status === 'waiting_retry'),
     pending_inputs: stepState.filter((step) => isRecord(step) && step.status === 'waiting_input'),
     pending_waits: stepState.filter((step) => isRecord(step) && step.status === 'waiting_event'),
     previews: previewRows(String(row.tenant_id), String(row.id)),
@@ -1091,7 +1100,7 @@ function recoverWorkflowExecution(
   const message = sanitizeExecutionOutput(context.tenantId, error instanceof Error ? error.message : String(error));
   const failedRow = getDb().prepare('SELECT * FROM workflow_runs WHERE tenant_id=? AND id=?').get(context.tenantId, runId) as JsonRecord;
   if (workflowSnapshot(failedRow).managed_remote) stopRemoteWorkflowTasks(failedRow, message);
-  let recoveredStates = stepState.map((state) => ['running', 'waiting_map', 'waiting_agent', 'waiting_input', 'waiting_event', 'approval_required'].includes(String(state.status)) ? { ...state, status: 'failed', error: message } : state);
+  let recoveredStates = stepState.map((state) => ['running', 'waiting_map', 'waiting_retry', 'waiting_agent', 'waiting_input', 'waiting_event', 'approval_required'].includes(String(state.status)) ? { ...state, status: 'failed', error: message } : state);
   const steps = workflow.steps as JsonRecord[];
   const recoveryOutputs: JsonRecord = { ...outputs };
   const recoveryStates = stepState.map(state => ({ ...state }));
@@ -1227,7 +1236,8 @@ function recordMapItemFailure(context: WorkflowContext, row: JsonRecord, step: J
   const code = error instanceof Error && 'code' in error ? String(error.code) : error instanceof Error ? error.message.split(':')[0] : '';
   const safe = ['WORKFLOW_MAP_ITEMS_INVALID', 'WORKFLOW_MAP_LIMIT_EXCEEDED', 'WORKFLOW_MAP_THRESHOLD_EXCEEDED', 'WORKFLOW_APPROVAL_STOPPED'].includes(code)
     || code === 'WORKFLOW_STEP_TIMEOUT' && (isWorkflowControl(step) || step.type === 'map')
-    || code === 'WORKFLOW_REMOTE_STEP_FAILED' && isRemoteWorkflowStep(step) && (step.type === 'tool' ? asRecord(step.inputs).mode : step.mode) === 'analysis';
+    || error instanceof WorkflowRemoteStepFailure && error.safeAnalysisFailure && isRemoteWorkflowStep(step)
+      && (step.type === 'tool' ? asRecord(step.inputs).mode : step.mode) === 'analysis';
   if (!safe) return false;
   const message = sanitizeExecutionOutput(context.tenantId, error instanceof Error ? error.message : String(error));
   const affected = new Set(states.filter(state => state.step_id === step.id || workflowMapDescendant(state.step_id, step.id)).map(state => String(state.step_id)));
@@ -1242,6 +1252,28 @@ function recordMapItemFailure(context: WorkflowContext, row: JsonRecord, step: J
   appendAudit({ ...context, action: 'workflow.map.item_failed', resourceType: 'workflow_run', resourceId: String(row.id),
     details: { step_id: step.id, parent_id: workflowItemBinding(step)!.parent_id, item_index: workflowItemBinding(step)!.item_index, code } });
   return true;
+}
+
+function recordRemoteAttemptFailure(context: WorkflowContext, row: JsonRecord, step: JsonRecord, states: JsonRecord[], outputs: JsonRecord, error: unknown): boolean {
+  const state = states.find(candidate => candidate.step_id === step.id);
+  if (!(error instanceof WorkflowRemoteStepFailure) || !isRemoteWorkflowStep(step) || state?.status !== 'waiting_agent' || state.task_id !== error.taskId) return false;
+  const policy = workflowRetryPolicy(step), attempt = Number(state.attempt ?? 1), failedAt = nowIso();
+  const retry = state.mode === 'analysis' && error.safeAnalysisFailure && attempt < policy.max_attempts && policy.retryable_errors.includes(error.failureCode);
+  const retryAt = new Date(Date.now() + policy.backoff_seconds * 1000).toISOString();
+  const history = [...asArray(state.attempt_history), { attempt, task_id: state.task_id, status: 'failed', failure_code: error.failureCode,
+    started_at: state.attempt_started_at || state.started_at, completed_at: failedAt, ...(retry ? { retry_at: retryAt } : {}) }];
+  const next = { ...state, attempt_history: history, failure_code: error.failureCode,
+    ...(retry ? { status: 'waiting_retry', next_attempt: attempt + 1, retry_at: retryAt,
+      output: { status: 'waiting_retry', task_id: state.task_id, attempt, next_attempt: attempt + 1, retry_at: retryAt, failure_code: error.failureCode } } : {}) };
+  const nextOutputs = retry && !workflowItemBinding(step) ? { ...outputs, [String(step.id)]: next.output } : outputs;
+  transaction((db) => {
+    db.prepare('UPDATE workflow_runs SET step_state_json=?,outputs_json=?,updated_at=? WHERE tenant_id=? AND id=?')
+      .run(JSON.stringify(states.map(saved => saved.step_id === step.id ? next : saved)), JSON.stringify(nextOutputs), failedAt, context.tenantId, String(row.id));
+    appendAudit({ ...context, action: retry ? 'workflow.remote.retry_scheduled' : 'workflow.remote.attempt_failed', resourceType: 'workflow_run', resourceId: String(row.id),
+      details: { step_id: step.id, task_id: state.task_id, attempt, failure_code: error.failureCode, ...(retry ? { retry_at: retryAt, next_attempt: attempt + 1 } : {}) } });
+  });
+  Object.assign(state, next); Object.assign(outputs, nextOutputs);
+  return retry;
 }
 
 function executeWorkflowSteps(
@@ -1282,6 +1314,8 @@ function executeWorkflowSteps(
       ...state, step_id: stepId, status: 'completed', started_at: state.started_at || completedAt, completed_at: completedAt,
       completed_order: Math.max(0, ...stepState.map((item) => Number(item.completed_order || 0))) + 1,
       output, evidence_references: evidenceReferences,
+      ...(isRemoteWorkflowStep(step) ? { attempt_history: [...asArray(state.attempt_history), { attempt: Number(state.attempt ?? 1), task_id: state.task_id,
+        status: 'completed', started_at: state.attempt_started_at || state.started_at, completed_at: completedAt }] } : {}),
     } : state);
     saveProgress();
   };
@@ -1308,6 +1342,10 @@ function executeWorkflowSteps(
         }
       }
       let remoteOutput: JsonRecord | null = null;
+      if (managedRemote && stepState[index]?.status === 'waiting_retry') {
+        prepareRemoteWorkflowRetry(context, runRow, step, stepState[index]);
+        if (Date.now() < Date.parse(String(stepState[index].retry_at))) continue;
+      }
       if (managedRemote && stepState[index]?.status === 'waiting_agent') {
         remoteOutput = remoteWorkflowStepResult(context, runRow, stepState[index]);
         if (!remoteOutput) continue;
@@ -1452,6 +1490,7 @@ function executeWorkflowSteps(
       completeStep(index, step, output);
       rewindParent();
       } catch (error) {
+        if (managedRemote && recordRemoteAttemptFailure(context, runRow, step, stepState, outputs, error)) continue;
         if (!recordMapItemFailure(context, runRow, step, stepState, error)) throw error;
         rewindParent();
       }
@@ -1708,7 +1747,7 @@ export function recoverRemoteWorkflows(): void {
         const message = sanitizeExecutionOutput(context.tenantId, error instanceof Error ? error.message : 'Workflow 재개에 실패했습니다.');
         stopRemoteWorkflowTasks(current, message);
         const states = parseJsonArray(current.step_state_json).filter(isRecord).map((state) =>
-          ['running', 'waiting_map', 'waiting_agent', 'waiting_input', 'waiting_event', 'approval_required'].includes(String(state.status)) ? { ...state, status: 'failed', error: message } : state);
+          ['running', 'waiting_map', 'waiting_retry', 'waiting_agent', 'waiting_input', 'waiting_event', 'approval_required'].includes(String(state.status)) ? { ...state, status: 'failed', error: message } : state);
         db.prepare("UPDATE workflow_runs SET status='failed',step_state_json=?,error=?,current_step_id=NULL,updated_at=? WHERE id=?")
           .run(JSON.stringify(states), message, nowIso(), String(row.id));
         appendAudit({ ...context, action: 'workflow.remote.stopped', resourceType: 'workflow_run', resourceId: String(row.id), decision: 'deny',

@@ -110,12 +110,14 @@ it('creates a repeat step with a typed list, bounded concurrency and per-item in
   await act(async()=>root.render(React.createElement(WorkflowEditor,{initial:newWorkflow(),editing:false,onSaved:saved,onClose:vi.fn()})));
   await field('review 단계 종류','map');await field('review 동시 처리 수','3');await field('review 허용 실패 수','1');
   await field('전체 원격 동시 실행 수','4');await field('review 항목 업무 요청','자료를 검토하고 출처를 정리하세요.');
+  await act(async()=>host.querySelector<HTMLInputElement>('[aria-label="review 항목 자동 재시도"]')!.click());
+  await field('review 항목 전체 시도 횟수','4');
   await submit(host.querySelector('form')!);
   const request=vi.mocked(api).mock.calls.find(([,options])=>options?.method==='POST')!;
   expect(JSON.parse(String(request[1]?.body)).definition).toMatchObject({max_concurrency:4,
     inputs_schema:{properties:{items:{type:'array'}},required:expect.arrayContaining(['items'])},
     steps:[{id:'review',type:'map',items:'${inputs.items}',max_concurrency:3,failure_threshold:1,
-      step:{runtime:'remote',objective:'자료를 검토하고 출처를 정리하세요.',inputs:{item:'${item}',index:'${item_index}'}}}]});
+      step:{runtime:'remote',objective:'자료를 검토하고 출처를 정리하세요.',inputs:{item:'${item}',index:'${item_index}'},retry:{max_attempts:4,backoff_seconds:30}}}]});
   expect(saved).toHaveBeenCalledOnce();
 });
 
@@ -132,4 +134,36 @@ it('shows ordered item progress and tolerated failures even when the run is comp
   expect(detail.textContent).toContain('허용 범위 내 실패');expect(detail.textContent).toContain('원격 처리 실패');
   expect(detail.textContent).toContain('상위 반복: batch');
   expect(detail.querySelector('progress')?.value).toBe(2);
+});
+
+it('saves explicit analysis retry conditions and clears retry when switching to external changes',async()=>{
+  vi.mocked(api).mockImplementation(async url=>catalog(url));
+  await act(async()=>root.render(React.createElement(WorkflowEditor,{initial:newWorkflow(),editing:false,onSaved:vi.fn(),onClose:vi.fn()})));
+  await field('review 단계 종류','agent');await field('review 업무 요청','자료 조사');
+  const checkbox=host.querySelector<HTMLInputElement>('[aria-label="review 자동 재시도"]')!;
+  expect(checkbox.checked).toBe(false);await act(async()=>checkbox.click());
+  await field('review 전체 시도 횟수','5');await field('review 재시도 대기 시간','120');
+  await act(async()=>host.querySelector<HTMLInputElement>('[aria-label="review Agent가 보고한 실패 재시도"]')!.click());
+  await submit(host.querySelector('form')!);
+  const bodies=()=>vi.mocked(api).mock.calls.filter(([,options])=>options?.method==='POST').map(([,options])=>JSON.parse(String(options?.body)));
+  expect(bodies()[0].definition.steps[0].retry).toEqual({max_attempts:5,backoff_seconds:120,retryable_errors:['DELEGATION_LEASE_EXPIRED','DELEGATION_EXPIRED','AGENT_REPORTED_FAILURE']});
+  await field('review 작업 범위','external_action');expect(host.querySelector('[aria-label="review 자동 재시도"]')).toBeNull();
+  await submit(host.querySelector('form')!);expect(bodies().at(-1).definition.steps[0]).not.toHaveProperty('retry');
+});
+
+it('shows a retry schedule and preserves failed attempt history after success',async()=>{
+  const run:any={id:'retry_run',workflow_title:'조사 재시도',workflow_version:'1.0.0',status:'running',created_at:'2026-01-01',definition:workflow,
+    runtime_steps:[{id:'research',type:'agent',title:'원문 조사',retry:{max_attempts:3}}],
+    step_state:[{step_id:'research',status:'waiting_retry',attempt:1,next_attempt:2,retry_at:'2026-01-01T12:00:00Z',attempt_history:[{attempt:1,status:'failed',failure_code:'DELEGATION_LEASE_EXPIRED',completed_at:'2026-01-01T11:59:00Z'}]}],outputs:{}};
+  vi.mocked(api).mockImplementation(async url=>url==='/api/v1/workflow-runs/retry_run'?run:url.startsWith('/api/v1/workflow-runs?')?{items:[run]}:catalog(url));
+  await act(async()=>root.render(React.createElement(WorkflowsView)));await click('실행 기록');
+  await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="실행 기록 목록"] > button')!.click());
+  expect(host.textContent).toContain('재시도 대기');expect(host.textContent).toContain('2/3회차');expect(host.textContent).toContain('시도 이력 (1건)');
+  const timestamp=host.querySelector<HTMLTimeElement>('time[datetime="2026-01-01T12:00:00Z"]')!;
+  expect(timestamp.textContent).toMatch(/\d{1,2}:\d{2}:\d{2}/);
+  run.status='completed';run.step_state[0]={...run.step_state[0],status:'completed',attempt:2,attempt_history:[...run.step_state[0].attempt_history,{attempt:2,status:'completed',completed_at:'2026-01-01T12:01:00Z'}]};
+  const refresh=[...host.querySelector('[aria-label="업무 흐름 실행 결과"]')!.querySelectorAll<HTMLButtonElement>('button')].find(button=>button.textContent?.trim()==='새로고침')!;
+  await act(async()=>refresh.click());
+  expect(host.textContent).toContain('시도 이력 (2건)');expect(host.textContent).toContain('1회차 · Agent 응답 중단');expect(host.textContent).toContain('2회차 · 완료');
+  expect(host.textContent).not.toContain('재시도 예정:');
 });

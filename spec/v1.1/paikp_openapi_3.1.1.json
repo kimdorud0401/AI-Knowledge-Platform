@@ -19540,6 +19540,8 @@
                     "pending",
                     "running",
                     "waiting_agent",
+                    "waiting_retry",
+                    "waiting_map",
                     "waiting_input",
                     "waiting_event",
                     "approval_required",
@@ -19552,6 +19554,26 @@
                 },
                 "task_id": {
                   "type": "string"
+                },
+                "attempt": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10
+                },
+                "next_attempt": {
+                  "type": "integer",
+                  "minimum": 2,
+                  "maximum": 10
+                },
+                "retry_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "attempt_history": {
+                  "type": "array",
+                  "maxItems": 10,
+                  "items": { "type": "object", "additionalProperties": true },
+                  "description": "각 시도의 task_id, 시도 번호, 완료 시각과 실패 코드. 재시도 작업의 retry_of는 이전 작업을 가리킨다."
                 }
               }
             }
@@ -19597,6 +19619,11 @@
             },
             "description": "배정된 계정과 form_schema를 포함한 입력 대기 단계"
           },
+          "pending_retries": {
+            "type": "array",
+            "items": { "type": "object", "additionalProperties": true },
+            "description": "재시도 대기 단계. retry_at, next_attempt, failure_code와 앞선 시도 이력을 포함하며 실행 전체는 running이다."
+          },
           "pending_waits": {
             "type": "array",
             "items": {
@@ -19632,7 +19659,7 @@
             ]
           }
         },
-        "description": "A durable run pins its definition and owner. waiting_agent, waiting_input, waiting_event and approval_required are step states while the run stays running. skipped branches are explicit. Completion confirms execution and output checks; reported output is not fact-verified knowledge."
+        "description": "A durable run pins its definition and owner. waiting_agent, waiting_retry, waiting_map, waiting_input, waiting_event and approval_required are step states while the run stays running. Analysis retries preserve the original input and executor binding, with current authority checked before every attempt. skipped branches are explicit. Completion confirms execution and output checks; reported output is not fact-verified knowledge."
       },
       "WorkflowInputSubmission": {
         "type": "object",

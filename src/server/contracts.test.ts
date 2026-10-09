@@ -74,6 +74,17 @@ describe('v1.1 source-of-contract artifacts', () => {
     map.items = Array(1025).fill('항목');
     expect(validate(repeated)).toBe(false);
     expect(validateWorkflowDefinition(repeated).valid).toBe(false);
+    const retried = structuredClone(examples.find(example => example.steps.some((step: Record<string, unknown>) => step.retry)));
+    expect(retried).toBeTruthy();
+    const agent = retried.steps.find((step: Record<string, unknown>) => step.retry);
+    for (const retry of [{ max_attempts: 10, backoff_seconds: 86400 }, { max_attempts: 2, retryable_errors: ['AGENT_REPORTED_FAILURE'] }, { max_attempts: 2, retryable_errors: [] }]) {
+      agent.retry = retry; expect(validate(retried), JSON.stringify(validate.errors)).toBe(true); expect(validateWorkflowDefinition(retried).valid).toBe(true);
+    }
+    for (const retry of [{ max_attempts: 11 }, { backoff_seconds: 86401 }, { retryable_errors: ['TASK_CANCELLED'] }]) {
+      agent.retry = retry; expect(validate(retried)).toBe(false); expect(validateWorkflowDefinition(retried).valid).toBe(false);
+    }
+    agent.retry = { max_attempts: 2 }; agent.mode = 'external_action'; agent.executor_id = 'executor'; agent.executor_revision = 'revision';
+    expect(validate(retried)).toBe(false); expect(validateWorkflowDefinition(retried).valid).toBe(false);
   });
 
   it('rejects a Context Pack without the ACL binding contract', () => {

@@ -13,6 +13,7 @@ import { referencedResourcesVisible, taskResult, getTaskRecord } from './task-ru
 import { TaskRuntimeError } from './task-control.js';
 import { canExecuteWorkflow, workflowOwnerId } from './workflow-access.js';
 import { workflowItemBinding, workflowTemplateSteps } from './workflow-map.js';
+import { WORKFLOW_RETRY_ERRORS, WorkflowRemoteStepFailure, workflowRetryPolicy } from './workflow-retry.js';
 import type { JsonRecord, WorkflowContext } from './workflows.js';
 
 type Row = Record<string, any>;
@@ -118,6 +119,10 @@ export function remoteWorkflowDefinitionErrors(steps: JsonRecord[]): string[] {
   return errors;
 }
 
+function remoteRequestKey(runId: string, stepId: string, attempt = 1): string {
+  return `workflow:${sha256(`${runId}:${stepId}${attempt > 1 ? `:${attempt}` : ''}`)}`;
+}
+
 function delegationArguments(step: Row, runId: string): Row {
   const source = step.type === 'tool' ? step.inputs : step;
   for (const key of ['inputs', 'constraints']) {
@@ -130,11 +135,49 @@ function delegationArguments(step: Row, runId: string): Row {
     fail('WORKFLOW_INPUT_INVALID', 'expected_outputs는 20개 이하의 결과 설명이어야 합니다.', 400);
   }
   const args: Row = { target_profile: step.type === 'tool' ? source.target_profile : source.profile || source.agent,
-    objective: source.objective, mode: source.mode, request_key: `workflow:${sha256(`${runId}:${String(step.id)}`)}` };
+    objective: source.objective, mode: source.mode, request_key: remoteRequestKey(runId, String(step.id)) };
   for (const key of ['executor_id', 'executor_revision', 'inputs', 'constraints', 'expected_outputs', 'context_pack_id', 'timeout_seconds']) {
     if (source[key] !== undefined) args[key] = source[key];
   }
   return args;
+}
+
+function boundRemoteTask(principal: Principal, scope: EffectiveScope, row: Row, state: Row): Row {
+  const task = getTaskRecord(principal, scope, String(state.task_id), null), attempt = Number(state.attempt ?? 1);
+  if (!Number.isInteger(attempt) || attempt < 1 || attempt > 10 || task.run_id !== row.id || task.tool !== 'agent.delegate'
+    || task.request_key !== remoteRequestKey(row.id, String(state.step_id), attempt)
+    || JSON.parse(task.args_json).mode !== state.mode) fail('WORKFLOW_TASK_BINDING_INVALID', 'Workflow 단계와 원격 작업이 일치하지 않습니다.');
+  return task;
+}
+
+function remoteFailureCode(task: Row, result: Row | null): string {
+  if (task.status === 'cancelled') return 'TASK_CANCELLED';
+  if (task.status === 'failed' && result?.status === 'failed' && result.data?.kind === 'remote_agent_result') return 'AGENT_REPORTED_FAILURE';
+  return typeof result?.code === 'string' ? result.code : 'TASK_FAILED';
+}
+
+/** Even an expired task must not hide a simultaneous ACL, source, or executor change. */
+function currentAnalysisArguments(principal: Principal, scope: EffectiveScope, task: Row): Row {
+  const args = JSON.parse(task.args_json), binding = getDb().prepare('SELECT * FROM agent_delegations WHERE task_id=?').get(task.id) as Row | undefined;
+  if (args.mode !== 'analysis' || !binding || binding.mode !== 'analysis') fail('WORKFLOW_RETRY_UNSAFE', '자동 재시도는 조사·분석 작업에만 적용됩니다.');
+  const prepared = prepareDelegation(principal, scope, args, 'connection');
+  if (prepared.executor.id !== binding!.executor_id || prepared.executor.revision !== binding!.executor_revision
+    || prepared.worker.aclFingerprint !== binding!.worker_acl || canonical(prepared.args) !== canonical(args)) {
+    fail('WORKFLOW_RETRY_BINDING_CHANGED', '원래 실행기의 권한 또는 작업 입력이 변경되어 재시도할 수 없습니다.', 403);
+  }
+  return prepared.args;
+}
+
+/** Read-only preflight; enqueue rechecks it inside its transaction before charging quota. */
+export function prepareRemoteWorkflowRetry(context: WorkflowContext, row: Row, step: Row, state: Row): { args: Row; taskId: string } {
+  const { principal, scope } = remoteWorkflowIdentity(context, row), task = boundRemoteTask(principal, scope, row, state);
+  const result = taskResult(principal, scope, task.id, null).result, policy = workflowRetryPolicy(step);
+  const attempt = Number(state.attempt ?? 1), next = Number(state.next_attempt), code = remoteFailureCode(task, result);
+  if (task.status !== 'failed' || next !== attempt + 1 || next > policy.max_attempts || next > 10
+    || !WORKFLOW_RETRY_ERRORS.includes(code as typeof WORKFLOW_RETRY_ERRORS[number]) || !policy.retryable_errors.includes(code)
+    || step.approval_policy != null) fail('WORKFLOW_RETRY_STATE_INVALID', '재시도 정책과 저장된 실패 이력이 일치하지 않습니다.');
+  const args = currentAnalysisArguments(principal, scope, task);
+  return { args: { ...args, request_key: remoteRequestKey(row.id, String(step.id), next) }, taskId: task.id };
 }
 
 /** Preserve access provenance even when an expression selects only plain text from a prior result. */
@@ -163,7 +206,7 @@ function persistRemoteWaiting(context: WorkflowContext, runId: string, step: Row
     .run(JSON.stringify(waiting), JSON.stringify(nextOutputs), step.id, nowIso(), context.tenantId, runId);
   appendAudit({ tenantId: context.tenantId, principalId: context.principalId, correlationId: context.correlationId,
     action: 'workflow.remote.wait', resourceType: 'workflow_run', resourceId: runId,
-    details: { step_id: step.id, status: state.status, task_id: state.task_id || null, approval_id: state.approval_id || null } });
+    details: { step_id: step.id, status: state.status, task_id: state.task_id || null, approval_id: state.approval_id || null, attempt: state.attempt } });
 }
 
 /** Queue creation/approval consumption and the waiting cursor commit together. No network or adapter runs here. */
@@ -177,7 +220,9 @@ export function startRemoteWorkflowStep(context: WorkflowContext, row: Row, step
     const { principal, scope } = remoteWorkflowIdentity(context, row);
     const maxConcurrency = Number(workflowSnapshot(row).definition.max_concurrency ?? 1);
     if (approved && (JSON.parse(row.step_state_json) as Row[]).filter((state) => state.status === 'waiting_agent').length >= maxConcurrency) return;
-    const prepared = prepareDelegation(principal, scope, approved?.args || {
+    const retry = savedState?.next_attempt ? prepareRemoteWorkflowRetry(context, row, step, savedState) : null;
+    const attempt = Number(savedState?.next_attempt ?? savedState?.attempt ?? 1);
+    const prepared = prepareDelegation(principal, scope, approved?.args || retry?.args || {
       ...delegationArguments(step, row.id), workflow_provenance: workflowProvenance(row),
     }, 'connection');
     const args = prepared.args;
@@ -194,7 +239,7 @@ export function startRemoteWorkflowStep(context: WorkflowContext, row: Row, step
         action: { kind: 'workflow_agent_delegation', run_id: row.id, step_id: step.id, arguments_hash: argsHash,
           executor_id: args.executor_id, executor_revision: args.executor_revision },
         preview: args, diff: { mode: args.mode, objective: args.objective, inputs: args.inputs || {} } });
-      persistRemoteWaiting(context, row.id, step, { step_id: step.id, status: 'approval_required', started_at: started,
+      persistRemoteWaiting(context, row.id, step, { step_id: step.id, status: 'approval_required', started_at: started, attempt,
         approval_id: approval.id, pending_remote: args, output: { status: 'approval_required', approval_id: approval.id, mode: args.mode } }, states, outputs);
       return;
     }
@@ -202,9 +247,10 @@ export function startRemoteWorkflowStep(context: WorkflowContext, row: Row, step
       .get(context.tenantId, principal.principalId, args.request_key)) {
       quotaService.checkAndIncrement({ tenantId: context.tenantId, principalId: principal.principalId, tool: 'agent.delegate' });
     }
-    const task = submitDelegation(principal, scope, args, null, row.id, 'connection');
+    const task = submitDelegation(principal, scope, args, null, row.id, 'connection', retry?.taskId);
     if (approved) markApprovalExecuted(context.tenantId, approved.approvalId, principal.principalId, context.correlationId);
     persistRemoteWaiting(context, row.id, step, { step_id: step.id, status: 'waiting_agent', started_at: started,
+      attempt, attempt_started_at: nowIso(), attempt_history: savedState?.attempt_history || [],
       task_id: task.task_id, mode: args.mode, ...(approved ? { approval_id: approved.approvalId } : {}),
       output: { status: 'waiting_agent', task_id: task.task_id, mode: args.mode } }, states, outputs);
   });
@@ -212,13 +258,14 @@ export function startRemoteWorkflowStep(context: WorkflowContext, row: Row, step
 
 export function remoteWorkflowStepResult(context: WorkflowContext, row: Row, state: Row): JsonRecord | null {
   const { principal, scope } = remoteWorkflowIdentity(context, row);
-  const task = getTaskRecord(principal, scope, String(state.task_id), null);
-  if (task.run_id !== row.id || task.tool !== 'agent.delegate' || task.request_key !== `workflow:${sha256(`${row.id}:${String(state.step_id)}`)}`) {
-    fail('WORKFLOW_TASK_BINDING_INVALID', 'Workflow 단계와 원격 작업이 일치하지 않습니다.');
-  }
+  const task = boundRemoteTask(principal, scope, row, state);
   if (['queued', 'running'].includes(task.status)) return null;
-  if (task.status !== 'succeeded') fail('WORKFLOW_REMOTE_STEP_FAILED', `원격 작업이 ${String(task.status)} 상태로 종료되었습니다.`);
   const result = taskResult(principal, scope, task.id, null).result;
+  if (task.status !== 'succeeded') {
+    const code = remoteFailureCode(task, result);
+    if (state.mode === 'analysis' && WORKFLOW_RETRY_ERRORS.includes(code as typeof WORKFLOW_RETRY_ERRORS[number])) currentAnalysisArguments(principal, scope, task);
+    throw new WorkflowRemoteStepFailure(task.id, code);
+  }
   if (!result || result.status !== 'succeeded' || result.data?.kind !== 'remote_agent_result') fail('WORKFLOW_RESULT_INVALID', '검증 가능한 원격 실행 결과가 없습니다.');
   return { ...result, task_id: task.id, status: 'completed' };
 }

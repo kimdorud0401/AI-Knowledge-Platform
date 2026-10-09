@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, formatDate } from '../api';
 import { Badge, Empty, ErrorNotice, handleTabKey, Loading, PageHeading, RefreshButton, SuccessNotice } from '../components/ui';
-import { newWorkflow, WorkflowEditor, workflowStepNames } from '../components/workflow-editor';
+import { newWorkflow, WorkflowEditor, workflowStepNames, workflowRetryErrorLabels } from '../components/workflow-editor';
 import { WorkflowFields, workflowFormData, WorkflowInput, useWorkflowMutation } from '../components/workflow-form';
 import type { Json } from '../types';
 import './workflows.css';
 
-const labels:Record<string,string>={planned:'계획됨',pending:'예정',running:'실행 중',verifying:'결과 확인 중',completed:'완료',failed:'실패',compensated:'복구됨',cancelled:'취소됨',skipped:'조건에 따라 제외',waiting_map:'항목 처리 중',waiting_agent:'Agent 실행 대기',waiting_input:'사용자 입력 대기',waiting_event:'시간·이벤트 대기',approval_required:'승인 대기'};
+const labels:Record<string,string>={planned:'계획됨',pending:'예정',running:'실행 중',verifying:'결과 확인 중',completed:'완료',failed:'실패',compensated:'복구됨',cancelled:'취소됨',skipped:'조건에 따라 제외',waiting_map:'항목 처리 중',waiting_retry:'재시도 대기',waiting_agent:'Agent 실행 대기',waiting_input:'사용자 입력 대기',waiting_event:'시간·이벤트 대기',approval_required:'승인 대기'};
 const active=(status:string)=>['planned','running','verifying'].includes(status);
 function useWorkflowQuery(path:string,poll:'none'|'list'|'run'='none') {
   const [data,setData]=useState<Json | null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[tick,setTick]=useState(0);
@@ -40,6 +40,12 @@ function Steps({definition,states=[]}:{definition:Json;states?:Json[]}) {
     {progress&&<div className="wf-map-progress"><progress aria-label={`${step.title || step.id} 항목 처리 진행률`} max={Math.max(1,progress.total)} value={progress.completed+progress.skipped+progress.failed}/><p>전체 {progress.total}개 · 완료 {progress.completed} · 제외 {progress.skipped} · 실패 {progress.failed}</p></div>}
     {state?.error&&<p className="error-text">{String(state.error)}</p>}
     {state?.status==='waiting_event'&&<p>{state.wait_kind==='timer'?`대기 종료: ${new Date(state.due_at).toLocaleString('ko-KR')}`:`이벤트: ${state.event_type || ''} · 연결 값: ${state.correlation || ''}`}</p>}
+    {step.retry?.max_attempts>1&&!state&&<p className="wf-hint">실패 시 최대 {step.retry.max_attempts}회 시도 · 대기 간격 {step.retry.backoff_seconds ?? 30}초</p>}
+    {state?.status==='waiting_retry'&&<p>재시도 예정: <time dateTime={state.retry_at}>{new Date(state.retry_at).toLocaleString('ko-KR')}</time> · {state.next_attempt}/{step.retry?.max_attempts || state.next_attempt}회차</p>}
+    {state&&state.attempt_history?.length>0&&<details><summary>시도 이력 ({state.attempt_history.length}건)</summary><ul className="wf-attempts">{state.attempt_history.map((attempt:Json)=><li key={attempt.attempt}>
+      {attempt.attempt}회차 · {attempt.status==='completed'?'완료':workflowRetryErrorLabels[attempt.failure_code] || '실행 실패'}
+      <small><time dateTime={attempt.completed_at}>{new Date(attempt.completed_at).toLocaleString('ko-KR')}</time></small>
+    </li>)}</ul></details>}
   </li>;
 })}</ul>{steps.length>limit&&<button className="outline-button" onClick={()=>setLimit(value=>value+100)}>다음 100개 단계 보기 ({limit}/{steps.length})</button>}</>;}
 
@@ -71,7 +77,7 @@ function DefinitionDetail({id,canAuthor,canExecute,onEdit,onRun}:{id:string;canA
         }}>영향과 승인 확인</button><button className="primary-button" disabled={!canExecute||!readiness.data?.ready||!!readiness.error||mutation.busy}>{mutation.busy?'처리 중…':'실행 시작'}</button></div>
       </form>
       {notice&&<SuccessNotice message={notice}/>}{mutation.error&&<ErrorNotice message={mutation.error}/>}
-      {preview&&<div className="wf-preview"><h4>예상 실행 단계</h4><p>실제 작업은 실행 시작 후 수행합니다. 비용은 연결한 실행기와 외부 서비스에서 확인하세요.</p>{preview.summary?.note&&<p>{preview.summary.note}</p>}{(preview.steps || []).map((step:Json)=><p key={step.step_id}><strong>{step.step_id}</strong>{step.per_item?' · 항목마다':''} · 승인 {(step.required_approvals || []).length?'필요':'없음'} · 외부 호출 {(step.external_calls || []).length}개</p>)}</div>}
+      {preview&&<div className="wf-preview"><h4>예상 실행 단계</h4><p>실제 작업은 실행 시작 후 수행합니다. 비용은 연결한 실행기와 외부 서비스에서 확인하세요.</p>{preview.summary?.note&&<p>{preview.summary.note}</p>}{(preview.steps || []).map((step:Json)=><p key={step.step_id}><strong>{step.step_id}</strong>{step.per_item?' · 항목마다':''} · 승인 {(step.required_approvals || []).length?'필요':'없음'} · 외부 호출 {(step.external_calls || []).length}개{step.max_attempts>1?` · 최대 ${step.max_attempts}회 시도`:''}</p>)}</div>}
     </section>
   </section>;
 }

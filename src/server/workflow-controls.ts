@@ -44,7 +44,6 @@ export function workflowControlErrors(workflow: JsonRecord, steps: JsonRecord[])
     const at = `/steps/${String(step.id)}`;
     inspectChecks(step.conditions, `${at}/when`);
     if (step.join !== undefined && !['all', 'any'].includes(String(step.join))) errors.push(`${at}/join must be all or any`);
-    if (step.retry !== undefined) errors.push(`${at}/retry is not supported; uncertain side effects require a new reviewed run`);
     if (step.on_failure === 'continue') errors.push(`${at}/on_failure continue is not supported`);
     if (step.type === 'condition') {
       inspectChecks(step.checks, `${at}/checks`);

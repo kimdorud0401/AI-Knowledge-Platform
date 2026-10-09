@@ -144,11 +144,11 @@ export function prepareDelegation(principal: Principal, scope: EffectiveScope, a
   if (!referencedResourcesVisible(scope, normalized) || !referencedResourcesVisible(worker, normalized)) fail('DELEGATION_SCOPE_MISMATCH', '전달할 자료를 요청자와 실행기가 모두 읽을 수 있어야 합니다.', 403);
   return { executor: selected!, worker, args: normalized };
 }
-export function submitDelegation(principal: Principal, scope: EffectiveScope, args: Row, sessionId: string | null, runId?: string, authority: 'request' | 'connection' = 'request'): Row {
+export function submitDelegation(principal: Principal, scope: EffectiveScope, args: Row, sessionId: string | null, runId?: string, authority: 'request' | 'connection' = 'request', retryOf?: string): Row {
   return transaction((db) => {
     const prepared = prepareDelegation(principal, scope, args, authority);
     const task = createTask(principal, scope, { tool: 'agent.delegate', args: prepared.args, sessionId, runId,
-      requestKey: args.request_key, replayPolicy: 'manual' });
+      requestKey: args.request_key, replayPolicy: 'manual', retryOf });
     if (!db.prepare('SELECT 1 FROM agent_delegations WHERE task_id=?').get(task.task_id)) {
       db.prepare(`INSERT INTO agent_delegations (task_id,executor_id,executor_revision,mode,worker_acl,deadline_at) VALUES (?,?,?,?,?,?)`)
         .run(task.task_id, prepared.executor.id, prepared.executor.revision, prepared.args.mode, prepared.worker.aclFingerprint,

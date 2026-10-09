@@ -27,6 +27,8 @@ export interface SearchAdapterOptions {
   projectId?: string;
   securityLabel?: string;
   language?: string;
+  entityClass?: string;
+  cursor?: string;
   offset?: number;
   locale?: string;
   noCache?: boolean;

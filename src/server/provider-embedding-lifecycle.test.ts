@@ -107,3 +107,27 @@ it('does not send later batches or store returned vectors after document access 
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(vectors(f)).toHaveLength(0);
 });
+
+it('continues embedding pages with stable candidates and rejects stale model cursors before sending a query', async () => {
+  const f = await fixture();
+  for (let i = 0; i < 4; i++) await ingestDocument({ tenantId: f.tenantId, principalId: 'owner',
+    collectionId: f.scope.pushdown.collectionIds[0], title: `Customer records ${i}`, filename: `records-${i}.md`,
+    mimeType: 'text/markdown', securityLabel: 'internal', buffer: Buffer.from(`Customer records retention note ${i}.`) });
+  const fetcher = respond();
+  await indexProviderFragments(f.scope);
+  const options = { type: 'fragment', limit: 2 };
+  const first = await httpVectorIndexAdapter.search('customer records', f.scope, options);
+  expect(first.cursor).toBeTruthy();
+  const second = await httpVectorIndexAdapter.search('customer records', f.scope, { ...options, cursor: first.cursor });
+  expect(second.total).toBe(first.total);
+  expect(second.results).toHaveLength(2);
+  expect(second.results.every(row => !first.results.some(previous => previous.id === row.id))).toBe(true);
+  fetcher.mockClear();
+  await expect(httpVectorIndexAdapter.search('customer records', f.scope, { ...options, cursor: 'invalid' }))
+    .rejects.toMatchObject({ code: 'CURSOR_INVALID' });
+  expect(fetcher).not.toHaveBeenCalled();
+  f.insertModel(id('replacement'), 'embedding', nowIso());
+  await expect(httpVectorIndexAdapter.search('customer records', f.scope, { ...options, cursor: first.cursor }))
+    .rejects.toMatchObject({ code: 'CURSOR_INVALID' });
+  expect(fetcher).not.toHaveBeenCalled();
+});

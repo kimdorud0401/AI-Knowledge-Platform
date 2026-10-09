@@ -226,11 +226,6 @@ function resolveFeedbackTarget(
   };
 }
 
-function parseCursor(value: unknown): number {
-  if (!value) return 0;
-  try { return Number((JSON.parse(Buffer.from(String(value), 'base64url').toString('utf8')) as { offset: number }).offset) || 0; } catch { return 0; }
-}
-
 function storedJson(value: unknown, fallback: unknown): unknown {
   try { return JSON.parse(String(value)) as unknown; } catch { return fallback; }
 }
@@ -1606,13 +1601,14 @@ export function createApp() {
       return;
     }
     const response = await resolveTenantAdapter('vectorIndex', scope).search(query, scope, {
-      limit: Number(req.query.limit || 20), offset: parseCursor(req.query.cursor), type: requestedWikiCategoryId ? 'wiki' : requestedType,
+      limit: Number(req.query.limit || 20), cursor: req.query.cursor as string | undefined, type: requestedWikiCategoryId ? 'wiki' : requestedType,
       collectionId: requestedCollectionId || (selectedPack?.collection_id ? String(selectedPack.collection_id) : undefined),
       ontologyPackageId: requestedPackageId || (requestedCollectionId ? activeOntologyPackForCollection(scope.tenantId, requestedCollectionId) : undefined),
       wikiCategoryId: requestedWikiCategoryId,
       projectId: req.query.project ? String(req.query.project) : undefined,
       securityLabel: req.query.security ? String(req.query.security) : undefined,
       language: req.query.language ? String(req.query.language) : undefined,
+      entityClass: req.query.entity_class ? String(req.query.entity_class) : undefined,
       locale: req.query.locale ? String(req.query.locale) : principal.locale,
       diagnostics,
     });

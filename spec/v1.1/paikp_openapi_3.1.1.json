@@ -2038,8 +2038,15 @@
             }
           },
           {
+          "name": "entity_class",
+          "in": "query",
+          "description": "Entity class filter applied before totals and pagination.",
+          "schema": { "type": "string", "minLength": 1 }
+        },
+        {
             "name": "cursor",
             "in": "query",
+            "description": "Continue the same search. Invalid or stale query/scope/knowledge cursors return CURSOR_INVALID (400).",
             "schema": {
               "type": "string"
             }

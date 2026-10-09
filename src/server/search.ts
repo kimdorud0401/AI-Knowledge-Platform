@@ -8,6 +8,7 @@ import { activeOntologyPackForCollection, expandQueryWithOntology } from './onto
 import { documentVisible, evidenceVisible, entityVisible, materializedPageVisible, relationVisible } from './knowledge-visibility.js';
 import { structuredVisibilityRevision } from './structured-knowledge.js';
 import { verifiedSourceVisibilityRevision } from './source-lineage.js';
+import { KnowledgeSelectionError } from './knowledge-selection.js';
 import type { AnswerResponse, EffectiveScope, EvidenceRef, QueryPlan, SearchResponse, SearchResult, StageTiming } from '../shared/types.js';
 
 interface SearchOptions {
@@ -21,6 +22,9 @@ interface SearchOptions {
   projectId?: string;
   securityLabel?: string;
   language?: string;
+  entityClass?: string;
+  cursor?: string;
+  retrievalKey?: string;
   offset?: number;
   locale?: string;
   noCache?: boolean;
@@ -459,9 +463,20 @@ export function searchKnowledge(query: string, scope: EffectiveScope, options: S
     .get(scope.tenantId, scope.tenantId, scope.tenantId, scope.aclPrincipalId || scope.principalId, scope.tenantId, scope.aclPrincipalId || scope.principalId);
   const sourceVisibility = options.noCache ? undefined : verifiedSourceVisibilityRevision(scope);
   const structuredVisibility = options.noCache ? undefined : structuredVisibilityRevision(scope);
-  const cacheKey = sha256(JSON.stringify({ query: plan.normalizedQuery, locale: plan.locale, filters: plan.filters, wikiCategoryId: options.wikiCategoryId,
+  const paginationFingerprint = sha256(JSON.stringify({ query: plan.normalizedQuery, locale: plan.locale, filters: plan.filters, wikiCategoryId: options.wikiCategoryId,
     fingerprint: scope.aclFingerprint, knowledgeVersion, pageVersion, sourceVisibility, structuredVisibility, ontologyVersion: plan.ontologyVersion, connectorAclVersion, packageAccessVersion: packageAccessRevision(scope.tenantId), documentIds: options.documentIds,
-    limit: options.limit, offset: options.offset, diagnostics: Boolean(options.diagnostics) }));
+    entityClass: options.entityClass, retrievalKey: options.retrievalKey }));
+  let offset = Math.max(0, options.offset || 0);
+  if (options.cursor !== undefined) {
+    try {
+      if (typeof options.cursor !== 'string' || options.cursor.length > 512 || !/^[A-Za-z0-9_-]+$/.test(options.cursor)) throw new Error();
+      const decoded = JSON.parse(Buffer.from(options.cursor, 'base64url').toString('utf8'));
+      if (decoded.version !== 1 || decoded.fingerprint !== paginationFingerprint
+        || !Number.isSafeInteger(decoded.offset) || decoded.offset < 1 || Object.keys(decoded).length !== 3) throw new Error();
+      offset = decoded.offset;
+    } catch { throw new KnowledgeSelectionError('CURSOR_INVALID', '검색 조건·권한·자료가 바뀌었거나 커서가 올바르지 않습니다. 첫 페이지부터 조회하세요.'); }
+  }
+  const cacheKey = sha256(JSON.stringify({ paginationFingerprint, limit: options.limit, offset, diagnostics: Boolean(options.diagnostics) }));
   if (!options.noCache && cache.has(cacheKey)) {
     const cached = structuredClone(cache.get(cacheKey)!);
     const stillVisible = cached.results.every((result) => {
@@ -561,18 +576,19 @@ export function searchKnowledge(query: string, scope: EffectiveScope, options: S
   } : result);
   // Apply the type contract to every retrieval route, including alias matches,
   // before computing totals and pagination.
-  const all = [...fragmentResults, ...extras].filter((result) => !options.type
+  const entityIds = options.entityClass ? new Set((getDb().prepare('SELECT id FROM entities WHERE tenant_id = ? AND type = ?')
+    .all(scope.tenantId, options.entityClass) as Array<{ id: string }>).map(row => row.id)) : undefined;
+  const all = [...fragmentResults, ...extras].filter(result => !entityIds || entityIds.has(result.id)).filter((result) => !options.type
     || result.type === options.type
     || (options.type === 'entity' && ['entity', 'person', 'project', 'process'].includes(result.type)))
     .sort((a, b) => b.score - a.score);
-  const offset = Math.max(0, options.offset || 0);
   const limit = Math.min(Math.max(1, options.limit || 20), 100);
   const results = all.slice(offset, offset + limit);
   stages.push(timing('evidence_pack', started));
   const response: SearchResponse = {
     query, total: all.length, results, plan, stages, correlationId,
     truncated: all.length > offset + results.length,
-    cursor: all.length > offset + results.length ? Buffer.from(JSON.stringify({ offset: offset + results.length })).toString('base64url') : undefined,
+    cursor: all.length > offset + results.length ? Buffer.from(JSON.stringify({ version: 1, offset: offset + results.length, fingerprint: paginationFingerprint })).toString('base64url') : undefined,
     cache: 'miss',
   };
   cache.set(cacheKey, structuredClone(response));

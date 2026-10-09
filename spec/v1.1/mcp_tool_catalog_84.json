@@ -133,6 +133,12 @@
      "include_related_entities": {
       "type": "boolean",
       "default": true
+     },
+     "cursor": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "description": "Continue the same search using the returned cursor. Restart after query, scope, knowledge or retrieval model changes."
      }
     },
     "required": [

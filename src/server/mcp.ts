@@ -639,15 +639,9 @@ async function executeTool(
         projectId: filters.project_id ? String(filters.project_id) : undefined,
         securityLabel: filters.security_label ? String(filters.security_label) : undefined,
         language: filters.language ? String(filters.language) : undefined,
+        entityClass: filters.entity_class ? String(filters.entity_class) : undefined,
+        cursor: args.cursor as string | undefined,
       });
-      if (filters.entity_class) {
-        const allowedIds = new Set((getDb().prepare('SELECT id FROM entities WHERE tenant_id = ? AND type = ?')
-          .all(scope.tenantId, String(filters.entity_class)) as Array<{ id: string }>).map((row) => row.id));
-        response.results = response.results.filter((item) => allowedIds.has(item.id));
-        response.total = response.results.length;
-        response.truncated = false;
-        response.cursor = undefined;
-      }
       return result(`${response.total}개의 접근 가능한 지식을 찾았습니다.`, response, invocationId,
         { evidence: response.results.flatMap((item) => item.evidence ? [item.evidence] : []) });
     }

@@ -200,8 +200,11 @@ export const httpVectorIndexAdapter: VectorIndexAdapter = {
     const binding = embeddingBinding(scope);
     const signal = AbortSignal.timeout(config.providerTimeoutMs);
     const key = binding.key;
+    // Validate continuation against the same scope and retrieval model before
+    // issuing a provider request. Candidate selection always starts at page one.
+    if (options.cursor !== undefined) searchKnowledge(query, scope, { ...options, noCache: true, retrievalKey: key });
     // Bounded reranking: never embed the corpus during an interactive query.
-    const candidates = searchKnowledge(query, scope, { ...options, type: 'fragment', limit: 160, noCache: true });
+    const candidates = searchKnowledge(query, scope, { ...options, cursor: undefined, offset: 0, entityClass: undefined, type: 'fragment', limit: 100, noCache: true });
     const candidateIds = [...new Set([...candidates.results.map((row) => row.evidence?.fragmentId || row.id), ...visibleFragmentRows(scope, options, 240).map((row) => row.id)])];
     const rows = visibleFragmentRows(scope, options, 400, candidateIds);
     const vectors = new Map<string, number[]>();
@@ -217,7 +220,7 @@ export const httpVectorIndexAdapter: VectorIndexAdapter = {
     if ([...vectors.values()].some((v) => v.length !== queryVector.length)) throw new ProviderError('EMBEDDING_DIMENSION_CHANGED', '모델 차원이 변경되었습니다. 모델 버전을 갱신한 뒤 다시 색인하세요.');
     const ranked = rows.filter((row) => vectors.has(row.id)).map((row) => ({ id: row.id, score: cosine(queryVector, vectors.get(row.id)!) }))
       .filter((row) => row.score > 0.1).sort((a, b) => b.score - a.score).slice(0, 160).map((row) => row.id);
-    return searchKnowledge(query, scope, { ...options, noCache: true, vectorIds: ranked });
+    return searchKnowledge(query, scope, { ...options, noCache: true, vectorIds: ranked, retrievalKey: key });
   },
 };
 export const httpModelAdapter: ModelAdapter = {

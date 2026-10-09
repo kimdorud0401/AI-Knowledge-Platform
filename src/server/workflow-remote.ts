@@ -1,0 +1,200 @@
+import type { EffectiveScope, Principal } from '../shared/types.js';
+import { prepareDelegation, submitDelegation } from './agent-delegation.js';
+import { createApproval, getApproval, markApprovalExecuted } from './approvals.js';
+import { appendAudit } from './audit.js';
+import { AuthorizationService } from './authz.js';
+import { config } from './config.js';
+import { getDb, transaction } from './db.js';
+import { nowIso, sha256 } from './id.js';
+import { getActiveLocalAccount } from './local-auth.js';
+import { quotaService } from './quota.js';
+import { referencedResourcesVisible, taskResult, getTaskRecord } from './task-runtime.js';
+import { TaskRuntimeError } from './task-control.js';
+import type { JsonRecord, WorkflowContext } from './workflows.js';
+
+type Row = Record<string, any>;
+const canonical = (value: any): string => Array.isArray(value) ? `[${value.map(canonical).join(',')}]`
+  : value && typeof value === 'object' ? `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(',')}}` : JSON.stringify(value);
+const fail = (code: string, message: string, status = 409): never => { throw new TaskRuntimeError(code, message, status); };
+export const isRemoteWorkflowStep = (step: JsonRecord): boolean => step.type === 'agent' && step.runtime === 'remote'
+  || step.type === 'tool' && step.tool === 'agent.delegate';
+export const workflowSnapshot = (row: Row): Row => JSON.parse(row.execution_snapshot_json || '{}');
+
+function localIdentity(context: WorkflowContext): { principal: Principal; scope: EffectiveScope } {
+  if (config.authMode !== 'local' || context.principal?.agent) fail('WORKFLOW_LOCAL_ACCOUNT_REQUIRED', '원격 Workflow는 로그인한 로컬 계정으로 시작하세요.', 403);
+  const principal = getActiveLocalAccount(context.tenantId, context.principalId);
+  if (!principal) fail('WORKFLOW_AUTH_CHANGED', 'Workflow 실행 계정을 사용할 수 없습니다.', 403);
+  if (!principal!.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin', 'platform-admin'].includes(role))) {
+    fail('WORKFLOW_PERMISSION_DENIED', '원격 Workflow를 실행하려면 현재 지식 관리 권한이 필요합니다.', 403);
+  }
+  return { principal: principal!, scope: AuthorizationService.resolveScope(principal!) };
+}
+
+export function createWorkflowSnapshot(context: WorkflowContext, definition: JsonRecord): Row {
+  const managed = (definition.steps as JsonRecord[]).some(isRemoteWorkflowStep);
+  const identity = managed ? localIdentity(context) : null;
+  return { definition, principal_id: context.principalId, auth_mode: config.authMode, managed_remote: managed,
+    ...(identity ? { acl_fingerprint: identity.scope.aclFingerprint } : {}) };
+}
+
+/** The requester and every concrete input/result reference are checked on each read. */
+export function assertWorkflowReadable(context: WorkflowContext, row: Row): void {
+  const snapshot = workflowSnapshot(row);
+  if (!snapshot.principal_id) return; // Legacy records have no reliable owner snapshot.
+  const principal = context.principal || (config.authMode === 'local' ? getActiveLocalAccount(context.tenantId, context.principalId) : null);
+  const ownerId = principal?.agent?.ownerId || context.principalId;
+  if (ownerId !== snapshot.principal_id || principal?.agent && !principal.agent.scopes.includes('tasks:execute')) {
+    fail('RESOURCE_NOT_FOUND', 'Workflow 실행을 찾을 수 없습니다.', 404);
+  }
+  if (snapshot.managed_remote) {
+    if (!principal || config.authMode !== snapshot.auth_mode) fail('RESOURCE_NOT_FOUND', 'Workflow 실행을 읽을 수 없습니다.', 404);
+    const scope = AuthorizationService.resolveScope(principal!);
+    for (const field of ['inputs_json', 'outputs_json', 'step_state_json', 'evidence_refs_json', 'recovery_json']) {
+      if (!referencedResourcesVisible(scope, JSON.parse(row[field] || '{}'))) fail('RESOURCE_NOT_FOUND', 'Workflow 실행 근거에 접근할 수 없습니다.', 404);
+    }
+  }
+}
+
+export function remoteWorkflowIdentity(context: WorkflowContext, row: Row): { principal: Principal; scope: EffectiveScope } {
+  const snapshot = workflowSnapshot(row), identity = localIdentity(context);
+  if (snapshot.principal_id !== context.principalId || snapshot.auth_mode !== config.authMode
+    || snapshot.acl_fingerprint !== identity.scope.aclFingerprint) fail('WORKFLOW_AUTH_CHANGED', '자료 접근 권한이 변경되어 Workflow를 중단했습니다.', 403);
+  assertWorkflowReadable({ ...context, principal: identity.principal }, row);
+  return identity;
+}
+
+export function remoteWorkflowDefinitionErrors(steps: JsonRecord[]): string[] {
+  if (!steps.some(isRemoteWorkflowStep)) return [];
+  const errors: string[] = [];
+  for (const step of steps) {
+    if ((step.conditions as unknown[]).length || step.when && (step.when as unknown[]).length) {
+      errors.push(`/steps/${String(step.id)} conditional execution is not supported by the remote runtime yet`);
+    }
+    if (!isRemoteWorkflowStep(step)) continue;
+    if (step.type === 'agent' && !(typeof (step.profile || step.agent) === 'string' && (step.profile || step.agent))) {
+      errors.push(`/steps/${String(step.id)}/profile is required for a remote agent step`);
+    }
+    const args = step.type === 'tool' ? step.inputs as Row : step;
+    if (typeof args.objective !== 'string' || !args.objective.trim()) errors.push(`/steps/${String(step.id)}/objective is required`);
+    if (!['analysis', 'external_action'].includes(String(args.mode))) errors.push(`/steps/${String(step.id)}/mode must explicitly select analysis or external_action`);
+    if (args.mode === 'external_action' && (!args.executor_id || !args.executor_revision)) errors.push(`/steps/${String(step.id)} external actions require executor_id and executor_revision`);
+    if (step.file || step.artifact || step.credential_refs || step.credentials) errors.push(`/steps/${String(step.id)} remote steps cannot also execute local mutations or redeem credentials`);
+  }
+  return errors;
+}
+
+function delegationArguments(step: Row, runId: string): Row {
+  const source = step.type === 'tool' ? step.inputs : step;
+  for (const key of ['inputs', 'constraints']) {
+    if (source[key] !== undefined && (!source[key] || typeof source[key] !== 'object' || Array.isArray(source[key]))) {
+      fail('WORKFLOW_INPUT_INVALID', `${key}는 JSON 객체여야 합니다.`, 400);
+    }
+  }
+  if (source.expected_outputs !== undefined && (!Array.isArray(source.expected_outputs) || source.expected_outputs.length > 20
+    || source.expected_outputs.some((value: unknown) => typeof value !== 'string' || value.length > 1000))) {
+    fail('WORKFLOW_INPUT_INVALID', 'expected_outputs는 20개 이하의 결과 설명이어야 합니다.', 400);
+  }
+  const args: Row = { target_profile: step.type === 'tool' ? source.target_profile : source.profile || source.agent,
+    objective: source.objective, mode: source.mode, request_key: `workflow:${sha256(`${runId}:${String(step.id)}`)}` };
+  for (const key of ['executor_id', 'executor_revision', 'inputs', 'constraints', 'expected_outputs', 'context_pack_id', 'timeout_seconds']) {
+    if (source[key] !== undefined) args[key] = source[key];
+  }
+  return args;
+}
+
+/** Preserve access provenance even when an expression selects only plain text from a prior result. */
+function workflowProvenance(row: Row): Row[] {
+  const references = new Map<string, Row>();
+  const keys = new Set(['id', 'document_id', 'documentId', 'document_ids', 'documentIds', 'evidence_id', 'evidenceId',
+    'evidence_ids', 'evidenceIds', 'evidence_ids_json', 'subject_id', 'source_id', 'target_id', 'entity_id',
+    'resource_uri', 'verification_json', 'delegation_access']);
+  let count = 0;
+  const visit = (value: unknown, depth = 0): void => {
+    if (depth > 40 || ++count > 100_000) fail('WORKFLOW_PROVENANCE_TOO_COMPLEX', 'Workflow의 입력·결과 범위를 줄여 다시 제출하세요.', 400);
+    if (!value || typeof value !== 'object') return;
+    if (Array.isArray(value)) { value.forEach((child) => visit(child, depth + 1)); return; }
+    const reference = Object.fromEntries(Object.entries(value).filter(([key]) => keys.has(key)));
+    if (Object.keys(reference).length) references.set(canonical(reference), reference);
+    Object.values(value).forEach((child) => visit(child, depth + 1));
+  };
+  visit(JSON.parse(row.inputs_json)); visit(JSON.parse(row.outputs_json)); visit(JSON.parse(row.evidence_refs_json));
+  return [...references.values()];
+}
+
+function persistRemoteWaiting(context: WorkflowContext, runId: string, step: Row, state: Row, states: JsonRecord[], outputs: JsonRecord): void {
+  const waiting = states.map((candidate) => candidate.step_id === step.id ? state : candidate);
+  const nextOutputs = { ...outputs, [String(step.id)]: state.output };
+  getDb().prepare(`UPDATE workflow_runs SET step_state_json=?,outputs_json=?,current_step_id=?,updated_at=? WHERE tenant_id=? AND id=? AND status='running'`)
+    .run(JSON.stringify(waiting), JSON.stringify(nextOutputs), step.id, nowIso(), context.tenantId, runId);
+  appendAudit({ tenantId: context.tenantId, principalId: context.principalId, correlationId: context.correlationId,
+    action: 'workflow.remote.wait', resourceType: 'workflow_run', resourceId: runId,
+    details: { step_id: step.id, status: state.status, task_id: state.task_id || null, approval_id: state.approval_id || null } });
+}
+
+/** Queue creation/approval consumption and the waiting cursor commit together. No network or adapter runs here. */
+export function startRemoteWorkflowStep(context: WorkflowContext, row: Row, step: Row, states: JsonRecord[], outputs: JsonRecord,
+  approved?: { args: Row; approvalId: string }): void {
+  transaction(() => {
+    row = getDb().prepare('SELECT * FROM workflow_runs WHERE tenant_id=? AND id=?').get(context.tenantId, row.id) as Row;
+    const savedState = (JSON.parse(row.step_state_json) as Row[]).find((state) => state.step_id === step.id);
+    if (row.status !== 'running' || savedState?.status !== (approved ? 'approval_required' : 'running')
+      || approved && savedState?.approval_id !== approved.approvalId) fail('WORKFLOW_RUN_STATE_INVALID', 'Workflow 단계 상태가 변경되었습니다.');
+    const { principal, scope } = remoteWorkflowIdentity(context, row);
+    const prepared = prepareDelegation(principal, scope, approved?.args || {
+      ...delegationArguments(step, row.id), workflow_provenance: workflowProvenance(row),
+    });
+    const args = prepared.args;
+    const started = states.find((state) => state.step_id === step.id)?.started_at || nowIso();
+    const argsHash = sha256(canonical(args));
+    if (approved) {
+      const approval = getApproval(context.tenantId, approved.approvalId, context.correlationId);
+      if (!approval || approval.status !== 'approved' || approval.request_type !== 'manual' || approval.requested_by !== principal.principalId
+        || approval.action.kind !== 'workflow_agent_delegation' || approval.action.run_id !== row.id || approval.action.step_id !== step.id
+        || approval.action.arguments_hash !== argsHash) fail('WORKFLOW_APPROVAL_INVALID', '이 단계의 입력과 실행기에 승인된 요청이 필요합니다.');
+    } else if (args.mode === 'external_action' || step.approval_policy != null) {
+      const approval = createApproval({ tenantId: context.tenantId, requestedBy: principal, requestType: 'manual', riskLevel: 'R3',
+        summary: `원격 Agent 실행: ${args.objective}`, correlationId: context.correlationId,
+        action: { kind: 'workflow_agent_delegation', run_id: row.id, step_id: step.id, arguments_hash: argsHash,
+          executor_id: args.executor_id, executor_revision: args.executor_revision },
+        preview: args, diff: { mode: args.mode, objective: args.objective, inputs: args.inputs || {} } });
+      persistRemoteWaiting(context, row.id, step, { step_id: step.id, status: 'approval_required', started_at: started,
+        approval_id: approval.id, pending_remote: args, output: { status: 'approval_required', approval_id: approval.id, mode: args.mode } }, states, outputs);
+      return;
+    }
+    if (!getDb().prepare('SELECT 1 FROM tasks WHERE tenant_id=? AND principal_id=? AND request_key=?')
+      .get(context.tenantId, principal.principalId, args.request_key)) {
+      quotaService.checkAndIncrement({ tenantId: context.tenantId, principalId: principal.principalId, tool: 'agent.delegate' });
+    }
+    const task = submitDelegation(principal, scope, args, null, row.id);
+    if (approved) markApprovalExecuted(context.tenantId, approved.approvalId, principal.principalId, context.correlationId);
+    persistRemoteWaiting(context, row.id, step, { step_id: step.id, status: 'waiting_agent', started_at: started,
+      task_id: task.task_id, mode: args.mode, ...(approved ? { approval_id: approved.approvalId } : {}),
+      output: { status: 'waiting_agent', task_id: task.task_id, mode: args.mode } }, states, outputs);
+  });
+}
+
+export function remoteWorkflowStepResult(context: WorkflowContext, row: Row, state: Row): JsonRecord | null {
+  const { principal, scope } = remoteWorkflowIdentity(context, row);
+  const task = getTaskRecord(principal, scope, String(state.task_id), null);
+  if (task.run_id !== row.id || task.tool !== 'agent.delegate' || task.request_key !== `workflow:${sha256(`${row.id}:${String(state.step_id)}`)}`) {
+    fail('WORKFLOW_TASK_BINDING_INVALID', 'Workflow 단계와 원격 작업이 일치하지 않습니다.');
+  }
+  if (['queued', 'running'].includes(task.status)) return null;
+  if (task.status !== 'succeeded') fail('WORKFLOW_REMOTE_STEP_FAILED', `원격 작업이 ${String(task.status)} 상태로 종료되었습니다.`);
+  const result = taskResult(principal, scope, task.id, null).result;
+  if (!result || result.status !== 'succeeded' || result.data?.kind !== 'remote_agent_result') fail('WORKFLOW_RESULT_INVALID', '검증 가능한 원격 실행 결과가 없습니다.');
+  return { ...result, task_id: task.id, status: 'completed' };
+}
+
+/** Internal stop uses the saved run/owner binding, even after that owner's grants have been revoked. */
+export function stopRemoteWorkflowTasks(row: Row, reason: string): void {
+  const snapshot = workflowSnapshot(row);
+  const tasks = getDb().prepare("SELECT id FROM tasks WHERE tenant_id=? AND principal_id=? AND run_id=? AND tool='agent.delegate' AND status IN ('queued','running')")
+    .all(row.tenant_id, snapshot.principal_id, row.id) as { id: string }[];
+  for (const task of tasks) {
+    getDb().prepare("UPDATE tasks SET status='cancelled',stage='cancelled',result_json=?,updated_at=? WHERE id=?")
+      .run(JSON.stringify({ code: 'WORKFLOW_STOPPED', detail: reason }), nowIso(), task.id);
+    appendAudit({ tenantId: row.tenant_id, principalId: snapshot.principal_id, action: 'task.cancel', resourceType: 'task', resourceId: task.id,
+      correlationId: row.id, details: { workflow_run_id: row.id, reason } });
+  }
+}

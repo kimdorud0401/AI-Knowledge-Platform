@@ -3154,15 +3154,18 @@ export function createApp() {
 
   app.post('/api/v1/workflows/:id/execute', (req, res, next) => {
     try {
-      const { scope, correlationId } = context(res);
-      const run = startWorkflowRun({ tenantId: scope.tenantId, principalId: scope.principalId, correlationId }, req.params.id, req.body as JsonRecord);
+      const { principal, scope, correlationId } = context(res);
+      const run = startWorkflowRun({ tenantId: scope.tenantId, principalId: scope.principalId, correlationId, principal }, req.params.id,
+        { ...req.body, request_key: req.body?.request_key || req.header('idempotency-key') });
       res.status(201).json(run);
     } catch (error) { next(error); }
   });
 
   app.get('/api/v1/workflow-runs/:id', (req, res, next) => {
     try {
-      const run = getWorkflowRun(context(res).scope.tenantId, req.params.id);
+      res.setHeader('Cache-Control', 'no-store');
+      const { principal, scope, correlationId } = context(res);
+      const run = getWorkflowRun(scope.tenantId, req.params.id, { tenantId: scope.tenantId, principalId: scope.principalId, correlationId, principal });
       if (!run) throw new WorkflowError(404, 'WORKFLOW_RUN_NOT_FOUND', 'Workflow run not found.');
       res.json(run);
     } catch (error) { next(error); }
@@ -3170,9 +3173,9 @@ export function createApp() {
 
   const resumeRun = (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { scope, correlationId } = context(res);
+      const { principal, scope, correlationId } = context(res);
       const run = resumeWorkflowRun(
-        { tenantId: scope.tenantId, principalId: scope.principalId, correlationId },
+        { tenantId: scope.tenantId, principalId: scope.principalId, correlationId, principal },
         String(req.params.id),
         req.body as JsonRecord,
       );
@@ -3185,22 +3188,25 @@ export function createApp() {
 
   app.post('/api/v1/workflow-runs/:id/verify', (req, res, next) => {
     try {
-      const { scope, correlationId } = context(res);
-      const run = verifyWorkflowRun({ tenantId: scope.tenantId, principalId: scope.principalId, correlationId }, req.params.id, req.body as JsonRecord);
+      const { principal, scope, correlationId } = context(res);
+      const run = verifyWorkflowRun({ tenantId: scope.tenantId, principalId: scope.principalId, correlationId, principal }, req.params.id, req.body as JsonRecord);
       res.json(run);
     } catch (error) { next(error); }
   });
 
   app.post('/api/v1/workflow-runs/:id/handoff', (req, res, next) => {
     try {
-      const { scope, correlationId } = context(res);
-      const handoff = createWorkflowHandoff({ tenantId: scope.tenantId, principalId: scope.principalId, correlationId }, req.params.id, req.body as JsonRecord);
+      const { principal, scope, correlationId } = context(res);
+      const handoff = createWorkflowHandoff({ tenantId: scope.tenantId, principalId: scope.principalId, correlationId, principal }, req.params.id, req.body as JsonRecord);
       res.status(201).json(handoff);
     } catch (error) { next(error); }
   });
 
   app.get('/api/v1/workflow-runs/:id/handoff', (req, res, next) => {
     try {
+      res.setHeader('Cache-Control', 'no-store');
+      const { principal, scope, correlationId } = context(res);
+      getWorkflowRun(scope.tenantId, req.params.id, { tenantId: scope.tenantId, principalId: scope.principalId, correlationId, principal });
       const handoff = getWorkflowHandoff(context(res).scope.tenantId, req.params.id);
       if (!handoff) throw new WorkflowError(404, 'WORKFLOW_HANDOFF_NOT_FOUND', 'Workflow handoff not found.');
       res.json(handoff);

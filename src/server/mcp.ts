@@ -1084,7 +1084,8 @@ async function executeTool(
       }
     }
     case 'workflow.get_status': {
-      const run = getWorkflowRun(scope.tenantId, String(args.workflow_instance_id || ''));
+      const run = getWorkflowRun(scope.tenantId, String(args.workflow_instance_id || ''),
+        { tenantId: scope.tenantId, principalId: scope.principalId, correlationId: invocationId, principal });
       if (!run) throw new ToolError('RESOURCE_NOT_FOUND', 'Workflow run not found.');
       return result('Workflow execution status.', run, invocationId);
     }

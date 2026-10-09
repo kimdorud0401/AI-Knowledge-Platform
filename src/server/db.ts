@@ -785,6 +785,9 @@ CREATE TABLE IF NOT EXISTS workflow_runs (
   step_state_json TEXT NOT NULL DEFAULT '[]',
   outputs_json TEXT NOT NULL DEFAULT '{}',
   verification_json TEXT NOT NULL DEFAULT '{}',
+  execution_snapshot_json TEXT NOT NULL DEFAULT '{}',
+  request_key TEXT,
+  request_hash TEXT,
   artifact_hash TEXT NOT NULL DEFAULT '',
   evidence_refs_json TEXT NOT NULL DEFAULT '[]',
   current_step_id TEXT,
@@ -1641,6 +1644,12 @@ function migrateWorkflowRunsForRecovery(db: DatabaseSync): void {
   if (!columns.has('escalation_approval_id')) {
     db.exec('ALTER TABLE workflow_runs ADD COLUMN escalation_approval_id TEXT');
   }
+  if (!columns.has('execution_snapshot_json')) {
+    db.exec("ALTER TABLE workflow_runs ADD COLUMN execution_snapshot_json TEXT NOT NULL DEFAULT '{}'");
+  }
+  if (!columns.has('request_key')) db.exec('ALTER TABLE workflow_runs ADD COLUMN request_key TEXT');
+  if (!columns.has('request_hash')) db.exec('ALTER TABLE workflow_runs ADD COLUMN request_hash TEXT');
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_workflow_run_request ON workflow_runs(tenant_id,json_extract(execution_snapshot_json,'$.principal_id'),request_key) WHERE request_key IS NOT NULL");
   db.exec('CREATE INDEX IF NOT EXISTS idx_workflow_runs_tenant_status ON workflow_runs(tenant_id, status, updated_at DESC)');
   db.exec('CREATE INDEX IF NOT EXISTS idx_workflow_runs_tenant_workflow ON workflow_runs(tenant_id, workflow_id, created_at DESC)');
 }

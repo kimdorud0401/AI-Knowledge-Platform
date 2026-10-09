@@ -315,6 +315,7 @@ export function completeDelegation(principal: Principal, executorId: string, val
       kind: 'remote_agent_result', verification: 'agent_reported', executor_id: executorId, artifacts: output.artifacts, receipts: output.receipts,
       evidence_ids: output.evidence_ids }, evidence, delegation_access: args.delegation_access,
       source_inputs: args.inputs || {}, source_context: args.context_pack || null,
+      ...(args.workflow_provenance ? { source_workflow: args.workflow_provenance } : {}),
       warnings: ['원격 Agent가 보고한 결과입니다. 지식 반영은 별도의 근거 검증을 통과해야 합니다.'] });
     if (JSON.stringify(stored).length > 4_000_000) fail('TASK_RESULT_TOO_LARGE', '근거와 결과물의 저장 크기가 한도를 초과했습니다. 범위를 줄여 제출하세요.', 413);
     db.prepare('UPDATE tasks SET status=?,stage=?,progress=100,result_json=?,updated_at=? WHERE id=?')

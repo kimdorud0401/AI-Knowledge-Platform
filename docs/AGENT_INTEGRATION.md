@@ -273,4 +273,71 @@ node scripts/remote-agent-worker.mjs --config worker.json --once
 
 수신 프로그램은 실행 직전에 상태 파일에 `executing`을 저장한다. 재시작 때 이 상태가 남아 있으면 같은 프로그램을 다시 실행하지 않고 중단 결과를 보고한다. 저장된 완료 결과는 재전송할 수 있다. 프로세스가 비정상 종료해 `.lock` 파일이 남았다면, 이전 프로세스가 종료됐음을 확인한 다음 그 `.lock` 파일만 제거한다. 중복 실행 방지를 위해 상태 파일은 보존한다. 마지막 결과와 서버 수신 확인은 `<state_file>.last-result`에 남는다. 네트워크 오류나 자격 증명 갱신 결과가 불확실하면 프로그램은 종료하며 자동 재실행하지 않는다.
 
-이 구현은 범용 프로세스 어댑터와 플랫폼 사이의 위임 경로다. Workflow DSL의 비동기 단계 연결, 각 Agent 제품의 설치·권한·외부 서비스별 결과 검증, 운영 HTTPS의 실제 제품별 호환성 확인은 별도 완료 조건으로 남아 있다.
+이 구현은 범용 프로세스 어댑터와 플랫폼 사이의 위임 경로다. 아래 Workflow 연결은 서버에 구현되어 있다. 각 Agent 제품의 설치·권한·외부 서비스별 결과 검증, 운영 HTTPS의 실제 제품별 호환성 확인은 별도 완료 조건으로 남아 있다.
+
+### 원격 Agent를 연속으로 실행하는 Workflow
+
+로컬 계정의 웹 세션으로 Workflow를 등록하고 실행할 수 있다. 실행 계정에는 지식 관리 권한이 필요하다. `type: agent`, `runtime: remote`, `profile`은 등록한 실행기 프로필을 선택한다. `type: tool`, `tool: agent.delegate`와 `inputs` 안의 위임 인자도 같은 경로를 사용한다. 원격 Agent의 Bearer로 Workflow를 직접 생성·시작하는 기능은 아직 제공하지 않으며, 개별 작업 위임 API는 앞 절의 Bearer 연동을 사용한다.
+
+`POST /api/v1/workflows` 등록 예시다. 먼저 `general` 프로필의 실행기를 등록하고 작업 수신 프로그램을 실행한다.
+
+```json
+{
+  "workflow_id": "wf_remote_research",
+  "version": "1.0.0",
+  "title": "자료 조사 후 결과 정리",
+  "risk": "R1",
+  "inputs_schema": {
+    "type": "object",
+    "required": ["topic"],
+    "properties": {"topic": {"type": "string"}}
+  },
+  "steps": [
+    {
+      "id": "collect",
+      "type": "agent",
+      "runtime": "remote",
+      "profile": "general",
+      "mode": "analysis",
+      "objective": "요청한 주제의 자료와 출처를 정리한다.",
+      "inputs": {"topic": "${inputs.topic}"},
+      "expected_outputs": ["조사 기록"]
+    },
+    {
+      "id": "summarize",
+      "type": "agent",
+      "runtime": "remote",
+      "profile": "general",
+      "mode": "analysis",
+      "depends_on": ["collect"],
+      "objective": "앞 단계의 조사 기록을 바탕으로 결과를 정리한다.",
+      "inputs": {
+        "topic": "${inputs.topic}",
+        "summary": "${steps.collect.output.summary}",
+        "artifacts": "${steps.collect.output.data.artifacts}"
+      },
+      "expected_outputs": ["최종 정리"]
+    }
+  ]
+}
+```
+
+`POST /api/v1/workflows/wf_remote_research/execute`에 다음 본문을 보낸다. `request_key` 대신 `Idempotency-Key` 헤더를 사용할 수도 있다. 같은 키와 입력을 다시 보내면 기존 실행을 반환한다. 입력이 다르면 409다.
+
+```json
+{"request_key":"workflow-research-0001","inputs":{"topic":"정리할 주제"}}
+```
+
+서버는 각 원격 단계의 작업 ID를 `pending_agent.task_id`와 `step_state`에 저장한다. 단계 상태가 `waiting_agent`인 동안 실행 전체는 `running`이다. `GET /api/v1/workflow-runs/{id}`로 상태와 실제 산출물을 읽을 수 있으며, 작업 화면에서도 위임 작업을 조회·취소할 수 있다. 시작한 서버는 2초마다 대기 실행을 재검사한다. 브라우저를 닫아도 계속 진행하며, 재시작 후에는 저장된 작업을 확인해 이어간다. 완료된 단계와 결과를 알 수 없는 로컬 부작용 단계는 재실행하지 않는다.
+
+허용 참조는 `${inputs.path}`, `${steps.<선행 단계>.output.path}`, `${instance.id}`다. 배열 항목은 `.0`처럼 숫자 경로로 읽는다. 표현식 하나로만 된 값은 객체·배열·숫자 타입을 유지하고, 문장 안에 넣는 값은 스칼라여야 한다. 함수·환경변수·프로토타입 접근은 거절한다. 전달된 Agent 결과 안의 `${...}` 문자열은 다시 해석하지 않는다. `depends_on`은 의존 순서대로 정렬하며, 독립 단계도 현재는 순차 실행한다. 최대 256단계다.
+
+시작 당시 정의·버전·계정·접근 범위를 저장한다. 실행 도중 정의를 바꿔도 저장된 실행에는 적용하지 않는다. 매 재개 시 현재 계정과 자료 권한을 검사하며, 앞 단계에서 요약문만 가져와도 원래 자료의 접근 조건을 다음 실행기에 적용한다. 다른 계정이나 더 좁은 연결로 결과를 읽을 수 없다. 작업 실패·취소·수명 만료·권한 변경은 다음 단계 진행을 중단한다.
+
+원격 단계를 실제 등록할 때 기존 계정·테넌트·`agent.delegate` 호출 한도를 검사하고 한 번만 차감한다. 승인 대기, 같은 요청의 재조회, 작업 완료 확인은 원격 단계 호출을 추가 차감하지 않는다. 한도를 초과하면 다음 작업을 만들지 않고 실행을 중단한다.
+
+외부 변경 단계는 `mode: external_action`과 고정된 `executor_id`, `executor_revision`이 필요하다. 해당 입력과 실행기에 묶인 승인이 승인된 뒤에만 작업이 만들어진다. 기존 자기 승인 금지 규칙을 유지하므로 웹 사용자가 시작한 Workflow의 승인은 다른 사용자에게 받는다. 승인 후 서버가 자동으로 재개하며, 거절·만료·실행기 변경은 중단 처리한다. `approval_policy`를 지정한 분석 단계도 승인을 기다린다.
+
+모든 단계가 끝나면 서버가 저장된 출력, 정의의 결과 조건, `outputs_schema`와 현재 권한을 검사해 실행을 완료한다. 요청의 `step_outputs`, `outputs`, `policy_check`로 원격 실행 결과나 사실 검증을 대신할 수 없다. 완료된 실행의 산출물 기록은 지식 후보로만 남으며, Agent 보고에는 계속 `agent_reported`를 표시한다. 사실의 자동 반영은 별도의 `knowledge.propose_change` 근거 검증을 통과해야 한다.
+
+이 경로는 원격 단계의 영속 대기·재개와 의존 결과 전달을 구현한다. 조건 분기, `map` 병렬 실행, 이벤트/시간 `wait`, 입력 폼 `manual`, 범용 연결기 실행과 자동 재시도는 아직 전체 DSL 완료 범위에 남아 있다. 현재 원격 Workflow의 `conditions`/`when`은 등록 시 거절하고, 설치되지 않은 로컬 단계 실행기는 실패로 처리한다.

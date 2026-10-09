@@ -221,4 +221,15 @@
 - 2026-10-09 재확인에서 운영 `root@46.250.249.9` SSH는 `Permission denied (publickey,password)`로 거절되었다. 로컬 Docker `desktop-linux` 엔진 파이프도 없어 컨테이너 빌드는 검증하지 못했다. 운영 데이터·서비스는 변경하지 않았으며 운영 배포 및 서로 독립적인 실제 Agent 제품의 원격 HTTPS 검증은 미완료다.
 - Workflow DSL 비동기 단계 연결, 일반 의미 검증, 기본 자료 사용자 변경 병합/검증 자동 게시, 연결기 권한 이관과 구성 요소 전체 설정 등 기존 전체 완료 조건은 유지한다. `.github/workflows/ci.yml`과 루트 `package-lock.json`의 기존 변경은 이 작업에 포함하지 않는다.
 
-화면 증거는 저장소에서 제외되는 `output/document-versions-v3-desktop.png`, `output/document-versions-mobile.png`, `output/agent-connection-issued.png`, `output/agent-connection-revoked.png`와 `output/playwright/delegation-result-panel.png`, `output/playwright/delegation-result-mobile.png`, `output/playwright/delegation-executor-mobile.png`에 저장했다.
+### 원격 Workflow의 영속 실행 연결
+
+- `runtime: remote` Agent 단계와 `tool: agent.delegate`를 실제 위임 큐에 연결했다. 작업 등록·승인 소비·대기 상태 저장이 같은 트랜잭션에서 이루어지며, 단계별 고정 요청 키와 실행 요청 키로 중복 작업을 막는다. 호출 한도 차감도 작업 등록과 함께 처리한다.
+- 서버 시작 및 주기적 복구에서 저장된 작업 결과를 확인해 후속 단계를 진행한다. 작업 실패·취소·기간 만료, 승인 거절·만료, 계정/실행기 권한 변경은 후속 실행을 중단한다. 결과를 모르는 로컬 부작용 단계를 재시도하지 않으며 검증 직전 중단도 재개한다.
+- 실행 시작 당시 정의·버전·요청자·접근 범위를 보존한다. 의존 순서를 정렬하고, 허용된 데이터 경로로 실제 산출물을 다음 단계에 전달한다. 요약문만 넘겨도 앞 단계 자료의 접근 조건을 유지한다. REST/MCP 조회는 실행 소유자와 현재 자료 권한을 검사한다.
+- 원격 실행의 결과와 정의의 출력 스키마를 서버가 검사한다. `step_outputs`, `outputs`, `policy_check`로 실행 결과나 사실 검증을 위조하지 못한다. `agent_reported` 구분을 유지하며, 지식 자동 반영은 기존 근거 검증 경로를 따른다. Workflow가 생성한 산출물 기록은 후보 상태다.
+- 새 통합 검사 10건은 실제 위임 REST 프로토콜, 데이터베이스를 닫고 다시 연 뒤의 복구, 정의 변경, 중복·위조·권한·만료·호출 한도 경계를 검증한다. 관련 3개 파일 **21개 검사 통과**, 제품/평가 TypeScript 검사와 Vite 빌드 통과. 로그는 `output/workflow-remote-quota-regression.log`, `output/workflow-remote-final-types.log`, `output/workflow-remote-build.log`에 저장했다.
+- 수정한 소스를 고정한 최종 전체 검사에서 **82개 파일, 469개 테스트가 모두 통과**했다(건너뛴 검사 없음, 236.34초). 실제 OCR 필수 모드와 NFR-029를 포함했다. 결과는 `output/workflow-remote-release-tests.log`와 `.json`에 저장했다. 앞선 중간 전체 실행에는 검증 직전 재시작·호출 한도 시나리오를 추가하던 시점의 실패가 남아 있으며, 완료 근거는 이 최종 실행과 관련 회귀 결과다. 연동 문서의 예시도 게시된 DSL 스키마에 맞는지 검사했다.
+- 현재 시작 경로는 지식 관리 권한이 있는 로컬 웹 계정이다. Agent Bearer의 Workflow 생성·시작, 범용 Workflow 편집 화면, 조건·병렬 map·이벤트 wait·manual 입력과 전체 DSL 검증은 미완료다. 독립 단계도 현재 순차 실행하며, 자동 재시도는 하지 않는다. 기존 일반 의미 검증, 기본 자료 사용자 변경 병합/검증 자동 게시, 연결기 권한 이관, 구성 요소 전체 설정과 실제 제품별 HTTPS 검증의 완료 조건을 유지한다.
+- 운영 `root@46.250.249.9`의 SSH 인증을 다시 확인했으나 `Permission denied (publickey,password)`로 거절되었다. 운영 서비스와 데이터는 변경하지 않았다. SSH 인증과 Linux 컨테이너 빌드·백업·롤백·HTTPS 점검을 포함한 배포는 미완료다. 기존 CI/잠금 파일 변경은 이 구현에 포함하지 않는다.
+
+화면 증거는 저장소에서 제외되는 `output/document-versions-v3-desktop.png`, `output/document-versions-mobile.png`, `output/agent-connection-issued.png`, `output/agent-connection-revoked.png`와 `output/playwright/delegation-result-panel.png`, `output/playwright/delegation-result-mobile.png`, `output/playwright/delegation-executor-mobile.png`에 저장했다. 원격 Workflow 보완은 서버/API 변경으로 이번 단계에서 새 화면 검증을 수행하지 않았다.

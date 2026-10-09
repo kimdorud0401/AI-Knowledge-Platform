@@ -7,6 +7,7 @@ import { ensureProjectModel } from './project-model.js';
 import { backfillAutomaticKnowledge } from './automatic-knowledge.js';
 import { recoverTaskQueue } from './task-runtime.js';
 import { recoverDelegations } from './agent-delegation.js';
+import { recoverRemoteWorkflows } from './workflows.js';
 
 recoverInterruptedWork();
 recoverDocumentPackJobs();
@@ -16,6 +17,8 @@ if (config.adapterNames.model === 'codex') ensureProjectModel(config.defaultTena
 recoverTaskQueue();
 recoverDelegations();
 setInterval(recoverDelegations, 30000).unref();
+recoverRemoteWorkflows();
+setInterval(recoverRemoteWorkflows, 2000).unref();
 
 const app = createApp();
 app.listen(config.port, () => {

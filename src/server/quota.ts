@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from './config.js';
-import { getDb } from './db.js';
+import { getDb, transaction } from './db.js';
 import { id, nowIso } from './id.js';
 
 export type QuotaDimension = 'principal' | 'tenant' | 'tool' | 'model' | 'connector' | 'storage';
@@ -238,8 +238,7 @@ export class QuotaService {
     const db = getDb();
     const timestamp = nowIso();
     const nowMs = Date.parse(timestamp);
-    db.exec('BEGIN IMMEDIATE');
-    try {
+    transaction(() => {
       const planned = unique.map((item) => {
         const limit = this.quotaLimit(input.tenantId, item.dimension, item.dimensionId, 'calls');
         const windowSeconds = limit.windowSeconds || config.quotaWindowSeconds;
@@ -267,11 +266,7 @@ export class QuotaService {
       for (const item of planned) {
         statement.run(id('usc'), input.tenantId, item.dimension, item.dimensionId, item.windowStart, item.windowSeconds, calls, timestamp);
       }
-      db.exec('COMMIT');
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
+    });
   }
 
   setQuota(input: SetQuotaInput): QuotaLimitRow {

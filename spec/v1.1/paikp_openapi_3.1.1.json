@@ -10286,7 +10286,14 @@
             }
           },
           "201": {
-            "description": "Successful response"
+            "description": "Created run or the existing receipt for an identical request key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowRunStatus"
+                }
+              }
+            }
           },
           "default": {
             "description": "Problem Details error",
@@ -10326,8 +10333,29 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 128
+            }
           }
-        ]
+        ],
+        "description": "Start a workflow from its current definition. New remote workflows require a local human account with knowledge management permissions and an idempotency key. Remote execution and approvals resume in the background after restart. Request-supplied step outputs cannot replace executor results.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowExecutionRequest"
+              }
+            }
+          }
+        }
       }
     },
     "/workflow-runs/{id}": {
@@ -10337,12 +10365,11 @@
         "x-contract-detail": "Route and input names checked against source. Dynamic response payloads remain extensible.",
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "Stored workflow state, subject to owner and current source access",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true
+                  "$ref": "#/components/schemas/WorkflowRunStatus"
                 }
               }
             }
@@ -10396,12 +10423,11 @@
         "x-contract-detail": "Route and input names checked against source. Dynamic response payloads remain extensible.",
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "Stored workflow state, subject to owner and current source access",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true
+                  "$ref": "#/components/schemas/WorkflowRunStatus"
                 }
               }
             }
@@ -10445,7 +10471,22 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "approval_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/workflow-runs/{id}/execute": {
@@ -10455,12 +10496,11 @@
         "x-contract-detail": "Route and input names checked against source. Dynamic response payloads remain extensible.",
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "Stored workflow state, subject to owner and current source access",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true
+                  "$ref": "#/components/schemas/WorkflowRunStatus"
                 }
               }
             }
@@ -10504,7 +10544,22 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "approval_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/workflow-runs/{id}/verify": {
@@ -10514,12 +10569,11 @@
         "x-contract-detail": "Route and input names checked against source. Dynamic response payloads remain extensible.",
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "Stored workflow state, subject to owner and current source access",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true
+                  "$ref": "#/components/schemas/WorkflowRunStatus"
                 }
               }
             }
@@ -10563,7 +10617,23 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "approval_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "Remote runs verify stored executor outputs and the pinned output schema automatically. Caller-supplied outputs cannot overwrite them; policy_check does not attest factual truth. Legacy synchronous workflows retain their verification contract."
       }
     },
     "/workflow-runs/{id}/handoff": {
@@ -18385,6 +18455,132 @@
           "task_id",
           "result"
         ]
+      },
+      "WorkflowExecutionRequest": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "request_key": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "pattern": "^[\\w.:-]{8,128}$",
+            "description": "Required for a new remote workflow run unless Idempotency-Key is supplied. Repeating the same key and input returns the stored run."
+          },
+          "inputs": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "plan_id": {
+            "type": "string"
+          },
+          "run_id": {
+            "type": "string"
+          },
+          "approval_id": {
+            "type": "string"
+          },
+          "evidence_references": {
+            "type": "array",
+            "items": {}
+          }
+        }
+      },
+      "WorkflowRunStatus": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "id",
+          "workflow_id",
+          "workflow_version",
+          "status",
+          "step_state",
+          "outputs"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "run_id": {
+            "type": "string"
+          },
+          "workflow_id": {
+            "type": "string"
+          },
+          "workflow_version": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "planned",
+              "running",
+              "verifying",
+              "completed",
+              "failed",
+              "compensated"
+            ]
+          },
+          "step_state": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true,
+              "properties": {
+                "step_id": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "pending",
+                    "running",
+                    "waiting_agent",
+                    "approval_required",
+                    "completed",
+                    "failed",
+                    "compensated"
+                  ]
+                },
+                "task_id": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "outputs": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "verification": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "pending_agent": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true,
+            "properties": {
+              "step_id": {
+                "type": "string"
+              },
+              "task_id": {
+                "type": "string"
+              },
+              "status": {
+                "const": "waiting_agent"
+              }
+            }
+          },
+          "pending_approval": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "description": "A remote run pins its definition and owner. waiting_agent is a step state while the run stays running. Completion confirms execution and output checks; agent_reported output is not fact-verified knowledge."
       }
     }
   }

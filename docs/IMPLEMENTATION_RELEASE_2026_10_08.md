@@ -11,7 +11,7 @@
 - [x] F05: 명시적 문서 업데이트, 버전 충돌 방지·차이·영향 조회, 최신 근거 기본 조회.
 - [x] F06: 실제 모델 어댑터 평가, 불필요한 보류·사실성·범위·한국어 평가와 출시 기준. 66개 합성 사례와 실행 결과별 보조 검토 범위.
 - [x] 원격 Agent 인증: 웹 로그인과 별도 식별·권한·만료·갱신·회수, 연결 UI와 기존 OIDC 인증 서버 발견. 운영 local 인증의 Bearer 접속은 Inspector·FastMCP에서 검증. OAuth 동적 등록은 제공하지 않음.
-- [ ] 공통 MCP·REST 계약: 오류·페이징·범위·예산·작업 상태. 독립 MCP 제품 2종과 REST의 원격 검색·Context Pack·Task·인증 수명 검증 완료. 아래 지식 변경·업무 실행의 운영 수용시험은 별도 확인 필요.
+- [ ] 공통 MCP·REST 계약: 오류·페이징·범위·예산·작업 상태. 독립 MCP 제품 2종과 REST의 원격 검색·Context Pack·Task·인증 수명 및 검색→원문 조회 Workflow 검증 완료. 아래 지식 변경·외부 업무 실행의 운영 수용시험은 별도 확인 필요.
 - [ ] 수집·출처: 파일·URL·연결기, 원문 주소·시각·해시·버전·생성 주체, 중복/재시도 안전성.
 - [ ] 지식 변경: Agent 원문·Wiki·관계 제안, 차이·주장별 검증·자동 적용·보류·복구.
 - [ ] 사실 검증: 원문/인용·숫자/날짜/단위/대상/부정·출처 신뢰/시점·독립성·충돌·저장 직전 버전 검사. 검증 규칙/사유/행위자/작업 감사 기록.
@@ -36,7 +36,7 @@
 
 ## 확인된 배포 의존성
 
-대상은 `root@46.250.249.9`, `graph.cratos112.com`, `/opt/paikp`다. 기본 인증 실패는 프로젝트 전용 SSH 키를 명시하여 해결했으며 2026-10-09 두 차례 배포·보존 검증을 완료했다. 최신 운영 이미지는 `knowledge-479ced7-20261009-125221`이다. 아래 과거 절의 SSH 실패와 미배포 설명은 당시 상태다. 자격 증명이나 운영 데이터는 이 문서/소스에 저장하지 않는다.
+대상은 `root@46.250.249.9`, `graph.cratos112.com`, `/opt/paikp`다. 기본 인증 실패는 프로젝트 전용 SSH 키를 명시하여 해결했으며 2026-10-09 배포·보존 검증을 완료했다. 최신 운영 이미지는 `knowledge-8e03fec-20261009-133218`이다. 아래 과거 절의 SSH 실패와 미배포 설명은 당시 상태다. 자격 증명이나 운영 데이터는 이 문서/소스에 저장하지 않는다.
 
 ## 검증 기록
 
@@ -468,3 +468,14 @@
 - **보존·정리:** 최초 탐색·실패한 검증 스크립트 실행을 포함한 이전 릴리스 이름의 임시 연결 7개와 새 릴리스 검증 연결 2개는 모두 회수됐다. Token·원문 본문을 검증 결과 파일에 기록하지 않았다. 22:04 KST 서비스 healthy, SQLite 무결성, 문서 303건·버전 303건·Wiki 302건 및 기존 내용·상태 해시가 모두 배포 전과 일치했다. 백업과 환경 사본은 0600이며 사본 실행에 사용한 임시 환경 파일은 없다. Python 검증기 컴파일로 생성된 `scripts/__pycache__/verify-mcp-clients.cpython-311.pyc` 정리는 자동 승인 검토의 정책 차단으로 실행하지 못해 미추적 상태로 남겼다. 배포 묶음에는 포함하지 않았다.
 - **배포 근거:** `output/production-pagination-{before,rehearsal,deployment,after,final-state}.json`, 서버 `/opt/paikp/release-knowledge-479ced7-20261009-125221.json`. 최신 전체 데이터 백업은 `/opt/paikp/data-before-knowledge-479ced7-20261009-125221.tar.gz`이고 SHA-256은 `cb730a58b1b41b4ff95be2502a78749ad5764bb80ba8e8d597d53bb31e75efde`다. 이전 소스·Compose·이미지도 같은 릴리스 이름의 before 경로·태그에 보존했다.
 - **남은 범위:** 독립 MCP 제품 2종의 위 공통 시나리오는 완료했다. 모든 상용 Agent의 자동 등록·모든 도구 계약·실제 외부 LLM의 의미 품질·외부 업무 실행 결과를 검증한 것은 아니다. 원래 네 수용 흐름의 운영 검증, 일반 실행기와 남은 Workflow 동작·자동 보상, 나머지 구성 요소의 운영 준비 및 실제 연구·업무 자료 품질 평가를 계속한다. 사용자 CI·루트 잠금 파일 수정과 로컬 `.data`는 보존했고 **전체 목표는 진행 중**이다.
+
+
+### 읽기 도구 재시도와 단계 간 문서 참조 — 2026-10-09 22:39 KST
+
+- **재시도 보완:** 원격 분석만 지원하던 자동 재시도를 카탈로그의 `replay_policy: read`인 내장 도구까지 확장했다. `MODEL_TIMEOUT`, `MODEL_CONNECTION_FAILED`만 허용하며 기본 실행 횟수는 1회다. 설정하면 첫 실행을 포함해 최대 10회, 실패 후 최대 86,400초 대기를 적용한다. 실패 Task의 입력을 재사용하고 각 시도의 Task ID·`retry_of`·실패 코드·시각을 남긴다. DB 재연결 후에도 대기 시간을 유지하며, 계정·자료·도구 정의·Task 연결·기한을 재확인한다. 지식 변경·승인 대상 도구의 재시도는 준비 상태와 실행 단계에서 거절한다. UI에서 읽기 도구 재시도를 설정하고 변경 도구로 바꾸면 설정을 해제한다.
+- **운영에서 발견한 추가 결함:** 두 독립 클라이언트의 첫 Workflow 검사가 모두 실패했다. `document_id: ${steps.search.output.data.results[0].documentId}`를 정의 권한 검사에서 실재 문서 ID로 조회하여 생성 요청을 거절했다. 실패를 검사 스크립트 문제로 분류하거나 고정 ID로 우회하지 않았다. 정의와 실행 스냅샷의 정적 참조 검사에서 올바른 표현식만 실행 시점으로 미루도록 수정했다. 일반 Task·실행 입력·해석된 인수·결과의 권한 검사는 그대로 적용한다. 표현식과 섞인 고정 ID, 직렬화된 근거 JSON의 고정 참조, 버전만 동적인 원문 URI도 숨기지 않는다. 최초 실패는 `output/mcp-{inspector,fastmcp}-workflow-binding-failure.json`, `independent-workflow-clients-binding-failure.log`에 보존했다.
+- **테스트:** 재시도·실패 처리·원격 실행·화면·계약 등 13개 파일 148건을 먼저 통과했다. 첫 전체 검사는 704건 통과·검색 성능 측정 변동으로 1건 건너뜀이었고, 해당 성능 검사는 별도 재실행에서 통과했다. 문서 참조 결함 수정 후 관련 5개 파일 52건, 최종 전체 **107개 파일·707건 모두 통과**했다(273.61초, 실제 OCR 필수 설정). 최종 실행은 NFR-029도 포함하며 건너뛴 검사가 없다. 근거는 `output/workflow-resource-binding-full-tests.log`와 `.json`이다. 제품·평가 TypeScript, Vite 빌드와 diff 검사도 통과했다. 최종 UI JS는 `index-CYMgyesA.js` 567,762바이트, SHA-256 `4e7e83057a7f9300a9e9497954c0c78af85ea65de6000ed6affac7d3d6bb5052`; 기존 500KB 청크 권고는 남아 있다. 이번 UI 검사는 jsdom이며 별도 시각 브라우저 검수는 하지 않았다.
+- **실제 두 클라이언트:** MCP Inspector CLI 2.10.1과 FastMCP CLI 4.1.0에서 공개 운영 HTTPS를 사용했다. 세계사 public 자료로 제한하고 Workflow 권한을 더한 일회용 연결에서 도구 73개를 발견했다. 각 클라이언트로 Workflow 생성→준비 상태→검색→검색 결과 ID를 받은 원문 조회→완료까지 통과했다. MCP 시작 요청을 같은 키로 REST에 재전송해도 동일 실행 ID이며 두 단계가 각각 한 번만 실행됐다. MCP와 REST의 저장 결과도 일치했다. 기존 검색 페이지·근거·Context Pack 예산·Task 중복 방지·토큰 갱신·회수 검사까지 재통과했다. 결과는 `output/mcp-inspector-workflow-acceptance.json`, `mcp-fastmcp-workflow-acceptance.json`, `independent-workflow-clients-acceptance.log`다. 운영 모델 장애를 주입한 것은 아니며 재시도 장애·권한 변경·재시작은 격리 테스트에서 확인했다.
+- **배포:** 재시도 커밋 `b48958b`를 먼저 배포한 뒤 실제 클라이언트에서 발견한 결함을 수정했다. 최종 소스 `8e03fec123e2c372e8904f77cc2bc60d284fcdb1`, 릴리스 `knowledge-8e03fec-20261009-133218`, 아카이브 SHA-256 `c46638a88ac848b6036a89d4e5b87bb16e7daca6f4ba3a041be9983448d17d37`, 이미지 ID `sha256:ffacb6a38ae9efc48f2ac3f6f406f48fe98ff02aec8387d4f7cf02955bdaa2a1`. 두 번 모두 Linux 빌드·전체 데이터 백업·격리 사본의 새 버전 및 이전 이미지 복원을 검증했다. 최종 배포 시각은 **22:37:08 KST**다. 최신 전체 백업 `/opt/paikp/data-before-knowledge-8e03fec-20261009-133218.tar.gz`의 SHA-256은 `a2131dea447e8ffe4e07a4d836fb80bcf3bd9afba8d9d452fe44725ee3ef756b`다.
+- **최종 보존:** 22:39 KST 운영 healthy, 공개 HTTPS와 배포 JS/CSS 해시 확인, SQLite 무결성 통과. 이번 작업 시작 전과 비교해 문서 303건·버전 303건·Wiki 302건·내용/상태 해시·컬렉션·계정 정보가 모두 동일하다. 첫 실패와 최종 성공 검사에 쓴 임시 연결 4개는 전부 회수했으며 인증정보를 결과에 기록하지 않았다. 성공한 검사 Workflow 2개와 실행·감사 기록은 남긴다. 배포 근거는 `output/production-resource-binding-{before,build,rehearsal,deployment}.json`, `production-workflow-final-state.json` 및 서버 `/opt/paikp/release-knowledge-8e03fec-20261009-133218.json`이다. 최종 확인 보조 스크립트의 따옴표 구문 오류는 바로잡고 다시 실행하여 통과했으며 제품 오류에 포함하지 않는다.
+- **남은 범위:** 원래 네 수용 흐름 중 조회 Workflow의 운영 검증을 추가한 것이다. 지식 자동 반영·보류·갱신 및 외부 실행 결과의 운영 수용시험, 일반 실행기·남은 Workflow 동작·자동 보상, 구성 요소의 운영 준비와 실제 연구 자료 품질 평가를 계속해야 한다. **전체 개발·배포 목표는 진행 중**이다. 사용자 CI·루트 잠금 파일과 작업 중 별도로 나타난 `docs/README.md`, `docs/ONTOLOGY_IMPROVEMENT_PLAN.md` 변경 및 원래 `.data`를 보존했다.

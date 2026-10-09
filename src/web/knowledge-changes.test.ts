@@ -52,6 +52,18 @@ it('prevents generated-source relabeling and keeps a conflicting review draft av
   expect(host.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe('유지되어야 할 검토 내용입니다.');
 });
 
+it('distinguishes imported historical verification from the current unreviewed source', async () => {
+  vi.mocked(api).mockResolvedValue({source: {...source, imports: [{source_tenant_id: 'previous-workspace', package_id: 'pkg_transfer',
+    package_sha256: 'b'.repeat(64), imported_at: '2026-10-09', snapshot: {provenance: {trust_level: 'verified'},
+      reviews: [{id: 'old-review', reason: '이전 환경에서 원문을 확인했습니다.', reviewer_id: 'previous-reviewer'}]}}]}});
+  await act(async () => root.render(React.createElement(SourceProvenance, {document: {id: 'document-1', current_version: 1, can_update: true}})));
+  expect(host.querySelector('.source-status')!.textContent).toContain('미검토');
+  expect(host.querySelector<HTMLSelectElement>('[aria-label="출처 신뢰 상태"]')!.value).toBe('unreviewed');
+  expect(host.textContent).toContain('현재 환경의 출처 신뢰 상태는 별도로 검토합니다.');
+  expect(host.textContent).toContain('이전 환경에서 원문을 확인했습니다.');
+  expect(vi.mocked(api).mock.calls.filter(([, options]) => options?.method === 'PATCH')).toHaveLength(0);
+});
+
 it('shows every proposed paragraph and requires an explicit rollback action before sending it', async () => {
   vi.mocked(api).mockResolvedValue({ changes: [change], cursor: null, can_manage: true });
   await act(async () => root.render(React.createElement(KnowledgeChangeHistory)));

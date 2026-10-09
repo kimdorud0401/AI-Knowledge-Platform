@@ -275,6 +275,17 @@ CREATE TABLE IF NOT EXISTS source_provenance (
   updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_source_provenance_document ON source_provenance(tenant_id,document_id);
+CREATE TABLE IF NOT EXISTS source_imports (
+  tenant_id TEXT NOT NULL,
+  version_id TEXT NOT NULL,
+  source_tenant_id TEXT NOT NULL,
+  package_id TEXT NOT NULL,
+  package_sha256 TEXT NOT NULL,
+  snapshot_json TEXT NOT NULL,
+  imported_by TEXT NOT NULL,
+  imported_at TEXT NOT NULL,
+  PRIMARY KEY(tenant_id,version_id,source_tenant_id,package_sha256)
+);
 CREATE TABLE IF NOT EXISTS source_reviews (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,

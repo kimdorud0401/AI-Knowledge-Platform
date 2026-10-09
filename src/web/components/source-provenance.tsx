@@ -67,6 +67,14 @@ export function SourceProvenance({ document }: { document: Json }) {
         {source.original_url && <><dt>원문</dt><dd><a href={source.original_url} target="_blank" rel="noreferrer">원문 주소 열기</a></dd></>}
         <dt>원문 해시</dt><dd className="source-hash">{source.original_hash}</dd></dl>
       {source.reviews?.length > 0 && <details className="source-review-history"><summary>최근 출처 검토 이력</summary><ol>{source.reviews.map((review: Json) => <li key={review.id}><p>{review.reason}</p><small>{formatDate(review.created_at, true)} · {review.reviewer_id}</small></li>)}</ol></details>}
+      {source.imports?.length > 0 && <details className="source-review-history"><summary>패키지에서 가져온 출처 이력</summary>
+        <p>이전 환경의 검토 기록입니다. 현재 환경의 출처 신뢰 상태는 별도로 검토합니다.</p>
+        <ol>{source.imports.map((entry: Json) => <li key={`${entry.source_tenant_id}:${entry.package_sha256}`}>
+          <p>{trustNames[entry.snapshot?.provenance?.trust_level] || '미검토'} · {entry.source_tenant_id}</p>
+          <small>{formatDate(entry.imported_at, true)} · {entry.package_id}</small>
+          {entry.snapshot?.reviews?.map((review: Json) => <p key={review.id}>{review.reason} · {review.reviewer_id}</p>)}
+        </li>)}</ol>
+      </details>}
       {document.can_update && <details><summary>출처 검토·수정</summary><ReviewForm key={source.revision} source={source} documentId={document.id} onSaved={async () => {
         setNotice('출처 검토를 저장했습니다. 기존 자동 반영 지식은 변경된 출처를 다시 검증해야 합니다.'); await reload();
       }} /></details>}

@@ -54,7 +54,10 @@ export function getSourceProvenance(scope: EffectiveScope, documentId: string, v
   if (!row) return null;
   const reviews = getDb().prepare('SELECT id,reviewer_id,reason,created_at FROM source_reviews WHERE tenant_id=? AND version_id=? ORDER BY created_at DESC,id DESC LIMIT 20')
     .all(scope.tenantId, row.version_id);
-  return { ...row, derived_from: JSON.parse(row.derived_from_json), revision: provenanceRevision(row), reviews };
+  const imports = (getDb().prepare(`SELECT source_tenant_id,package_id,package_sha256,snapshot_json,imported_by,imported_at FROM source_imports
+    WHERE tenant_id=? AND version_id=? ORDER BY imported_at DESC,package_sha256 LIMIT 20`).all(scope.tenantId, row.version_id) as Row[])
+    .map(({snapshot_json, ...receipt}) => ({...receipt, snapshot: JSON.parse(snapshot_json)}));
+  return { ...row, derived_from: JSON.parse(row.derived_from_json), revision: provenanceRevision(row), reviews, imports };
 }
 function date(value: unknown, name: string): string | null {
   if (value === null || value === '') return null;

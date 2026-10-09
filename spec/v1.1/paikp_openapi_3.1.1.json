@@ -4033,6 +4033,7 @@
         ],
         "operationId": "exportKnowledgePackage",
         "summary": "Export a signed tenant or collection Knowledge Package",
+        "description": "Exports package format 1.1.0, including source origin and review history, derived proof lineage, deleted-evidence access metadata and active collection ontologies. A collection with external proof dependencies returns PACKAGE_PROVENANCE_SCOPE_INCOMPLETE (409). Permission-managed connector originals return PACKAGE_SOURCE_ACL_UNMAPPED (409) until destination identities can be mapped. The package contains knowledge metadata; original object files require a full backup transfer.",
         "parameters": [
           {
             "$ref": "#/components/parameters/idempotencyKey"
@@ -4118,6 +4119,7 @@
         ],
         "operationId": "importKnowledgePackage",
         "summary": "Validate and import a signed Knowledge Package",
+        "description": "Imported source reviews are archived as historical records. New source trust starts unreviewed; derived sources and verified Wiki/FAQ pages require local reverification. Existing destination provenance is preserved. Inconsistent ancestry or source identities reject the entire import. Source-containing format 1.0.0 packages return PACKAGE_PROVENANCE_UPGRADE_REQUIRED (409); re-export with format 1.1.0. Overwrite approval is bound to source provenance, lineage, import history and collection ontology state.",
         "parameters": [
           {
             "$ref": "#/components/parameters/idempotencyKey"
@@ -12555,6 +12557,7 @@
       "get": {
         "operationId": "getSourceProvenance",
         "summary": "Read original source identity, immutable hash, origin and reviewed trust for a document version",
+        "description": "Includes current-environment reviews and up to 20 imported historical snapshots in source.imports. Each import identifies the source tenant, signed package hash, previous origin/reviews/lineage and import time. Historical verification does not grant current source trust.",
         "parameters": [
           {
             "in": "query",

@@ -14,6 +14,9 @@ import {
   OntologyError,
 } from './ontology.js';
 import { canonicalJson } from './supplychain.js';
+import { PackageError } from './package-error.js';
+export { PackageError } from './package-error.js';
+import { collectPackageProvenance, validatePackageProvenance, importPackageProvenance, provenanceTransferTables } from './package-provenance.js';
 import type { Principal } from '../shared/types.js';
 
 type JsonRecord = Record<string, unknown>;
@@ -22,8 +25,8 @@ type PackageScope = { type: 'tenant'; collection_id?: never } | { type: 'collect
 type CompatibilityGrade = 'major' | 'minor' | 'patch';
 export type PackageMergeStrategy = 'skip' | 'overwrite';
 
-const PACKAGE_SCHEMA_VERSION = '1.0.0' as const;
-const PACKAGE_VERSION = '1.0.0' as const;
+const PACKAGE_SCHEMA_VERSION = '1.1.0' as const;
+const PACKAGE_VERSION = '1.1.0' as const;
 const SIGNATURE_ALGORITHM = 'HMAC-SHA256' as const;
 const SIGNATURE_PURPOSE = 'knowledge-package-manifest-v1';
 const EMPTY_HMAC = '0'.repeat(64);
@@ -38,9 +41,9 @@ export interface KnowledgePackageManifestSection {
 }
 
 export interface KnowledgePackageManifest {
-  schema_version: typeof PACKAGE_SCHEMA_VERSION;
+  schema_version: '1.0.0' | typeof PACKAGE_SCHEMA_VERSION;
   package_id: string;
-  package_version: typeof PACKAGE_VERSION;
+  package_version: '1.0.0' | typeof PACKAGE_VERSION;
   source_tenant_id: string;
   scope: PackageScope;
   created_at: string;
@@ -82,19 +85,6 @@ export interface PackageVerification {
   findings: PackageIntegrityFinding[];
 }
 
-export class PackageError extends Error {
-  constructor(
-    public readonly status: number,
-    public readonly code: string,
-    message: string,
-    public readonly details: JsonRecord = {},
-    public readonly title = 'Knowledge package request failed',
-  ) {
-    super(message);
-    this.name = 'PackageError';
-  }
-}
-
 const manifestSchema = {
   type: 'object',
   required: [
@@ -102,9 +92,9 @@ const manifestSchema = {
     'ontology_version', 'compatibility_grade', 'sections', 'signature',
   ],
   properties: {
-    schema_version: { const: PACKAGE_SCHEMA_VERSION },
+    schema_version: { enum: ['1.0.0', PACKAGE_SCHEMA_VERSION] },
     package_id: { type: 'string', pattern: '^pkg_[A-Za-z0-9]+$' },
-    package_version: { const: PACKAGE_VERSION },
+    package_version: { enum: ['1.0.0', PACKAGE_VERSION] },
     source_tenant_id: { type: 'string', minLength: 1, maxLength: 256 },
     scope: {
       type: 'object',
@@ -302,13 +292,14 @@ function countSection(name: SectionName, section: unknown): number {
   const value = section as JsonRecord;
   if (name === 'ontology') {
     return (Array.isArray(value.extensions) ? value.extensions.length : 0)
-      + (Array.isArray(value.versions) ? value.versions.length : 0);
+      + (Array.isArray(value.versions) ? value.versions.length : 0)
+      + (Array.isArray(value.collection_ontologies) ? value.collection_ontologies.length : 0);
   }
   if (name === 'knowledge') {
     const provenance = value.provenance as JsonRecord | undefined;
     return ['entities', 'entity_aliases', 'relations', 'statements'].reduce(
       (total, key) => total + (Array.isArray(value[key]) ? value[key].length : 0), 0,
-    ) + ['documents', 'document_versions', 'fragments', 'evidence'].reduce(
+    ) + ['documents', 'document_versions', 'fragments', 'evidence', ...provenanceTransferTables].reduce(
       (total, key) => total + (Array.isArray(provenance?.[key]) ? (provenance?.[key] as unknown[]).length : 0), 0,
     );
   }
@@ -372,6 +363,12 @@ function packageSections(tenantId: string, collectionId?: string): Record<Sectio
       extensions: (Array.isArray(ontology.extensions) ? ontology.extensions : [])
         .filter((extension) => extension && typeof extension === 'object' && (extension as JsonRecord).status === 'applied'),
       versions: ontology.versions,
+      collection_ontologies: collectionId ? [] : scoped.collections.flatMap(collection => {
+        const packageId = activeOntologyPackForCollection(tenantId, String(collection.id));
+        if (!packageId) return [];
+        const pack = getDb().prepare('SELECT name,description,state_json FROM ontology_packs WHERE tenant_id=? AND id=?').get(tenantId, packageId) as StoredRow;
+        return [{collection_id: collection.id, source_pack_id: packageId, name: pack.name, description: pack.description, state: parseJson(pack.state_json, {})}];
+      }),
     },
     knowledge: {
       entities: scoped.entities.map(parsedEntity),
@@ -383,6 +380,7 @@ function packageSections(tenantId: string, collectionId?: string): Record<Sectio
         document_versions: scoped.versions,
         fragments: scoped.fragments,
         evidence: scoped.evidence,
+        ...collectPackageProvenance(tenantId, scoped.documents, scoped.versions, scoped.fragments, scoped.evidence),
       },
     },
     pages: {
@@ -415,7 +413,7 @@ function packageSections(tenantId: string, collectionId?: string): Record<Sectio
         default_security_label: 'internal',
         deny_by_default: true,
         visible_statuses: ['published', 'approved', 'validated'],
-        policy_versions: ['knowledge-access@1.1.0', 'existence-leak@1.0.0'],
+        policy_versions: ['knowledge-access@1.3.0', 'existence-leak@1.1.0'],
       },
     },
   };
@@ -609,6 +607,18 @@ function validatePackage(input: unknown): { document: KnowledgePackageDocument; 
     }
   }
   const ontologySection = sectionRecord(decoded.document, 'ontology');
+  if (decoded.document.manifest.schema_version === '1.1.0') {
+    if (!Array.isArray(ontologySection.collection_ontologies)) throw new PackageError(400, 'PACKAGE_MANIFEST_INVALID', 'Collection ontology records are required.');
+    const collectionIds = new Set(recordArray(sectionRecord(decoded.document, 'policies').collections).map(row => row.id));
+    const seen = new Set<string>();
+    for (const value of ontologySection.collection_ontologies) {
+      const row = plainJsonRecord(value);
+      if (typeof row.collection_id !== 'string' || !collectionIds.has(row.collection_id) || seen.has(row.collection_id)
+        || typeof row.source_pack_id !== 'string' || !row.state || typeof row.state !== 'object' || Array.isArray(row.state)
+        || decoded.document.manifest.scope.type === 'collection') throw new PackageError(400, 'PACKAGE_MANIFEST_INVALID', 'Collection ontology scope is invalid.');
+      seen.add(row.collection_id);
+    }
+  }
   const ontologyState = ontologySection.state;
   if (String(ontologySection.current_version || '') !== decoded.document.manifest.ontology_version
     || !ontologyState || typeof ontologyState !== 'object' || Array.isArray(ontologyState)) {
@@ -622,6 +632,7 @@ function validatePackage(input: unknown): { document: KnowledgePackageDocument; 
     }
   }
   const manifest = decoded.document.manifest;
+  if (manifest.schema_version !== manifest.package_version) throw new PackageError(400, 'PACKAGE_MANIFEST_INVALID', 'Package schema and format versions must match.');
   const key = configuredTenantKeyResolver(manifest.signature.key_reference, manifest.signature.key_version);
   if (!key) throw new PackageError(503, 'PACKAGE_SIGNING_KEY_UNAVAILABLE', 'The package signing key is unavailable.');
   if (!verifyTenantArtifactSignature(manifestSigningBytes(manifest), manifest.signature.hmac, key, {
@@ -647,6 +658,7 @@ function validatePackage(input: unknown): { document: KnowledgePackageDocument; 
       })),
     });
   }
+  validatePackageProvenance(provenance, manifest.source_tenant_id, manifest.schema_version === '1.1.0');
   return decoded;
 }
 
@@ -699,6 +711,10 @@ function assertImportablePackage(input: unknown): { document: KnowledgePackageDo
       tampered ? 'The knowledge package signature or signed section digests are invalid.' : verification.findings[0]?.message || 'The package is invalid.',
       { findings: verification.findings },
     );
+  }
+  if (verification.document.manifest.schema_version === '1.0.0'
+    && recordArray(plainJsonRecord(sectionRecord(verification.document, 'knowledge').provenance).document_versions).length) {
+    throw new PackageError(409, 'PACKAGE_PROVENANCE_UPGRADE_REQUIRED', 'This older package omits source authorship and proof ancestry. Re-export its sources with package format 1.1.0 before importing.');
   }
   const serialized = canonicalJson(verification.document);
   return {
@@ -784,6 +800,14 @@ function importTargetStateSha256(tenantId: string): string {
     { table: 'document_versions', order: 'id' },
     { table: 'fragments', order: 'id' },
     { table: 'evidence', order: 'id' },
+    { table: 'source_provenance', order: 'version_id' },
+    { table: 'source_reviews', order: 'id' },
+    { table: 'verified_source_versions', order: 'version_id' },
+    { table: 'verified_source_links', order: 'version_id,evidence_id' },
+    { table: 'deleted_evidence_access', order: 'evidence_id' },
+    { table: 'source_imports', order: 'version_id,source_tenant_id,package_sha256' },
+    { table: 'ontology_packs', order: 'id' },
+    { table: 'ontology_pack_versions', order: 'id' },
     { table: 'entities', order: 'id' },
     { table: 'entity_aliases', order: 'entity_id, normalized_alias' },
     { table: 'relations', order: 'id' },
@@ -864,6 +888,21 @@ function insertRows(
 function tenantOwnsId(table: string, tenantId: string, value: unknown): boolean {
   if (value == null || value === '') return false;
   return Boolean(getDb().prepare(`SELECT 1 FROM ${table} WHERE tenant_id = ? AND id = ?`).get(tenantId, String(value)));
+}
+
+function ontologyForKnowledgeRow(tenantId: string, row: StoredRow, fallback?: string): string | undefined {
+  let evidenceId: string | number | null | undefined = row.evidence_id || jsonArray(row.evidence_ids_json)[0];
+  const subject = !evidenceId && (row.subject_id || row.source_id) ? getDb().prepare('SELECT * FROM entities WHERE tenant_id=? AND id=?')
+    .get(tenantId, String(row.subject_id || row.source_id)) as StoredRow | undefined : undefined;
+  evidenceId ||= subject?.evidence_id;
+  const anchor = subject || row;
+  const sourceId = anchor.type === 'Document' ? anchor.external_id : typeof anchor.external_id === 'string' && anchor.external_id.startsWith('document-knowledge:')
+    ? anchor.external_id.split(':')[1] : undefined;
+  const collection = evidenceId ? getDb().prepare(`SELECT d.collection_id FROM evidence e JOIN documents d ON d.tenant_id=e.tenant_id AND d.id=e.document_id
+    WHERE e.tenant_id=? AND e.id=? UNION ALL SELECT d.collection_id FROM deleted_evidence_access e JOIN documents d ON d.tenant_id=e.tenant_id AND d.id=e.document_id
+    WHERE e.tenant_id=? AND e.evidence_id=? LIMIT 1`).get(tenantId, String(evidenceId), tenantId, String(evidenceId)) as StoredRow | undefined
+    : sourceId ? getDb().prepare('SELECT collection_id FROM documents WHERE tenant_id=? AND id=?').get(tenantId, sourceId) as StoredRow | undefined : undefined;
+  return collection ? activeOntologyPackForCollection(tenantId, String(collection.collection_id)) || fallback : fallback;
 }
 
 function rebuildFragmentIndexes(tenantId: string, rows: StoredRow[]): number {
@@ -1005,10 +1044,11 @@ function applyPackageDocument(input: {
     const applied: JsonRecord = {};
     const sourceState = ontology.state ?? (ontology.effective as JsonRecord | undefined)?.extension_state;
     const ontologyPackageId = input.document.manifest.scope.type === 'collection'
-      ? input.document.manifest.package_id : undefined;
+      ? activeOntologyPackForCollection(input.tenantId, input.document.manifest.scope.collection_id)
+        || `opack_${sha256(`${input.tenantId}:${input.document.manifest.source_tenant_id}:${input.document.manifest.scope.collection_id}`).slice(0, 24)}` : undefined;
     if (input.document.manifest.scope.type === 'collection' && input.document.manifest.scope.collection_id) {
       applied.ontology_versions = applyOntologyPackImport(
-        input.tenantId, input.principalId, input.document.manifest.package_id,
+        input.tenantId, input.principalId, ontologyPackageId!,
         input.document.manifest.scope.collection_id, sourceState, input.strategy === 'overwrite',
       );
     } else {
@@ -1018,6 +1058,14 @@ function applyPackageDocument(input: {
     }
     const collectionRows = recordArray(policies.collections);
     applied.collections = insertRows('collections', collectionRows, { tenantId: input.tenantId });
+    let collectionOntologies = 0;
+    for (const row of recordArray(ontology.collection_ontologies)) {
+      if (!tenantOwnsId('collections', input.tenantId, row.collection_id)) continue;
+      const packId = activeOntologyPackForCollection(input.tenantId, String(row.collection_id))
+        || `opack_${sha256(`${input.tenantId}:${input.document.manifest.source_tenant_id}:${row.source_pack_id}`).slice(0, 24)}`;
+      collectionOntologies += applyOntologyPackImport(input.tenantId, input.principalId, packId, String(row.collection_id), row.state, input.strategy === 'overwrite');
+    }
+    applied.collection_ontologies = collectionOntologies;
     const policyRows = recordArray(policies.collection_policies)
       .filter((row) => tenantOwnsId('collections', input.tenantId, row.collection_id));
     applied.collection_policies = insertRows('collection_policies', policyRows, {
@@ -1042,11 +1090,13 @@ function applyPackageDocument(input: {
       && tenantOwnsId('fragments', input.tenantId, row.fragment_id)
     ));
     applied.evidence = insertRows('evidence', evidenceRows, { tenantId: input.tenantId });
+    applied.provenance = importPackageProvenance(provenance, {tenantId: input.tenantId, principalId: input.principalId,
+      sourceTenantId: input.document.manifest.source_tenant_id, packageId: input.document.manifest.package_id, packageHash: input.packageHash});
     const entityRows = recordArray(knowledge.entities).filter((row) => (
       !row.evidence_id || tenantOwnsId('evidence', input.tenantId, row.evidence_id)
     ));
     for (const row of entityRows) {
-      try { assertOntologyEntity(input.tenantId, row, ontologyPackageId); } catch (error) {
+      try { assertOntologyEntity(input.tenantId, row, ontologyForKnowledgeRow(input.tenantId, row, ontologyPackageId)); } catch (error) {
         if (error instanceof OntologyError) throw new PackageError(422, 'PACKAGE_ONTOLOGY_INVALID', `Entity ${String(row.id || '')}: ${error.message}`);
         throw error;
       }
@@ -1063,7 +1113,7 @@ function applyPackageDocument(input: {
       && (!row.evidence_id || tenantOwnsId('evidence', input.tenantId, row.evidence_id))
     ));
     for (const row of relationRows) {
-      try { assertOntologyRelation(input.tenantId, row, ontologyPackageId); } catch (error) {
+      try { assertOntologyRelation(input.tenantId, row, ontologyForKnowledgeRow(input.tenantId, row, ontologyPackageId)); } catch (error) {
         if (error instanceof OntologyError) throw new PackageError(422, 'PACKAGE_ONTOLOGY_INVALID', `Relation ${String(row.id || '')}: ${error.message}`);
         throw error;
       }
@@ -1082,7 +1132,7 @@ function applyPackageDocument(input: {
           ...row,
           evidence_ids: jsonArray(row.evidence_ids ?? row.evidence_ids_json),
           artifact_ids: jsonArray(row.artifact_ids ?? row.artifact_ids_json),
-        }, ontologyPackageId);
+        }, ontologyForKnowledgeRow(input.tenantId, row, ontologyPackageId));
       } catch (error) {
         if (error instanceof OntologyError) throw new PackageError(422, 'PACKAGE_ONTOLOGY_INVALID', `Statement ${String(row.id || '')}: ${error.message}`);
         throw error;
@@ -1121,7 +1171,8 @@ function applyPackageDocument(input: {
       const sourceCategoryId = String(row.category_id || '');
       const mappedCategoryId = categoryIdMap.get(sourceCategoryId)
         || (sourceCategoryId && tenantOwnsId('wiki_categories', input.tenantId, sourceCategoryId) ? sourceCategoryId : null);
-      const page = { ...row, category_id: mappedCategoryId };
+      // A transferred verification is historical metadata, not a fact check in this tenant.
+      const page = { ...row, category_id: mappedCategoryId, ...(row.generator_version === 'verified-change@1.0.0' ? {stale: 1} : {}) };
       const existingOwner = getDb().prepare('SELECT tenant_id FROM materialized_pages WHERE id = ?').get(String(row.id || '')) as { tenant_id: string } | undefined;
       const slugCollision = getDb().prepare('SELECT id FROM materialized_pages WHERE tenant_id = ? AND page_type = ? AND slug = ?')
         .get(input.tenantId, String(row.page_type || 'wiki'), String(row.slug || '')) as { id: string } | undefined;

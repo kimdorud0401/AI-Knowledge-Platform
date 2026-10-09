@@ -194,7 +194,7 @@ function registeredMentionRows(tenantId:string,mentionIds:string[]):Map<string,R
  // Read the binding, mention and current source together. These are the same
  // identity constraints used at registration; the attested payload is still
  // checked separately against the current ontology and source provenance.
- const rows=prepareRead(`SELECT b.mention_id AS resolved_mention_id,e.* FROM entity_mention_bindings b
+ const rows=prepareRead(`SELECT json_group_array(b.mention_id) AS resolved_mention_ids,e.* FROM entity_mention_bindings b
   JOIN entities m ON m.tenant_id=b.tenant_id AND m.id=b.mention_id
   JOIN entities e ON e.tenant_id=b.tenant_id AND e.id=b.entity_id
   JOIN entity_identities i ON i.tenant_id=e.tenant_id AND i.entity_id=e.id
@@ -204,13 +204,13 @@ function registeredMentionRows(tenantId:string,mentionIds:string[]):Map<string,R
   JOIN documents d ON d.tenant_id=a.tenant_id AND d.id=a.document_id AND v.document_id=d.id
   WHERE b.tenant_id=? AND b.mention_id IN (${mentionIds.map(()=>'?').join(',')}) AND d.status IN ('published','approved','validated') AND d.current_version=v.version
    AND f.version_id=b.version_id AND d.id=b.document_id AND m.name=b.name AND m.name=e.name AND m.type=e.type AND m.status='published'
-   AND COALESCE(m.project_id,'')=COALESCE(e.project_id,'') AND i.collection_id=d.collection_id AND i.project_id=COALESCE(d.project_id,'')`)
+   AND COALESCE(m.project_id,'')=COALESCE(e.project_id,'') AND i.collection_id=d.collection_id AND i.project_id=COALESCE(d.project_id,'')
+  GROUP BY e.id`)
   .all(tenantId,...mentionIds) as Row[];
- // One SQL result can contain many mentions of the same canonical payload.
- const current=new Map<string,boolean>();
- return new Map(rows.flatMap(({resolved_mention_id,...entity})=>{
-  if(!current.has(entity.id))current.set(entity.id,registeredEntityCurrent(entity));
-  return current.get(entity.id)?[[String(resolved_mention_id),entity] as const]:[];
+ // Return each canonical payload once from SQL, preserving every valid binding.
+ return new Map(rows.flatMap(({resolved_mention_ids,...entity})=>{
+  if(!registeredEntityCurrent(entity))return [];
+  return (JSON.parse(resolved_mention_ids) as string[]).map(mentionId=>[mentionId,{...entity}] as const);
  }));
 }
 

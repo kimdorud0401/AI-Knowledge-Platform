@@ -2,6 +2,7 @@ import {getDb} from './db.js';
 import type {DatabaseSync,StatementSync} from 'node:sqlite';
 import {config} from './config.js';
 import {sha256} from './id.js';
+import {serialize} from 'node:v8';
 
 interface ReadContext {
   tenantId:string; db:DatabaseSync; entries:Map<string,unknown>; generation:number; depth:number;
@@ -13,8 +14,9 @@ interface ReadContext {
 // Only a synchronous read owns this context. It never survives an await or a
 // request boundary, and contains no application-wide authorization cache.
 let context:ReadContext|undefined;
-type ProofRecord={revision:unknown;createdAt:number;expiresAt:number;realm:string;value:unknown};
-const proofCaches=new WeakMap<DatabaseSync,Map<string,ProofRecord>>();
+type ProofRecord={revision:unknown;createdAt:number;expiresAt:number;realm:string;value:unknown;bytes:number};
+const proofCaches=new WeakMap<DatabaseSync,{records:Map<string,ProofRecord>;bytes:number}>();
+const proofByteLimit=8*1024*1024;
 const copy=<T>(value:T):T=>{
   if(value===null||typeof value!=='object')return value;
   const prototype=Object.getPrototypeOf(value);
@@ -75,14 +77,23 @@ export function memoKnowledgeProof<T>(tenantId:string,namespace:string,inputs:un
       state.db.prepare('SELECT revision FROM graph_search_revisions WHERE tenant_id=?').get(tenantId)?.revision??0,
       state.db.prepare('PRAGMA schema_version').get()!.schema_version]);
     let cache=proofCaches.get(state.db);
-    if(!cache){cache=new Map();proofCaches.set(state.db,cache);}
-    const key=JSON.stringify([tenantId,namespace,sha256(JSON.stringify(inputs))]),saved=cache.get(key),now=Date.now();
+    if(!cache){cache={records:new Map(),bytes:0};proofCaches.set(state.db,cache);}
+    const key=JSON.stringify([tenantId,namespace,sha256(JSON.stringify(inputs))]),saved=cache.records.get(key),now=Date.now();
     if(saved&&saved.revision===state.proofRevision&&saved.realm===state.realm&&now>=saved.createdAt&&now<saved.expiresAt) {
-      cache.delete(key);cache.set(key,saved);return copy(saved.value) as T;
+      cache.records.delete(key);cache.records.set(key,saved);return copy(saved.value) as T;
     }
     const value=read();
-    cache.set(key,{revision:state.proofRevision,createdAt:now,expiresAt:state.expiresAt,realm:state.realm,value:copy(value)});
-    if(cache.size>1024)cache.delete(cache.keys().next().value!);
+    const previous=cache.records.get(key);
+    if(previous){cache.records.delete(key);cache.bytes-=previous.bytes;}
+    const bytes=Buffer.byteLength(key)+serialize(value).byteLength;
+    if(bytes<=proofByteLimit) {
+      cache.records.set(key,{revision:state.proofRevision,createdAt:now,expiresAt:state.expiresAt,realm:state.realm,value:copy(value),bytes});
+      cache.bytes+=bytes;
+      while(cache.records.size>1024||cache.bytes>proofByteLimit) {
+        const oldest=cache.records.keys().next().value!;
+        cache.bytes-=cache.records.get(oldest)!.bytes;cache.records.delete(oldest);
+      }
+    }
     return value;
   });
 }

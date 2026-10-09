@@ -12,6 +12,23 @@ import {createFixture} from '../../eval/ontology-fixture.js';
 import {resolveRegisteredMentions} from './entity-identities.js';
 
 afterEach(()=>vi.useRealTimers());
+it('bounds retained proof payloads and evicts least recently used entries',()=>{
+  const tenantId=id('proof_bytes'),calls=new Map<string,number>();
+  const read=(key:string,size:number)=>withKnowledgeSnapshot(tenantId,()=>memoKnowledgeProof(tenantId,'payload-size',key,()=>{
+    calls.set(key,(calls.get(key)||0)+1);return new Map([[key,'x'.repeat(size)]]);
+  }),()=>{});
+  read('small',8);read('small',8);expect(calls.get('small')).toBe(1);
+  read('oversized',9*1024*1024);read('oversized',9*1024*1024);expect(calls.get('oversized')).toBe(2);
+  read('first',5*1024*1024);read('second',5*1024*1024);read('first',5*1024*1024);
+  expect(calls.get('first')).toBe(2);
+  const parent=()=>withKnowledgeSnapshot(tenantId,()=>memoKnowledgeProof(tenantId,'payload-size','parent',()=>{
+    read('child',5*1024*1024);return new Map([['parent','x'.repeat(5*1024*1024)]]);
+  }),()=>{});
+  parent();
+  getDb().prepare('INSERT INTO graph_search_revisions VALUES (?,1) ON CONFLICT(tenant_id) DO UPDATE SET revision=revision+1').run(tenantId);
+  parent();read('child',5*1024*1024);expect(calls.get('child')).toBe(3);
+});
+
 it('keeps many mentions of one registration distinct when bindings and source trust change',async()=>{
   const oldMode=config.authMode;config.authMode='local';
   const external=new DatabaseSync(config.databasePath);
@@ -25,6 +42,37 @@ it('keeps many mentions of one registration distinct when bindings and source tr
     const hub=registration.instances.find(row=>row.name==='Server Hub')!;
     const mentions=f.db.prepare('SELECT mention_id FROM entity_mention_bindings WHERE tenant_id=? AND entity_id=?').all(f.tenantId,hub.id).map(row=>String(row.mention_id));
     expect(mentions).toHaveLength(2);
+    let bindingReads=0;
+    const prototype=Object.getPrototypeOf(f.db.prepare('SELECT 1')),all=prototype.all;
+    const spy=vi.spyOn(prototype,'all').mockImplementation(function(this:{sourceSQL:string},...args:unknown[]){
+      if(this.sourceSQL.includes('json_group_array(b.mention_id)'))bindingReads++;
+      return all.apply(this,args);
+    });
+    const snapshot=()=>withKnowledgeSnapshot(f.tenantId,()=>{
+      const mapped=resolveRegisteredMentions(f.tenantId,mentions);
+      return {mapped,visible:[...mapped.values()].every(row=>entityVisible(f.scope,row))};
+    },()=>{});
+    try {
+      expect(snapshot().visible).toBe(true);const reads=bindingReads;
+      expect(reads).toBeGreaterThan(0);
+      const saved=snapshot();expect(saved.visible).toBe(true);expect(bindingReads).toBe(reads);
+      saved.mapped.get(mentions[0])!.name='Caller edit';
+      expect(snapshot().mapped.get(mentions[0])!.name).toBe('Server Hub');
+      external.prepare("INSERT INTO connector_items VALUES (?,?,?, ?,NULL,1,'now','now')")
+        .run(f.tenantId,'test-connector','test-item',registration.inventory.documentId);
+      expect(snapshot().visible).toBe(false);expect(bindingReads).toBe(reads);
+      external.prepare('DELETE FROM connector_items WHERE tenant_id=?').run(f.tenantId);
+      expect(snapshot().visible).toBe(true);
+      const binding=f.db.prepare('SELECT * FROM entity_mention_bindings WHERE tenant_id=? AND mention_id=?').get(f.tenantId,mentions[0])!;
+      external.prepare('DELETE FROM entity_mention_bindings WHERE tenant_id=? AND mention_id=?').run(f.tenantId,mentions[0]);
+      expect([...snapshot().mapped.keys()]).toEqual([mentions[1]]);expect(bindingReads).toBeGreaterThan(reads);
+      external.prepare(`INSERT INTO entity_mention_bindings(${Object.keys(binding).join(',')}) VALUES(${Object.keys(binding).map(()=>'?').join(',')})`).run(...Object.values(binding));
+      expect(snapshot().mapped.size).toBe(2);
+      external.prepare("UPDATE source_provenance SET trust_level='unreviewed' WHERE tenant_id=? AND document_id=?").run(f.tenantId,registration.inventory.documentId);
+      expect(snapshot().mapped.size).toBe(0);
+      external.prepare("UPDATE source_provenance SET trust_level='verified' WHERE tenant_id=? AND document_id=?").run(f.tenantId,registration.inventory.documentId);
+      expect(snapshot().mapped.size).toBe(2);
+    }finally{spy.mockRestore();}
     withKnowledgeRead(f.tenantId,()=>{
       expect([...resolveRegisteredMentions(f.tenantId,mentions).values()].map(row=>row.id)).toEqual([hub.id,hub.id]);
       external.prepare('DELETE FROM entity_mention_bindings WHERE tenant_id=? AND mention_id=?').run(f.tenantId,mentions[0]);

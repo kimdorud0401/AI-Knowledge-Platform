@@ -191,6 +191,11 @@ export function resolveRegisteredMentions(tenantId:string,mentionIds:string[]):M
  });
 }
 function registeredMentionRows(tenantId:string,mentionIds:string[]):Map<string,Row> {
+ const rows=memoKnowledgeProof(tenantId,'registered-mention-bindings',mentionIds,()=>registeredMentionRowsUncached(tenantId,mentionIds));
+ return new Map(rows.flatMap(({resolved_mention_ids,...entity})=>
+  (JSON.parse(resolved_mention_ids) as string[]).map(mentionId=>[mentionId,{...entity}] as const)));
+}
+function registeredMentionRowsUncached(tenantId:string,mentionIds:string[]):Row[] {
  // Read the binding, mention and current source together. These are the same
  // identity constraints used at registration; the attested payload is still
  // checked separately against the current ontology and source provenance.
@@ -207,11 +212,8 @@ function registeredMentionRows(tenantId:string,mentionIds:string[]):Map<string,R
    AND COALESCE(m.project_id,'')=COALESCE(e.project_id,'') AND i.collection_id=d.collection_id AND i.project_id=COALESCE(d.project_id,'')
   GROUP BY e.id`)
   .all(tenantId,...mentionIds) as Row[];
- // Return each canonical payload once from SQL, preserving every valid binding.
- return new Map(rows.flatMap(({resolved_mention_ids,...entity})=>{
-  if(!registeredEntityCurrent(entity))return [];
-  return (JSON.parse(resolved_mention_ids) as string[]).map(mentionId=>[mentionId,{...entity}] as const);
- }));
+ // Retain each attested payload once; callers receive separate rows per binding.
+ return rows.filter(entity=>registeredEntityCurrent(entity));
 }
 
 export function identityEvidenceBound(entity:Row,evidenceIds:string[]):boolean {

@@ -9,8 +9,32 @@ import {AuthorizationService} from './authz.js';
 import {evidenceVisible,relationVisible,entityVisible,prefetchEvidenceVisibility} from './knowledge-visibility.js';
 import {prefetchRelationVisibility} from './structured-knowledge.js';
 import {createFixture} from '../../eval/ontology-fixture.js';
+import {resolveRegisteredMentions} from './entity-identities.js';
 
 afterEach(()=>vi.useRealTimers());
+it('keeps many mentions of one registration distinct when bindings and source trust change',async()=>{
+  const oldMode=config.authMode;config.authMode='local';
+  const external=new DatabaseSync(config.databasePath);
+  try {
+    const f=createFixture('shared-registration'),docs=[];
+    for(const name of ['Server A','Server B']) {
+      const text=`${name} depends on Server Hub.`,source=await f.upload(text,name);
+      f.review(source.documentId);docs.push({documentId:source.documentId,text});
+    }
+    const registration=await f.register(['Server A','Server B','Server Hub'],docs);await f.settle();
+    const hub=registration.instances.find(row=>row.name==='Server Hub')!;
+    const mentions=f.db.prepare('SELECT mention_id FROM entity_mention_bindings WHERE tenant_id=? AND entity_id=?').all(f.tenantId,hub.id).map(row=>String(row.mention_id));
+    expect(mentions).toHaveLength(2);
+    withKnowledgeRead(f.tenantId,()=>{
+      expect([...resolveRegisteredMentions(f.tenantId,mentions).values()].map(row=>row.id)).toEqual([hub.id,hub.id]);
+      external.prepare('DELETE FROM entity_mention_bindings WHERE tenant_id=? AND mention_id=?').run(f.tenantId,mentions[0]);
+      expect([...resolveRegisteredMentions(f.tenantId,mentions).keys()]).toEqual([mentions[1]]);
+      external.prepare("UPDATE source_provenance SET trust_level='unreviewed' WHERE tenant_id=? AND document_id=?").run(f.tenantId,registration.inventory.documentId);
+      expect(resolveRegisteredMentions(f.tenantId,mentions).size).toBe(0);
+    });
+  }finally {external.close();config.authMode=oldMode;}
+});
+
 it('retries bulk evidence reads when document access changes between loading and checking rows',async()=>{
   const tenantId=id('bulk_read'),collectionId=id('collection');
   const scope=AuthorizationService.resolveScope({tenantId,principalId:'reader',displayName:'Reader',roles:['employee'],collectionIds:[collectionId],projectIds:[],clearance:'internal',locale:'en'});

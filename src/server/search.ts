@@ -228,9 +228,11 @@ export function buildQueryPlan(query: string, scope: EffectiveScope, options: Se
   const focusedAliases=exactAliases.filter(match=>match.spans.some(([start,end])=>!spans.some(([outerStart,outerEnd])=>
     outerStart<=start&&outerEnd>=end&&outerEnd-outerStart>end-start)));
   const registrations=resolveRegisteredMentions(scope.tenantId,focusedAliases.map(({row})=>String(row.entity_id)));
+  const visibleRegistrations=new Set([...new Map([...registrations.values()].map(entity=>[String(entity.id),entity])).values()]
+    .filter(entity=>entityVisible(scope,entity)).map(entity=>String(entity.id)));
   const focusedIds=[...new Set(focusedAliases.map(({row})=>{
     const registered=registrations.get(String(row.entity_id));
-    return registered&&entityVisible(scope,registered)?String(registered.id):String(row.entity_id);
+    return registered&&visibleRegistrations.has(String(registered.id))?String(registered.id):String(row.entity_id);
   }))];
   const ontologyEntityRows = ontology.classNames.length && !(mode==='C'&&focusedIds.length)
     ? prepareRead(`SELECT e.*, ev.document_id AS source_document_id FROM entities e

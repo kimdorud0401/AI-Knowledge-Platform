@@ -206,7 +206,12 @@ function registeredMentionRows(tenantId:string,mentionIds:string[]):Map<string,R
    AND f.version_id=b.version_id AND d.id=b.document_id AND m.name=b.name AND m.name=e.name AND m.type=e.type AND m.status='published'
    AND COALESCE(m.project_id,'')=COALESCE(e.project_id,'') AND i.collection_id=d.collection_id AND i.project_id=COALESCE(d.project_id,'')`)
   .all(tenantId,...mentionIds) as Row[];
- return new Map(rows.flatMap(({resolved_mention_id,...entity})=>registeredEntityCurrent(entity)?[[String(resolved_mention_id),entity] as const]:[]));
+ // One SQL result can contain many mentions of the same canonical payload.
+ const current=new Map<string,boolean>();
+ return new Map(rows.flatMap(({resolved_mention_id,...entity})=>{
+  if(!current.has(entity.id))current.set(entity.id,registeredEntityCurrent(entity));
+  return current.get(entity.id)?[[String(resolved_mention_id),entity] as const]:[];
+ }));
 }
 
 export function identityEvidenceBound(entity:Row,evidenceIds:string[]):boolean {

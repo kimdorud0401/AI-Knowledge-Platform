@@ -749,3 +749,20 @@ MCP 생성은 `{definition, request_key}`, 수정은 `{workflow_id, definition, 
 마지막 배포 기준은 사용자가 합친 결과와 별도로 보존하므로 다음 배포에서도 개인 메모를 유지한다. 기존 지식팩의 기준은 실제 설치 당시의 해시가 맞는 이력으로만 복원한다. 확인할 수 없는 기준과 삭제된 자료는 자동 병합하지 않는다. 비교 당시 원문과 Wiki 근거의 접근 제한은 이후 이력 조회에도 적용한다.
 
 미리보기의 근거 탐색은 원문 문장 일치를 사용하며 중복을 제거한 요약·본문의 첫 50줄, 현재 원문 조각 최대 5,001개, 원문 합계 200만 자 안에서 수행한다. Agent가 재서술한 줄의 근거를 직접 제출하면 위 의미 검토 경로를 적용한다. 줄 단위 주장이 4~4,000자를 벗어나거나 복잡한 서식·충분한 근거가 없는 경우 보류한다. 본문은 100만 자 이내, 저장 문단은 각 20,000자 및 총 100개 이내이며 기존 문단 경계로만 나눈다. 제목이 바뀌면 원문 제목 또는 검증한 주장과 대응해야 한다. 원문 새 버전 저장은 별도 작업이며 Wiki 자동 게시가 원문 신뢰를 올리지 않는다.
+
+
+## 원격 Agent의 원천 ID 등록
+
+기존 `knowledge.propose_change`에 `target_type: "entity"`, `claims: []`, `entity`를 제출한다. 추가 도구 없이 동일한 요청 키·권한·변경 이력 계약을 사용하며, `knowledge:propose` 권한이 필요하다. Agent는 출처를 스스로 사람의 1차 자료로 검수하거나 복구할 수 없다.
+
+먼저 수집하고 검수할 JSON 원문 예시:
+
+```json
+{"entities":[{"namespace":"inventory","source_id":"server-a","type":"Machine","name":"Server A","properties":{},"mentions":[{"document_id":"doc_operating_note","document_version":1,"name":"Server A"}]}]}
+```
+
+`entity`에는 원문 항목의 namespace·source_id·type·name·properties, 실제 근거의 evidence_id·document_version·content_hash, 연결할 `ontology-auto-mention:` 개체 ID 목록 `mention_ids`를 담는다. `mentions` 문서 대응은 요청에 보내는 값이 아니라 검수된 JSON 원문에서 읽는다. 매핑은 최대 100개, 원문 개체 목록은 최대 1,000개다. 매핑 없이 원천 ID만 등록할 수도 있지만, 해당 개체를 사실·관계의 대상으로 게시하려면 인용 원문마다 명시된 대응이 있어야 한다.
+
+등록된 ID는 테넌트·컬렉션·프로젝트·namespace·source_id에 고정된다. 다른 근거로 기존 등록을 바꾸려면 `knowledge.get_change_target`에 `target_type: "entity"`를 지정해 읽은 `target_id`와 `revision`을 변경 요청의 `target_id`·`base_revision`으로 보낸다. 같은 요청 키를 재전송하면 같은 결과를 반환한다. 불확실한 응답 뒤에는 요청 본문과 키를 그대로 재전송한다.
+
+REST도 `POST /api/v1/knowledge-changes`와 `GET /api/v1/knowledge-change-targets/entity/{id}`를 사용한다. 사람용 등록 화면의 `GET /api/v1/entity-registration-sources/{documentId}`는 현재 원문과 접근 가능한 이름 후보로 요청 초안을 만들며 저장하지 않는다. 검수 철회·원문 교체·삭제 후에는 `identity_review.current`와 최신 등록 이력을 확인한다.

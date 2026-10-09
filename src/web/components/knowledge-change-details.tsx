@@ -37,6 +37,18 @@ const reasonNames: Record<string, string> = {
   GROUNDING_RULE_UNAVAILABLE: '사용할 문장 대응 규칙이 없거나 버전이 변경되었습니다.', STRUCTURED_ENTITY_UNAVAILABLE: '문장에 연결할 항목을 조회할 수 없습니다.',
   STRUCTURED_ENTITY_AMBIGUOUS: '동일한 이름의 항목이 있어 대상을 확정할 수 없습니다.', STRUCTURED_BINDING_AMBIGUOUS: '대상이나 값에 추가 문장·조건이 있어 대응을 확정할 수 없습니다.',
   ENTITY_IDENTITY_UNRESOLVED:'원문에 등장한 이름의 실제 대상이 아직 확인되지 않았습니다.',
+  ENTITY_SOURCE_UNAVAILABLE:'등록 근거의 버전·해시 또는 접근 권한이 바뀌었습니다.',
+  ENTITY_SOURCE_UNREVIEWED:'원천 ID를 확인한 사람이 작성한 1차 자료로 검수해야 합니다.',
+  ENTITY_STRUCTURED_SOURCE_REQUIRED:'개체 목록을 담은 JSON 원문이 필요합니다.',
+  ENTITY_SOURCE_ID_AMBIGUOUS:'원천 ID에 해당하는 항목이 없거나 여러 개입니다.',
+  ENTITY_METADATA_MISMATCH:'이름·유형·속성이 등록 근거와 다릅니다.',
+  ENTITY_MENTION_MISMATCH:'연결할 이름 후보의 유형·이름·문서 범위가 다릅니다.',
+  ENTITY_MENTION_MAPPING_UNPROVEN:'원문에 해당 문서·버전·이름의 대응이 명시되어 있지 않습니다.',
+  ENTITY_MENTION_CONFLICT:'이 이름 후보는 다른 원천 ID에 연결되어 있습니다.',
+  ENTITY_IDENTITY_CONFLICT:'같은 원천 ID의 등록 내용이 다릅니다. 현재 개체의 기준 버전으로 변경을 제안하세요.',
+  ENTITY_TARGET_IDENTITY_CHANGED:'기존 개체의 원천 ID나 저장 범위는 바꿀 수 없습니다.',
+  ENTITY_TARGET_UNAVAILABLE:'기존 개체의 등록 근거를 조회할 수 없습니다.',
+  ENTITY_REGISTRATION_UNAVAILABLE:'개체 등록을 완료하지 못했습니다. 원문과 등록 상태를 확인하세요.',
   AUTO_IDENTITY_REVIEW_REQUIRED:'이전 자동 추출 관계의 대상 식별을 다시 검사해야 합니다.',
   STRUCTURED_MEANING_MISMATCH: '관계의 방향·대상·값이 근거 문장과 일치하지 않습니다.', STRUCTURED_ONTOLOGY_INVALID: '현재 온톨로지의 속성·관계 조건과 맞지 않습니다.',
   STRUCTURED_FACT_EXISTS: '동일한 사실이 있습니다. 현재 항목의 변경으로 다시 제안하세요.', STRUCTURED_FACT_CONFLICT: '현재 사실과 값이 다릅니다. 양쪽 근거를 검토해야 합니다.',
@@ -47,6 +59,7 @@ const explain = explainKnowledgeChangeReason;
 const snapshotText = (snapshot: Json | null) => {
   if (!snapshot) return '(새 지식)';
   if (typeof snapshot.normalized_content === 'string') return snapshot.normalized_content;
+  if(snapshot.identity_registration) return `${snapshot.name} · ${snapshot.type}\n원천 ID: ${snapshot.identity_registration.namespace} / ${snapshot.identity_registration.source_id}\n속성: ${snapshot.properties_json}\n연결된 이름 후보: ${(snapshot.mention_bindings||[]).length}개`;
   if (snapshot.predicate) return `주체: ${snapshot.subject_id}\n속성: ${snapshot.predicate}\n값: ${snapshot.object_text}`;
   if (snapshot.source_id && snapshot.target_id) return `${snapshot.label}\n\n${snapshot.source_id} → ${snapshot.type} → ${snapshot.target_id}`;
   let sections: unknown[] = [];
@@ -55,7 +68,9 @@ const snapshotText = (snapshot: Json | null) => {
 };
 
 export function KnowledgeChangeDetails({ change }: { change: Json }) {
-  return <div className="change-detail"><p>{change.connection_id ? '원격 Agent 요청' : '사용자 요청'} · {{source:'원문',wiki:'Wiki',faq:'FAQ',statement:'사실',relation:'관계'}[change.target_type as string]} · {change.proposal.claims.length}개 주장</p>
+  return <div className="change-detail"><p>{change.connection_id ? '원격 Agent 요청' : '사용자 요청'} · {{source:'원문',wiki:'Wiki',faq:'FAQ',statement:'사실',relation:'관계',entity:'원천 ID 등록'}[change.target_type as string]}{change.target_type!=='entity'&&` · ${change.proposal.claims.length}개 주장`}</p>
+        {change.proposal.entity&&<blockquote><p>{change.proposal.entity.name} · {change.proposal.entity.type}</p><p>원천 ID: {change.proposal.entity.namespace} / {change.proposal.entity.source_id}</p><footer>등록 근거 v{change.proposal.entity.document_version} · {change.proposal.entity.evidence_id}<br/><small>해시 {change.proposal.entity.content_hash}</small></footer></blockquote>}
+        {change.identity_review&&!change.identity_review.current&&<p className="verification-policy">등록 근거나 개체 정보가 변경되었습니다. 최신 원문으로 다시 등록하기 전까지 현재 지식에서 제외됩니다.</p>}
         {change.proposal.as_of && <p>사실 기준 시점: {formatDate(change.proposal.as_of, true)}</p>}
         {change.source_review?.stale && <p className="verification-policy">이 반영 버전의 근거가 변경되었거나 유효기간이 지났습니다. {change.source_review.is_current ? '현재 검색과 답변에서 제외됩니다. 최신 근거로 변경안을 다시 제출하세요.' : '과거 반영 이력이므로 현재 문서의 상태는 최신 버전에서 확인하세요.'}</p>}
         {change.structured_review?.stale && <p className="verification-policy">이 사실·관계의 근거 또는 대응 규칙이 변경되었습니다. {change.structured_review.is_current ? '현재 사실과 그래프에서 제외됩니다. 최신 자료로 다시 검증하세요.' : '과거 반영 이력입니다. 현재 항목의 상태를 확인하세요.'}</p>}

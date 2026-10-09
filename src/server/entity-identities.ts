@@ -1,0 +1,205 @@
+import {isDeepStrictEqual} from 'node:util';
+import {getDb} from './db.js';
+import {sha256,stableId,nowIso} from './id.js';
+import {AuthorizationService} from './authz.js';
+import {evidenceVisible,evidenceReadableForReview} from './knowledge-visibility.js';
+import {activeOntologyPackForCollection,getEffectiveOntology,ontologyEntityForStorage} from './ontology.js';
+import {entityIdentityKind} from '../shared/entity-identity.js';
+import type {EffectiveScope} from '../shared/types.js';
+
+type Row=Record<string,any>;
+export class EntityIdentityError extends Error {constructor(public code:string,message=code){super(message);}}
+function fail(code:string):never {throw new EntityIdentityError(code);}
+const object=(value:unknown):value is Row=>!!value&&typeof value==='object'&&!Array.isArray(value);
+const hash=(value:unknown)=>sha256(JSON.stringify(value));
+export const identityPayloadRevision=(row:Row)=>hash([row.id,row.type,row.name,row.aliases_json,row.properties_json,row.external_id,row.project_id,row.security_label,row.status,row.evidence_id]);
+
+export interface EntityRegistration {
+ namespace:string; source_id:string; type:string; name:string; properties:Row;
+ evidence_id:string; document_version:number; content_hash:string; mention_ids:string[];
+}
+export function parseEntityRegistration(input:unknown):EntityRegistration {
+ if(!object(input)||Object.keys(input).some(k=>!['namespace','source_id','type','name','properties','evidence_id','document_version','content_hash','mention_ids'].includes(k))) fail('INVALID_ENTITY_REGISTRATION');
+ for(const key of ['namespace','source_id','type','name','evidence_id']) if(typeof input[key]!=='string'||!input[key].trim()||input[key]!==input[key].trim()||input[key].length>150||/[\r\n]/u.test(input[key]))fail('INVALID_ENTITY_REGISTRATION');
+ if(!Number.isSafeInteger(input.document_version)||input.document_version<1||typeof input.content_hash!=='string'||!/^[a-f0-9]{64}$/u.test(input.content_hash)
+  ||input.properties!==undefined&&!object(input.properties)||input.mention_ids!==undefined&&(!Array.isArray(input.mention_ids)||input.mention_ids.length>100||input.mention_ids.some((v:unknown)=>typeof v!=='string'||!v||v.length>150)))fail('INVALID_ENTITY_REGISTRATION');
+ return {...input,properties:input.properties||{},mention_ids:[...new Set(input.mention_ids||[])]} as EntityRegistration;
+}
+
+function sourceRow(tenantId:string,evidenceId:string):Row|undefined {
+ return getDb().prepare(`SELECT e.id AS evidence_id,e.security_label AS evidence_label,f.security_label AS fragment_label,f.version_id,
+  d.id AS document_id,d.collection_id,d.project_id,d.security_label,d.status,d.current_version,
+  v.version,v.content_hash,v.normalized_content,v.parser_id
+  FROM evidence e JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id
+  JOIN document_versions v ON v.tenant_id=f.tenant_id AND v.id=f.version_id
+  JOIN documents d ON d.tenant_id=e.tenant_id AND d.id=e.document_id AND v.document_id=d.id WHERE e.tenant_id=? AND e.id=?`).get(tenantId,evidenceId) as Row|undefined;
+}
+function provenance(tenantId:string,versionId:string):Row|undefined {
+ return getDb().prepare('SELECT * FROM source_provenance WHERE tenant_id=? AND version_id=?').get(tenantId,versionId) as Row|undefined;
+}
+function trusted(row:Row|undefined):boolean {
+ const now=nowIso();return !!row&&row.trust_level==='verified'&&row.source_class==='primary'&&row.content_origin==='human'
+  &&JSON.parse(row.derived_from_json||'[]').length===0&&(!row.published_at||row.published_at<=now)&&(!row.valid_from||row.valid_from<=now)&&(!row.valid_to||row.valid_to>now);
+}
+function currentSource(row:Row|undefined):row is Row {return !!row&&['published','approved','validated'].includes(row.status)&&row.current_version===row.version;}
+
+/** Identity records are read from the complete JSON source, so its entire version must be accessible. */
+function sourceReadable(scope:EffectiveScope,evidenceId:string,review=false):boolean {
+ const source=sourceRow(scope.tenantId,evidenceId);
+ if(!source&&review) {
+  const deleted=getDb().prepare('SELECT version_id FROM deleted_evidence_access WHERE tenant_id=? AND evidence_id=?').get(scope.tenantId,evidenceId);
+  return !!deleted&&evidenceReadableForReview(scope,evidenceId)&&getDb().prepare('SELECT evidence_id FROM deleted_evidence_access WHERE tenant_id=? AND version_id=?')
+   .all(scope.tenantId,deleted.version_id).every(row=>evidenceReadableForReview(scope,String(row.evidence_id)));
+ }
+ if(!source||!(review?evidenceReadableForReview(scope,evidenceId):evidenceVisible(scope,evidenceId)))return false;
+ return getDb().prepare('SELECT security_label FROM fragments WHERE tenant_id=? AND version_id=?').all(scope.tenantId,source.version_id)
+  .every(fragment=>AuthorizationService.canRead(scope,{tenantId:scope.tenantId,projectId:source.project_id,securityLabel:String(fragment.security_label)},0,review));
+}
+export function registeredEntityReadable(scope:EffectiveScope,entity:Row):boolean {
+ return entityIdentityKind(entity)!=='instance'||sourceReadable(scope,String(entity.evidence_id));
+}
+
+/** Registration is meaningful only while its exact reviewed source, ontology and entity payload remain current. */
+export function registeredEntityCurrent(entity:Row):boolean {
+ if(entityIdentityKind(entity)!=='instance')return true;
+ const registration=getDb().prepare('SELECT * FROM entity_identities WHERE tenant_id=? AND entity_id=?').get(entity.tenant_id,entity.id) as Row|undefined;
+ if(!registration||registration.payload_revision!==identityPayloadRevision(entity))return false;
+ try {
+  const proof=JSON.parse(registration.proof_json),source=sourceRow(entity.tenant_id,registration.evidence_id),review=source&&provenance(entity.tenant_id,source.version_id);
+  const packageId=source&&activeOntologyPackForCollection(entity.tenant_id,source.collection_id);
+  return currentSource(source)&&source.version_id===proof.version_id&&source.content_hash===proof.content_hash&&hash(source.normalized_content)===proof.normalized_hash
+   &&source.collection_id===registration.collection_id&&(source.project_id||'')===registration.project_id&&trusted(review)&&hash(review)===proof.provenance_revision
+   &&hash(getEffectiveOntology(entity.tenant_id,packageId))===proof.ontology_revision;
+ }catch{return false;}
+}
+
+export function identitySnapshot(tenantId:string,entityId:string):Row|null {
+ const db=getDb(),row=db.prepare('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(tenantId,entityId) as Row|undefined;
+ if(!row||entityIdentityKind(row)!=='instance')return null;
+ return {...row,identity_registration:db.prepare('SELECT * FROM entity_identities WHERE tenant_id=? AND entity_id=?').get(tenantId,entityId)||null,
+  mention_bindings:db.prepare('SELECT * FROM entity_mention_bindings WHERE tenant_id=? AND entity_id=? ORDER BY mention_id').all(tenantId,entityId)};
+}
+export function identitySnapshotReadable(scope:EffectiveScope,snapshot:Row):boolean {
+ return snapshot.tenant_id===scope.tenantId&&AuthorizationService.canRead(scope,{tenantId:scope.tenantId,projectId:snapshot.project_id,securityLabel:snapshot.security_label},0,true)
+  &&(!snapshot.evidence_id||evidenceReadableForReview(scope,snapshot.evidence_id))
+  &&(!snapshot.identity_registration||sourceReadable(scope,snapshot.identity_registration.evidence_id,true))
+  &&(snapshot.mention_bindings||[]).every((b:Row)=>{
+    const document=getDb().prepare('SELECT * FROM documents WHERE tenant_id=? AND id=?').get(scope.tenantId,b.document_id) as Row|undefined;
+    return document&&AuthorizationService.canRead(scope,{tenantId:scope.tenantId,collectionId:document.collection_id,projectId:document.project_id,
+      securityLabel:document.security_label,resourceId:document.id,resourceType:'document'},0,true);
+  });
+}
+
+export function prepareEntityRegistration(scope:EffectiveScope,input:EntityRegistration) {
+ const source=sourceRow(scope.tenantId,input.evidence_id);
+ if(!currentSource(source)||!sourceReadable(scope,input.evidence_id)||source.version!==input.document_version||source.content_hash!==input.content_hash)fail('ENTITY_SOURCE_UNAVAILABLE');
+ const review=provenance(scope.tenantId,source.version_id);if(!trusted(review))fail('ENTITY_SOURCE_UNREVIEWED');
+ if(source.parser_id!=='json@native')fail('ENTITY_STRUCTURED_SOURCE_REQUIRED');
+ let data:Row;try {data=JSON.parse(source.normalized_content);}catch{fail('ENTITY_STRUCTURED_SOURCE_REQUIRED');}
+ if(!object(data)||!Array.isArray(data.entities)||data.entities.length>1000)fail('ENTITY_STRUCTURED_SOURCE_REQUIRED');
+ const matches=data.entities.filter((v:unknown)=>object(v)&&v.namespace===input.namespace&&v.source_id===input.source_id);
+ if(matches.length!==1)fail('ENTITY_SOURCE_ID_AMBIGUOUS');
+ const record=matches[0];
+ if(record.type!==input.type||record.name!==input.name||record.properties!==undefined&&!object(record.properties)||!isDeepStrictEqual(record.properties||{},input.properties))fail('ENTITY_METADATA_MISMATCH');
+ const packageId=activeOntologyPackForCollection(scope.tenantId,source.collection_id);
+ const normalized=ontologyEntityForStorage(scope.tenantId,{name:input.name,type:input.type,properties:input.properties},packageId);
+ const key=hash([scope.tenantId,source.collection_id,source.project_id||'',input.namespace,input.source_id]);
+ const entityId=stableId('ent','ontology-instance:'+key),db=getDb();
+ const bindings=input.mention_ids.map(mentionId=>{
+  const mention=db.prepare('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId,mentionId) as Row|undefined;
+  const mentionSource=mention&&sourceRow(scope.tenantId,mention.evidence_id);
+  if(!mention||entityIdentityKind(mention)!=='unresolved'||mention.type!==input.type||mention.name!==input.name||!currentSource(mentionSource)
+   ||!evidenceVisible(scope,mention.evidence_id)||mentionSource.collection_id!==source.collection_id||(mentionSource.project_id||'')!==(source.project_id||''))fail('ENTITY_MENTION_MISMATCH');
+  if(!Array.isArray(record.mentions)||!record.mentions.some((m:Row)=>m.document_id===mentionSource.document_id&&m.document_version===mentionSource.version&&m.name===mention.name))fail('ENTITY_MENTION_MAPPING_UNPROVEN');
+  const previous=db.prepare('SELECT entity_id FROM entity_mention_bindings WHERE tenant_id=? AND mention_id=?').get(scope.tenantId,mentionId);
+  if(previous&&previous.entity_id!==entityId)fail('ENTITY_MENTION_CONFLICT');
+  return {tenant_id:scope.tenantId,mention_id:mentionId,entity_id:entityId,document_id:mentionSource.document_id,version_id:mentionSource.version_id,name:mention.name};
+ });
+ const labels=['public','internal','confidential','restricted'];
+ const fragmentLabels=db.prepare('SELECT security_label FROM fragments WHERE tenant_id=? AND version_id=?').all(scope.tenantId,source.version_id).map(r=>r.security_label);
+ const securityLabel=labels[Math.max(...[source.security_label,source.evidence_label,source.fragment_label,...fragmentLabels].map(v=>labels.indexOf(String(v))))];
+ const proof={version_id:source.version_id,content_hash:source.content_hash,normalized_hash:hash(source.normalized_content),provenance_revision:hash(review),ontology_revision:hash(getEffectiveOntology(scope.tenantId,packageId)),record};
+ return {entityId,key,source,normalized,bindings,securityLabel,proof};
+}
+
+/** Caller owns the authorization/idempotency/change transaction. */
+export function applyEntityRegistration(scope:EffectiveScope,input:EntityRegistration,prepared:ReturnType<typeof prepareEntityRegistration>,allowUpdate:boolean):Row {
+ const db=getDb(),before=identitySnapshot(scope.tenantId,prepared.entityId),at=nowIso();
+ if(before&&!identitySnapshotReadable(scope,before))fail('ENTITY_TARGET_UNAVAILABLE');
+ if(before&&!allowUpdate&&(before.name!==input.name||before.type!==input.type||before.evidence_id!==input.evidence_id||!isDeepStrictEqual(JSON.parse(before.properties_json),input.properties)))fail('ENTITY_IDENTITY_CONFLICT');
+ const existing=db.prepare('SELECT id FROM entities WHERE id=?').get(prepared.entityId);if(existing&&!before)fail('ENTITY_IDENTITY_CONFLICT');
+ // Every supplied binding is rechecked; existing bindings remain only if declared by this current metadata record.
+ for(const old of (before?.mention_bindings||[])) if(!prepared.bindings.some(b=>b.mention_id===old.mention_id)) {
+  const evidence=db.prepare('SELECT e.id FROM evidence e JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id WHERE e.tenant_id=? AND e.document_id=? AND f.version_id=? LIMIT 1').get(scope.tenantId,old.document_id,old.version_id);
+  const oldSource=evidence&&sourceRow(scope.tenantId,String(evidence.id));
+  const oldMention=db.prepare('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId,old.mention_id) as Row|undefined;
+  if(currentSource(oldSource)&&oldMention?.status==='published'&&oldMention.name===input.name&&oldMention.type===input.type&&old.name===input.name
+   &&oldSource.collection_id===prepared.source.collection_id&&(oldSource.project_id||'')===(prepared.source.project_id||'')
+   &&Array.isArray(prepared.proof.record.mentions)&&prepared.proof.record.mentions.some((m:Row)=>m.document_id===old.document_id&&m.document_version===oldSource.version&&m.name===old.name))prepared.bindings.push(old);
+ }
+ db.prepare(`INSERT INTO entities(id,tenant_id,type,name,aliases_json,properties_json,external_id,status,summary,project_id,security_label,evidence_id,created_at,updated_at)
+  VALUES(?,?,?,?,'[]',?,?,'published','Registered source identity',?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET type=excluded.type,name=excluded.name,
+  properties_json=excluded.properties_json,status='published',security_label=excluded.security_label,evidence_id=excluded.evidence_id,updated_at=excluded.updated_at
+  WHERE entities.type<>excluded.type OR entities.name<>excluded.name OR entities.properties_json<>excluded.properties_json OR entities.status<>'published'
+   OR entities.security_label<>excluded.security_label OR entities.evidence_id IS NOT excluded.evidence_id`)
+  .run(prepared.entityId,scope.tenantId,input.type,input.name,String(prepared.normalized.properties_json),'ontology-instance:'+prepared.key,prepared.source.project_id||null,prepared.securityLabel,input.evidence_id,before?.created_at||at,at);
+ const entity=db.prepare('SELECT * FROM entities WHERE id=?').get(prepared.entityId)!;
+ db.prepare(`INSERT INTO entity_identities(tenant_id,entity_id,namespace,source_id,collection_id,project_id,evidence_id,proof_json,payload_revision)
+  VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(tenant_id,entity_id) DO UPDATE SET evidence_id=excluded.evidence_id,proof_json=excluded.proof_json,payload_revision=excluded.payload_revision`)
+  .run(scope.tenantId,prepared.entityId,input.namespace,input.source_id,prepared.source.collection_id,prepared.source.project_id||'',input.evidence_id,JSON.stringify(prepared.proof),identityPayloadRevision(entity));
+ db.prepare('DELETE FROM entity_mention_bindings WHERE tenant_id=? AND entity_id=?').run(scope.tenantId,prepared.entityId);
+ for(const b of prepared.bindings)db.prepare('INSERT INTO entity_mention_bindings(tenant_id,mention_id,entity_id,document_id,version_id,name) VALUES(?,?,?,?,?,?)')
+  .run(scope.tenantId,b.mention_id,b.entity_id,b.document_id,b.version_id,b.name);
+ return identitySnapshot(scope.tenantId,prepared.entityId)!;
+}
+
+export function resolveRegisteredMention(tenantId:string,mentionId:string):Row|undefined {
+ const db=getDb(),binding=db.prepare('SELECT * FROM entity_mention_bindings WHERE tenant_id=? AND mention_id=?').get(tenantId,mentionId) as Row|undefined;
+ if(!binding)return;
+ const mention=db.prepare('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(tenantId,mentionId) as Row|undefined;
+ const source=mention&&sourceRow(tenantId,mention.evidence_id);
+ const entity=db.prepare('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(tenantId,binding.entity_id) as Row|undefined;
+ const registration=db.prepare('SELECT collection_id,project_id FROM entity_identities WHERE tenant_id=? AND entity_id=?').get(tenantId,binding.entity_id);
+ if(!entity||!mention||!registration||!registeredEntityCurrent(entity)||!currentSource(source)||source.version_id!==binding.version_id||source.document_id!==binding.document_id
+  ||mention?.name!==binding.name||mention.name!==entity.name||mention.type!==entity.type||mention.status!=='published'
+  ||(mention.project_id||'')!==(entity.project_id||'')||registration?.collection_id!==source.collection_id||registration.project_id!==(source.project_id||''))return;
+ return entity;
+}
+
+export function identityEvidenceBound(entity:Row,evidenceIds:string[]):boolean {
+ if(entityIdentityKind(entity)!=='instance')return true;
+ return registeredEntityCurrent(entity)&&evidenceIds.every(evidenceId=>{
+  const source=sourceRow(entity.tenant_id,evidenceId);if(!currentSource(source))return false;
+  const bindings=getDb().prepare('SELECT mention_id FROM entity_mention_bindings WHERE tenant_id=? AND entity_id=? AND document_id=? AND version_id=?')
+   .all(entity.tenant_id,entity.id,source.document_id,source.version_id);
+  return bindings.some(b=>resolveRegisteredMention(entity.tenant_id,String(b.mention_id))?.id===entity.id);
+ });
+}
+
+/** Read-only preparation for the human registration form. Submission repeats every check. */
+export function previewEntityRegistrations(scope:EffectiveScope,documentId:string) {
+ const db=getDb(),anchor=db.prepare(`SELECT e.id FROM evidence e JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id
+  JOIN document_versions v ON v.tenant_id=f.tenant_id AND v.id=f.version_id JOIN documents d ON d.tenant_id=v.tenant_id AND d.id=v.document_id
+  WHERE e.tenant_id=? AND e.document_id=? AND d.current_version=v.version ORDER BY e.id LIMIT 1`).get(scope.tenantId,documentId);
+ const source=anchor&&sourceRow(scope.tenantId,String(anchor.id));
+ if(!currentSource(source)||!sourceReadable(scope,source.evidence_id,true))fail('ENTITY_SOURCE_UNAVAILABLE');
+ if(source.parser_id!=='json@native')fail('ENTITY_STRUCTURED_SOURCE_REQUIRED');
+ const data=JSON.parse(source.normalized_content);
+ if(!object(data)||!Array.isArray(data.entities)||data.entities.length>1000)fail('ENTITY_STRUCTURED_SOURCE_REQUIRED');
+ const items=data.entities.map((record:Row)=>{
+  if(!object(record))fail('INVALID_ENTITY_REGISTRATION');
+  const mentions=db.prepare("SELECT * FROM entities WHERE tenant_id=? AND type=? AND name=? AND external_id LIKE 'ontology-auto-mention:%' AND status='published'")
+   .all(scope.tenantId,String(record.type),String(record.name)) as Row[];
+  const matched=mentions.filter(mention=>{
+   const candidate=sourceRow(scope.tenantId,mention.evidence_id);
+   return currentSource(candidate)&&candidate.collection_id===source.collection_id&&(candidate.project_id||'')===(source.project_id||'')
+    &&evidenceVisible(scope,mention.evidence_id)&&Array.isArray(record.mentions)&&record.mentions.some((m:Row)=>m&&m.document_id===candidate.document_id&&m.document_version===candidate.version&&m.name===mention.name);
+  });
+  const entity=parseEntityRegistration({namespace:record.namespace,source_id:record.source_id,type:record.type,name:record.name,properties:record.properties||{},
+   evidence_id:source.evidence_id,document_version:source.version,content_hash:source.content_hash,mention_ids:matched.slice(0,100).map(m=>m.id)});
+  const prepared=prepareEntityRegistration(scope,entity),before=identitySnapshot(scope.tenantId,prepared.entityId);
+  if(before&&!identitySnapshotReadable(scope,before))fail('ENTITY_TARGET_UNAVAILABLE');
+  return {entity,...(before?{target_id:before.id,base_revision:hash(before)}:{}),mention_count:matched.length};
+ });
+ return {document_id:documentId,document_version:source.version,items};
+}

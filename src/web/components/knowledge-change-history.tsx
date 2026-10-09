@@ -7,6 +7,7 @@ import './knowledge-changes.css';
 import './fact-verifier-settings.css';
 import { KnowledgeGroundingRules } from './knowledge-grounding-rules';
 import { KnowledgeChangeDetails } from './knowledge-change-details';
+import {EntityRegistration} from './entity-registration';
 export { explainKnowledgeChangeReason } from './knowledge-change-details';
 
 const statusNames: Record<string, string> = { verifying: '검증 중', held: '보류', applied: '자동 반영', rejected: '거절', rolled_back: '복구됨' };
@@ -23,6 +24,7 @@ export function KnowledgeChangeHistory() {
   const [notice, setNotice] = useState('');
   const [confirmId, setConfirmId] = useState('');
   const [showRules, setShowRules] = useState(false);
+  const [showRegistration,setShowRegistration]=useState(false);
   const paging = useRef<AbortController | null>(null);
   useEffect(() => { setMore(null); setConfirmId(''); paging.current?.abort(); setMoreLoading(false); return () => paging.current?.abort(); }, [url, data]);
   const rows: Json[] = more?.changes || data?.changes || [];
@@ -52,12 +54,14 @@ export function KnowledgeChangeHistory() {
     <p className="verification-policy">검토된 출처와 원문을 대조하고, 의미 검토 모델이 연결되면 재서술과 상충하는 자료를 함께 검사합니다. 불확실한 내용은 보류하며 저장 직전 근거와 권한을 다시 확인합니다.</p>
     <button type="button" className="outline-button" aria-expanded={showRules} onClick={() => setShowRules(!showRules)}>문장 대응 규칙 {showRules ? '닫기' : '보기'}</button>
     {showRules && <KnowledgeGroundingRules canManage={Boolean(data?.can_manage)} />}
+    {data?.can_manage&&<button type="button" className="outline-button" aria-expanded={showRegistration} onClick={()=>setShowRegistration(!showRegistration)}>원천 ID 등록 {showRegistration?'닫기':'열기'}</button>}
+    {data?.can_manage&&showRegistration&&<EntityRegistration onApplied={reload}/>}
     <label className="change-filter">변경 상태<select aria-label="지식 변경 상태" value={status} disabled={!!action} onChange={(event) => setStatus(event.target.value)}><option value="">전체</option>{Object.entries(statusNames).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
     {error && <ErrorNotice message={error} onRetry={reload} />}{actionError && <ErrorNotice message={actionError} />}{notice && <SuccessNotice message={notice} />}
     {loading && <Loading label="지식 변경을 불러오고 있습니다" />}
     {!loading && !error && rows.length === 0 && <Empty title="지식 변경 이력이 없습니다" body="연결된 Agent가 근거와 함께 지식 변경을 제안하면 이곳에 기록됩니다." />}
     {!loading && rows.map((change) => <details className="knowledge-change" key={change.id}>
-      <summary><Badge tone={change.status === 'applied' ? 'green' : change.status === 'held' ? 'amber' : 'neutral'}>{statusNames[change.status]}</Badge><strong>{change.after?.title || change.proposal.title || change.proposal.claims[0]?.text || '지식 변경'}</strong><time>{formatDate(change.created_at, true)}</time></summary>
+      <summary><Badge tone={change.status === 'applied' ? 'green' : change.status === 'held' ? 'amber' : 'neutral'}>{statusNames[change.status]}</Badge><strong>{change.after?.title || change.after?.name || change.proposal.entity?.name || change.proposal.title || change.proposal.claims[0]?.text || '지식 변경'}</strong><time>{formatDate(change.created_at, true)}</time></summary>
       <div className="change-content"><KnowledgeChangeDetails change={change} />
         {data?.can_manage && change.status === 'held' && <button type="button" className="outline-button" disabled={!!action} onClick={() => void run(change, 'retry')}>{action === change.id ? '재검증 중…' : '같은 제안 다시 검증'}</button>}
         {data?.can_manage && change.status === 'applied' && (confirmId !== change.id ? <button type="button" className="outline-button" disabled={!!action} onClick={() => setConfirmId(change.id)}>자동 반영 복구</button> : <div className="change-restore-confirm"><p>{change.before ? '반영 전 내용으로 복구합니다.' : '이번에 생성한 지식을 삭제 상태로 바꿉니다.'} 이후 다른 편집이 있으면 복구하지 않습니다.</p><button type="button" className="outline-button danger-button" disabled={!!action} onClick={() => void run(change, 'rollback')}>{action === change.id ? '복구 중…' : '복구 실행'}</button><button type="button" className="outline-button" disabled={!!action} onClick={() => setConfirmId('')}>취소</button></div>)}

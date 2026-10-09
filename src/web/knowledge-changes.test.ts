@@ -7,6 +7,7 @@ import { SourceProvenance } from './components/source-provenance';
 import { KnowledgeChangeHistory } from './components/knowledge-change-history';
 import { KnowledgeGroundingRules } from './components/knowledge-grounding-rules';
 import {FactVerifierSettings} from './components/fact-verifier-settings';
+import {EntityRegistration} from './components/entity-registration';
 
 vi.mock('./api', async (original) => ({ ...await original<typeof import('./api')>(), api: vi.fn() }));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -28,6 +29,23 @@ async function field(label: string, value: string) {
     node.dispatchEvent(new Event(node instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true }));
   });
 }
+
+it('previews source identities, submits exact revisions and reuses a request key after an uncertain response',async()=>{
+ const entity={namespace:'inventory',source_id:'server-a',type:'Machine',name:'Server A',properties:{},evidence_id:'ev-1',document_version:2,content_hash:'a'.repeat(64),mention_ids:['mention-a']};
+ const applied={...change,target_type:'entity',proposal:{entity,claims:[]},after:{name:'Server A',type:'Machine',properties_json:'{}',identity_registration:{namespace:'inventory',source_id:'server-a'},mention_bindings:[{}]},identity_review:{current:true},verification:{claims:[]}};
+ let posts=0;vi.mocked(api).mockImplementation(async(_url,options)=>{
+  if(options?.method==='POST'){if(!posts++)throw new Error('응답을 확인하지 못했습니다.');return applied;}
+  return {items:[{entity,target_id:'entity-a',base_revision:'b'.repeat(64),mention_count:1}]};
+ });
+ const onApplied=vi.fn();await act(async()=>root.render(React.createElement(EntityRegistration,{onApplied})));
+ await field('등록 근거 문서 ID','document-a');await act(async()=>host.querySelector('form')!.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+ expect(host.textContent).toContain('연결할 이름 후보 1개');
+ await act(async()=>button('현재 등록 정보 갱신').click());expect(host.textContent).toContain('응답을 확인하지 못했습니다.');
+ await act(async()=>button('현재 등록 정보 갱신').click());
+ const sent=vi.mocked(api).mock.calls.filter(([,options])=>options?.method==='POST').map(([,options])=>JSON.parse(String(options?.body)));
+ expect(sent).toHaveLength(2);expect(sent[0]).toEqual(sent[1]);expect(sent[0]).toMatchObject({target_type:'entity',entity,claims:[],target_id:'entity-a',base_revision:'b'.repeat(64)});
+ expect(onApplied).toHaveBeenCalledOnce();expect(host.textContent).toContain('원천 ID: inventory / server-a');expect(host.textContent).toContain('개체를 등록했습니다.');
+});
 
 it('requires a reason and sends the source revision without silently asserting trust', async () => {
   vi.mocked(api).mockResolvedValue({ source });

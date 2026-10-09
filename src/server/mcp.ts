@@ -7,6 +7,7 @@ import { FactVerificationError } from './fact-verifier.js';
 import { previewBundledWikiMerge } from './bundled-wiki-merge.js';
 import { BundledPackReviewError } from './bundled-pack-review.js';
 import { bundledWikiReferenceSchema, bundledWikiResolutionsSchema, bundledWikiProposalConstraint } from '../shared/bundled-wiki.js';
+import {entityRegistrationSchema,entityProposalConstraint} from '../shared/entity-registration.js';
 import { listGroundingRules, StructuredKnowledgeError } from './structured-knowledge.js';
 import { getSourceProvenance, SourceProvenanceError } from './source-provenance.js';
 import { bindTaskDriver, cancelTask, createTask, getTaskRecord, referencedResourcesVisible, retryTask, taskResult, taskView } from './task-runtime.js';
@@ -152,11 +153,11 @@ const knowledgeChangeTools: ToolDefinition[] = [
   },['pack_key','entry_key']),phase:'MVP',category:'Knowledge Changes',required_scopes:['knowledge.propose']},
   { ...gatewayTool('knowledge.get_grounding_rules', '사실·관계 자동 반영에 사용할 수 있는 검토된 문장 형식과 규칙 revision을 조회합니다.', 'R1', {session_id: sessionProperty}, []),
     phase: 'MVP', category: 'Knowledge Changes', required_scopes: ['knowledge.read'] },
-  { ...gatewayTool('knowledge.get_change_target', '기존 원문·Wiki·FAQ·사실·관계의 현재 내용과 변경 제안에 필요한 기준 revision을 조회합니다.', 'R1', {
-    target_type: {enum: ['wiki', 'faq', 'source', 'statement', 'relation']}, target_id: {type: 'string', minLength: 1, maxLength: 150}, session_id: sessionProperty,
+  { ...gatewayTool('knowledge.get_change_target', '기존 원문·Wiki·FAQ·사실·관계·등록 개체의 현재 내용과 변경 제안에 필요한 기준 revision을 조회합니다.', 'R1', {
+    target_type: {enum: ['wiki', 'faq', 'source', 'statement', 'relation', 'entity']}, target_id: {type: 'string', minLength: 1, maxLength: 150}, session_id: sessionProperty,
   }, ['target_type', 'target_id']), phase: 'MVP', category: 'Knowledge Changes', required_scopes: ['knowledge.read'] },
-  { ...gatewayTool('knowledge.propose_change', '근거 검증을 통과한 원문·Wiki·FAQ·사실·관계 변경을 자동 반영합니다. 새 원문에는 collection_id가 필요합니다. 사실·관계에는 하나의 주장과 검토된 grounding_rule_id/revision, statement/relation 값이 필요합니다.', 'R2', {
-    target_type: { enum: ['wiki','faq','source','statement','relation'] }, target_id: { type: 'string' }, base_revision: { type: 'string' }, title: { type: 'string', maxLength: 300 },
+  { ...gatewayTool('knowledge.propose_change', '근거 검증을 통과한 지식 변경을 자동 반영합니다. 새 원문에는 collection_id, 사실·관계에는 한 주장과 검토된 grounding_rule_id/revision이 필요합니다. target_type=entity는 claims=[]와 entity 메타데이터를 사용합니다. 검수된 1차 JSON 원문의 namespace/source_id/type/name/properties 및 명시된 문서·버전·이름 대응과 일치해야 등록됩니다.', 'R2', {
+    target_type: { enum: ['wiki','faq','source','statement','relation','entity'] }, entity:entityRegistrationSchema, target_id: { type: 'string' }, base_revision: { type: 'string' }, title: { type: 'string', maxLength: 300 },
     grounding_rule_id: {type: 'string', maxLength: 150}, grounding_rule_revision: {type: 'string', pattern: '^[a-f0-9]{64}$'},
     statement: {type: 'object', additionalProperties: false, required: ['subject_id','predicate','object_text'], properties: {
       subject_id: {type: 'string', minLength: 1, maxLength: 150}, predicate: {type: 'string', minLength: 1, maxLength: 150}, object_text: {type: 'string', minLength: 1, maxLength: 2000}}},
@@ -172,7 +173,7 @@ const knowledgeChangeTools: ToolDefinition[] = [
   { ...gatewayTool('document.get_source', '원문 버전의 출처·생성 주체·해시·신뢰 검토 기록을 조회합니다.', 'R1', { document_id: { type: 'string' }, version: { type: 'integer', minimum: 1 }, session_id: sessionProperty }, ['document_id']),
     phase: 'MVP', category: 'Document & Evidence', required_scopes: ['document.read'] },
 ];
-(knowledgeChangeTools.find(tool=>tool.name==='knowledge.propose_change')!.inputSchema as JsonRecord).allOf=[bundledWikiProposalConstraint];
+(knowledgeChangeTools.find(tool=>tool.name==='knowledge.propose_change')!.inputSchema as JsonRecord).allOf=[bundledWikiProposalConstraint,entityProposalConstraint];
 // The baseline catalog remains an inventory; this runtime contract binds a real, owner-registered executor.
 const delegationTool = { ...catalog.tools.find((tool) => tool.name === 'agent.delegate')!, version: '1.1.0',
   description: '등록한 원격 실행기에 영속 작업을 위임합니다. analysis는 읽기·결과물 작성, external_action은 실행 승인이 필요합니다. 결과를 지식으로 게시하려면 별도 근거 검증을 통과해야 합니다.',

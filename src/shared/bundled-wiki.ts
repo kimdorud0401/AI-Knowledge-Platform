@@ -9,7 +9,7 @@ export const bundledWikiReferenceSchema = {type:'object',additionalProperties:fa
   pack_key:{type:'string',pattern:'^[A-Za-z0-9_.-]{1,150}$'},entry_key:{type:'string',pattern:'^[A-Za-z0-9_.-]{1,150}$'},
   revision:{type:'string',pattern:'^[a-f0-9]{64}$'},resolutions:bundledWikiResolutionsSchema,
 }};
-export const bundledWikiProposalConstraint = {if:{required:['bundled_update']},then:{required:['target_id','base_revision'],properties:{target_type:{const:'wiki'}},not:{required:['title']}},else:{properties:{claims:{minItems:1}}}};
+export const bundledWikiProposalConstraint = {if:{required:['bundled_update']},then:{required:['target_id','base_revision'],properties:{target_type:{const:'wiki'}},not:{required:['title']}},else:{if:{properties:{target_type:{const:'entity'}},required:['target_type']},then:{required:['entity'],properties:{claims:{maxItems:0}}},else:{properties:{claims:{minItems:1}}}}};
 /** Match the text shown by the existing Wiki editor, including section boundaries. */
 export function wikiContent(page:{title:string;summary:string;body_json:string}):BundledWikiContent {
   const body=JSON.parse(page.body_json);

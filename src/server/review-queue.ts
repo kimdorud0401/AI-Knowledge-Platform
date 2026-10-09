@@ -56,7 +56,7 @@ function serialize(principal: Principal, scope: EffectiveScope, kind: Kind, row:
   if (kind === 'change') {
     const state = current.change!;
     return { id: row.id, type: kind, revision: current.revision,
-      title: state.change.proposal.title || state.change.proposal.claims[0]?.text || '보류된 지식 변경',
+      title: state.change.proposal.entity?.name || state.change.proposal.title || state.change.proposal.claims[0]?.text || '보류된 지식 변경',
       description: '주장과 양쪽 근거를 확인하세요. 재검증을 통과하면 자동 반영되며, 검토 종료만으로 지식이 반영되지는 않습니다.',
       status: resolution?.decision || (state.applied ? 'resolved' : state.active ? 'triaged' : 'open'),
       created_at: row.created_at, updated_at: row.updated_at, target_type: row.target_type, target_id: row.target_id,

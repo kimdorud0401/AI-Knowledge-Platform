@@ -7,6 +7,7 @@ import { appendAudit } from './audit.js';
 import { getEffectiveOntology, validateOntologyPayload } from './ontology.js';
 import { entityVisible, evidenceReadableForReview, evidenceVisible } from './knowledge-visibility.js';
 import {entityIdentityKind} from '../shared/entity-identity.js';
+import {registeredEntityCurrent,identityEvidenceBound} from './entity-identities.js';
 import {ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION} from './ontology-auto-state.js';
 import { config } from './config.js';
 import { getActiveLocalAccount } from './local-auth.js';
@@ -160,10 +161,11 @@ export function verifyStructuredProposal(scope: EffectiveScope, proposal: Struct
   if (entities.some(entity => !entity || !entityVisible(scope, entity))) {result.reasons.push('STRUCTURED_ENTITY_UNAVAILABLE'); return result;}
   const rows = entities as Row[];
   if(rows.some(row=>entityIdentityKind(row)==='unresolved')) result.reasons.push('ENTITY_IDENTITY_UNRESOLVED');
+  if(rows.some(row=>!identityEvidenceBound(row,proposal.claims[0].evidence.map(anchor=>anchor.evidence_id))))result.reasons.push('ENTITY_MENTION_MAPPING_UNPROVEN');
   result.bindings = rows.map(entity => ({id: entity.id, revision: entityRevision(entity)}));
   // Do not silently choose between homonyms, even when one is outside the requester's scope.
   const names = getDb().prepare('SELECT id,name FROM entities WHERE tenant_id=? AND status IN (\'published\',\'approved\',\'validated\')').all(scope.tenantId) as Row[];
-  if (rows.some(entity => names.some(other => other.id !== entity.id && normalized(other.name) === normalized(entity.name)))) result.reasons.push('STRUCTURED_ENTITY_AMBIGUOUS');
+  if (rows.some(entity => entityIdentityKind(entity)!=='instance'&&names.some(other => other.id !== entity.id && normalized(other.name) === normalized(entity.name)))) result.reasons.push('STRUCTURED_ENTITY_AMBIGUOUS');
   const subject = normalized(rows[0].name), object = normalized(proposal.target_type === 'statement' ? value.object_text : rows[1].name);
   // Slot values cannot add a second sentence, a condition or a second relation to a reviewed grammar.
   if ([subject, object].some(text => !text || /[\r\n{}!?;。]/u.test(text) || /(?<!\d)\.|\.(?!\d)/u.test(text)) || subject === object) result.reasons.push('STRUCTURED_BINDING_AMBIGUOUS');
@@ -227,7 +229,7 @@ export function structuredState(row: Row, type: StructuredType): {stale: boolean
     if (rule.package_id && ontology.package_status !== 'active' || digest(ontology) !== saved.ontology_revision) return {stale: true, reason: 'STRUCTURED_ONTOLOGY_CHANGED'};
     if (!Array.isArray(saved.bindings) || !saved.bindings.length || saved.bindings.some((binding: Row) => {
       const entity = getDb().prepare('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(row.tenant_id, binding.id);
-      return !entity || entityRevision(entity) !== binding.revision;
+      return !entity || !registeredEntityCurrent(entity)||!identityEvidenceBound(entity,(saved.sources||[]).map((source:Row)=>source.evidence_id))||entityRevision(entity) !== binding.revision;
     })) return {stale: true, reason: 'STRUCTURED_ENTITY_CHANGED'};
     if (!Array.isArray(saved.sources) || !saved.sources.length) return {stale: true, reason: 'SOURCE_LINEAGE_MISSING'};
     for (const source of saved.sources) {

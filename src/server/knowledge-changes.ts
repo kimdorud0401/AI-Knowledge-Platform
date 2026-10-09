@@ -22,9 +22,11 @@ import { parseStructuredProposal, structuredType, structuredSnapshotReadable, st
 import { bundledWikiChangeReadable, parseBundledWikiReference, prepareBundledWikiChange, recordBundledWikiChange, recordBundledWikiReview, rollbackBundledWikiChange, type BundledWikiReference } from './bundled-wiki-merge.js';
 import { BundledPackReviewError } from './bundled-pack-review.js';
 import {factConflictComparisons} from './fact-conflicts.js';
+import {parseEntityRegistration,prepareEntityRegistration,applyEntityRegistration,identitySnapshot,identitySnapshotReadable,registeredEntityCurrent,EntityIdentityError,type EntityRegistration} from './entity-identities.js';
+import {reconcileDocumentOntologyRelations} from './ontology-relations.js';
 
 type Row = Record<string, any>;
-type Proposal = { target_type: 'wiki' | 'faq' | 'source' | 'statement' | 'relation'; target_id?: string; base_revision?: string; title?: string; collection_id?: string; project_id?: string; claims: ProposedClaim[]; as_of?: string; request_key: string; bundled_update?: BundledWikiReference }
+type Proposal = { target_type: 'wiki' | 'faq' | 'source' | 'statement' | 'relation' | 'entity'; entity?:EntityRegistration;target_id?: string; base_revision?: string; title?: string; collection_id?: string; project_id?: string; claims: ProposedClaim[]; as_of?: string; request_key: string; bundled_update?: BundledWikiReference }
   & Partial<Pick<StructuredProposal, 'statement' | 'relation' | 'grounding_rule_id' | 'grounding_rule_revision'>>;
 const inFlight = new Map<string, Promise<Row>>();
 export class KnowledgeChangeError extends Error {
@@ -51,6 +53,11 @@ function pageVisible(scope: EffectiveScope, row: Row, review=false): boolean {
 }
 function targetPage(scope: EffectiveScope, proposal: Proposal): Row | null {
   if (!proposal.target_id) return null;
+  if(proposal.target_type==='entity') {
+    const snapshot=identitySnapshot(scope.tenantId,proposal.target_id);
+    if(!snapshot||!identitySnapshotReadable(scope,snapshot))throw new KnowledgeChangeError('RESOURCE_NOT_FOUND','등록된 개체를 찾을 수 없습니다.',404);
+    return snapshot;
+  }
   if (proposal.target_type === 'source') return sourceSnapshot(scope, proposal.target_id);
   if (structuredType(proposal.target_type)) {
     const row = getDb().prepare(`SELECT * FROM ${proposal.target_type === 'statement' ? 'statements' : 'relations'} WHERE tenant_id=? AND id=?`)
@@ -66,15 +73,15 @@ function targetPage(scope: EffectiveScope, proposal: Proposal): Row | null {
 /** Clients receive the server's revision instead of reproducing an internal row hash. */
 export function getKnowledgeChangeTarget(principal: Principal, scope: EffectiveScope, targetType: string, targetId: string): Row {
   allowed(principal);
-  if (!['wiki', 'faq', 'source', 'statement', 'relation'].includes(targetType) || !targetId || targetId.length > 150) {
+  if (!['wiki', 'faq', 'source', 'statement', 'relation','entity'].includes(targetType) || !targetId || targetId.length > 150) {
     throw new KnowledgeChangeError('INVALID_ARGUMENT', '변경 대상 종류와 ID를 확인하세요.');
   }
   const snapshot = targetPage(scope, {target_type: targetType as Proposal['target_type'], target_id: targetId, claims: [], request_key: 'read-target'})!;
   return {target_type: targetType, target_id: targetId, revision: knowledgeRevision(snapshot), snapshot};
 }
 function parseProposal(input: Row): Proposal {
-  const keys = ['target_type','target_id','base_revision','title','claims','as_of','request_key','collection_id','project_id','statement','relation','grounding_rule_id','grounding_rule_revision','bundled_update'];
-  if (!input || Array.isArray(input) || Object.keys(input).some((key) => !keys.includes(key)) || !['wiki','faq','source','statement','relation'].includes(input.target_type)
+  const keys = ['target_type','target_id','base_revision','title','claims','as_of','request_key','collection_id','project_id','statement','relation','grounding_rule_id','grounding_rule_revision','bundled_update','entity'];
+  if (!input || Array.isArray(input) || Object.keys(input).some((key) => !keys.includes(key)) || !['wiki','faq','source','statement','relation','entity'].includes(input.target_type)
     || typeof input.request_key !== 'string' || !/^[\w.:-]{8,128}$/u.test(input.request_key)
     || input.title !== undefined && (typeof input.title !== 'string' || !input.title.trim() || input.title.length > 300)
     || input.target_id !== undefined && (typeof input.target_id !== 'string' || !input.target_id || typeof input.base_revision !== 'string' || !/^[a-f0-9]{64}$/u.test(input.base_revision))
@@ -91,13 +98,19 @@ function parseProposal(input: Row): Proposal {
   if (bundled && (input.target_type !== 'wiki' || !input.target_id || input.title !== undefined)) {
     throw new KnowledgeChangeError('INVALID_PROPOSAL', '배포 Wiki 병합에는 기존 Wiki를 지정하세요. 제목은 병합 선택으로 결정합니다.');
   }
-  const claims = bundled && Array.isArray(input.claims) && !input.claims.length ? [] : parseProposedClaims(input.claims);
+  let entity:EntityRegistration|undefined;
+  if(input.target_type==='entity') {
+    if(!Array.isArray(input.claims)||input.claims.length||input.title!==undefined||input.as_of!==undefined||bundled)throw new KnowledgeChangeError('INVALID_ENTITY_REGISTRATION','개체 등록에는 구조화 원문과 빈 claims 목록을 지정하세요.');
+    try{entity=parseEntityRegistration(input.entity);}catch(error){throw new KnowledgeChangeError((error as EntityIdentityError).code||'INVALID_ENTITY_REGISTRATION','원천 ID·개체 메타데이터·원문 버전을 확인하세요.');}
+  } else if(input.entity!==undefined)throw new KnowledgeChangeError('INVALID_PROPOSAL','개체 메타데이터는 entity 변경에만 사용합니다.');
+  const claims = entity || bundled && Array.isArray(input.claims) && !input.claims.length ? [] : parseProposedClaims(input.claims);
   if (!structuredType(input.target_type) && ['statement','relation','grounding_rule_id','grounding_rule_revision'].some(key => input[key] !== undefined)) {
     throw new KnowledgeChangeError('INVALID_PROPOSAL', '구조화된 값은 사실·관계 변경에만 사용할 수 있습니다.');
   }
   return { target_type: input.target_type, ...(input.target_id ? { target_id: input.target_id, base_revision: input.base_revision } : {}),
     ...(input.title ? { title: input.title.trim() } : {}), ...(input.collection_id ? {collection_id: input.collection_id} : {}), ...(input.project_id ? {project_id: input.project_id} : {}), claims,
     ...(structuredType(input.target_type) ? parseStructuredProposal({...input, claims}) : {}),
+    ...(entity?{entity}:{}),
     ...(bundled ? {bundled_update: bundled} : {}),
     ...(input.as_of ? { as_of: new Date(input.as_of).toISOString() } : {}), request_key: input.request_key };
 }
@@ -126,6 +139,7 @@ function serialize(row: Row, scope: EffectiveScope): Row {
     before: row.before_json ? JSON.parse(row.before_json) : null, after,
     ...(sourceState ? {source_review: {...sourceState, is_current: sourceIsCurrent}} : {}),
     ...(structuredReview ? {structured_review: structuredReview} : {}),
+    ...(row.target_type==='entity'&&after?{identity_review:{current:registeredEntityCurrent(after)}}:{}),
     applied_revision: row.applied_revision, created_at: row.created_at, updated_at: row.updated_at };
 }
 function readable(principal: Principal, scope: EffectiveScope, row: Row): boolean {
@@ -133,6 +147,10 @@ function readable(principal: Principal, scope: EffectiveScope, row: Row): boolea
   const owns = row.requested_by === scope.principalId || connection?.owner_id === scope.principalId;
   if (!owns && (principal.agent || !principal.roles.some((role) => ['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role)))) return false;
   const proposal = JSON.parse(row.proposal_json) as Proposal;
+  if(row.target_type==='entity') {
+    for(const snapshot of [row.before_json,row.after_json])if(snapshot&&!identitySnapshotReadable(scope,JSON.parse(snapshot)))return false;
+    return !!proposal.entity&&evidenceReadableForReview(scope,proposal.entity.evidence_id);
+  }
   if (row.target_type === 'source') {
     if (row.target_id && !sourceSnapshotReadable(scope, row.target_id)) return false;
     for (const snapshot of [row.before_json, row.after_json]) if (snapshot) {
@@ -201,6 +219,48 @@ function hold(changeId: string, scope: EffectiveScope, verification: FactVerific
     resourceId: changeId, correlationId: changeId, details: { rule_version: verification.rule_version, reasons,
       claims: verification.claims?.map(({conflicts: _conflicts, conflicts_truncated: _truncated, ...check}: Row) => check) } });
   return serialize(getDb().prepare('SELECT * FROM knowledge_changes WHERE id = ?').get(changeId) as Row, scope);
+}
+function verifyAndApplyEntity(principal:Principal,scope:EffectiveScope,changeId:string,proposal:Proposal):Row {
+  try{return transaction(db=>{
+    allowed(principal);assertTaskActive();
+    const prepared=prepareEntityRegistration(scope,proposal.entity!);
+    if(proposal.target_id&&proposal.target_id!==prepared.entityId)throw new EntityIdentityError('ENTITY_TARGET_IDENTITY_CHANGED');
+    const before=identitySnapshot(scope.tenantId,prepared.entityId);
+    if(proposal.target_id&&(!before||knowledgeRevision(before)!==proposal.base_revision))throw new EntityIdentityError('TARGET_REVISION_CHANGED');
+    const after=applyEntityRegistration(scope,proposal.entity!,prepared,!!proposal.target_id);
+    for(const documentId of new Set<string>([...(before?.mention_bindings||[]),...after.mention_bindings].map((b:Row)=>b.document_id)))
+      reconcileDocumentOntologyRelations({tenantId:scope.tenantId,documentId,db});
+    const final=identitySnapshot(scope.tenantId,prepared.entityId)!;
+    const verification={passed:true,rule_version:'entity-identity@1.0.0',claims:[],source_version_id:prepared.source.version_id,source_hash:prepared.source.content_hash};
+    db.prepare("UPDATE knowledge_changes SET target_id=?,status='applied',verification_json=?,before_json=?,after_json=?,applied_revision=?,updated_at=? WHERE tenant_id=? AND id=?")
+      .run(prepared.entityId,JSON.stringify(verification),before?JSON.stringify(before):null,JSON.stringify(final),knowledgeRevision(final),nowIso(),scope.tenantId,changeId);
+    appendAudit({tenantId:scope.tenantId,principalId:scope.principalId,action:'knowledge.change.auto_apply',resourceType:'knowledge_change',resourceId:changeId,correlationId:changeId,
+      details:{target_type:'entity',target_id:prepared.entityId,rule_version:verification.rule_version,evidence_id:proposal.entity!.evidence_id}});
+    invalidateSearchCache();return serialize(db.prepare('SELECT * FROM knowledge_changes WHERE tenant_id=? AND id=?').get(scope.tenantId,changeId) as Row,scope);
+  });}catch(error){return transaction(()=>hold(changeId,scope,{rule_version:'entity-identity@1.0.0',claims:[]},[(error as {code?:string}).code||'ENTITY_REGISTRATION_UNAVAILABLE']));}
+}
+function rollbackEntityChange(principal:Principal,scope:EffectiveScope,changeId:string):Row {
+  return transaction(db=>{
+    allowed(principal);const change=getKnowledgeChange(principal,scope,changeId);
+    if(change.status==='rolled_back')return change;
+    if(change.status!=='applied')throw new KnowledgeChangeError('CHANGE_NOT_APPLIED','반영된 변경만 복구할 수 있습니다.',409);
+    const current=identitySnapshot(scope.tenantId,change.target_id);
+    if(!current||knowledgeRevision(current)!==change.applied_revision)throw new KnowledgeChangeError('ROLLBACK_CONFLICT','반영 후 다른 편집이 있습니다.',409);
+    const before=change.before as Row|null;
+    db.prepare('DELETE FROM entity_mention_bindings WHERE tenant_id=? AND entity_id=?').run(scope.tenantId,current.id);
+    db.prepare('DELETE FROM entity_identities WHERE tenant_id=? AND entity_id=?').run(scope.tenantId,current.id);
+    if(before) {
+      const columns=(db.prepare('PRAGMA table_info(entities)').all() as Array<{name:string}>).map(v=>v.name).filter(name=>!['id','tenant_id'].includes(name)&&Object.hasOwn(before,name));
+      db.prepare(`UPDATE entities SET ${columns.map(name=>name+'=?').join(',')} WHERE tenant_id=? AND id=?`).run(...columns.map(name=>before[name]),scope.tenantId,current.id);
+      if(before.identity_registration){const row=before.identity_registration,keys=Object.keys(row);db.prepare(`INSERT INTO entity_identities(${keys.join(',')}) VALUES(${keys.map(()=>'?').join(',')})`).run(...keys.map(k=>row[k]));}
+      for(const row of before.mention_bindings){const keys=Object.keys(row);db.prepare(`INSERT INTO entity_mention_bindings(${keys.join(',')}) VALUES(${keys.map(()=>'?').join(',')})`).run(...keys.map(k=>row[k]));}
+    } else db.prepare("UPDATE entities SET status='deleted',updated_at=? WHERE tenant_id=? AND id=?").run(nowIso(),scope.tenantId,current.id);
+    for(const documentId of new Set<string>([...current.mention_bindings,...(before?.mention_bindings||[])].map((b:Row)=>b.document_id)))
+      reconcileDocumentOntologyRelations({tenantId:scope.tenantId,documentId,db});
+    db.prepare("UPDATE knowledge_changes SET status='rolled_back',updated_at=? WHERE tenant_id=? AND id=?").run(nowIso(),scope.tenantId,changeId);
+    appendAudit({tenantId:scope.tenantId,principalId:scope.principalId,action:'knowledge.change.rollback',resourceType:'knowledge_change',resourceId:changeId,correlationId:changeId,details:{target_type:'entity',target_id:current.id}});
+    invalidateSearchCache();return serialize(db.prepare('SELECT * FROM knowledge_changes WHERE tenant_id=? AND id=?').get(scope.tenantId,changeId) as Row,scope);
+  });
 }
 function verifyAndApplyStructured(principal: Principal, scope: EffectiveScope, changeId: string, proposal: Proposal & StructuredProposal,
   verification: FactVerification, initial: StructuredVerification): Row {
@@ -288,6 +348,7 @@ function pageSnapshot(scope: EffectiveScope, page: Row): void {
     .run(id('rev'), scope.tenantId, page.id, JSON.stringify(page), scope.principalId, nowIso());
 }
 async function verifyAndApply(principal: Principal, scope: EffectiveScope, changeId: string, proposal: Proposal): Promise<Row> {
+  if(proposal.target_type==='entity')return verifyAndApplyEntity(principal,scope,changeId,proposal);
   const grounding = structuredType(proposal.target_type) ? verifyStructuredProposal(scope, proposal as StructuredProposal) : null;
   // Validate the complete merged text before invoking a verifier, then reconstruct
   // it under the write transaction so neither edits nor a new release can race it.
@@ -397,6 +458,7 @@ export async function rollbackKnowledgeChange(principal: Principal, scope: Effec
   allowed(principal);
   if (principal.agent) throw new KnowledgeChangeError('HUMAN_REVIEW_REQUIRED', '변경 복구는 지식 관리 화면에서 요청하세요.', 403);
   if (getKnowledgeChange(principal, scope, changeId).target_type === 'source') return rollbackSourceChange(principal, scope, changeId);
+  if (getKnowledgeChange(principal, scope, changeId).target_type === 'entity') return rollbackEntityChange(principal,scope,changeId);
   if (structuredType(getKnowledgeChange(principal, scope, changeId).target_type)) return rollbackStructuredChange(principal, scope, changeId);
   return transaction((db) => {
     const change = getKnowledgeChange(principal, scope, changeId);

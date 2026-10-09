@@ -7,8 +7,18 @@ import {getFactVerifierSettings, saveFactVerifierSettings} from '../fact-verifie
 import {listAutomaticRelationCandidates} from '../ontology-auto-verification.js';
 import {diagnoseOntologyEntities} from '../ontology-diagnostics.js';
 import {OntologyError} from '../ontology.js';
+import {previewEntityRegistrations,EntityIdentityError} from '../entity-identities.js';
 
 export function registerKnowledgeChangeRoutes(app: Express): void {
+  app.get('/api/v1/entity-registration-sources/:id',(req,res,next)=>{
+    try {
+      const {principal,scope}=context(res);
+      if(principal.agent||!principal.roles.some(role=>['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role)))
+        throw new SourceProvenanceError('CURATOR_REQUIRED','개체 등록 준비에는 검수자 권한이 필요합니다.',403);
+      if(Object.keys(req.query).length)throw new SourceProvenanceError('INVALID_ARGUMENT','지원하지 않는 조회 조건입니다.');
+      res.json(previewEntityRegistrations(scope,String(req.params.id)));
+    }catch(error){next(error instanceof EntityIdentityError?new SourceProvenanceError(error.code,'검수된 JSON 원문과 개체 목록·이름 대응을 확인하세요.'):error);}
+  });
   app.get('/api/v1/ontology/entity-diagnostics',(req,res,next)=>{
     try {
       const {principal,scope}=context(res);

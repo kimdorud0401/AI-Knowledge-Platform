@@ -221,7 +221,7 @@ export function assertAgentHttpAccess(principal: Principal, method: string, path
   if (scopes.includes('tasks:execute') && ((method === 'GET' && path === '/api/v1/agent-executors')
     || (method === 'POST' && /^\/api\/v1\/agent-executors\/[^/]+\/(?:claim|heartbeat|complete)$/u.test(path))
     || (method === 'POST' && path === '/api/v1/agent-delegations'))) return;
-  if (method === 'GET' && /^\/api\/v1\/knowledge-change-targets\/(?:wiki|faq|source|statement|relation)\/[^/]+$/u.test(path) && scopes.includes('knowledge:propose')) return;
+  if (method === 'GET' && /^\/api\/v1\/knowledge-change-targets\/(?:wiki|faq|source|statement|relation|entity)\/[^/]+$/u.test(path) && scopes.includes('knowledge:propose')) return;
   if (method === 'POST' && /^\/api\/v1\/bundled-packs\/[^/]+\/entries\/[^/]+\/wiki-merge\/preview$/u.test(path) && scopes.includes('knowledge:propose')) return;
   if (method === 'GET' && path === '/api/v1/knowledge-grounding-rules' && scopes.includes('knowledge:read')) return;
   if (method === 'GET' && /^\/api\/v1\/documents\/[^/]+\/source-provenance$/u.test(path) && scopes.includes('knowledge:read')) return;

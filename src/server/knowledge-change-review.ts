@@ -2,13 +2,18 @@ import type { EffectiveScope, Principal } from '../shared/types.js';
 import { getDb } from './db.js';
 import { sha256 } from './id.js';
 import { getKnowledgeChange, KnowledgeChangeError, knowledgeRevision } from './knowledge-changes.js';
-import { materializedPageVisible } from './knowledge-visibility.js';
+import { materializedPageVisible,entityVisible } from './knowledge-visibility.js';
+import {identitySnapshot} from './entity-identities.js';
 
 type Row = Record<string, any>;
 
 function appliedAndCurrent(scope: EffectiveScope, change: Row): boolean {
   if (change.status !== 'applied') return false;
   if (change.target_type === 'source') return change.source_review?.is_current === true && !change.source_review.stale;
+  if(change.target_type==='entity') {
+    const entity=identitySnapshot(scope.tenantId,change.target_id);
+    return !!entity&&knowledgeRevision(entity)===change.applied_revision&&entityVisible(scope,entity);
+  }
   if (['statement','relation'].includes(change.target_type)) return change.structured_review?.is_current === true && !change.structured_review.stale;
   const page = getDb().prepare('SELECT * FROM materialized_pages WHERE tenant_id=? AND id=?').get(scope.tenantId, change.target_id);
   return Boolean(page && knowledgeRevision(page) === change.applied_revision && materializedPageVisible(scope, page));

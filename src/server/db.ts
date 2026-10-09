@@ -363,6 +363,18 @@ CREATE TABLE IF NOT EXISTS knowledge_changes (
   UNIQUE(tenant_id,requested_by,request_key)
 );
 CREATE INDEX IF NOT EXISTS idx_knowledge_changes_owner ON knowledge_changes(tenant_id,requested_by,created_at DESC);
+CREATE TABLE IF NOT EXISTS entity_identities (
+  tenant_id TEXT NOT NULL, entity_id TEXT NOT NULL, namespace TEXT NOT NULL, source_id TEXT NOT NULL,
+  collection_id TEXT NOT NULL, project_id TEXT NOT NULL DEFAULT '',
+  evidence_id TEXT NOT NULL, proof_json TEXT NOT NULL, payload_revision TEXT NOT NULL,
+  PRIMARY KEY(tenant_id,entity_id), UNIQUE(tenant_id,namespace,source_id,collection_id,project_id)
+);
+CREATE TABLE IF NOT EXISTS entity_mention_bindings (
+  tenant_id TEXT NOT NULL, mention_id TEXT NOT NULL, entity_id TEXT NOT NULL,
+  document_id TEXT NOT NULL, version_id TEXT NOT NULL, name TEXT NOT NULL,
+  PRIMARY KEY(tenant_id,mention_id)
+);
+CREATE INDEX IF NOT EXISTS idx_entity_mention_identity ON entity_mention_bindings(tenant_id,entity_id,document_id,version_id);
 CREATE TABLE IF NOT EXISTS knowledge_grounding_rules (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,
@@ -2165,7 +2177,7 @@ function applyDefensiveMigrations(db: DatabaseSync): void {
   db.exec('CREATE INDEX IF NOT EXISTS idx_jobs_lane_status_created ON jobs(lane, status, created_at, id)');
   // Durable invalidation shared by REST, MCP, other processes and old cursors.
   db.exec('CREATE TABLE IF NOT EXISTS graph_search_revisions(tenant_id TEXT PRIMARY KEY,revision INTEGER NOT NULL DEFAULT 0)');
-  for (const table of ['relations','entities','entity_aliases','evidence','fragments','documents','document_versions']) {
+  for (const table of ['relations','entities','entity_aliases','evidence','fragments','documents','document_versions','entity_identities','entity_mention_bindings']) {
     for (const operation of ['INSERT','UPDATE','DELETE']) {
       const record=operation==='DELETE'?'OLD':'NEW';
       db.exec(`CREATE TRIGGER IF NOT EXISTS trg_graph_search_${table}_${operation.toLowerCase()} AFTER ${operation} ON ${table}

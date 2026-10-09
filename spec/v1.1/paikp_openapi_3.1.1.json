@@ -39,6 +39,134 @@
     }
   ],
   "paths": {
+    "/entity-registration-sources/{id}": {
+      "get": {
+        "summary": "Prepare source ID registrations from a reviewed JSON document",
+        "operationId": "previewEntityRegistrations",
+        "description": "Human curator only. Read-only; subsequent knowledge.propose_change rechecks all evidence and revisions.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Source entries with evidence hashes, explicit visible mention bindings and optional current target revisions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "document_id",
+                    "document_version",
+                    "items"
+                  ],
+                  "properties": {
+                    "document_id": {
+                      "type": "string"
+                    },
+                    "document_version": {
+                      "type": "integer"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "entity",
+                          "mention_count"
+                        ],
+                        "properties": {
+                          "entity": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "namespace",
+                              "source_id",
+                              "type",
+                              "name",
+                              "evidence_id",
+                              "document_version",
+                              "content_hash"
+                            ],
+                            "properties": {
+                              "namespace": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 150
+                              },
+                              "source_id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 150
+                              },
+                              "type": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 150
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 150
+                              },
+                              "properties": {
+                                "type": "object",
+                                "additionalProperties": true
+                              },
+                              "evidence_id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 150
+                              },
+                              "document_version": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "content_hash": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              "mention_ids": {
+                                "type": "array",
+                                "maxItems": 100,
+                                "uniqueItems": true,
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 150
+                                }
+                              }
+                            }
+                          },
+                          "target_id": {
+                            "type": "string"
+                          },
+                          "base_revision": {
+                            "type": "string"
+                          },
+                          "mention_count": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid, inaccessible or unreviewed source"
+          }
+        }
+      }
+    },
     "/ontology/entity-diagnostics": {
       "get": {
         "operationId": "diagnoseOntologyEntities",
@@ -2749,9 +2877,10 @@
                               "enum": [
                                 "concept",
                                 "unresolved",
-                                "unspecified"
+                                "unspecified",
+                                "instance"
                               ],
-                              "description": "concept identifies an automatic ontology class node; unresolved is a source-scoped name mention requiring identity review; unspecified does not assert an individual identity."
+                              "description": "concept identifies an automatic ontology class node; unresolved is a source-scoped name mention requiring identity review; unspecified does not assert an individual identity. instance is a registered source identity; current source proof is required for visibility."
                             }
                           }
                         }
@@ -3023,9 +3152,10 @@
                               "enum": [
                                 "concept",
                                 "unresolved",
-                                "unspecified"
+                                "unspecified",
+                                "instance"
                               ],
-                              "description": "concept identifies an automatic ontology class node; unresolved is a source-scoped name mention requiring identity review; unspecified does not assert an individual identity."
+                              "description": "concept identifies an automatic ontology class node; unresolved is a source-scoped name mention requiring identity review; unspecified does not assert an individual identity. instance is a registered source identity; current source proof is required for visibility."
                             }
                           }
                         }
@@ -8763,9 +8893,10 @@
                         "enum": [
                           "concept",
                           "unresolved",
-                          "unspecified"
+                          "unspecified",
+                          "instance"
                         ],
-                        "description": "concept identifies an automatic ontology class node; unresolved is a source-scoped name mention requiring identity review; unspecified does not assert an individual identity."
+                        "description": "concept identifies an automatic ontology class node; unresolved is a source-scoped name mention requiring identity review; unspecified does not assert an individual identity. instance is a registered source identity; current source proof is required for visibility."
                       }
                     }
                   }
@@ -16421,7 +16552,8 @@
               "faq",
               "source",
               "statement",
-              "relation"
+              "relation",
+              "entity"
             ]
           }
         },
@@ -16461,7 +16593,8 @@
                         "faq",
                         "source",
                         "statement",
-                        "relation"
+                        "relation",
+                        "entity"
                       ]
                     },
                     "target_id": {
@@ -19295,7 +19428,8 @@
               "faq",
               "source",
               "statement",
-              "relation"
+              "relation",
+              "entity"
             ]
           },
           "target_id": {
@@ -19454,6 +19588,68 @@
           },
           "bundled_update": {
             "$ref": "#/components/schemas/BundledWikiReference"
+          },
+          "entity": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "namespace",
+              "source_id",
+              "type",
+              "name",
+              "evidence_id",
+              "document_version",
+              "content_hash"
+            ],
+            "properties": {
+              "namespace": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150
+              },
+              "source_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150
+              },
+              "type": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150
+              },
+              "properties": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "evidence_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150
+              },
+              "document_version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "content_hash": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "mention_ids": {
+                "type": "array",
+                "maxItems": 100,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 150
+                }
+              }
+            }
           }
         },
         "allOf": [
@@ -19636,15 +19832,115 @@
               }
             },
             "else": {
+              "if": {
+                "properties": {
+                  "target_type": {
+                    "const": "entity"
+                  }
+                },
+                "required": [
+                  "target_type"
+                ]
+              },
+              "then": {
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "claims": {
+                    "maxItems": 0
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "claims": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "target_type": {
+                  "const": "entity"
+                }
+              },
+              "required": [
+                "target_type"
+              ]
+            },
+            "then": {
+              "required": [
+                "entity"
+              ],
               "properties": {
                 "claims": {
-                  "minItems": 1
+                  "maxItems": 0
                 }
+              },
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "title"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "as_of"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "bundled_update"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "collection_id"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "project_id"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "statement"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "relation"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "grounding_rule_id"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "grounding_rule_revision"
+                    ]
+                  }
+                ]
+              }
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "entity"
+                ]
               }
             }
           }
         ],
-        "description": "Only complete extractive claims that pass server evidence consistency, source trust, independence, time, conflict and current ACL checks apply automatically. Source outputs are AI-derived records, never independent proof. Connector-managed sources cannot be overwritten. Source writes and proof lineage are one transaction; current source state is rechecked immediately before commit. Statements and relations additionally require exactly one claim, an existing unambiguous entity binding and a reviewed sentence-to-tuple rule. Rules, ontology, entities, current facts and all proofs are rechecked at commit. Historical as_of facts are visible only at that instant. Other paraphrases remain held."
+        "description": "Only complete extractive claims that pass server evidence consistency, source trust, independence, time, conflict and current ACL checks apply automatically. Source outputs are AI-derived records, never independent proof. Connector-managed sources cannot be overwritten. Source writes and proof lineage are one transaction; current source state is rechecked immediately before commit. Statements and relations additionally require exactly one claim, an existing unambiguous entity binding and a reviewed sentence-to-tuple rule. Rules, ontology, entities, current facts and all proofs are rechecked at commit. Historical as_of facts are visible only at that instant. Other paraphrases remain held. Entity registration uses empty claims and exact reviewed primary human JSON metadata in entity. Source IDs are scoped by tenant, collection, project and namespace. Explicit source document/version/name mappings are mandatory for mention bindings. Evidence revocation or replacement invalidates the registration."
       },
       "ModelSettingsResponse": {
         "type": "object", "required": ["can_manage", "components", "models"],
@@ -19720,7 +20016,8 @@
               "faq",
               "source",
               "statement",
-              "relation"
+              "relation",
+              "entity"
             ]
           },
           "target_id": {

@@ -3,6 +3,7 @@ import { AuthorizationService } from './authz.js';
 import { verifiedSourceVersionReadable } from './source-lineage.js';
 import type { EffectiveScope } from '../shared/types.js';
 import { structuredSnapshotReadable, structuredState } from './structured-knowledge.js';
+import {registeredEntityCurrent,registeredEntityReadable} from './entity-identities.js';
 
 type Row = Record<string, unknown>;
 
@@ -71,6 +72,7 @@ export function materializedPageVisible(scope: EffectiveScope, row: Row): boolea
 }
 
 export function entityVisible(scope: EffectiveScope, row: Row): boolean {
+  if(!registeredEntityCurrent(row)||!registeredEntityReadable(scope,row))return false;
   return AuthorizationService.canRead(scope, {
     tenantId: String(row.tenant_id), projectId: row.project_id ? String(row.project_id) : null,
     securityLabel: String(row.security_label), status: String(row.status),

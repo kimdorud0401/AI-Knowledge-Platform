@@ -6,6 +6,7 @@ import {
   getEffectiveOntology, type OntologyItem,
 } from './ontology.js';
 import { invalidateSearchCache } from './search.js';
+import {resolveRegisteredMention} from './entity-identities.js';
 import { autoRelationRevision, recordAutoRelationCandidate, ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION } from './ontology-auto-state.js';
 
 export { ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION } from './ontology-auto-state.js';
@@ -240,7 +241,8 @@ function upsertConceptEntity(input: {
     input.db.prepare('INSERT OR IGNORE INTO entity_aliases (tenant_id, entity_id, alias, normalized_alias) VALUES (?, ?, ?, ?)')
       .run(input.tenantId, entityId, alias, alias.normalize('NFKC').toLocaleLowerCase().replace(/\s+/gu, ''));
   }
-  return { id: entityId, securityLabel };
+  const registered=input.mentionName?resolveRegisteredMention(input.tenantId,entityId):undefined;
+  return registered ? {id:registered.id,securityLabel:maxSecurityLabel([securityLabel,registered.security_label])} : { id: entityId, securityLabel };
 }
 
 /**
@@ -436,6 +438,10 @@ export function refreshAutoEntityEvidence(
     const entities = db.prepare(`SELECT id FROM entities WHERE tenant_id = ? AND (external_id LIKE 'ontology-auto:%' OR external_id LIKE 'ontology-auto-mention:%')
       AND evidence_id IN (${batch.map(() => '?').join(',')})`).all(tenantId, ...batch) as Array<{ id: string }>;
     for (const entity of entities) {
+      const bound=db.prepare(`SELECT 1 FROM entity_mention_bindings b JOIN documents d ON d.tenant_id=b.tenant_id AND d.id=b.document_id
+        JOIN document_versions v ON v.tenant_id=d.tenant_id AND v.document_id=d.id AND v.version=d.current_version
+        WHERE b.tenant_id=? AND b.mention_id=? AND b.version_id=v.id AND d.status<>'deleted'`).get(tenantId,entity.id);
+      if(bound)continue;
       const fallback = db.prepare(`SELECT e.id AS evidence_id, e.security_label FROM relations r
         JOIN evidence e ON e.id = r.evidence_id AND e.tenant_id = r.tenant_id
         JOIN fragments f ON f.id=e.fragment_id AND f.tenant_id=e.tenant_id
@@ -443,9 +449,8 @@ export function refreshAutoEntityEvidence(
         JOIN documents d ON d.id = e.document_id AND d.tenant_id = e.tenant_id
         WHERE r.tenant_id = ? AND (r.source_id = ? OR r.target_id = ?)
           AND r.status IN ('draft', 'approved', 'published', 'validated') AND d.status <> 'deleted' AND d.current_version=v.version
-          AND e.id NOT IN (${batch.map(() => '?').join(',')})
         ORDER BY r.confidence DESC, r.created_at DESC LIMIT 1`)
-        .get(tenantId, entity.id, entity.id, ...batch) as { evidence_id: string; security_label: string } | undefined;
+        .get(tenantId, entity.id, entity.id) as { evidence_id: string; security_label: string } | undefined;
       if (fallback) {
         changed += Number(db.prepare(`UPDATE entities SET evidence_id = ?, security_label = ?, status = 'published', updated_at = ?
           WHERE tenant_id = ? AND id = ? AND (evidence_id IS NULL OR evidence_id IN (${batch.map(() => '?').join(',')}))`)

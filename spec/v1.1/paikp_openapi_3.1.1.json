@@ -10046,7 +10046,17 @@
           }
         },
         "x-source-route": "src/server/app.ts",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\w.:-]{8,128}$"
+            },
+            "description": "같은 요청의 재시도에는 같은 키와 내용을 사용합니다."
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -10056,6 +10066,91 @@
                   "definition": {}
                 },
                 "additionalProperties": true
+              }
+            }
+          }
+        },
+        "description": "로컬 웹 사용자 또는 demo/OIDC 지식 관리 역할이 소유한 정의를 저장합니다. 로컬 웹 호출은 같은 사이트의 Origin이 필요합니다. Agent Bearer 생성·시작은 지원하지 않습니다."
+      },
+      "get": {
+        "operationId": "get_workflow_catalog__workflows",
+        "summary": "소유한 정의와 접근 가능한 공통 템플릿 목록",
+        "x-source-route": "src/server/routes/workflow-catalog.ts",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "현재 계정의 권한으로 조회한 결과",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "next_cursor"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "next_cursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "capabilities": {
+                      "type": "object",
+                      "properties": {
+                        "author": {
+                          "type": "boolean"
+                        },
+                        "execute": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "권한·입력·버전 충돌 오류",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
               }
             }
           }
@@ -10119,6 +10214,77 @@
             }
           }
         ]
+      },
+      "put": {
+        "operationId": "put_workflow_catalog__workflows_id_",
+        "summary": "소유한 정의의 새 버전 저장 · 기존 revision 일치 및 증가한 버전 필요",
+        "x-source-route": "src/server/routes/workflow-catalog.ts",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\w.:-]{8,128}$"
+            },
+            "description": "같은 요청의 재시도에는 같은 키와 내용을 사용합니다."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "현재 계정의 권한으로 조회한 결과",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "권한·입력·버전 충돌 오류",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "definition",
+                  "revision"
+                ],
+                "properties": {
+                  "definition": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "revision": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/workflows/{id}/plan": {
@@ -16962,6 +17128,418 @@
           }
         }
       }
+    },
+    "/workflow-runs": {
+      "get": {
+        "operationId": "get_workflow_catalog__workflow_runs",
+        "summary": "현재 소유자의 실행 목록",
+        "x-source-route": "src/server/routes/workflow-catalog.ts",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workflow_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "현재 계정의 권한으로 조회한 결과",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "next_cursor"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "next_cursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "권한·입력·버전 충돌 오류",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workflow-inputs": {
+      "get": {
+        "operationId": "get_workflow_catalog__workflow_inputs",
+        "summary": "현재 웹 계정에 배정된 사용자 입력 목록",
+        "x-source-route": "src/server/routes/workflow-catalog.ts",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "현재 계정의 권한으로 조회한 결과",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "next_cursor"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "next_cursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "권한·입력·버전 충돌 오류",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workflows/validate": {
+      "post": {
+        "operationId": "post_workflow_catalog__workflows_validate",
+        "summary": "실행하지 않고 정의 형식 검사",
+        "x-source-route": "src/server/routes/workflow-catalog.ts",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\w.:-]{8,128}$"
+            },
+            "description": "같은 요청의 재시도에는 같은 키와 내용을 사용합니다."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "현재 계정의 권한으로 조회한 결과",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "valid": {
+                      "type": "boolean"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "권한·입력·버전 충돌 오류",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workflows/{id}/versions": {
+      "get": {
+        "operationId": "get_workflow_catalog__workflows_id_versions",
+        "summary": "현재 자료 접근 권한으로 읽을 수 있는 불변 버전 목록",
+        "x-source-route": "src/server/routes/workflow-catalog.ts",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "현재 계정의 권한으로 조회한 결과",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "versions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "권한·입력·버전 충돌 오류",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workflows/{id}/versions/{version}": {
+      "get": {
+        "operationId": "get_workflow_catalog__workflows_id_versions_version_",
+        "summary": "특정 버전의 Workflow 정의",
+        "x-source-route": "src/server/routes/workflow-catalog.ts",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "현재 계정의 권한으로 조회한 결과",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "권한·입력·버전 충돌 오류",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workflows/{id}/readiness": {
+      "get": {
+        "operationId": "get_workflow_catalog__workflows_id_readiness",
+        "summary": "단계 실행기 연결 상태 확인 · 준비 상태는 실행 시 다시 검증",
+        "x-source-route": "src/server/routes/workflow-catalog.ts",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "현재 계정의 권한으로 조회한 결과",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "권한·입력·버전 충돌 오류",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workflow-runs/{id}/cancel": {
+      "post": {
+        "operationId": "post_workflow_catalog__workflow_runs_id_cancel",
+        "summary": "소유한 영속 실행과 활성 원격 작업 취소 · 외부 변경을 되돌리지 않음",
+        "x-source-route": "src/server/routes/workflow-catalog.ts",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\w.:-]{8,128}$"
+            },
+            "description": "같은 요청의 재시도에는 같은 키와 내용을 사용합니다."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "현재 계정의 권한으로 조회한 결과",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowRunStatus"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "권한·입력·버전 충돌 오류",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -18726,6 +19304,9 @@
           "evidence_references": {
             "type": "array",
             "items": {}
+          },
+          "definition_revision": {
+            "type": "string"
           }
         }
       },
@@ -18760,7 +19341,8 @@
               "verifying",
               "completed",
               "failed",
-              "compensated"
+              "compensated",
+              "cancelled"
             ]
           },
           "step_state": {
@@ -18783,7 +19365,8 @@
                     "completed",
                     "skipped",
                     "failed",
-                    "compensated"
+                    "compensated",
+                    "cancelled"
                   ]
                 },
                 "task_id": {
@@ -18840,6 +19423,14 @@
               "additionalProperties": true
             },
             "description": "시간 또는 이벤트 대기 단계. 타이머는 due_at, 이벤트는 event_type과 correlation을 포함한다."
+          },
+          "definition": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "실행 시작 때 고정한 정의"
+          },
+          "workflow_title": {
+            "type": "string"
           }
         },
         "description": "A durable run pins its definition and owner. waiting_agent, waiting_input, waiting_event and approval_required are step states while the run stays running. skipped branches are explicit. Completion confirms execution and output checks; reported output is not fact-verified knowledge."

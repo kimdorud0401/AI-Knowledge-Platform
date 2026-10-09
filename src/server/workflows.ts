@@ -18,6 +18,7 @@ import { assertWorkflowReadable, createWorkflowSnapshot, isDurableWorkflow, isRe
   remoteWorkflowIdentity, remoteWorkflowStepResult, startRemoteWorkflowStep, stopRemoteWorkflowTasks, workflowSnapshot } from './workflow-remote.js';
 import { assertWorkflowDeadline, executeWorkflowControl, isWorkflowControl, workflowControlErrors, workflowStepGate } from './workflow-controls.js';
 import { compileWorkflowSchema } from './workflow-schema.js';
+import { assertWorkflowAuthor, assertWorkflowDefinitionReadable } from './workflow-access.js';
 
 export type JsonRecord = Record<string, unknown>;
 
@@ -293,48 +294,94 @@ export function normalizeWorkflowDefinition(value: JsonRecord, workflowId: strin
 
 function workflowResponse(row: JsonRecord): JsonRecord {
   const definition = normalizeWorkflowDefinition(JSON.parse(String(row.definition_json)) as JsonRecord, String(row.id));
-  return { ...definition, id: row.id, workflow_id: row.id, status: row.status, created_at: row.created_at };
+  return { ...definition, id: row.id, workflow_id: row.id, status: row.status, created_at: row.created_at,
+    created_by: row.created_by || null, revision: row.revision || sha256(String(row.definition_json)), updated_at: row.updated_at || row.created_at };
 }
 
-export function createWorkflowDefinition(context: WorkflowContext, input: JsonRecord): JsonRecord {
+export function createWorkflowDefinition(context: WorkflowContext, input: JsonRecord, requestKey?: string): JsonRecord {
+  return saveWorkflowDefinition(context, input, { requestKey });
+}
+
+export function updateWorkflowDefinition(context: WorkflowContext, workflowId: string, input: JsonRecord, revision: string, requestKey?: string): JsonRecord {
+  return saveWorkflowDefinition(context, { ...input, workflow_id: workflowId }, { workflowId, revision, requestKey });
+}
+
+function saveWorkflowDefinition(context: WorkflowContext, input: JsonRecord, options: { workflowId?: string; revision?: string; requestKey?: string }): JsonRecord {
+  assertWorkflowAuthor(context);
   const validation = validateWorkflowDefinition(input);
   if (!validation.valid) {
     throw new WorkflowError(400, 'WORKFLOW_DEFINITION_INVALID', validation.errors.join('; '));
   }
-  const requestedId = typeof input.workflow_id === 'string' && input.workflow_id
-    ? input.workflow_id : typeof input.id === 'string' && input.id ? input.id : makeId('wf');
+  const requestHash = sha256(canonicalJson({ input, workflowId: options.workflowId || null, revision: options.revision || null }));
+  if (options.requestKey && !/^[\w.:-]{8,128}$/u.test(options.requestKey)) throw new WorkflowError(400, 'WORKFLOW_REQUEST_KEY_INVALID', '요청 키는 8~128자로 지정하세요.');
+  return transaction((db) => {
+  if (options.requestKey) {
+    const previous = db.prepare('SELECT * FROM workflow_versions WHERE tenant_id=? AND created_by=? AND request_key=?')
+      .get(context.tenantId, context.principalId, options.requestKey) as JsonRecord | undefined;
+    if (previous) {
+      assertWorkflowDefinitionReadable(context, previous);
+      if (previous.request_hash !== requestHash) throw new WorkflowError(409, 'IDEMPOTENCY_CONFLICT', '같은 요청 키의 내용이 달라졌습니다.');
+      const current = db.prepare('SELECT * FROM workflows WHERE tenant_id=? AND id=?').get(context.tenantId,String(previous.workflow_id)) as JsonRecord | undefined;
+      if (!current) throw new WorkflowError(404,'WORKFLOW_NOT_FOUND','Workflow를 찾을 수 없습니다.');
+      assertWorkflowDefinitionReadable(context,current);
+      return workflowResponse({ ...previous, id: previous.workflow_id, status: 'published', created_at: current.created_at, updated_at: previous.created_at });
+    }
+  }
+  const requestedId = options.workflowId || (typeof input.workflow_id === 'string' && input.workflow_id
+    ? input.workflow_id : typeof input.id === 'string' && input.id ? input.id : makeId('wf'));
   if (!/^wf_[a-z0-9_]+$/.test(requestedId)) {
     throw new WorkflowError(400, 'WORKFLOW_DEFINITION_INVALID', '/workflow_id must match ^wf_[a-z0-9_]+$');
   }
   const definition = normalizeWorkflowDefinition(input, requestedId);
+  for (const key of ['id','created_by','revision','updated_at','created_at','status']) delete definition[key];
+  assertWorkflowDefinitionReadable(context, { definition_json: JSON.stringify(definition), created_by: context.principalId });
   const createdAt = nowIso();
+  const revision = sha256(canonicalJson(definition));
+  const existing = db.prepare('SELECT * FROM workflows WHERE tenant_id=? AND id=?').get(context.tenantId, requestedId) as JsonRecord | undefined;
+  if (options.workflowId) {
+    if (!existing) throw new WorkflowError(404, 'WORKFLOW_NOT_FOUND', 'Workflow를 찾을 수 없습니다.');
+    assertWorkflowAuthor(context, existing);
+    if (!options.revision || options.revision !== existing.revision) throw new WorkflowError(409, 'WORKFLOW_REVISION_CONFLICT', '다른 수정이 저장되었습니다. 현재 버전을 다시 확인하세요.');
+    const before = String(existing.version).split('.').map(BigInt), after = String(definition.version).split('.').map(BigInt);
+    const different = after.findIndex((part, index) => part !== before[index]);
+    if (different < 0 || after[different] < before[different]) throw new WorkflowError(409, 'WORKFLOW_VERSION_CONFLICT', '이전보다 높은 버전으로 저장하세요.');
+    db.prepare(`INSERT OR IGNORE INTO workflow_versions (tenant_id,workflow_id,version,revision,definition_json,created_by,created_at)
+      VALUES (?,?,?,?,?,?,?)`).run(context.tenantId, requestedId, String(existing.version), String(existing.revision), String(existing.definition_json), context.principalId, String(existing.updated_at || existing.created_at));
+    db.prepare('UPDATE workflows SET version=?,title=?,description=?,risk=?,definition_json=?,revision=?,updated_at=? WHERE tenant_id=? AND id=?')
+      .run(String(definition.version),String(definition.title),String(definition.description),String(definition.risk),JSON.stringify(definition),revision,createdAt,context.tenantId,requestedId);
+  } else {
   try {
     getDb().prepare(`INSERT INTO workflows
-      (id, tenant_id, version, title, description, risk, definition_json, status, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'published', ?)`)
+      (id, tenant_id, version, title, description, risk, definition_json, status, created_at, created_by, revision, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 'published', ?, ?, ?, ?)`)
       .run(requestedId, context.tenantId, String(definition.version), String(definition.title), String(definition.description),
-        String(definition.risk), JSON.stringify(definition), createdAt);
+        String(definition.risk), JSON.stringify(definition), createdAt, context.principalId, revision, createdAt);
   } catch (error) {
     if (String(error).includes('UNIQUE constraint failed')) {
       throw new WorkflowError(409, 'WORKFLOW_ALREADY_EXISTS', 'A workflow with this id already exists.');
     }
     throw error;
   }
+  }
+  db.prepare(`INSERT INTO workflow_versions (tenant_id,workflow_id,version,revision,definition_json,created_by,created_at,request_key,request_hash)
+    VALUES (?,?,?,?,?,?,?,?,?)`).run(context.tenantId, requestedId, String(definition.version), revision, JSON.stringify(definition), context.principalId, createdAt, options.requestKey || null, requestHash);
   appendAudit({
-    tenantId: context.tenantId, principalId: context.principalId, action: 'workflow.create', resourceType: 'workflow',
+    tenantId: context.tenantId, principalId: context.principalId, action: options.workflowId ? 'workflow.update' : 'workflow.create', resourceType: 'workflow',
     resourceId: requestedId, correlationId: context.correlationId,
     details: { version: definition.version, stepCount: Array.isArray(definition.steps) ? definition.steps.length : 0 },
   });
-  return { ...definition, id: requestedId, status: 'published', created_at: createdAt };
+  return getWorkflowDefinition(context.tenantId, requestedId, context)!;
+  });
 }
 
-export function getWorkflowDefinition(tenantId: string, workflowId: string): JsonRecord | null {
+export function getWorkflowDefinition(tenantId: string, workflowId: string, context?: WorkflowContext): JsonRecord | null {
   const row = getDb().prepare('SELECT * FROM workflows WHERE tenant_id = ? AND id = ?').get(tenantId, workflowId) as JsonRecord | undefined;
+  if (row && context) assertWorkflowDefinitionReadable(context, row);
   return row ? workflowResponse(row) : null;
 }
 
-function requiredWorkflow(tenantId: string, workflowId: string): JsonRecord {
-  const workflow = getWorkflowDefinition(tenantId, workflowId);
+function requiredWorkflow(tenantId: string, workflowId: string, context?: WorkflowContext): JsonRecord {
+  const workflow = getWorkflowDefinition(tenantId, workflowId, context);
   if (!workflow) throw new WorkflowError(404, 'WORKFLOW_NOT_FOUND', 'Workflow not found.');
   return workflow;
 }
@@ -386,7 +433,7 @@ function stepRisks(step: JsonRecord, workflowRisk: string): string[] {
 }
 
 export function createWorkflowPlan(context: WorkflowContext, workflowId: string, inputs: JsonRecord = {}): JsonRecord {
-  const workflow = requiredWorkflow(context.tenantId, workflowId);
+  const workflow = requiredWorkflow(context.tenantId, workflowId, context);
   const workflowRisk = String(workflow.risk || 'R1');
   const steps = (workflow.steps as JsonRecord[]).map((step) => {
     const targets = stepTargets(step);
@@ -433,7 +480,7 @@ export function createWorkflowPlan(context: WorkflowContext, workflowId: string,
 }
 
 export function simulateWorkflow(context: WorkflowContext, workflowId: string, inputs: JsonRecord = {}): JsonRecord {
-  const workflow = requiredWorkflow(context.tenantId, workflowId);
+  const workflow = requiredWorkflow(context.tenantId, workflowId, context);
   const workflowRisk = String(workflow.risk || 'R1');
   const steps = (workflow.steps as JsonRecord[]).map((step) => {
     const tool = registryTool(step.tool);
@@ -773,6 +820,8 @@ function runResponse(row: JsonRecord): JsonRecord {
     run_id: row.id,
     workflow_id: row.workflow_id,
     workflow_version: row.workflow_version,
+    workflow_title: workflowSnapshot(row).definition?.title || row.workflow_id,
+    definition: workflowSnapshot(row).definition || null,
     plan_id: row.plan_id,
     status: row.status,
     inputs: parseJsonRecord(row.inputs_json),
@@ -810,6 +859,23 @@ export function getWorkflowRun(tenantId: string, runId: string, context?: Workfl
   const row = getDb().prepare('SELECT * FROM workflow_runs WHERE tenant_id = ? AND id = ?').get(tenantId, runId) as JsonRecord | undefined;
   if (row && context) assertWorkflowReadable(context, row);
   return row ? runResponse(row) : null;
+}
+
+export function cancelWorkflowRun(context: WorkflowContext, runId: string): JsonRecord {
+  return transaction((db) => {
+    const row = db.prepare('SELECT * FROM workflow_runs WHERE tenant_id=? AND id=?').get(context.tenantId, runId) as JsonRecord | undefined;
+    if (!row || !workflowSnapshot(row).principal_id || !workflowSnapshot(row).managed_remote) throw new WorkflowError(404, 'WORKFLOW_RUN_NOT_FOUND', '취소할 실행을 찾을 수 없습니다.');
+    assertWorkflowReadable(context, row);
+    if (!['planned','running','verifying'].includes(String(row.status))) return runResponse(row);
+    const states = (JSON.parse(String(row.step_state_json)) as JsonRecord[]).map(state => ['completed','skipped','failed','compensated'].includes(String(state.status))
+      ? state : { ...state, status: 'cancelled', completed_at: nowIso() });
+    stopRemoteWorkflowTasks(row, '사용자가 Workflow를 취소했습니다.');
+    db.prepare("UPDATE workflow_runs SET status='cancelled',step_state_json=?,current_step_id=NULL,updated_at=?,completed_at=? WHERE tenant_id=? AND id=?")
+      .run(JSON.stringify(states),nowIso(),nowIso(),context.tenantId,runId);
+    appendAudit({ tenantId: context.tenantId, principalId: context.principalId, correlationId: context.correlationId,
+      action: 'workflow.cancel', resourceType: 'workflow_run', resourceId: runId, details: { external_actions_reverted: false } });
+    return getWorkflowRun(context.tenantId, runId, context)!;
+  });
 }
 
 function recordWorkflowSnapshot(
@@ -1300,7 +1366,7 @@ function startWorkflowRunForChannel(
   input: JsonRecord,
   channel: 'workflow' | 'deployment',
 ): JsonRecord {
-  const workflow = requiredWorkflow(context.tenantId, workflowId);
+  const workflow = requiredWorkflow(context.tenantId, workflowId, context);
   requireExecutionChannel(workflow, channel);
   let requestedRunId = typeof input.run_id === 'string' && input.run_id ? input.run_id : '';
   if (!requestedRunId && typeof input.approval_id === 'string' && input.approval_id) {
@@ -1323,7 +1389,8 @@ function startWorkflowRunForChannel(
   }
   const inputs = sanitizeExecutionOutput(context.tenantId, asRecord(input.inputs));
   const requestKey = typeof input.request_key === 'string' ? input.request_key : null;
-  const requestHash = sha256(canonicalJson({ workflow_id: workflowId, inputs, plan_id: planId, evidence_references: asArray(input.evidence_references) }));
+  const requestHash = sha256(canonicalJson({ workflow_id: workflowId, inputs, plan_id: planId, evidence_references: asArray(input.evidence_references),
+    ...(input.definition_revision ? { definition_revision: input.definition_revision } : {}) }));
   if (requestKey) {
     if (!/^[\w.:-]{8,128}$/u.test(requestKey)) throw new WorkflowError(400, 'WORKFLOW_REQUEST_KEY_INVALID', '요청 키는 8~128자의 영문·숫자·밑줄·점·콜론·하이픈으로 지정하세요.');
     const previous = getDb().prepare("SELECT * FROM workflow_runs WHERE tenant_id=? AND json_extract(execution_snapshot_json,'$.principal_id')=? AND request_key=?")
@@ -1334,6 +1401,7 @@ function startWorkflowRunForChannel(
       return runResponse(previous);
     }
   }
+  if (input.definition_revision && input.definition_revision !== workflow.revision) throw new WorkflowError(409, 'WORKFLOW_REVISION_CONFLICT', '정의가 변경되었습니다. 최신 내용을 확인하고 실행하세요.');
   const snapshot = createWorkflowSnapshot(context, workflow);
   if (snapshot.managed_remote) {
     if (!requestKey) throw new WorkflowError(400, 'WORKFLOW_REQUEST_KEY_REQUIRED', '원격 Workflow 실행에는 request_key 또는 Idempotency-Key가 필요합니다.');
@@ -1612,7 +1680,7 @@ export function executeDeployment(context: WorkflowContext, input: JsonRecord = 
   }
   const workflowId = String(input.workflow_id || input.workflowId || '');
   if (!workflowId) throw new WorkflowError(400, 'DEPLOYMENT_WORKFLOW_REQUIRED', 'workflow_id is required.');
-  const workflow = requiredWorkflow(context.tenantId, workflowId);
+  const workflow = requiredWorkflow(context.tenantId, workflowId, context);
   requireExecutionChannel(workflow, 'deployment');
   const binding = deploymentBinding(workflow);
   assertDeploymentRequestMatches(input, binding);

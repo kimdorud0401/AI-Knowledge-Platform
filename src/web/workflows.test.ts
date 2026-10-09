@@ -1,0 +1,106 @@
+// @vitest-environment jsdom
+import React, { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { api } from './api';
+import { WorkflowEditor, newWorkflow } from './components/workflow-editor';
+import { WorkflowInput } from './components/workflow-form';
+import { WorkflowsView } from './views/workflows';
+
+vi.mock('./api',async original=>({...await original<typeof import('./api')>(),api:vi.fn()}));
+Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true});
+let root:Root,host:HTMLDivElement;
+beforeEach(()=>{vi.mocked(api).mockReset();host=document.createElement('div');document.body.append(host);root=createRoot(host);});
+afterEach(async()=>{await act(async()=>root.unmount());host.remove();vi.restoreAllMocks();vi.unstubAllGlobals();});
+const button=(text:string)=>[...host.querySelectorAll('button')].find(node=>node.textContent?.trim()===text)!;
+const click=async(text:string)=>{await act(async()=>button(text).click());};
+const submit=async(form:HTMLFormElement)=>{await act(async()=>form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));};
+async function field(label:string,value:string) {
+  const node=host.querySelector<HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>(`[aria-label="${label}"]`)!;
+  await act(async()=>{const prototype=node instanceof HTMLSelectElement?HTMLSelectElement.prototype:node instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(prototype,'value')!.set!.call(node,value);node.dispatchEvent(new Event(node instanceof HTMLSelectElement?'change':'input',{bubbles:true}));});
+}
+const workflow={...newWorkflow(),id:'wf_test',workflow_id:'wf_test',title:'자료 검토',revision:'current-revision',created_by:'owner',version:'1.0.0'};
+const summary={id:'wf_test',title:'자료 검토',version:'1.0.0',step_count:1,created_by:'owner'};
+function catalog(url:string):any {
+  if(url.startsWith('/api/v1/workflows?'))return {items:[summary],capabilities:{author:true,execute:true},next_cursor:null};
+  if(url.endsWith('/readiness'))return {ready:true,steps:[{step_id:'review',ready:true}]};
+  if(url.endsWith('/versions'))return {versions:[{version:'1.0.0'}]};
+  if(url==='/api/v1/workflows/wf_test')return workflow;
+  if(url==='/api/v1/agent-executors')return {executors:[]};
+  return {items:[],next_cursor:null};
+}
+
+it('preserves a versioned draft and its request key after an uncertain save without stripping advanced fields',async()=>{
+  let tries=0;const saved=vi.fn();
+  vi.mocked(api).mockImplementation(async(url,options)=>{if(options?.method==='PUT'){if(++tries===1)throw new Error('연결 끊김');return {...workflow,version:'1.0.1'};}return catalog(url);});
+  await act(async()=>root.render(React.createElement(WorkflowEditor,{initial:{...workflow,version:'1.0.1',max_concurrency:3,timeouts:{instance_seconds:100}},editing:true,onSaved:saved,onClose:vi.fn()})));
+  await field('흐름 이름','수정한 연구 흐름');await submit(host.querySelector('form')!);
+  expect(host.textContent).toContain('연결 끊김');expect(host.querySelector<HTMLInputElement>('[aria-label="흐름 이름"]')!.value).toBe('수정한 연구 흐름');
+  await submit(host.querySelector('form')!);
+  const requests=vi.mocked(api).mock.calls.filter(([,options])=>options?.method==='PUT');
+  expect(requests).toHaveLength(2);expect(requests[1][1]?.headers).toEqual(requests[0][1]?.headers);
+  expect(JSON.parse(String(requests[0][1]?.body))).toMatchObject({revision:'current-revision',definition:{title:'수정한 연구 흐름',version:'1.0.1',max_concurrency:3,timeouts:{instance_seconds:100}}});
+  expect(saved).toHaveBeenCalledTimes(1);
+});
+
+it('submits typed assigned input, retains values on failure and reuses the signal receipt key',async()=>{
+  let attempts=0;const received=vi.fn();
+  vi.mocked(api).mockImplementation(async()=>{if(++attempts===1)throw new Error('입력 응답 유실');return {status:'received'};});
+  await act(async()=>root.render(React.createElement(WorkflowInput,{input:{run_id:'r',step_id:'s',workflow_title:'입력 요청',form_schema:{type:'object',required:['count','ready'],properties:{count:{type:'integer',title:'횟수'},ready:{type:'boolean',title:'진행 여부'},note:{type:'string',title:'메모'}}}},onReceived:received})));
+  await field('횟수','3');await field('진행 여부','false');await field('메모','다음 자료를 기다림');
+  await submit(host.querySelector('form')!);expect(host.textContent).toContain('입력 응답 유실');
+  expect(host.querySelector<HTMLTextAreaElement>('[aria-label="메모"]')!.value).toBe('다음 자료를 기다림');
+  await submit(host.querySelector('form')!);
+  const requests=vi.mocked(api).mock.calls.map(([,options])=>JSON.parse(String(options?.body)));
+  expect(requests[0]).toMatchObject({data:{count:3,ready:false,note:'다음 자료를 기다림'}});expect(requests[1]).toEqual(requests[0]);expect(received).toHaveBeenCalledTimes(1);
+});
+
+it('pins the displayed definition on execution and does not duplicate an uncertain start',async()=>{
+  let attempts=0;
+  vi.mocked(api).mockImplementation(async(url,options)=>{if(url.endsWith('/execute')){if(++attempts===1)throw new Error('실행 응답 유실');return {id:'run_new'};}
+    if(url==='/api/v1/workflow-runs/run_new')return {id:'run_new',workflow_title:'자료 검토',workflow_version:'1.0.0',status:'completed',created_at:'2026-01-01',definition:workflow,step_state:[],outputs:{}};
+    return catalog(url);});
+  await act(async()=>root.render(React.createElement(WorkflowsView)));await click('자료 검토v1.0.0 · 1개 단계 · 내 흐름');
+  await field('업무 요청','원문을 비교해 주세요');await submit(host.querySelector('.wf-launch form')!);await submit(host.querySelector('.wf-launch form')!);
+  const requests=vi.mocked(api).mock.calls.filter(([url])=>url.endsWith('/execute'));
+  expect(requests).toHaveLength(2);expect(requests[0][1]?.headers).toEqual(requests[1][1]?.headers);
+  expect(JSON.parse(String(requests[0][1]?.body))).toEqual({inputs:{question:'원문을 비교해 주세요'},definition_revision:'current-revision'});
+  expect(host.querySelector('[aria-label="업무 흐름 실행 결과"]')!.textContent).toContain('완료');
+  await click('내 흐름');await submit(host.querySelector('.wf-launch form')!);
+  const repeated=vi.mocked(api).mock.calls.filter(([url])=>url.endsWith('/execute'));
+  expect(repeated).toHaveLength(3);expect(repeated[2][1]?.headers).not.toEqual(repeated[1][1]?.headers);
+});
+
+it('ignores late results from a previously selected run',async()=>{
+  let late!:(value:any)=>void;
+  const run=(id:string)=>({id,workflow_title:`실행 ${id}`,workflow_version:'1.0.0',created_at:'2026-01-01',status:'completed',definition:workflow,outputs:{result:id},step_state:[]});
+  vi.mocked(api).mockImplementation(url=>{
+    if(url==='/api/v1/workflow-runs/old')return new Promise(resolve=>{late=resolve;});
+    if(url==='/api/v1/workflow-runs/new')return Promise.resolve(run('new'));
+    if(url.startsWith('/api/v1/workflow-runs?'))return Promise.resolve({items:[run('old'),run('new')]});
+    return Promise.resolve(catalog(url));
+  });
+  await act(async()=>root.render(React.createElement(WorkflowsView)));await click('실행 기록');
+  const rows=[...host.querySelectorAll<HTMLButtonElement>('[aria-label="실행 기록 목록"] > button')];
+  await act(async()=>rows[0].click());await act(async()=>rows[1].click());await act(async()=>late(run('old')));
+  expect(host.querySelector('[aria-label="업무 흐름 실행 결과"]')!.textContent).toContain('실행 new');
+  expect(host.querySelector('[aria-label="업무 흐름 실행 결과"]')!.textContent).not.toContain('실행 old');
+});
+
+it('keeps entered form values across inbox refreshes and draft edits across tab changes',async()=>{
+  const input={run_id:'r',step_id:'s',workflow_title:'내 입력',form_schema:{type:'object',properties:{answer:{type:'string',title:'답변'}}}};
+  vi.mocked(api).mockImplementation(async url=>url.startsWith('/api/v1/workflow-inputs?')?{items:[input]}:catalog(url));
+  vi.spyOn(document,'hidden','get').mockReturnValue(false);
+  await act(async()=>root.render(React.createElement(WorkflowsView)));await click('새 업무 흐름');await field('흐름 이름','작성 중인 정의');
+  await click('내 입력');await field('답변','작성 중인 입력');
+  await act(async()=>document.dispatchEvent(new Event('visibilitychange')));
+  expect(host.querySelector<HTMLTextAreaElement>('[aria-label="답변"]')!.value).toBe('작성 중인 입력');
+  await click('내 흐름');expect(host.querySelector<HTMLInputElement>('[aria-label="흐름 이름"]')!.value).toBe('작성 중인 정의');
+});
+
+it('does not present unavailable remote executors as ready to start',async()=>{
+  vi.mocked(api).mockImplementation(async url=>url.endsWith('/readiness')?{ready:false,steps:[{step_id:'agent',ready:false,reason:'실행기가 연결되지 않았습니다.'}]}:catalog(url));
+  await act(async()=>root.render(React.createElement(WorkflowsView)));await click('자료 검토v1.0.0 · 1개 단계 · 내 흐름');
+  expect(button('실행 시작').disabled).toBe(true);expect(host.textContent).toContain('실행기가 연결되지 않았습니다.');
+});

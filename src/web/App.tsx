@@ -8,6 +8,7 @@ import { ErrorNotice, PageHeading } from './components/ui';
 import type { View } from './types';
 import { AgentView } from './views/agent';
 import { TasksView } from './views/tasks';
+import { WorkflowsView } from './views/workflows';
 import { ResearchView } from './views/research';
 import { ReviewQueueView } from './views/review-queue';
 import { ApprovalsView } from './views/approvals';
@@ -33,6 +34,7 @@ const navItems: Array<{ id: View; label: string; icon: React.ElementType }> = [
   { id: 'ontology', label: '온톨로지 관리', icon: Boxes },
   { id: 'agent', label: 'Agent Gateway', icon: Braces },
   { id: 'tasks', label: '작업', icon: Activity },
+  { id: 'workflows', label: '업무 흐름', icon: Network },
   { id: 'review', label: '검토함', icon: ShieldCheck },
   { id: 'approvals', label: '승인', icon: ShieldCheck },
   { id: 'operations', label: '운영과 감사', icon: Activity },
@@ -183,6 +185,7 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
         {view === 'ontology' && (canManageKnowledge ? <OntologyPacksView /> : <ManagementAccessNotice />)}
         {view === 'agent' && <AgentView ontologyPacks={ontologyPacks} />}
         {view === 'tasks' && <TasksView ontologyPacks={ontologyPacks} />}
+        {view === 'workflows' && <WorkflowsView key={personalScope} onApprovals={() => navigate('approvals')} />}
         {view === 'review' && <ReviewQueueView onResearch={goSearch} onManage={(pageId) => { setManagementSeed(pageId); navigate('management'); }} />}
         {view === 'approvals' && <ApprovalsView />}
         {view === 'operations' && (canOperate ? <OperationsView /> : <ManagementAccessNotice description="운영·감사·백업은 관리자 권한이 필요합니다." />)}

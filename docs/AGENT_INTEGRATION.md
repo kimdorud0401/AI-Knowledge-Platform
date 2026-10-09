@@ -340,7 +340,7 @@ node scripts/remote-agent-worker.mjs --config worker.json --once
 
 모든 단계가 끝나면 서버가 저장된 출력, 정의의 결과 조건, `outputs_schema`와 현재 권한을 검사해 실행을 완료한다. 요청의 `step_outputs`, `outputs`, `policy_check`로 원격 실행 결과나 사실 검증을 대신할 수 없다. 완료된 실행의 산출물 기록은 지식 후보로만 남으며, Agent 보고에는 계속 `agent_reported`를 표시한다. 사실의 자동 반영은 별도의 `knowledge.propose_change` 근거 검증을 통과해야 한다.
 
-원격 단계 외에 아래 조건·대기·사용자 입력을 실행할 수 있다. `map`, 범용 연결기 실행, 정책에 따른 역할 담당자 검색, 일반 Workflow 편집·입력 폼 화면과 전체 DSL 검증은 아직 남아 있다. 자동 재시도와 `on_failure: continue`는 등록 시 거절한다. 설치되지 않은 로컬 단계 실행기는 실패로 처리한다.
+원격 단계 외에 아래 조건·대기·사용자 입력을 실행할 수 있다. `map`, 범용 연결기 실행, 정책에 따른 역할 담당자 검색과 전체 DSL 검증은 아직 남아 있다. 자동 재시도와 `on_failure: continue`는 등록 시 거절한다. 설치되지 않은 로컬 단계 실행기는 실패로 처리한다.
 
 ### 조건 분기, 시간·이벤트 대기와 사용자 입력
 
@@ -402,4 +402,27 @@ node scripts/remote-agent-worker.mjs --config worker.json --once
 
 시간 대기는 `due_at`을 저장해 재시작 때 시간을 처음부터 세지 않는다. `wait`·`manual`의 `timeout_seconds` 또는 기본 `timeouts.default_step_seconds`는 대기 시작부터 계산한다. 기한 전에 수신한 입력·이벤트와 기한 안에 도달한 타이머는 재시작이 늦어져도 처리한다. 전체 `timeouts.instance_seconds`가 지나면 실행을 중단한다. 원격 Agent의 `timeout_seconds`는 별도 위임 작업의 수명 계약(최대 24시간)을 따른다. 대기 중인 승인이나 입력 때문에 의존 관계가 없는 다른 단계가 멈추지는 않는다.
 
-조회 응답의 `pending_inputs`, `pending_waits`와 전체 `step_state`로 진행을 확인한다. 이 API의 입력 폼 스키마와 수신 경로는 구현되어 있지만, 일반 사용자가 화면에서 Workflow를 편집하고 입력을 제출하는 UI는 아직 제공하지 않는다. 입력·이벤트 원장은 DB 백업에 포함되며 지식 패키지와는 별도다. 실행 완료가 지식의 사실 검증을 대신하지 않는다는 원칙은 동일하다.
+조회 응답의 `pending_inputs`, `pending_waits`와 전체 `step_state`로 진행을 확인한다. 웹의 **업무 흐름** 메뉴에서 정의를 편집하고 배정된 입력을 제출할 수 있다. 입력·이벤트 원장은 DB 백업에 포함되며 지식 패키지와는 별도다. 실행 완료가 지식의 사실 검증을 대신하지 않는다는 원칙은 동일하다.
+
+## 업무 흐름 화면과 버전 관리
+
+**내 흐름**에서 새 정의를 만들거나 공통 템플릿을 복사한다. 원격 Agent, 사용자 입력, 조건 분기, 시간·이벤트 대기와 의존 관계를 편집한다. 시작 입력과 사용자 입력 폼에는 텍스트·숫자·예/아니요 필드를 추가할 수 있다. 비교 조건, 복잡한 스키마와 고급 설정은 JSON 편집을 사용한다. 서버에서 전체 정의와 의존 순환을 검사하며, 설치되지 않은 실행기는 사용 불가로 표시한다. 모든 DSL 단계가 실행 가능하다는 뜻은 아니다.
+
+**실행 기록**에는 실행 당시 고정한 제목·버전·단계, 실제 입력·출력과 상태를 표시한다. 결과는 현재 권한으로 다시 조회한 JSON으로 내려받는다. **내 입력**에는 현재 웹 계정에 배정된 대기 단계만 표시한다. 담당자는 자신의 폼과 맥락을 읽고 제출할 수 있으며 다른 소유자의 전체 실행 기록을 읽을 수는 없다. 숨겨진 브라우저 탭에서는 상태 갱신을 쉬고 돌아오면 다시 조회한다. 저장·실행·입력 응답이 유실되면 같은 키와 내용으로 재시도하며, 화면 갱신이 작성 중인 폼을 비우지 않는다. 초안은 화면의 메모리에만 보존되므로 브라우저를 닫거나 다른 메뉴로 이동하기 전에 저장한다.
+
+| 경로 | 계약 |
+|---|---|
+| `GET /api/v1/workflows` | 소유한 정의와 접근 가능한 공통 템플릿. `q`, `limit`(1~100), `cursor`; `items`, `next_cursor`, 작성/실행 권한 반환 |
+| `POST /api/v1/workflows/validate` | 저장·실행 없이 정의 검사 |
+| `POST /api/v1/workflows` | 지식 관리 역할의 개인 정의 생성. `Idempotency-Key`로 응답 유실 재시도 |
+| `PUT /api/v1/workflows/{id}` | `{definition, revision}`. 현재 revision 일치, 증가한 `version` 필요. 불변 이전 버전 보존 |
+| `GET /api/v1/workflows/{id}/versions` | 읽을 수 있는 버전 목록 |
+| `GET /api/v1/workflows/{id}/versions/{version}` | 해당 버전 정의. `pkp://workflow/{id}/{version}`도 같은 고정 버전을 읽음 |
+| `GET /api/v1/workflows/{id}/readiness` | 단계 실행기 연결 상태. 실제 권한·입력·상태는 실행 시 다시 검사 |
+| `GET /api/v1/workflow-runs` | 소유자의 실행 목록. `workflow_id`, `status`, `limit`, `cursor` |
+| `GET /api/v1/workflow-inputs` | 배정된 웹 계정의 입력함. `limit`, `cursor` |
+| `POST /api/v1/workflow-runs/{id}/cancel` | 소유한 영속 실행과 활성 원격 작업을 취소. 이후 입력·늦은 결과로 후속 실행하지 않음 |
+
+정의의 작성자와 현재 참조 자료의 권한은 REST 상세·목록·버전, MCP 발견·조회, Context Pack과 Resource URI 모두에 적용한다. 소유자 정보가 없는 기존 정의는 이전 공개 범위를 유지하는 읽기 전용 템플릿이며 복사해 개인 정의로 저장한다. 웹의 로컬 계정 쓰기는 같은 사이트의 `Origin`이 필요하다. 이 절의 작성·목록·취소 API는 웹 계정용이며, Agent Bearer의 Workflow 생성·시작 기능을 추가한 것은 아니다.
+
+실행 요청의 선택적 `definition_revision`은 화면에서 확인한 정의가 바뀌었으면 409로 거절한다. 정의 수정은 이미 시작한 실행의 고정된 버전을 바꾸지 않는다. 취소 상태는 `cancelled`이며 이미 발생한 외부 변경을 자동으로 되돌렸다는 뜻이 아니다. 취소 전 완료한 단계와 출력은 기록으로 남는다.

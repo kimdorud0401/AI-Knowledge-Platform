@@ -29,6 +29,7 @@ import {
   ApprovalError, authorizeToolExecution, createApproval, getApproval, markApprovalExecuted,
 } from './approvals.js';
 import { WorkflowError, createWorkflowPlan, getWorkflowRun, simulateWorkflow } from './workflows.js';
+import { workflowDefinitionVisibleToScope } from './workflow-access.js';
 import { QuotaError, quotaService, resolveActiveModelId } from './quota.js';
 import { id, nowIso, sha256 } from './id.js';
 import {
@@ -1034,7 +1035,8 @@ async function executeTool(
       }, invocationId);
     }
     case 'workflow.discover': {
-      const workflows = db.prepare("SELECT id, version, title, description, risk, definition_json FROM workflows WHERE tenant_id = ? AND status = 'published'").all(scope.tenantId) as JsonRecord[];
+      const workflows = (db.prepare("SELECT * FROM workflows WHERE tenant_id = ? AND status = 'published'").all(scope.tenantId) as JsonRecord[])
+        .filter(row => workflowDefinitionVisibleToScope(scope,row));
       const objective = String(args.objective || '').toLocaleLowerCase();
       const inputs = (args.inputs || {}) as JsonRecord;
       const entityId = String(inputs.entity_id || '');
@@ -1054,7 +1056,7 @@ async function executeTool(
     }
     case 'workflow.get': {
       const workflow = db.prepare('SELECT * FROM workflows WHERE id = ? AND tenant_id = ?').get(String(args.workflow_id || ''), scope.tenantId) as JsonRecord | undefined;
-      if (!workflow) throw new ToolError('RESOURCE_NOT_FOUND', 'Workflow를 찾을 수 없습니다.');
+      if (!workflow || !workflowDefinitionVisibleToScope(scope,workflow)) throw new ToolError('RESOURCE_NOT_FOUND', 'Workflow를 찾을 수 없습니다.');
       return result('버전이 고정된 Workflow 정의입니다.', JSON.parse(String(workflow.definition_json)), invocationId);
     }
     case 'workflow.plan': {
@@ -1062,7 +1064,7 @@ async function executeTool(
       if (!workflowId) throw new ToolError('INVALID_ARGUMENT', 'workflow_id is required.');
       try {
         const plan = createWorkflowPlan({
-          tenantId: scope.tenantId, principalId: scope.principalId, correlationId: invocationId,
+          tenantId: scope.tenantId, principalId: scope.principalId, correlationId: invocationId, principal,
         }, workflowId, args.inputs && typeof args.inputs === 'object' && !Array.isArray(args.inputs) ? args.inputs as JsonRecord : {});
         return result('Workflow execution plan created.', plan, invocationId);
       } catch (error) {
@@ -1075,7 +1077,7 @@ async function executeTool(
       if (!workflowId) throw new ToolError('INVALID_ARGUMENT', 'workflow_id is required.');
       try {
         const simulation = simulateWorkflow({
-          tenantId: scope.tenantId, principalId: scope.principalId, correlationId: invocationId,
+          tenantId: scope.tenantId, principalId: scope.principalId, correlationId: invocationId, principal,
         }, workflowId, args.inputs && typeof args.inputs === 'object' && !Array.isArray(args.inputs) ? args.inputs as JsonRecord : {});
         return result('Workflow simulation completed.', simulation, invocationId);
       } catch (error) {
@@ -1533,8 +1535,11 @@ export function readResource(scope: EffectiveScope, uri: string): JsonRecord | n
   }
   const workflowMatch = uri.match(/^pkp:\/\/workflow\/([^/]+)(?:\/([^/]+))?$/);
   if (workflowMatch) {
-    const row = getDb().prepare('SELECT * FROM workflows WHERE id = ? AND tenant_id = ?').get(workflowMatch[1], scope.tenantId) as JsonRecord | undefined;
-    return row ? JSON.parse(String(row.definition_json)) : null;
+    let row = getDb().prepare('SELECT * FROM workflows WHERE id = ? AND tenant_id = ?').get(workflowMatch[1], scope.tenantId) as JsonRecord | undefined;
+    if (!row || !workflowDefinitionVisibleToScope(scope,row)) return null;
+    if (workflowMatch[2] && workflowMatch[2] !== row.version) row = getDb().prepare('SELECT * FROM workflow_versions WHERE workflow_id=? AND tenant_id=? AND version=?')
+      .get(workflowMatch[1],scope.tenantId,workflowMatch[2]) as JsonRecord | undefined;
+    return row && workflowDefinitionVisibleToScope(scope,row) ? JSON.parse(String(row.definition_json)) : null;
   }
   return null;
 }

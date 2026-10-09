@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { workflowDefinitionVisibleToScope } from './workflow-access.js';
 import { Ajv2020, type ErrorObject } from 'ajv/dist/2020.js';
 import { config } from './config.js';
 import { getDb } from './db.js';
@@ -222,7 +223,8 @@ export function buildContextPack(scope: EffectiveScope, options: BuildContextOpt
     resource_uri: item.resourceUri,
   }));
   const workflows = !options.collectionId && (answer.plan.intent === 'how_to' || answer.plan.intent === 'impact')
-    ? (db.prepare("SELECT * FROM workflows WHERE tenant_id = ? AND status = 'published' LIMIT 5").all(scope.tenantId) as JsonRecord[]).map((row) => ({
+    ? (db.prepare("SELECT * FROM workflows WHERE tenant_id = ? AND status = 'published'").all(scope.tenantId) as JsonRecord[])
+      .filter(row => workflowDefinitionVisibleToScope(scope,row)).slice(0,5).map((row) => ({
       workflow_id: row.id, version: row.version, title: row.title, risk: row.risk,
       applicability: `질의 의도(${answer.plan.intent})와 관련된 실행 절차`, resource_uri: `pkp://workflow/${row.id}/${row.version}`,
     }))

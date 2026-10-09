@@ -65,6 +65,16 @@ function editStates(runId: string, edit: (state: Row) => Row) {
 const taskCount = (runId: string) => Number(getDb().prepare('SELECT count(*) AS n FROM tasks WHERE run_id=?').get(runId)?.n);
 
 describe('durable workflow controls', () => {
+  it('cancels a running remote task and rejects its late result without advancing the next step',async()=>{
+    const f=await fixture(),wf=await create(f,[remote(),manual()]),run=await start(f,wf),job=await claim(f);
+    expect(job.task).toBeTruthy();
+    const cancelled=(await post(f,`/api/v1/workflow-runs/${run.id}/cancel`).send({}).expect(200)).body;
+    expect(cancelled.status).toBe('cancelled');
+    expect(getDb().prepare('SELECT status FROM tasks WHERE id=?').get(job.task.task_id)?.status).toBe('cancelled');
+    await complete(f,job).expect(409); recoverRemoteWorkflows();
+    expect((await read(f,run.id).expect(200)).body.step_state.every((state:Row)=>state.status==='cancelled')).toBe(true);
+    expect((await request(app).get('/api/v1/workflow-inputs').set('Cookie',f.cookie).expect(200)).body.items).toEqual([]);
+  });
   it('executes only the selected branch, propagates skips, and merges selected branches explicitly', async () => {
     const f = await fixture();
     const wf = await create(f, [

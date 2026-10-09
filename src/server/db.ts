@@ -748,8 +748,25 @@ CREATE TABLE IF NOT EXISTS workflows (
   risk TEXT NOT NULL,
   definition_json TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'published',
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  created_by TEXT,
+  revision TEXT,
+  updated_at TEXT
 );
+
+CREATE TABLE IF NOT EXISTS workflow_versions (
+  tenant_id TEXT NOT NULL,
+  workflow_id TEXT NOT NULL,
+  version TEXT NOT NULL,
+  revision TEXT NOT NULL,
+  definition_json TEXT NOT NULL,
+  created_by TEXT,
+  created_at TEXT NOT NULL,
+  request_key TEXT,
+  request_hash TEXT,
+  PRIMARY KEY (tenant_id,workflow_id,version)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_workflow_author_request ON workflow_versions(tenant_id,created_by,request_key) WHERE request_key IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS secrets (
   id TEXT PRIMARY KEY,
@@ -780,7 +797,7 @@ CREATE TABLE IF NOT EXISTS workflow_runs (
   workflow_version TEXT NOT NULL,
   plan_id TEXT,
   status TEXT NOT NULL DEFAULT 'planned'
-    CHECK (status IN ('planned', 'running', 'verifying', 'completed', 'failed', 'compensated')),
+    CHECK (status IN ('planned', 'running', 'verifying', 'completed', 'failed', 'compensated', 'cancelled')),
   inputs_json TEXT NOT NULL DEFAULT '{}',
   step_state_json TEXT NOT NULL DEFAULT '[]',
   outputs_json TEXT NOT NULL DEFAULT '{}',
@@ -1612,50 +1629,7 @@ CREATE INDEX IF NOT EXISTS idx_legal_holds_active_target ON legal_holds(tenant_i
 CREATE INDEX IF NOT EXISTS idx_legal_holds_active_range ON legal_holds(tenant_id, active, target_type, range_start, range_end);
 `;
 
-function migrateWorkflowRunsForRecovery(db: DatabaseSync): void {
-  const table = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'workflow_runs'")
-    .get() as { sql?: string } | undefined;
-  if (table?.sql && !table.sql.includes("'compensated'")) {
-    db.exec(`
-      BEGIN IMMEDIATE;
-      DROP TABLE IF EXISTS workflow_runs_recovery_migration;
-      CREATE TABLE workflow_runs_recovery_migration (
-        id TEXT PRIMARY KEY,
-        tenant_id TEXT NOT NULL,
-        workflow_id TEXT NOT NULL,
-        workflow_version TEXT NOT NULL,
-        plan_id TEXT,
-        status TEXT NOT NULL DEFAULT 'planned'
-          CHECK (status IN ('planned', 'running', 'verifying', 'completed', 'failed', 'compensated')),
-        inputs_json TEXT NOT NULL DEFAULT '{}',
-        step_state_json TEXT NOT NULL DEFAULT '[]',
-        outputs_json TEXT NOT NULL DEFAULT '{}',
-        verification_json TEXT NOT NULL DEFAULT '{}',
-        artifact_hash TEXT NOT NULL DEFAULT '',
-        evidence_refs_json TEXT NOT NULL DEFAULT '[]',
-        current_step_id TEXT,
-        error TEXT,
-        recovery_json TEXT NOT NULL DEFAULT '{}',
-        escalation_approval_id TEXT,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL,
-        started_at TEXT,
-        verified_at TEXT,
-        completed_at TEXT
-      );
-      INSERT INTO workflow_runs_recovery_migration
-        (id, tenant_id, workflow_id, workflow_version, plan_id, status, inputs_json, step_state_json,
-         outputs_json, verification_json, artifact_hash, evidence_refs_json, current_step_id, error,
-         created_at, updated_at, started_at, verified_at, completed_at)
-      SELECT id, tenant_id, workflow_id, workflow_version, plan_id, status, inputs_json, step_state_json,
-        outputs_json, verification_json, artifact_hash, evidence_refs_json, current_step_id, error,
-        created_at, updated_at, started_at, verified_at, completed_at
-      FROM workflow_runs;
-      DROP TABLE workflow_runs;
-      ALTER TABLE workflow_runs_recovery_migration RENAME TO workflow_runs;
-      COMMIT;
-    `);
-  }
+export function migrateWorkflowRunsForRecovery(db: DatabaseSync): void {
   const columns = new Set((db.prepare('PRAGMA table_info(workflow_runs)').all() as Array<{ name: string }>)
     .map((column) => column.name));
   if (!columns.has('recovery_json')) {
@@ -1669,12 +1643,43 @@ function migrateWorkflowRunsForRecovery(db: DatabaseSync): void {
   }
   if (!columns.has('request_key')) db.exec('ALTER TABLE workflow_runs ADD COLUMN request_key TEXT');
   if (!columns.has('request_hash')) db.exec('ALTER TABLE workflow_runs ADD COLUMN request_hash TEXT');
+  const table = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='workflow_runs'").get() as { sql: string };
+  if (!table.sql.includes("'cancelled'")) {
+    // Preserve all columns and children, including pending signals. DROP with FK
+    // enforcement enabled would cascade-delete those signals during migration.
+    const definition = table.sql.replace(/CREATE TABLE\s+(?:"workflow_runs"|workflow_runs)/i, 'CREATE TABLE workflow_runs_status_migration')
+      .replace(/CHECK\s*\(\s*status\s+IN\s*\([^)]*\)\s*\)/i,
+        "CHECK (status IN ('planned','running','verifying','completed','failed','compensated','cancelled'))");
+    const objects = db.prepare("SELECT sql FROM sqlite_master WHERE tbl_name='workflow_runs' AND type IN ('index','trigger') AND sql IS NOT NULL").all() as {sql:string}[];
+    const foreignKeys = Number(db.prepare('PRAGMA foreign_keys').get()?.foreign_keys);
+    db.exec('PRAGMA foreign_keys=OFF');
+    try {
+      db.exec('BEGIN IMMEDIATE');
+      db.exec(definition);
+      db.exec('INSERT INTO workflow_runs_status_migration SELECT * FROM workflow_runs');
+      db.exec('DROP TABLE workflow_runs');
+      db.exec('ALTER TABLE workflow_runs_status_migration RENAME TO workflow_runs');
+      for (const object of objects) db.exec(object.sql);
+      if (db.prepare('PRAGMA foreign_key_check').all().length) throw new Error('Workflow migration would break foreign keys');
+      db.exec('COMMIT');
+    } catch (error) { db.exec('ROLLBACK'); throw error; }
+    finally { db.exec(`PRAGMA foreign_keys=${foreignKeys ? 'ON' : 'OFF'}`); }
+  }
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_workflow_run_request ON workflow_runs(tenant_id,json_extract(execution_snapshot_json,'$.principal_id'),request_key) WHERE request_key IS NOT NULL");
   db.exec('CREATE INDEX IF NOT EXISTS idx_workflow_runs_tenant_status ON workflow_runs(tenant_id, status, updated_at DESC)');
   db.exec('CREATE INDEX IF NOT EXISTS idx_workflow_runs_tenant_workflow ON workflow_runs(tenant_id, workflow_id, created_at DESC)');
 }
 
 function applyDefensiveMigrations(db: DatabaseSync): void {
+  const workflowColumns = new Set((db.prepare('PRAGMA table_info(workflows)').all() as {name:string}[]).map(column => column.name));
+  for (const name of ['created_by', 'revision', 'updated_at']) {
+    if (!workflowColumns.has(name)) db.exec(`ALTER TABLE workflows ADD COLUMN ${name} TEXT`);
+  }
+  for (const row of db.prepare('SELECT id,definition_json,created_at FROM workflows WHERE revision IS NULL').all()) {
+    db.prepare('UPDATE workflows SET revision=?,updated_at=COALESCE(updated_at,created_at) WHERE id=?')
+      .run(sha256(String(row.definition_json)),row.id);
+  }
+  db.exec('CREATE INDEX IF NOT EXISTS idx_workflow_owner_page ON workflows(tenant_id,created_by,created_at DESC,id DESC)');
   const deletedEvidenceColumns = new Set((db.prepare('PRAGMA table_info(deleted_evidence_access)').all() as Array<{name: string}>).map(column => column.name));
   if (!deletedEvidenceColumns.has('version_id')) db.exec('ALTER TABLE deleted_evidence_access ADD COLUMN version_id TEXT');
   const taskColumns = new Set((db.prepare('PRAGMA table_info(tasks)').all() as Array<{ name: string }>).map((column) => column.name));

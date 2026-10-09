@@ -67,7 +67,10 @@ export function registerMcpRoutes(app: Express): void {
     const governedToolArguments = resolvedInvocation?.arguments || requestedToolArguments;
     if (String(body.method || '') === 'tools/call' && governedToolName === 'workflow.start') {
       const toolArguments = governedToolArguments;
-      const workflow = getWorkflowDefinition(scope.tenantId, String(toolArguments.workflow_id || ''));
+      let workflow: JsonRecord | null = null;
+      try { workflow = getWorkflowDefinition(scope.tenantId, String(toolArguments.workflow_id || ''),
+        { tenantId:scope.tenantId,principalId:scope.principalId,correlationId,principal }); }
+      catch { /* The tool runtime returns inaccessible-resource errors in the JSON-RPC envelope. */ }
       if (workflow && String(workflow.workflow_type ?? workflow.type ?? '').toLocaleLowerCase() === 'deployment') {
         appendAudit({
           tenantId: scope.tenantId,

@@ -2,6 +2,7 @@ import type { JsonRecord, WorkflowContext } from './workflows.js';
 
 export type StepExecutor = (context: WorkflowContext, step: JsonRecord, inputs: JsonRecord) => unknown;
 const executors = new Map<string, StepExecutor>();
+export const hasStepExecutor = (step: JsonRecord): boolean => executors.has(stepRuntimeKey(step));
 
 export function stepRuntimeKey(step: JsonRecord): string {
   return `${step.type}:${String(step.tool || step.connector || step.agent || '')}`;

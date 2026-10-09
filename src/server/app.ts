@@ -17,6 +17,7 @@ import { registerBundledPackRoutes } from './routes/bundled-packs.js';
 import { BundledPackReviewError } from './bundled-pack-review.js';
 import { ReviewQueueError } from './review-queue.js';
 import { TaskRuntimeError } from './task-control.js';
+import { assertWorkflowOrigin, registerWorkflowCatalogRoutes } from './routes/workflow-catalog.js';
 import { SourceProvenanceError } from './source-provenance.js';
 import { KnowledgeChangeError } from './knowledge-changes.js';
 import { FactVerificationError } from './fact-verifier.js';
@@ -545,6 +546,7 @@ export function createApp() {
   registerAgentConnectionRoutes(app);
   registerAgentDelegationRoutes(app);
   registerWorkflowControlRoutes(app);
+  registerWorkflowCatalogRoutes(app);
   registerKnowledgeChangeRoutes(app);
   registerTaskRoutes(app);
   registerReviewQueueRoutes(app);
@@ -3096,6 +3098,7 @@ export function createApp() {
         principalId: scope.principalId,
         correlationId,
         roles: principal.roles,
+        principal,
       }, req.body as JsonRecord);
       res.status(deployment.status === 'approval_required' ? 202 : 201).json(deployment);
     } catch (error) { next(error); }
@@ -3109,6 +3112,7 @@ export function createApp() {
         principalId: scope.principalId,
         correlationId,
         roles: principal.roles,
+        principal,
       }, req.params.id, req.body as JsonRecord);
       res.json(deployment);
     } catch (error) { next(error); }
@@ -3116,19 +3120,22 @@ export function createApp() {
 
   app.post('/api/v1/workflows', (req, res, next) => {
     try {
-      const { scope, correlationId } = context(res);
+      assertWorkflowOrigin(req,res);
+      const { principal, scope, correlationId } = context(res);
       const definition = req.body?.definition && typeof req.body.definition === 'object' && !Array.isArray(req.body.definition)
         ? req.body.definition as JsonRecord : req.body as JsonRecord;
       const workflow = createWorkflowDefinition({
-        tenantId: scope.tenantId, principalId: scope.principalId, correlationId,
-      }, definition);
+        tenantId: scope.tenantId, principalId: scope.principalId, correlationId, principal,
+      }, definition, req.header('idempotency-key'));
       res.status(201).json(workflow);
     } catch (error) { next(error); }
   });
 
   app.get('/api/v1/workflows/:id', (req, res, next) => {
     try {
-      const workflow = getWorkflowDefinition(context(res).scope.tenantId, req.params.id);
+      res.setHeader('Cache-Control','no-store');
+      const { principal, scope, correlationId } = context(res);
+      const workflow = getWorkflowDefinition(scope.tenantId, req.params.id, { tenantId:scope.tenantId,principalId:scope.principalId,correlationId,principal });
       if (!workflow) throw new WorkflowError(404, 'WORKFLOW_NOT_FOUND', 'Workflow not found.');
       res.json(workflow);
     } catch (error) { next(error); }
@@ -3136,26 +3143,27 @@ export function createApp() {
 
   app.post('/api/v1/workflows/:id/plan', (req, res, next) => {
     try {
-      const { scope, correlationId } = context(res);
+      const { principal, scope, correlationId } = context(res);
       const inputs = req.body?.inputs && typeof req.body.inputs === 'object' && !Array.isArray(req.body.inputs)
         ? req.body.inputs as JsonRecord : {};
-      const plan = createWorkflowPlan({ tenantId: scope.tenantId, principalId: scope.principalId, correlationId }, req.params.id, inputs);
+      const plan = createWorkflowPlan({ tenantId: scope.tenantId, principalId: scope.principalId, correlationId, principal }, req.params.id, inputs);
       res.status(201).json(plan);
     } catch (error) { next(error); }
   });
 
   app.post('/api/v1/workflows/:id/simulate', (req, res, next) => {
     try {
-      const { scope, correlationId } = context(res);
+      const { principal, scope, correlationId } = context(res);
       const inputs = req.body?.inputs && typeof req.body.inputs === 'object' && !Array.isArray(req.body.inputs)
         ? req.body.inputs as JsonRecord : {};
-      const report = simulateWorkflow({ tenantId: scope.tenantId, principalId: scope.principalId, correlationId }, req.params.id, inputs);
+      const report = simulateWorkflow({ tenantId: scope.tenantId, principalId: scope.principalId, correlationId, principal }, req.params.id, inputs);
       res.json(report);
     } catch (error) { next(error); }
   });
 
   app.post('/api/v1/workflows/:id/execute', (req, res, next) => {
     try {
+      assertWorkflowOrigin(req,res);
       const { principal, scope, correlationId } = context(res);
       const run = startWorkflowRun({ tenantId: scope.tenantId, principalId: scope.principalId, correlationId, principal }, req.params.id,
         { ...req.body, request_key: req.body?.request_key || req.header('idempotency-key') });

@@ -123,9 +123,9 @@ describe('MVP pilot UAT-01–08', () => {
     expect(collections.body.collections.every((item: { processing_policy: unknown }) => item.processing_policy)).toBe(true);
     expect(new Set(models.body.models.map((model: { kind: string }) => model.kind))).toEqual(new Set(['embedding', 'llm', 'reranker']));
     expect(agents.body.agents[0]).toMatchObject({ agent_type: 'mcp-client', profile: 'knowledge-reader' });
-    expect(tools.body.total).toBe(88); // Includes executable workflow authoring, controls and version discovery.
+    expect(tools.body.total).toBe(89); // Includes Wiki merge preview and executable workflow controls.
     expect(tools.body.tools.map((tool: { name: string }) => tool.name)).toEqual(expect.arrayContaining([
-      'knowledge.propose_change', 'knowledge.get_change', 'knowledge.get_change_target', 'knowledge.get_grounding_rules', 'document.get_source',
+      'knowledge.propose_change', 'knowledge.get_change', 'knowledge.get_change_target', 'knowledge.get_grounding_rules', 'knowledge.preview_bundled_update', 'document.get_source',
       'agent.list_executors', 'agent.delegate',
       'workflow.create', 'workflow.update', 'workflow.start', 'workflow.resume', 'workflow.cancel',
       'workflow.list', 'workflow.list_runs', 'workflow.list_versions', 'workflow.readiness', 'workflow.send_event',

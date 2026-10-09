@@ -62,6 +62,8 @@ it('reuses the exact operation key after a lost response and refreshes the shown
   expect(mutations).toHaveLength(2);expect(mutations[0].body).toEqual(mutations[1].body);expect(mutations[0].headers).toEqual(mutations[1].headers);
   expect(JSON.parse(String(mutations[0].body))).toMatchObject({action:'update_source',revision:detail.revision,reason:'배포 기준을 대조했습니다.'});
   expect(host.textContent).toContain('갱신한 원문 14일');expect(host.textContent).toContain('처리자: reviewer');
+  expect(host.querySelectorAll('[aria-label="Wiki 병합과 사실 검증"]')).toHaveLength(1);
+  expect(host.querySelectorAll('[aria-label="기본 자료 변경 처리"]')).toHaveLength(1);
 });
 it('requires acknowledgement for deletion and submits only the selected entry',async()=>{
   const mutations:RequestInit[]=[];

@@ -646,6 +646,21 @@ CREATE TABLE IF NOT EXISTS bundled_seed_events (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_bundled_seed_events ON bundled_seed_events(tenant_id,pack_key,created_at DESC,id DESC);
+CREATE TABLE IF NOT EXISTS bundled_wiki_changes (
+  change_id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  pack_key TEXT NOT NULL,
+  entry_key TEXT NOT NULL,
+  before_json TEXT NOT NULL,
+  applied_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS bundled_wiki_reviews (
+  change_id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  security_label TEXT NOT NULL,
+  evidence_ids_json TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS deleted_evidence_access (
   tenant_id TEXT NOT NULL,
   evidence_id TEXT NOT NULL,
@@ -1705,6 +1720,9 @@ function applyDefensiveMigrations(db: DatabaseSync): void {
   const bundledColumns = new Set((db.prepare('PRAGMA table_info(bundled_seed_entries)').all() as Array<{name:string}>).map(column=>column.name));
   if (!bundledColumns.has('reviewed_hash')) db.exec('ALTER TABLE bundled_seed_entries ADD COLUMN reviewed_hash TEXT');
   if (!bundledColumns.has('source_baseline_json')) db.exec('ALTER TABLE bundled_seed_entries ADD COLUMN source_baseline_json TEXT');
+  for(const name of ['wiki_available_json','wiki_available_hash','wiki_baseline_json','wiki_baseline_hash','wiki_baseline_access_json','wiki_last_change_id']) {
+    if(!bundledColumns.has(name))db.exec(`ALTER TABLE bundled_seed_entries ADD COLUMN ${name} TEXT`);
+  }
   const installationColumns=new Set((db.prepare('PRAGMA table_info(bundled_pack_installations)').all() as Array<{name:string}>).map(column=>column.name));
   if(!installationColumns.has('collection_id'))db.exec('ALTER TABLE bundled_pack_installations ADD COLUMN collection_id TEXT');
   if (!changeColumns.has('task_id')) db.exec('ALTER TABLE knowledge_changes ADD COLUMN task_id TEXT');

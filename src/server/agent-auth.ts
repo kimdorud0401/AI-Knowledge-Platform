@@ -191,7 +191,7 @@ export function agentToolAllowed(principal: Principal, tool: { name: string; req
   if (['workflow.get_status','workflow.list_runs','workflow.send_event'].includes(tool.name)) return scopes.includes('workflows:execute') || scopes.includes('tasks:execute');
   if (['workflow.plan','workflow.simulate'].includes(tool.name)) return scopes.includes('knowledge:read');
   if (['agent.delegate','agent.list_executors'].includes(tool.name)) return scopes.includes('tasks:execute');
-  if (['knowledge.propose_change', 'knowledge.get_change', 'knowledge.get_change_target'].includes(tool.name)) return scopes.includes('knowledge:propose');
+  if (['knowledge.propose_change', 'knowledge.get_change', 'knowledge.get_change_target', 'knowledge.preview_bundled_update'].includes(tool.name)) return scopes.includes('knowledge:propose');
   if (['task.submit', 'task.status', 'task.cancel', 'task.result', 'task.retry', 'run.start', 'run.status', 'run.complete'].includes(tool.name)) return scopes.includes('tasks:execute');
   return scopes.includes('knowledge:read') && tool.required_scopes.length > 0 && tool.required_scopes.every((scope) => readToolScopes.has(scope));
 }
@@ -210,6 +210,7 @@ export function assertAgentHttpAccess(principal: Principal, method: string, path
     || (method === 'POST' && /^\/api\/v1\/agent-executors\/[^/]+\/(?:claim|heartbeat|complete)$/u.test(path))
     || (method === 'POST' && path === '/api/v1/agent-delegations'))) return;
   if (method === 'GET' && /^\/api\/v1\/knowledge-change-targets\/(?:wiki|faq|source|statement|relation)\/[^/]+$/u.test(path) && scopes.includes('knowledge:propose')) return;
+  if (method === 'POST' && /^\/api\/v1\/bundled-packs\/[^/]+\/entries\/[^/]+\/wiki-merge\/preview$/u.test(path) && scopes.includes('knowledge:propose')) return;
   if (method === 'GET' && path === '/api/v1/knowledge-grounding-rules' && scopes.includes('knowledge:read')) return;
   if (method === 'GET' && /^\/api\/v1\/documents\/[^/]+\/source-provenance$/u.test(path) && scopes.includes('knowledge:read')) return;
   const read = /^\/api\/v1\/(?:me|collections|search(?:\/[^/]+)?|documents(?:\/[^/]+(?:\/(?:versions(?:\/[^/]+)?|fragments))?)?|entities(?:\/[^/]+(?:\/[^/]+)?)?|graph(?:\/[^/]+)?|wiki(?:\/[^/]+)?|faq(?:\/[^/]+)?|context-packs\/[^/]+|tools|agents|ontology(?:\/[^/]+)?)$/u;

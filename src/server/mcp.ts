@@ -3,6 +3,9 @@ import { existingDelegation, listExecutors, prepareDelegation, refreshDelegation
 import { AgentAuthError, agentToolAllowed, assertAgentActive } from './agent-auth.js';
 import { getKnowledgeChange, getKnowledgeChangeTarget, KnowledgeChangeError, submitKnowledgeChange } from './knowledge-changes.js';
 import { FactVerificationError } from './fact-verifier.js';
+import { previewBundledWikiMerge } from './bundled-wiki-merge.js';
+import { BundledPackReviewError } from './bundled-pack-review.js';
+import { bundledWikiReferenceSchema, bundledWikiResolutionsSchema, bundledWikiProposalConstraint } from '../shared/bundled-wiki.js';
 import { listGroundingRules, StructuredKnowledgeError } from './structured-knowledge.js';
 import { getSourceProvenance, SourceProvenanceError } from './source-provenance.js';
 import { bindTaskDriver, cancelTask, createTask, getTaskRecord, referencedResourcesVisible, retryTask, taskResult, taskView } from './task-runtime.js';
@@ -141,6 +144,9 @@ const claimSchema = { type: 'object', additionalProperties: false, required: ['i
     } } },
 } };
 const knowledgeChangeTools: ToolDefinition[] = [
+  {...gatewayTool('knowledge.preview_bundled_update', '배포 Wiki와 사용자 편집을 병합하고 접근 가능한 검토된 원문에서 근거 후보를 찾습니다. 검증 결과가 아니며 게시하지 않습니다. 반환된 revision·base_revision·claims·resolutions로 propose_change의 bundled_update를 제출하세요.', 'R1', {
+    pack_key:bundledWikiReferenceSchema.properties.pack_key,entry_key:bundledWikiReferenceSchema.properties.entry_key,resolutions:bundledWikiResolutionsSchema,session_id:sessionProperty,
+  },['pack_key','entry_key']),phase:'MVP',category:'Knowledge Changes',required_scopes:['knowledge.propose']},
   { ...gatewayTool('knowledge.get_grounding_rules', '사실·관계 자동 반영에 사용할 수 있는 검토된 문장 형식과 규칙 revision을 조회합니다.', 'R1', {session_id: sessionProperty}, []),
     phase: 'MVP', category: 'Knowledge Changes', required_scopes: ['knowledge.read'] },
   { ...gatewayTool('knowledge.get_change_target', '기존 원문·Wiki·FAQ·사실·관계의 현재 내용과 변경 제안에 필요한 기준 revision을 조회합니다.', 'R1', {
@@ -154,7 +160,8 @@ const knowledgeChangeTools: ToolDefinition[] = [
     relation: {type: 'object', additionalProperties: false, required: ['source_id','type','target_id'], properties: {
       source_id: {type: 'string', minLength: 1, maxLength: 150}, type: {type: 'string', minLength: 1, maxLength: 150}, target_id: {type: 'string', minLength: 1, maxLength: 150}}},
     collection_id: {type: 'string', minLength: 1, maxLength: 100}, project_id: {type: 'string', minLength: 1, maxLength: 100},
-    claims: { type: 'array', minItems: 1, maxItems: 50, items: claimSchema }, as_of: { type: 'string', format: 'date-time' },
+    claims: { type: 'array', minItems: 0, maxItems: 50, items: claimSchema }, as_of: { type: 'string', format: 'date-time' },
+    bundled_update:bundledWikiReferenceSchema,
     request_key: { type: 'string', minLength: 8, maxLength: 128 }, session_id: sessionProperty,
   }, ['target_type','claims','request_key']), phase: 'MVP', category: 'Knowledge Changes', required_scopes: ['knowledge.propose'] },
   { ...gatewayTool('knowledge.get_change', '지식 변경의 검증 결과와 반영 전후 내용을 조회합니다.', 'R1', { change_id: { type: 'string' }, session_id: sessionProperty }, ['change_id']),
@@ -162,6 +169,7 @@ const knowledgeChangeTools: ToolDefinition[] = [
   { ...gatewayTool('document.get_source', '원문 버전의 출처·생성 주체·해시·신뢰 검토 기록을 조회합니다.', 'R1', { document_id: { type: 'string' }, version: { type: 'integer', minimum: 1 }, session_id: sessionProperty }, ['document_id']),
     phase: 'MVP', category: 'Document & Evidence', required_scopes: ['document.read'] },
 ];
+(knowledgeChangeTools.find(tool=>tool.name==='knowledge.propose_change')!.inputSchema as JsonRecord).allOf=[bundledWikiProposalConstraint];
 // The baseline catalog remains an inventory; this runtime contract binds a real, owner-registered executor.
 const delegationTool = { ...catalog.tools.find((tool) => tool.name === 'agent.delegate')!, version: '1.1.0',
   description: '등록한 원격 실행기에 영속 작업을 위임합니다. analysis는 읽기·결과물 작성, external_action은 실행 승인이 필요합니다. 결과를 지식으로 게시하려면 별도 근거 검증을 통과해야 합니다.',
@@ -315,7 +323,7 @@ function visibleCoreTools(principal: Principal, sessionId?: string | null): Tool
     if (!agentToolAllowed(principal, tool)) return false;
     if (['workflow.create','workflow.update'].includes(tool.name) && !canAuthorWorkflow(principal)) return false;
     if (['workflow.start','workflow.resume','workflow.cancel'].includes(tool.name) && !canExecuteWorkflow(principal)) return false;
-    if (['knowledge.propose_change', 'knowledge.get_change_target'].includes(tool.name) && !principal.roles.some((role) => ['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role))) return false;
+    if (['knowledge.propose_change', 'knowledge.get_change_target', 'knowledge.preview_bundled_update'].includes(tool.name) && !principal.roles.some((role) => ['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role))) return false;
     if (riskRank[tool.risk_level] > maxRisk) return false;
     if (tool.name === 'agent.delegate') return orchestrationAllowed;
     if (gatewayToolNames.has(tool.name)) return orchestrationAllowed;
@@ -603,6 +611,7 @@ async function executeTool(
   if (workflowOutput) return workflowOutput;
   const db = getDb();
   switch (name) {
+    case 'knowledge.preview_bundled_update': return result('Wiki 병합과 근거 후보입니다. 검증 전이며 게시하지 않았습니다.',previewBundledWikiMerge(principal,scope,String(args.pack_key),String(args.entry_key),args.resolutions===undefined?{}:{resolutions:args.resolutions}),invocationId);
     case 'knowledge.propose_change': {
       const { session_id: _session, ...proposal } = args;
       const change = await submitKnowledgeChange(principal, scope, proposal);
@@ -1419,7 +1428,7 @@ export async function callTool(name: string, args: JsonRecord, principal: Princi
         aliasBindingHash: tool.alias_binding_hash || null, runId: associatedRunId || null } });
     if (error instanceof ApprovalError) throw new ToolError(error.code, error.message);
     if (error instanceof ContextPackError || error instanceof DocumentComparisonError || error instanceof KnowledgeSelectionError || error instanceof AgentAuthError
-      || error instanceof WorkflowError || error instanceof SourceProvenanceError || error instanceof KnowledgeChangeError || error instanceof FactVerificationError || error instanceof StructuredKnowledgeError || error instanceof TaskRuntimeError) throw new ToolError(error.code, error.message, error.status);
+      || error instanceof WorkflowError || error instanceof SourceProvenanceError || error instanceof KnowledgeChangeError || error instanceof FactVerificationError || error instanceof StructuredKnowledgeError || error instanceof TaskRuntimeError || error instanceof BundledPackReviewError) throw new ToolError(error.code, error.message, error.status);
     throw error;
   }
 }

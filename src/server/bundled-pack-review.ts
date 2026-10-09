@@ -10,8 +10,8 @@ type Row = Record<string, any>;
 export class BundledPackReviewError extends Error {
   constructor(public readonly code: string, message: string, public readonly status = 400) { super(message); }
 }
-function manager(principal: Principal): void {
-  if (principal.agent || !principal.roles.some(role=>['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role))) {
+function manager(principal: Principal,knowledgeChange=false): void {
+  if (principal.agent && (!knowledgeChange||!principal.agent.scopes.includes('knowledge:propose')) || !principal.roles.some(role=>['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role))) {
     throw new BundledPackReviewError('CURATOR_REQUIRED','기본 자료 검토에는 지식 관리 권한이 필요합니다.',403);
   }
 }
@@ -37,13 +37,15 @@ function inspect(scope: EffectiveScope, row: Row): { view: Row; document?: Row; 
   return {document,page,destination,view:{pack_key:row.pack_key,entry_key:row.entry_key,title:available.title,state,
     installed_version:row.installed_document_version,current_version:document?.current_version ?? null,
     update_available:row.installed_hash !== row.available_hash,update_deferred:row.reviewed_hash === row.available_hash,new_entry:!row.installed_document_version,
+    wiki_update_available:Boolean(row.wiki_available_hash&&row.wiki_baseline_hash!==row.wiki_available_hash),
     source_deleted:document?.status === 'deleted',
     revision:sha256(JSON.stringify([scope.aclFingerprint,row.installed_hash,row.available_hash,row.reviewed_hash,row.state,row.installed_document_version,row.installed_page_hash,
-      row.source_baseline_json,document?.title,document?.mime_type,document?.current_version,document?.status,document?.content_hash,destination.collection_id,destination.project_id,document?.security_label,page&&bundledPageHash(page)]))}};
+      row.source_baseline_json,row.wiki_available_hash,row.wiki_baseline_hash,row.wiki_baseline_access_json,row.wiki_last_change_id,
+      document?.title,document?.mime_type,document?.current_version,document?.status,document?.content_hash,destination.collection_id,destination.project_id,document?.security_label,page&&bundledPageHash(page)]))}};
 }
 /** Internal context for the same ACL-checked entry shown in the review screen. */
-export function getBundledEntryContext(principal: Principal,scope: EffectiveScope,packKey:string,entryKey:string) {
-  manager(principal);
+export function getBundledEntryContext(principal: Principal,scope: EffectiveScope,packKey:string,entryKey:string,knowledgeChange=false) {
+  manager(principal,knowledgeChange);
   const row=getDb().prepare('SELECT * FROM bundled_seed_entries WHERE tenant_id=? AND pack_key=? AND entry_key=?').get(scope.tenantId,packKey,entryKey) as Row|undefined;
   const current=row&&inspect(scope,row);
   if(!row||!current)throw new BundledPackReviewError('RESOURCE_NOT_FOUND','기본 자료 항목을 찾을 수 없습니다.',404);
@@ -56,7 +58,7 @@ export function listBundledPacks(principal: Principal, scope: EffectiveScope): R
     const current = inspect(scope,row); if (!current) continue;
     if (!groups.has(row.pack_key)) groups.set(row.pack_key,{key:row.pack_key,total:0,updates:0,customized:0,deleted:0});
     const group = groups.get(row.pack_key)!;
-    group.total++; if (current.view.update_available && !current.view.update_deferred) group.updates++;
+    group.total++; if (current.view.update_available && !current.view.update_deferred || current.view.wiki_update_available) group.updates++;
     if (current.view.state === 'customized') group.customized++;
     if (current.view.state === 'deleted') group.deleted++;
   }
@@ -79,7 +81,7 @@ export function listBundledEntries(principal: Principal, scope: EffectiveScope, 
   }
   const accessible = readRows(scope,packKey).map(row=>inspect(scope,row)?.view).filter((row): row is Row=>Boolean(row));
   if (!accessible.length) throw new BundledPackReviewError('RESOURCE_NOT_FOUND','기본 자료 팩을 찾을 수 없습니다.',404);
-  const matches = accessible.filter(row=>row.entry_key>after && (state==='all' || (state==='update_available' ? row.update_available&&!row.update_deferred : row.state===state)));
+  const matches = accessible.filter(row=>row.entry_key>after && (state==='all' || (state==='update_available' ? row.update_available&&!row.update_deferred||row.wiki_update_available : row.state===state)));
   const entries = matches.slice(0,limit), last = entries.at(-1);
   return {entries,cursor:matches.length>limit ? Buffer.from(JSON.stringify({fingerprint,key:last!.entry_key})).toString('base64url') : null};
 }

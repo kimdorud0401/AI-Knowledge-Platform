@@ -3,9 +3,17 @@ import { context } from '../http/context.js';
 import { listBundledEntries,listBundledPacks,readBundledEntry,BundledPackReviewError } from '../bundled-pack-review.js';
 import { operateBundledEntry, resolveBundledManager } from '../bundled-pack-operations.js';
 import { previewBundledSourceMerge } from '../bundled-source-merge.js';
+import { previewBundledWikiMerge } from '../bundled-wiki-merge.js';
 import { createBundledBatch, listBundledBatches, previewBundledBatch, readBundledBatch, runBundledBatch } from '../bundled-pack-batches.js';
 
 export function registerBundledPackRoutes(app: Express): void {
+  app.post('/api/v1/bundled-packs/:key/entries/:entryKey/wiki-merge/preview',(req,res,next)=>{
+    try {
+      if(Object.keys(req.query).length)throw new BundledPackReviewError('INVALID_ARGUMENT','지원하지 않는 조회 조건입니다.');
+      const {principal,scope}=context(res);
+      res.json(previewBundledWikiMerge(principal,scope,String(req.params.key),String(req.params.entryKey),req.body));
+    }catch(error){next(error);}
+  });
   app.get('/api/v1/bundled-packs/:key/entries/:entryKey/merge',(req,res,next)=>{
     try {
       if(Object.keys(req.query).length)throw new BundledPackReviewError('INVALID_ARGUMENT','지원하지 않는 조회 조건입니다.');

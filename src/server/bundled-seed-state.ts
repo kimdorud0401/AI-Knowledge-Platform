@@ -1,5 +1,6 @@
 import { getDb, transaction } from './db.js';
 import { id, nowIso, sha256 } from './id.js';
+import { wikiContent, type BundledWikiContent } from '../shared/bundled-wiki.js';
 
 interface BundledEntry {
   tenantId: string;
@@ -9,6 +10,7 @@ interface BundledEntry {
   pageId: string;
   title: string;
   markdown: string;
+  wiki?: BundledWikiContent;
 }
 type Row = Record<string, any>;
 
@@ -68,6 +70,24 @@ export function beginBundledEntry(entry: BundledEntry): boolean {
     if (ledger && !ledger.source_baseline_json && ledger.installed_hash === sha256(ledger.available_json)) {
       db.prepare('UPDATE bundled_seed_entries SET source_baseline_json=? WHERE tenant_id=? AND pack_key=? AND entry_key=?').run(ledger.available_json,...key);
     }
+    if(ledger&&!ledger.wiki_baseline_json) {
+      // A curator edit uses a different snapshot formula. Recover only an actual
+      // seeded revision, never infer a baseline from the current edited page.
+      const revisions=db.prepare('SELECT snapshot_json FROM page_revisions WHERE tenant_id=? AND page_id=? ORDER BY rowid DESC LIMIT 500').all(entry.tenantId,entry.pageId);
+      for(const revision of revisions) {
+        let baseline:string,access:string;
+        try {
+          const page=JSON.parse(String(revision.snapshot_json));
+          if(page.generator_version!==`${entry.packKey}-pack@1`||page.status!=='published'||page.stale
+            ||page.source_snapshot!==sha256(JSON.stringify({bodyJson:page.body_json,evidenceJson:page.evidence_ids_json,categoryId:page.category_id})))continue;
+          baseline=JSON.stringify(wikiContent(page));
+          access=JSON.stringify({security_label:page.security_label,evidence_ids:JSON.parse(page.evidence_ids_json)});
+        } catch { continue; /* A damaged historical snapshot cannot establish a merge baseline. */ }
+        db.prepare('UPDATE bundled_seed_entries SET wiki_baseline_json=?,wiki_baseline_hash=?,wiki_baseline_access_json=? WHERE tenant_id=? AND pack_key=? AND entry_key=?')
+          .run(baseline,sha256(baseline),access,...key);
+        break;
+      }
+    }
     const document = db.prepare('SELECT * FROM documents WHERE tenant_id=? AND id=?').get(entry.tenantId, entry.documentId) as Row | undefined;
     const page = db.prepare('SELECT * FROM materialized_pages WHERE tenant_id=? AND id=?').get(entry.tenantId, entry.pageId) as Row | undefined;
     const availableJson = JSON.stringify({ title: entry.title, markdown: entry.markdown });
@@ -95,6 +115,7 @@ export function beginBundledEntry(entry: BundledEntry): boolean {
       .run(...key, entry.documentId, entry.pageId, ledger?.installed_hash ?? (sourceMatches ? availableHash : null),
         ledger?.installed_document_version ?? document?.current_version ?? null,
         ledger?.installed_page_hash ?? (page ? bundledPageHash(page) : null), availableHash, availableJson, state, nowIso());
+    if(entry.wiki){const json=JSON.stringify(entry.wiki);db.prepare('UPDATE bundled_seed_entries SET wiki_available_json=?,wiki_available_hash=? WHERE tenant_id=? AND pack_key=? AND entry_key=?').run(json,sha256(json),...key);}
     entryEvent(entry.tenantId,entry.packKey,entry.key,'discovered',ledger,
       db.prepare('SELECT * FROM bundled_seed_entries WHERE tenant_id=? AND pack_key=? AND entry_key=?').get(...key) as Row);
     return state === 'installing';
@@ -110,6 +131,8 @@ export function completeBundledEntry(entry: BundledEntry): void {
   db.prepare(`UPDATE bundled_seed_entries SET installed_hash=available_hash,source_baseline_json=available_json,installed_document_version=?,installed_page_hash=?,state='installed',updated_at=?
     WHERE tenant_id=? AND pack_key=? AND entry_key=? AND state='installing'`)
     .run(document.current_version, bundledPageHash(page), nowIso(), entry.tenantId, entry.packKey, entry.key);
+  if(before?.state==='installing'&&entry.wiki){const json=JSON.stringify(entry.wiki);db.prepare('UPDATE bundled_seed_entries SET wiki_baseline_json=?,wiki_baseline_hash=?,wiki_baseline_access_json=? WHERE tenant_id=? AND pack_key=? AND entry_key=?')
+    .run(json,sha256(json),JSON.stringify({security_label:page.security_label,evidence_ids:JSON.parse(page.evidence_ids_json)}),entry.tenantId,entry.packKey,entry.key);}
   entryEvent(entry.tenantId,entry.packKey,entry.key,'installed',before,
     db.prepare('SELECT * FROM bundled_seed_entries WHERE tenant_id=? AND pack_key=? AND entry_key=?').get(entry.tenantId,entry.packKey,entry.key) as Row);
 }

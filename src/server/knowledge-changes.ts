@@ -19,9 +19,11 @@ import { deleteDocumentCascade, ingestDocument, IngestError } from './ingest.js'
 import { copyVerifiedSource, recordVerifiedSource, verifiedSourceState, verifiedSourceVersionReadable } from './source-lineage.js';
 import { parseStructuredProposal, structuredType, structuredSnapshotReadable, structuredState, structuredAttestation,
   structuredEvidenceIds, verifyStructuredProposal, type StructuredProposal, type StructuredVerification } from './structured-knowledge.js';
+import { bundledWikiChangeReadable, parseBundledWikiReference, prepareBundledWikiChange, recordBundledWikiChange, recordBundledWikiReview, rollbackBundledWikiChange, type BundledWikiReference } from './bundled-wiki-merge.js';
+import { BundledPackReviewError } from './bundled-pack-review.js';
 
 type Row = Record<string, any>;
-type Proposal = { target_type: 'wiki' | 'faq' | 'source' | 'statement' | 'relation'; target_id?: string; base_revision?: string; title?: string; collection_id?: string; project_id?: string; claims: ProposedClaim[]; as_of?: string; request_key: string }
+type Proposal = { target_type: 'wiki' | 'faq' | 'source' | 'statement' | 'relation'; target_id?: string; base_revision?: string; title?: string; collection_id?: string; project_id?: string; claims: ProposedClaim[]; as_of?: string; request_key: string; bundled_update?: BundledWikiReference }
   & Partial<Pick<StructuredProposal, 'statement' | 'relation' | 'grounding_rule_id' | 'grounding_rule_revision'>>;
 const inFlight = new Map<string, Promise<Row>>();
 export class KnowledgeChangeError extends Error {
@@ -41,10 +43,10 @@ function allowed(principal: Principal): void {
     throw new KnowledgeChangeError('KNOWLEDGE_PROPOSAL_DENIED', '지식 변경 제안 권한이 필요합니다.', 403);
   }
 }
-function pageVisible(scope: EffectiveScope, row: Row): boolean {
+function pageVisible(scope: EffectiveScope, row: Row, review=false): boolean {
   return row.tenant_id === scope.tenantId && row.status !== 'deleted'
     && AuthorizationService.canRead(scope, { tenantId: row.tenant_id, securityLabel: row.security_label })
-    && (JSON.parse(row.evidence_ids_json) as string[]).every((evidence) => evidenceVisible(scope, evidence));
+    && (JSON.parse(row.evidence_ids_json) as string[]).every((evidence) => review ? evidenceReadableForReview(scope, evidence) : evidenceVisible(scope, evidence));
 }
 function targetPage(scope: EffectiveScope, proposal: Proposal): Row | null {
   if (!proposal.target_id) return null;
@@ -57,7 +59,7 @@ function targetPage(scope: EffectiveScope, proposal: Proposal): Row | null {
   }
   const row = getDb().prepare('SELECT * FROM materialized_pages WHERE id = ? AND tenant_id = ? AND page_type = ?')
     .get(proposal.target_id, scope.tenantId, proposal.target_type) as Row | undefined;
-  if (!row || !pageVisible(scope, row)) throw new KnowledgeChangeError('RESOURCE_NOT_FOUND', '변경할 지식을 찾을 수 없습니다.', 404);
+  if (!row || !pageVisible(scope, row, Boolean(proposal.bundled_update))) throw new KnowledgeChangeError('RESOURCE_NOT_FOUND', '변경할 지식을 찾을 수 없습니다.', 404);
   return row;
 }
 /** Clients receive the server's revision instead of reproducing an internal row hash. */
@@ -70,7 +72,7 @@ export function getKnowledgeChangeTarget(principal: Principal, scope: EffectiveS
   return {target_type: targetType, target_id: targetId, revision: knowledgeRevision(snapshot), snapshot};
 }
 function parseProposal(input: Row): Proposal {
-  const keys = ['target_type','target_id','base_revision','title','claims','as_of','request_key','collection_id','project_id','statement','relation','grounding_rule_id','grounding_rule_revision'];
+  const keys = ['target_type','target_id','base_revision','title','claims','as_of','request_key','collection_id','project_id','statement','relation','grounding_rule_id','grounding_rule_revision','bundled_update'];
   if (!input || Array.isArray(input) || Object.keys(input).some((key) => !keys.includes(key)) || !['wiki','faq','source','statement','relation'].includes(input.target_type)
     || typeof input.request_key !== 'string' || !/^[\w.:-]{8,128}$/u.test(input.request_key)
     || input.title !== undefined && (typeof input.title !== 'string' || !input.title.trim() || input.title.length > 300)
@@ -84,13 +86,18 @@ function parseProposal(input: Row): Proposal {
     throw new KnowledgeChangeError('INVALID_PROPOSAL', '새 원문에는 저장할 컬렉션을 지정하세요. 기존 원문의 저장 위치는 변경할 수 없습니다.');
   }
   if (JSON.stringify(input).length > 1_000_000) throw new KnowledgeChangeError('PROPOSAL_TOO_LARGE', '제안 내용을 1MB 이내로 나누어 제출하세요.', 413);
-  const claims = parseProposedClaims(input.claims);
+  const bundled = input.bundled_update === undefined ? undefined : parseBundledWikiReference(input.bundled_update);
+  if (bundled && (input.target_type !== 'wiki' || !input.target_id || input.title !== undefined)) {
+    throw new KnowledgeChangeError('INVALID_PROPOSAL', '배포 Wiki 병합에는 기존 Wiki를 지정하세요. 제목은 병합 선택으로 결정합니다.');
+  }
+  const claims = bundled && Array.isArray(input.claims) && !input.claims.length ? [] : parseProposedClaims(input.claims);
   if (!structuredType(input.target_type) && ['statement','relation','grounding_rule_id','grounding_rule_revision'].some(key => input[key] !== undefined)) {
     throw new KnowledgeChangeError('INVALID_PROPOSAL', '구조화된 값은 사실·관계 변경에만 사용할 수 있습니다.');
   }
   return { target_type: input.target_type, ...(input.target_id ? { target_id: input.target_id, base_revision: input.base_revision } : {}),
     ...(input.title ? { title: input.title.trim() } : {}), ...(input.collection_id ? {collection_id: input.collection_id} : {}), ...(input.project_id ? {project_id: input.project_id} : {}), claims,
     ...(structuredType(input.target_type) ? parseStructuredProposal({...input, claims}) : {}),
+    ...(bundled ? {bundled_update: bundled} : {}),
     ...(input.as_of ? { as_of: new Date(input.as_of).toISOString() } : {}), request_key: input.request_key };
 }
 function serialize(row: Row): Row {
@@ -128,10 +135,13 @@ function readable(principal: Principal, scope: EffectiveScope, row: Row): boolea
     for (const snapshot of [row.before_json, row.after_json]) if (snapshot && !structuredSnapshotReadable(scope, JSON.parse(snapshot), row.target_type, true)) return false;
     const value = proposal[row.target_type];
     if (value && !structuredSnapshotReadable(scope, {tenant_id: scope.tenantId, security_label: 'public', ...value}, row.target_type, true)) return false;
+  } else if (proposal.bundled_update) {
+    if (!bundledWikiChangeReadable(principal, scope, proposal.bundled_update, row.id)) return false;
+    for (const snapshot of [row.before_json, row.after_json]) if (snapshot && !pageVisible(scope, JSON.parse(snapshot), true)) return false;
   } else if (row.before_json && !pageVisible(scope, JSON.parse(row.before_json))) return false;
   return proposal.claims.every((claim) => claim.evidence.every((anchor) => {
     const source = getDb().prepare('SELECT id FROM evidence WHERE tenant_id = ? AND id = ?').get(scope.tenantId, anchor.evidence_id);
-    return (row.target_type === 'source' || structuredType(row.target_type)) && evidenceReadableForReview(scope, anchor.evidence_id)
+    return (row.target_type === 'source' || structuredType(row.target_type) || Boolean(proposal.bundled_update)) && evidenceReadableForReview(scope, anchor.evidence_id)
       || (source ? evidenceVisible(scope, anchor.evidence_id) : row.status === 'held' && owns);
   }));
 }
@@ -269,6 +279,27 @@ function pageSnapshot(scope: EffectiveScope, page: Row): void {
 }
 async function verifyAndApply(principal: Principal, scope: EffectiveScope, changeId: string, proposal: Proposal): Promise<Row> {
   const grounding = structuredType(proposal.target_type) ? verifyStructuredProposal(scope, proposal as StructuredProposal) : null;
+  // Validate the complete merged text before invoking a verifier, then reconstruct
+  // it under the write transaction so neither edits nor a new release can race it.
+  const prepareWiki = () => {
+    if (!proposal.bundled_update) return null;
+    const prepared = prepareBundledWikiChange(principal, scope, proposal.bundled_update, proposal.claims);
+    if (prepared.plan.target_id !== proposal.target_id) throw new BundledPackReviewError('BUNDLED_WIKI_TARGET_MISMATCH', '배포 항목의 Wiki와 변경 대상이 다릅니다.', 409);
+    const required = prepared.plan.required_as_of;
+    if (required ? !proposal.as_of || !Number.isFinite(Date.parse(required)) || Date.parse(required) !== Date.parse(proposal.as_of) : proposal.as_of !== undefined) {
+      throw new BundledPackReviewError('BUNDLED_WIKI_TIME_MISMATCH', 'Wiki에 기록된 기준 시점으로 검증해야 합니다.', 409);
+    }
+    if (proposal.as_of) prepared.body.as_of = proposal.as_of;
+    return prepared;
+  };
+  try {
+    const prepared = prepareWiki();
+    if (prepared) recordBundledWikiReview(scope,changeId,prepared);
+    if (prepared && !prepared.coverage.passed) return transaction(() => hold(changeId, scope, {rule_version:'fact-gate@1.0.0',claims:[],coverage:prepared.coverage}, ['BUNDLED_WIKI_UNGROUNDED_TEXT']));
+  } catch (error) {
+    if (!(error instanceof BundledPackReviewError)) throw error;
+    return transaction(() => hold(changeId, scope, {rule_version:'fact-gate@1.0.0',claims:[]}, [error.code]));
+  }
   let verification: FactVerification;
   try { verification = await factVerifier.verify(scope, proposal.claims, proposal.as_of); }
   catch { return transaction(() => hold(changeId, scope, { rule_version: 'fact-gate@1.0.0', claims: [] }, ['VERIFIER_UNAVAILABLE'])); }
@@ -279,6 +310,12 @@ async function verifyAndApply(principal: Principal, scope: EffectiveScope, chang
     let before: Row | null;
     try { before = targetPage(scope, proposal); } catch { return hold(changeId, scope, verification, ['TARGET_UNAVAILABLE']); }
     if (before && (knowledgeRevision(before) !== proposal.base_revision || before.status === 'pending_approval')) return hold(changeId, scope, verification, ['TARGET_REVISION_CHANGED']);
+    let bundled:ReturnType<typeof prepareWiki>;
+    try { bundled=prepareWiki(); } catch(error) {
+      if (!(error instanceof BundledPackReviewError)) throw error;
+      return hold(changeId,scope,verification,[error.code]);
+    }
+    if (bundled && !bundled.coverage.passed) return hold(changeId,scope,{...verification,coverage:bundled.coverage},['BUNDLED_WIKI_UNGROUNDED_TEXT']);
     if (!verification.passed) return hold(changeId, scope, verification);
     // Verify again inside the write transaction. External/model checks never grant write authority on their own.
     // An omitted as_of means current evidence, including time elapsed during verification.
@@ -286,7 +323,7 @@ async function verifyAndApply(principal: Principal, scope: EffectiveScope, chang
     if (!current.passed || JSON.stringify(current.sources) !== JSON.stringify(verification.sources)) return hold(changeId, scope, current, ['SOURCE_CHANGED_DURING_VERIFICATION']);
     const sourceTitles = current.sources.map((source) => (db.prepare('SELECT title FROM documents WHERE tenant_id = ? AND id = ?')
       .get(scope.tenantId, source.document_id) as Row).title as string);
-    const title = proposal.title || before?.title || sourceTitles[0];
+    const title = bundled?.content.title || proposal.title || before?.title || sourceTitles[0];
     if (title !== before?.title && !sourceTitles.includes(title) && !proposal.claims.some((claim) => claim.text === title)) return hold(changeId, scope, current, ['TITLE_NOT_GROUNDED']);
     const pageId = before?.id || id('page');
     const now = nowIso();
@@ -299,16 +336,19 @@ async function verifyAndApply(principal: Principal, scope: EffectiveScope, chang
       return [row.evidence_label, row.fragment_label, row.document_label];
     });
     const security = labels[Math.max(...evidenceLabels.map((label) => labels.indexOf(label)), before ? labels.indexOf(before.security_label) : 0)];
-    const sourceSnapshot = JSON.stringify({ change_id: changeId, rule_version: current.rule_version, sources: current.sources });
-    const summary = `${proposal.as_of ? `${proposal.as_of.slice(0, 10)} 기준: ` : ''}${proposal.claims[0].text}`;
+    const sourceSnapshot = JSON.stringify({ change_id: changeId, rule_version: current.rule_version, sources: current.sources,
+      ...(bundled ? {bundled_update:{pack_key:bundled.plan.pack_key,entry_key:bundled.plan.entry_key,baseline_hash:bundled.plan.baseline_hash,available_hash:bundled.plan.available_hash}} : {}) });
+    const summary = bundled?.content.summary || `${proposal.as_of ? `${proposal.as_of.slice(0, 10)} 기준: ` : ''}${proposal.claims[0].text}`;
+    const body = bundled?.body || { ...(proposal.as_of ? { as_of: proposal.as_of } : {}), sections: [...(proposal.as_of ? [`기준 시점: ${proposal.as_of.slice(0, 10)}`] : []), ...proposal.claims.map((claim) => claim.text)] };
     if (before) pageSnapshot(scope, before);
     db.prepare(`INSERT INTO materialized_pages (id,tenant_id,page_type,slug,title,summary,body_json,evidence_ids_json,generator_version,source_snapshot,stale,status,security_label,created_at,updated_at)
       VALUES (?,?,?,?,?,?,?,?,?,?,0,'published',?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,summary=excluded.summary,body_json=excluded.body_json,
       evidence_ids_json=excluded.evidence_ids_json,generator_version=excluded.generator_version,source_snapshot=excluded.source_snapshot,stale=0,status='published',security_label=excluded.security_label,updated_at=excluded.updated_at`)
       .run(pageId, scope.tenantId, proposal.target_type, before?.slug || `verified-${pageId}`, title, summary,
-        JSON.stringify({ ...(proposal.as_of ? { as_of: proposal.as_of } : {}), sections: [...(proposal.as_of ? [`기준 시점: ${proposal.as_of.slice(0, 10)}`] : []), ...proposal.claims.map((claim) => claim.text)] }), JSON.stringify(evidenceIds), 'verified-change@1.0.0', sourceSnapshot, security, before?.created_at || now, now);
+        JSON.stringify(body), JSON.stringify(evidenceIds), 'verified-change@1.0.0', sourceSnapshot, security, before?.created_at || now, now);
     const after = db.prepare('SELECT * FROM materialized_pages WHERE id = ?').get(pageId) as Row;
     pageSnapshot(scope, after);
+    if (bundled) recordBundledWikiChange(principal,scope,changeId,bundled,after);
     db.prepare("UPDATE knowledge_changes SET target_id=?,status='applied',verification_json=?,before_json=?,after_json=?,applied_revision=?,updated_at=? WHERE id=?")
       .run(pageId, JSON.stringify(current), before ? JSON.stringify(before) : null, JSON.stringify(after), knowledgeRevision(after), now, changeId);
     appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'knowledge.change.auto_apply', resourceType: 'knowledge_change', resourceId: changeId,
@@ -363,6 +403,7 @@ export async function rollbackKnowledgeChange(principal: Principal, scope: Effec
           usable ? old.status : 'draft', old.security_label, old.category_id || null, nowIso(), current.id);
     } else db.prepare("UPDATE materialized_pages SET status='deleted',stale=1,updated_at=? WHERE id=?").run(nowIso(), current.id);
     pageSnapshot(scope, db.prepare('SELECT * FROM materialized_pages WHERE id=?').get(current.id) as Row);
+    rollbackBundledWikiChange(scope,changeId);
     db.prepare("UPDATE knowledge_changes SET status='rolled_back',updated_at=? WHERE id=?").run(nowIso(), changeId);
     appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'knowledge.change.rollback', resourceType: 'knowledge_change', resourceId: changeId, correlationId: changeId });
     syncKnowledgePacksForEvidence(scope.tenantId, JSON.parse(current.evidence_ids_json)); invalidateSearchCache();

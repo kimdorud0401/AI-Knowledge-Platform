@@ -45,11 +45,11 @@ export function previewBundledSourceMerge(principal: Principal, scope: Effective
     wiki_preserved:true, fact_verified:false };
 }
 
-export function parseMergeResolutions(value: unknown): Record<string,MergeResolution> {
+export function parseMergeResolutions(value: unknown,fields:readonly string[]=['title','markdown']): Record<string,MergeResolution> {
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length > 1000) fail('INVALID_ARGUMENT','병합 충돌별 선택을 확인하세요.',400);
   const result: Record<string,MergeResolution> = Object.create(null);
   for (const [key,item] of Object.entries(value)) {
-    if (!/^(?:title|markdown)-[1-9]\d{0,5}$/u.test(key) || !item || typeof item !== 'object' || Array.isArray(item)
+    if (!/^[a-z]+-[1-9]\d{0,5}$/u.test(key) || !fields.includes(key.split('-')[0]) || !item || typeof item !== 'object' || Array.isArray(item)
       || !['current','available','manual'].includes(item.choice) || Object.keys(item).some(field=>!['choice',...(item.choice==='manual'?['text']:[])].includes(field))
       || item.choice==='manual' && (typeof item.text!=='string' || item.text.length>MAX_CHARS)) fail('INVALID_ARGUMENT','현재 내용·배포 내용·직접 입력 중 충돌 해결 방법을 선택하세요.',400);
     result[key] = item.choice==='manual' ? {choice:'manual',text:item.text} : {choice:item.choice};

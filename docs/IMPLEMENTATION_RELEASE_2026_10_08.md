@@ -4,7 +4,7 @@
 
 ## 완료 조건과 진행 상태
 
-- [ ] F01: 기본 자료 재시작 시 사용자 편집·초안·삭제 보존. 최초 설치와 업데이트 분리, 변경·충돌 이력.
+- [x] F01: 기본 자료 재시작 시 사용자 편집·초안·삭제 보존. 최초 설치와 업데이트 분리, 원문·Wiki 병합과 변경·충돌 이력. Wiki 자동 게시에는 아래의 추출형 검증 한도를 적용한다.
 - [x] F02: 지정 문서 버전만 비교, 없는 버전 및 접근 불가 오류, MCP·REST 공통 계약.
 - [x] F03: 생성·압축 예산 계약 통일, 실제 추정 크기·참조·메타데이터 일치.
 - [x] F04: 검색·질문·Context Pack·Wiki 초안의 자료 범위 준수, 미지원 필터 거절.
@@ -323,3 +323,15 @@
 - 최종 검토에서 직접 합친 원문이 영수증·변경 이력에 중복 노출되지 않도록 선택 방식·문자 수·내용 해시만 남기게 했다. 원문은 문서 버전 권한 검사 경로로 읽는다. 현재/과거 조각 권한 철회 후 미리보기 차단과 이력의 본문 비노출, 입력 `resolutions:null` 거절, 실제 미리보기와 OpenAPI 스키마의 일치를 보강했다. 이 변경 뒤 제품·평가 타입 검사와 위 30개 검사가 통과했다. 최종 웹 JS는 `index-Gq_HlZIb.js` 512.82KB이며 기존 500KB 크기 권고는 남아 있다.
 - 범용 의미 검증과 분야별 평가, Wiki 수정 병합·검증 자동 게시, 일반 실행기·역할 정책과 나머지 DSL 정책, 연결기 ACL 이관·구성 요소 설정은 계속 개발 대상이다. 독립 MCP 제품 2종 및 REST의 운영 HTTPS 검사, Linux 컨테이너·백업·배포·롤백도 완료되지 않았다. 지정 서버의 SSH 인증 문제에 대한 새 접속 정보는 아직 없어 운영 배포를 실행하지 않았다. 전체 개발·배포 목표는 진행 중이다.
 - 소스 커밋 `19cefc7`을 `output/release-validation-19cefc7.zip`으로 추출했다. SHA-256은 `0ffcfaa739af3f1e0dfad3c24560b15651845e01230e7a3469af9259c2b38283`이다. 별도 사본에서 커밋된 원래 잠금 파일로 의존성 349개 설치, 제품·평가 타입 검사, Vite 빌드와 **14개 파일 88개 검사**가 통과했다(44.18초). 로그는 `output/bundled-merge-clean-install.log`, `bundled-merge-clean-build.log`, `bundled-merge-clean-tests.log`다. 작업 폴더와 별도 사본의 웹 JS SHA-256은 모두 `b9851ddc3877b8fcf503334bf3ee183037b045c7c1a34f85991e149da289972d`다. 기존 사용자 CI·루트 잠금 파일 변경은 커밋이나 묶음에 포함하지 않았다. Windows 검증 결과이며 운영 Linux 배포·롤백 검증을 대신하지 않는다.
+
+## Wiki 사용자 편집 병합과 검증 후 자동 게시 — 2026-10-09
+
+- 마지막으로 수용한 배포 Wiki·현재 사용자 Wiki·새 배포 Wiki의 제목·요약·본문을 비교한다. 독립적인 수정을 함께 보존하고 겹친 부분은 현재 내용·배포 내용·직접 입력으로 해결한다. 원문 갱신과 Wiki 게시의 배포 기준을 따로 보관한다. 이전 설치의 기준은 실제 시드 이력의 해시로만 복원하며 손상된 이력이나 편집 결과를 기준으로 추정하지 않는다.
+- `knowledge.preview_bundled_update` 및 `POST /bundled-packs/{key}/entries/{entryKey}/wiki-merge/preview`를 추가했다. 지식 관리 역할과 원격 Agent의 `knowledge:propose` 범위를 검사하고 접근 가능한 검토된 사람의 원문에서 근거 후보를 찾는다. `fact_verified:false`이며 미리보기는 게시하지 않는다. MCP·REST·웹은 같은 `knowledge.propose_change` / 지식 변경 API에 `bundled_update`를 제출한다. OpenAPI와 [Agent 안내](AGENT_INTEGRATION.md)에 계약과 재요청 방법을 기록했다.
+- 병합 결과의 요약·본문 모든 줄에 대응하는 검증된 주장을 요구한다. 근거 누락·빈 주장·검증되지 않은 제목·미해결 충돌·시점 불일치·원문/출처/계정 변경 때 보류한다. 날짜가 없는 현재 Wiki를 표시 변경 없이 과거 검증으로 게시할 수 없다. 일반적인 재서술과 복잡한 Markdown의 의미 검증은 아직 지원하지 않으며, 추출형 검증 범위 밖의 내용은 보류한다. 근거 후보 탐색은 첫 50개 고유 줄·최대 5,001개 현재 조각·원문 합계 200만 자로 제한한다.
+- 검증 후 저장 직전에 원문·Wiki·배포본·권한을 재확인한다. 사용자 제목·메모·문단 형식·분류를 보존하며 페이지·배포 기준·감사·반영 영수증을 같은 트랜잭션으로 저장한다. 변경 이력에는 원래 비교에 필요했던 현재/과거 근거 접근 제한도 유지한다. 재전송과 DB 재개방은 같은 결과를 반환하며, 기록 실패 시 전체 반영을 취소한다. 사람의 복구는 Wiki와 다음 병합의 배포 기준을 함께 복원하고 이후 편집이 있으면 거절한다.
+- 관련 첫 검사는 **5개 파일 45개**, 다음 관련 검사는 **3개 파일 17개**가 통과했다(`output/bundled-wiki-initial-tests.log`, `bundled-wiki-followup-tests.log`). 전체 회귀는 **92개 파일 563개 전부 통과**했다(307.62초, `output/bundled-wiki-release-tests.log`, `.json`). 실제 OCR을 필수로 검사했으며 NFR-029도 통과했다. 전체 검사 당시 웹의 중복 React 키 경고가 있어 브라우저에서 재현하고 수정했다. 이후 중복 패널 방지·시점 검사 보완을 포함한 **5개 파일 40개**가 경고 없이 통과했다(`output/bundled-wiki-final-tests.log`).
+- 제품·평가 타입 검사 및 Vite 빌드가 통과했다(`output/bundled-wiki-final-build.log`). 최종 JS는 `index-Cwa19Bui.js` 520.00KB, CSS는 `index-BSrT92DS.css` 102.01KB이며 기존 500KB 청크 크기 권고는 남아 있다. 기존 사용자 CI·루트 잠금 파일 수정은 이번 구현에 포함하지 않는다.
+- BrowserOS neo의 callable 도구가 없어 Playwright의 격리된 Edge 세션과 `output/playwright/bundled-wiki-qa-data`에서 검수했다. 원문의 14일을 140일로 바꾼 수동 병합은 보류되어 기존 Wiki가 유지됐다. 14일로 바로잡은 뒤 검증·자동 게시·사용자 제목과 현장 메모 보존·새 담당자 반영·새로고침 후 게시 상태·변경 이력을 확인했다. 화면 중복 문제는 Wiki/원문 패널의 키를 구분해 고쳤으며 수정 후 모바일과 새로고침에서 패널은 하나다. 390px 화면의 문서 폭은 375px로 가로 넘침이 없었고 최종 콘솔 오류·경고는 0개다. 최초 로그인 전 `/api/v1/me` 401은 인증 상태 확인이었다.
+- 직접 확인한 화면은 `output/playwright/bundled-wiki-conflicts-desktop.png`, `bundled-wiki-held-mobile.png`, `bundled-wiki-completed-desktop.png`, `bundled-wiki-completed-mobile.png`다. 결과 스냅샷은 `bundled-wiki-final-result.yml`이다. 임시 브라우저·QA 서버를 종료했으며 운영 데이터와 서비스는 변경하지 않았다.
+- **전체 개발·배포 목표는 진행 중이다.** 일반 의미 검증과 분야별 평가, 일반 실행기·역할 정책과 남은 DSL, 연결기 ACL 이관·구성 요소 설정, 독립 MCP 제품 2종과 REST의 운영 HTTPS 검사, Linux 컨테이너·백업·배포·롤백 검증이 남아 있다. 지정 서버의 SSH 인증 문제에 대한 새 접속 정보가 없어 운영 배포는 실행하지 않았다.

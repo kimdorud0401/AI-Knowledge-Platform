@@ -6,11 +6,12 @@ import type { Json } from '../types';
 import { statusLabels } from '../labels';
 import { BundledBatch } from './bundled-batch';
 import { BundledSourceMerge, type PreparedMerge } from './bundled-source-merge';
+import { BundledWikiMerge } from './bundled-wiki-merge';
 import './bundled-packs.css';
 
 const names: Record<string,string> = {'world-history':'세계사','world-classics':'세계 고전 문학','ancient-philosophy':'고대철학'};
 const states: Record<string,string> = {installed:'설치됨',installing:'최초 설치 중',update_available:'업데이트 대기',customized:'사용자 수정 보존',deleted:'삭제 보존'};
-const actions:Record<string,string>={install_source:'새 원문 설치',update_source:'배포 원문으로 갱신',merge_source:'사용자 수정과 병합',restore_source:'배포 원문으로 복원',keep_current:'현재 내용 유지',delete_source:'이 원문 삭제'};
+const actions:Record<string,string>={install_source:'새 원문 설치',update_source:'배포 원문으로 갱신',merge_source:'사용자 수정과 병합',restore_source:'배포 원문으로 복원',keep_current:'현재 내용 유지',delete_source:'이 원문 삭제',wiki_auto_apply:'Wiki 병합·검증 후 자동 반영',wiki_rollback:'Wiki와 병합 기준 복구'};
 function EntryOperation({data,url,onComplete}:{data:Json;url:string;onComplete:(message:string)=>void}) {
   const [action,setAction]=useState('keep_current'),[reason,setReason]=useState(''),[confirmed,setConfirmed]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const [merge,setMerge]=useState<PreparedMerge|null>(null);
@@ -31,8 +32,8 @@ function EntryOperation({data,url,onComplete}:{data:Json;url:string;onComplete:(
     finally{if(mounted.current)setBusy(false);}
   };
   return <form className="bundled-operation" onSubmit={submit} aria-label="기본 자료 변경 처리">
-    <h4>검토 결과 반영</h4><label>처리 방법<select aria-label="기본 자료 처리 방법" value={action} disabled={busy} onChange={event=>{setAction(event.target.value);setMerge(null);setConfirmed(false);setError('');}}>{choices.map(value=><option key={value} value={value}>{actions[value]}</option>)}</select></label>
-    {action==='merge_source'?<BundledSourceMerge url={url} revision={data.revision} busy={busy} onPrepared={prepareMerge}/>:<p>{action==='keep_current'?'이번 배포 변경을 대기 목록에서 보류합니다. 이후 다른 내용이 배포되면 다시 표시합니다.':action==='delete_source'?'이 원문을 검색에서 제거하고 연결된 지식과 관계를 재검토 대상으로 표시합니다. 사용자 Wiki 본문은 보존합니다.':'비교 화면의 배포 원문으로 새 버전을 저장합니다. 기존 Wiki는 보존하고 새 Wiki는 초안으로 만듭니다. 새 원문의 신뢰를 자동으로 올리지 않습니다.'}</p>}
+    <h4>원문 검토 결과 반영</h4><label>처리 방법<select aria-label="기본 자료 처리 방법" value={action} disabled={busy} onChange={event=>{setAction(event.target.value);setMerge(null);setConfirmed(false);setError('');}}>{choices.map(value=><option key={value} value={value}>{actions[value]}</option>)}</select></label>
+    {action==='merge_source'?<BundledSourceMerge url={url} revision={data.revision} busy={busy} onPrepared={prepareMerge}/>:<p>{action==='keep_current'?'이번 배포 원문 변경을 보류합니다. Wiki 변경은 위의 병합·검증으로 별도 처리합니다.':action==='delete_source'?'이 원문을 검색에서 제거하고 연결된 지식과 관계를 재검토 대상으로 표시합니다. 사용자 Wiki 본문은 보존합니다.':'비교 화면의 배포 원문으로 새 버전을 저장합니다. 기존 Wiki는 보존하고 새 Wiki는 초안으로 만듭니다. 새 원문의 신뢰를 자동으로 올리지 않습니다.'}</p>}
     <label>판단 근거<textarea aria-label="기본 자료 판단 근거" value={reason} onChange={event=>setReason(event.target.value)} minLength={5} maxLength={2000} required disabled={busy} rows={3}/></label>
     {action==='delete_source'&&<label className="bundled-delete-confirm"><input type="checkbox" aria-label="원문 삭제와 연결된 지식의 재검토 처리를 확인했습니다." checked={confirmed} onChange={event=>setConfirmed(event.target.checked)} disabled={busy}/>원문 삭제와 연결된 지식의 재검토 처리를 확인했습니다.</label>}
     {error&&<ErrorNotice message={error}/>}<button className={action==='delete_source'?'outline-button':'primary-button'} type="submit" disabled={busy||!mergeReady||reason.trim().length<5||action==='delete_source'&&!confirmed}>{busy?'처리 중…':actions[action]}</button>
@@ -47,14 +48,15 @@ function EntryDetail({packKey,entryKey,onEdit,onChanged}:{packKey:string;entryKe
     <div className="panel-head"><div><Badge tone={data.state==='customized'?'amber':'neutral'}>{states[data.state]}</Badge><h3>{data.title}</h3></div><RefreshButton loading={loading} onClick={reload}/></div>
     {error&&<ErrorNotice message={error} onRetry={reload}/>}
     {notice&&<SuccessNotice message={notice}/>}
-    {data.update_deferred&&<p>이번 배포 변경은 검토 후 보류했습니다. 현재 내용이 유지됩니다.</p>}
+    {data.update_deferred&&<p>이번 배포 원문 변경은 검토 후 보류했습니다. 현재 원문이 유지됩니다.</p>}
     {data.new_entry?<p>최초 설치 이후 추가된 주제입니다. 현재 검색 자료에는 포함되지 않습니다.</p>:data.state==='deleted'?<p>사용자가 삭제한 자료입니다. 재시작이나 배포 자료 변경만으로 복원하지 않습니다.</p>:data.state==='customized'?<p>사용자 편집이 있습니다. 배포된 내용으로 덮어쓰지 않고 변경을 보존합니다.</p>:<p>현재 원문과 최근 감지한 배포 자료를 비교합니다.</p>}
     <div className="bundled-comparison"><section><h4>현재 원문{data.current?` · v${data.current.version}`:''}</h4>{data.current?.title&&<p className="bundled-source-title">{data.current.title}</p>}<pre>{data.current?.normalized_content||'설치한 원문이 없거나 현재 접근할 수 없습니다.'}</pre></section><section><h4>최근 배포된 자료</h4><p className="bundled-source-title">{data.available.title||data.title}</p><pre>{data.available.markdown}</pre></section></div>
     {data.installed&&<details><summary>마지막 반영 시점의 원문 · v{data.installed.version}</summary><pre>{data.installed.normalized_content}</pre></details>}
     {data.page&&<details><summary>현재 Wiki · {data.page.title}</summary><p>Wiki 상태: {statusLabels[data.page.status]||data.page.status}</p><pre>{(data.page.body.sections||[]).map((section:Json|string)=>typeof section==='string'?section:section.text||section.content||'').join('\n\n')}</pre><button type="button" className="outline-button" onClick={()=>onEdit(data.page.id)}>현재 Wiki 편집</button></details>}
     {data.page?.stale&&<p>현재 Wiki는 이전 원문에 연결되어 재검토가 필요합니다.</p>}
+    {data.page&&data.state!=='deleted'&&<BundledWikiMerge key={`wiki-${data.revision}`} url={`/api/v1/bundled-packs/${encodeURIComponent(packKey)}/entries/${encodeURIComponent(entryKey)}`} revision={data.revision} onComplete={message=>{setNotice(message);void reload();onChanged();}}/>}
     <details><summary>설치·변경 감지 이력 · 최근 {data.history.length}건</summary><ol className="bundled-history">{data.history.map((event:Json,index:number)=><li key={index}><time>{formatDate(event.created_at,true)}</time><b>{actions[event.action]||(event.action==='installed'?'최초 설치 완료':'배포 자료 또는 사용자 변경 감지')}</b><span>{event.before?`${states[event.before.state]} → `:''}{states[event.after.state]}</span>{event.after.reason&&<p>{event.after.reason}</p>}{event.after.actor_id&&<span>처리자: {event.after.actor_id}</span>}</li>)}</ol></details>
-    <EntryOperation key={data.revision} data={data} url={`/api/v1/bundled-packs/${encodeURIComponent(packKey)}/entries/${encodeURIComponent(entryKey)}`} onComplete={message=>{setNotice(message);void reload();onChanged();}}/>
+    <EntryOperation key={`source-${data.revision}`} data={data} url={`/api/v1/bundled-packs/${encodeURIComponent(packKey)}/entries/${encodeURIComponent(entryKey)}`} onComplete={message=>{setNotice(message);void reload();onChanged();}}/>
     <p className="muted">검증하지 않은 배포 변경은 현재 지식에 자동 반영하지 않습니다.</p>
   </section>;
 }

@@ -12,6 +12,7 @@ import { invalidateSearchCache } from './search.js';
 import { quotaService } from './quota.js';
 import { parseMergeResolutions, previewBundledSourceMerge, resolveBundledSourceMerge } from './bundled-source-merge.js';
 import type { MergeResolution } from '../shared/three-way-merge.js';
+import { wikiContent, wikiSections } from '../shared/bundled-wiki.js';
 
 type Row=Record<string,any>;
 type Action='install_source'|'update_source'|'merge_source'|'restore_source'|'keep_current'|'delete_source';
@@ -85,15 +86,17 @@ export async function operateBundledEntry(original:Principal,packKey:string,entr
       const document=db.prepare('SELECT * FROM documents WHERE tenant_id=? AND id=?').get(scope.tenantId,row.document_id) as Row;
       let page=db.prepare('SELECT * FROM materialized_pages WHERE tenant_id=? AND id=?').get(scope.tenantId,row.page_id) as Row|undefined;
       if(!page) {
-        const source=JSON.parse(row.available_json),sections:string[]=[];
-        for(let offset=0;offset<source.markdown.length;offset+=19000)sections.push(source.markdown.slice(offset,offset+19000));
+        const source=JSON.parse(row.wiki_available_json||row.available_json),sections=row.wiki_available_json?wikiSections(source.markdown):(source.markdown.match(/[\s\S]{1,19000}/gu)||[]);
         const evidence=(db.prepare(`SELECT e.id FROM evidence e JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id
           WHERE e.tenant_id=? AND e.document_id=? AND f.version_id=? ORDER BY f.ordinal,e.id LIMIT 100`).all(scope.tenantId,row.document_id,result.versionId) as Row[]).map(item=>item.id);
         db.prepare(`INSERT INTO materialized_pages(id,tenant_id,page_type,slug,title,summary,body_json,evidence_ids_json,generator_version,source_snapshot,stale,status,security_label,created_at,updated_at)
-          VALUES (?,?,'wiki',?,?,?,?,?,'bundled-import@1',?,0,'draft',?,?,?)`).run(row.page_id,scope.tenantId,`${packKey}-${entryKey}`,source.title,source.title,
+          VALUES (?,?,'wiki',?,?,?,?,?,'bundled-import@1',?,0,'draft',?,?,?)`).run(row.page_id,scope.tenantId,`${packKey}-${entryKey}`,source.title,source.summary||source.title,
           JSON.stringify({sections}),JSON.stringify(evidence),sha256(row.available_json),document.security_label,at,at);
         page=db.prepare('SELECT * FROM materialized_pages WHERE id=?').get(row.page_id) as Row;
         db.prepare('INSERT INTO page_revisions VALUES (?,?,?,?,?,?)').run(id('rev'),scope.tenantId,row.page_id,JSON.stringify(page),scope.principalId,at);
+        const baseline=JSON.stringify(wikiContent(page as {title:string;summary:string;body_json:string}));
+        db.prepare('UPDATE bundled_seed_entries SET wiki_baseline_json=?,wiki_baseline_hash=?,wiki_baseline_access_json=? WHERE tenant_id=? AND pack_key=? AND entry_key=?')
+          .run(baseline,sha256(baseline),JSON.stringify({security_label:page.security_label,evidence_ids:evidence}),scope.tenantId,packKey,entryKey);
       }
       state=initial.view.state==='customized'||merged&&JSON.stringify(merged)!==row.available_json?'customized':'installed';
       db.prepare(`UPDATE bundled_seed_entries SET installed_hash=available_hash,source_baseline_json=available_json,installed_document_version=?,installed_page_hash=?,reviewed_hash=NULL,state=?,updated_at=?

@@ -46,7 +46,13 @@ export async function seedBundledWiki(input: {
       return `](pkp://document/${target})`;
     });
     const bundledEntry = { tenantId, packKey: input.key, key: entry.key, documentId: documentIds.get(entry.key)!,
-      pageId: wikiIds.get(entry.key)!, title: entry.title, markdown };
+      pageId: wikiIds.get(entry.key)!, title: entry.title, markdown,
+      wiki:{title:entry.title,summary:markdown.match(/## 개요\s*\n\n([^\n]+)/u)?.[1]||entry.title,markdown:''} };
+    const wikiMarkdown = entry.markdown!.replace(/\]\(\.\/([a-z0-9-]+)\.md\)/gu,
+      (_link, key: string) => `](pkp://wiki/${wikiIds.get(key)})`);
+    const sections: string[] = [];
+    for (let offset = 0; offset < wikiMarkdown.length; offset += 19_000) sections.push(wikiMarkdown.slice(offset, offset + 19_000));
+    bundledEntry.wiki.markdown=sections.join('\n\n');
     if (!beginBundledEntry(bundledEntry)) continue;
     const result = await ingestDocument({ tenantId, principalId: AUTOMATIC_KNOWLEDGE_OWNER, allowRestore: false,
       documentId: documentIds.get(entry.key), title: entry.title, filename: `${entry.key}.md`, mimeType: 'text/markdown',
@@ -57,11 +63,7 @@ export async function seedBundledWiki(input: {
       WHERE e.tenant_id=? AND e.document_id=? AND f.version_id=? ORDER BY f.ordinal,e.id LIMIT 100`)
       .all(tenantId, result.documentId, result.versionId) as Array<{ id: string }>).map((row) => row.id);
     if (!evidenceIds.length) throw new Error(`Missing source evidence for ${entry.key}`);
-    const wikiMarkdown = entry.markdown!.replace(/\]\(\.\/([a-z0-9-]+)\.md\)/gu,
-      (_link, key: string) => `](pkp://wiki/${wikiIds.get(key)})`);
-    const summary = markdown.match(/## 개요\s*\n\n([^\n]+)/u)?.[1] || entry.title;
-    const sections: string[] = [];
-    for (let offset = 0; offset < wikiMarkdown.length; offset += 19_000) sections.push(wikiMarkdown.slice(offset, offset + 19_000));
+    const summary = bundledEntry.wiki.summary;
     const bodyJson = JSON.stringify({ sections });
     const evidenceJson = JSON.stringify(evidenceIds);
     const snapshot = sha256(JSON.stringify({ bodyJson, evidenceJson, categoryId }));

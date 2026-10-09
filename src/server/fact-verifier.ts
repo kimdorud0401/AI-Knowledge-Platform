@@ -3,6 +3,7 @@ import { AuthorizationService } from './authz.js';
 import { getDb } from './db.js';
 import { nowIso, sha256 } from './id.js';
 import { provenanceRevision } from './source-provenance.js';
+import { evidenceVisible } from './knowledge-visibility.js';
 
 type Row = Record<string, any>;
 export interface ClaimEvidence {
@@ -142,3 +143,35 @@ export function verifyProposedClaims(scope: EffectiveScope, claims: ProposedClai
 }
 
 export const factVerifier = { verify: async (scope: EffectiveScope, claims: ProposedClaim[], asOf?: string) => verifyProposedClaims(scope, claims, asOf) };
+
+/** Discovery is not a verdict. The normal verifier rechecks every suggested anchor. */
+export function suggestExactClaims(scope:EffectiveScope,texts:string[]):ProposedClaim[] {
+  const acl=AuthorizationService.documentPushdown(scope,'d'),db=getDb();
+  const rows=db.prepare(`SELECT e.id,f.content,f.heading,f.security_label AS fragment_label,e.security_label AS evidence_label,
+    v.id AS version_id,v.version,v.content_hash,p.trust_level,p.source_class FROM evidence e
+    JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id JOIN documents d ON d.tenant_id=e.tenant_id AND d.id=e.document_id
+    JOIN document_versions v ON v.tenant_id=d.tenant_id AND v.id=f.version_id AND v.version=d.current_version
+    LEFT JOIN source_provenance p ON p.tenant_id=v.tenant_id AND p.version_id=v.id WHERE ${acl.clause}
+      AND p.trust_level='verified' AND p.content_origin='human' AND p.derived_from_json='[]'
+    ORDER BY (p.trust_level='verified') DESC,(p.source_class='primary') DESC,e.id LIMIT 5001`).all(...acl.params as any[]) as Row[];
+  const originals=new Map<string,string>();let size=0;
+  const claims:ProposedClaim[]=[];
+  for(const [index,text] of texts.entries()) {
+    if(index>=50)break;
+    if(text.length<4||text.length>4000||claims.length>=50)continue;
+    const key=sentenceKey(text),anchors:ClaimEvidence[]=[];
+    for(const row of rows) {
+      if(row.content.length>30000||!sentenceKey(row.content).includes(key)||!evidenceVisible(scope,row.id))continue;
+      if(!originals.has(row.version_id)){
+        const count=Number(db.prepare('SELECT length(normalized_content) AS n FROM document_versions WHERE id=?').get(row.version_id)!.n);
+        if(size+count>2_000_000)continue;
+        originals.set(row.version_id,String(db.prepare('SELECT normalized_content FROM document_versions WHERE id=?').get(row.version_id)!.normalized_content));size+=count;
+      }
+      if(!sourceSentences({...row,normalized_content:originals.get(row.version_id)}).includes(key))continue;
+      anchors.push({evidence_id:row.id,document_version:row.version,content_hash:row.content_hash,quote:row.content});
+      if(row.trust_level==='verified'&&row.source_class==='primary'||anchors.length===8)break;
+    }
+    if(anchors.length)claims.push({id:`wiki_${index+1}`,text,evidence:anchors});
+  }
+  return claims;
+}

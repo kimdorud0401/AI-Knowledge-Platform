@@ -17866,6 +17866,51 @@
           }
         }
       }
+    },
+    "/bundled-packs/{key}/entries/{entryKey}/wiki-merge/preview": {
+      "post": {
+        "operationId": "previewBundledWikiMerge",
+        "summary": "Preview a three-way Wiki merge and exact evidence candidates without publishing",
+        "description": "Curator or remote Agent with knowledge:propose. Submit target_id, base_revision, claims and bundled_update through POST /knowledge-changes. All final summary/body lines must have verified claims; missing, changed or conflicting evidence holds publication. Revision binds the current Wiki, source, upstream baseline and caller scope. Candidate discovery examines at most 50 distinct lines and 5001 current visible fragments; it is not fact verification.",
+        "responses": {
+          "200": {
+            "description": "Read-only merge and candidate evidence; fact_verified is always false",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BundledWikiMergePlan"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid scope, permission, cursor or unavailable resource",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "resolutions": {
+                    "$ref": "#/components/schemas/BundledWikiResolutions"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -18365,7 +18410,7 @@
           },
           "claims": {
             "type": "array",
-            "minItems": 1,
+            "minItems": 0,
             "maxItems": 50,
             "items": {
               "type": "object",
@@ -18494,6 +18539,9 @@
                 "maxLength": 150
               }
             }
+          },
+          "bundled_update": {
+            "$ref": "#/components/schemas/BundledWikiReference"
           }
         },
         "allOf": [
@@ -18650,6 +18698,36 @@
                     ]
                   }
                 ]
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "bundled_update"
+              ]
+            },
+            "then": {
+              "required": [
+                "target_id",
+                "base_revision"
+              ],
+              "properties": {
+                "target_type": {
+                  "const": "wiki"
+                }
+              },
+              "not": {
+                "required": [
+                  "title"
+                ]
+              }
+            },
+            "else": {
+              "properties": {
+                "claims": {
+                  "minItems": 1
+                }
               }
             }
           }
@@ -20160,6 +20238,318 @@
           },
           "wiki_preserved": {
             "const": true
+          },
+          "fact_verified": {
+            "const": false
+          }
+        }
+      },
+      "BundledWikiReference": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pack_key",
+          "entry_key",
+          "revision"
+        ],
+        "properties": {
+          "pack_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,150}$"
+          },
+          "entry_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,150}$"
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "resolutions": {
+            "type": "object",
+            "maxProperties": 1000,
+            "additionalProperties": false,
+            "patternProperties": {
+              "^(title|summary|markdown)-[1-9][0-9]{0,5}$": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "choice"
+                    ],
+                    "properties": {
+                      "choice": {
+                        "enum": [
+                          "current",
+                          "available"
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "choice",
+                      "text"
+                    ],
+                    "properties": {
+                      "choice": {
+                        "const": "manual"
+                      },
+                      "text": {
+                        "type": "string",
+                        "maxLength": 1000000
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "BundledWikiResolutions": {
+        "type": "object",
+        "maxProperties": 1000,
+        "additionalProperties": false,
+        "patternProperties": {
+          "^(title|summary|markdown)-[1-9][0-9]{0,5}$": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "choice"
+                ],
+                "properties": {
+                  "choice": {
+                    "enum": [
+                      "current",
+                      "available"
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "choice",
+                  "text"
+                ],
+                "properties": {
+                  "choice": {
+                    "const": "manual"
+                  },
+                  "text": {
+                    "type": "string",
+                    "maxLength": 1000000
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "BundledWikiContent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "summary",
+          "markdown"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "markdown": {
+            "type": "string"
+          }
+        }
+      },
+      "BundledWikiMergePlan": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pack_key",
+          "entry_key",
+          "revision",
+          "target_id",
+          "base_revision",
+          "baseline_hash",
+          "available_hash",
+          "baseline",
+          "current",
+          "available",
+          "fields",
+          "content",
+          "conflicts",
+          "unresolved",
+          "coarse",
+          "required_as_of",
+          "resolutions",
+          "claims",
+          "unmatched_texts",
+          "fact_verified"
+        ],
+        "properties": {
+          "pack_key": {
+            "type": "string"
+          },
+          "entry_key": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "target_id": {
+            "type": "string"
+          },
+          "base_revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "baseline_hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "available_hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/BundledWikiContent"
+          },
+          "current": {
+            "$ref": "#/components/schemas/BundledWikiContent"
+          },
+          "available": {
+            "$ref": "#/components/schemas/BundledWikiContent"
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "title",
+              "summary",
+              "markdown"
+            ],
+            "properties": {
+              "title": {
+                "$ref": "#/components/schemas/BundledTextMerge"
+              },
+              "summary": {
+                "$ref": "#/components/schemas/BundledTextMerge"
+              },
+              "markdown": {
+                "$ref": "#/components/schemas/BundledTextMerge"
+              }
+            }
+          },
+          "content": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BundledWikiContent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "conflicts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unresolved": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "coarse": {
+            "type": "boolean"
+          },
+          "required_as_of": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resolutions": {
+            "$ref": "#/components/schemas/BundledWikiResolutions"
+          },
+          "claims": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "text",
+                "evidence"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 4,
+                  "maxLength": 4000
+                },
+                "evidence": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "evidence_id",
+                      "document_version",
+                      "content_hash",
+                      "quote"
+                    ],
+                    "properties": {
+                      "evidence_id": {
+                        "type": "string",
+                        "maxLength": 150
+                      },
+                      "document_version": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "content_hash": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "quote": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 30000,
+                        "description": "Complete source fragment, preserving its qualifiers."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "unmatched_texts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "fact_verified": {
             "const": false

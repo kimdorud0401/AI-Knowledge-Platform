@@ -975,6 +975,23 @@ CREATE TABLE IF NOT EXISTS connector_items (
   PRIMARY KEY(tenant_id, connector_id, source_item_id)
 );
 
+CREATE TABLE IF NOT EXISTS package_document_access (
+  tenant_id TEXT NOT NULL,
+  document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+  source_tenant_id TEXT NOT NULL,
+  package_id TEXT NOT NULL,
+  package_sha256 TEXT NOT NULL,
+  source_access_json TEXT NOT NULL,
+  identity_mappings_json TEXT NOT NULL,
+  principals_json TEXT NOT NULL,
+  identity_realm TEXT NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 1 CHECK (revision > 0),
+  updated_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (tenant_id, document_id)
+);
+
 CREATE TABLE IF NOT EXISTS connector_principal_map (
   tenant_id TEXT NOT NULL,
   connector_id TEXT NOT NULL,

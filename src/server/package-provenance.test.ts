@@ -72,7 +72,7 @@ function resign(document: Row, knowledgeRecordsDelta = 0) {
 
 it('preserves signed origin, review history and proof ACL across transfer, requiring a fresh local attestation', async () => {
   const f = await fixture(), exported = f.exportPackage(), metadata = exported.sections.knowledge.provenance;
-  expect(exported.manifest.schema_version).toBe('1.2.0'); expect(verifyKnowledgePackage(exported).valid).toBe(true);
+  expect(exported.manifest.schema_version).toBe('1.3.0'); expect(verifyKnowledgePackage(exported).valid).toBe(true);
   expect(metadata.source_provenance).toEqual(expect.arrayContaining([expect.objectContaining({version_id: f.source.versionId, trust_level: 'verified', content_origin: 'human'})]));
   expect(metadata.source_reviews).toHaveLength(1); expect(metadata.verified_source_links).toHaveLength(1);
   const changed = structuredClone(exported); changed.sections.knowledge.provenance.source_provenance[0].trust_level = 'disputed';
@@ -173,7 +173,7 @@ it('rolls back all imported rows if preserving provenance fails', async () => {
 it('verifies old signed packages but requires re-export before importing originals with missing ancestry', async () => {
   const f = await fixture(), legacy = f.exportPackage(), provenance = legacy.sections.knowledge.provenance;
   let removed = 0;
-  for (const table of provenanceTransferTables) {removed += provenance[table].length; delete provenance[table];}
+  for (const table of [...provenanceTransferTables, 'source_access']) {removed += provenance[table].length; delete provenance[table];}
   legacy.manifest.sections.find((entry: Row) => entry.name === 'ontology').records -= legacy.sections.ontology.collection_ontologies.length;
   delete legacy.sections.ontology.collection_ontologies;
   legacy.manifest.schema_version = '1.0.0'; legacy.manifest.package_version = '1.0.0'; resign(legacy, -removed);

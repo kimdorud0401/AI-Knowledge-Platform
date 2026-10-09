@@ -303,7 +303,7 @@ describe('grounded structured knowledge', () => {
     const relation = await submitKnowledgeChange(f.principal,f.scope,f.propose()), statement = await submitKnowledgeChange(f.principal,f.scope,f.propose('statement'));
     expect(relation.status).toBe('applied'); expect(statement.status).toBe('applied');
     const exported = exportKnowledgePackage({tenantId:f.principal.tenantId,principalId:f.principal.principalId,correlationId:id('trc'),scopeType:'tenant'}).package as Row;
-    expect(exported.manifest.schema_version).toBe('1.2.0'); expect(verifyKnowledgePackage(exported).valid).toBe(true);
+    expect(exported.manifest.schema_version).toBe('1.3.0'); expect(verifyKnowledgePackage(exported).valid).toBe(true);
     // A separate workspace can reuse the same UUIDs. Free only this isolated fixture tenant's rows in the temporary test DB.
     for (const table of ['source_imports','source_reviews','source_provenance','verified_source_links','verified_source_versions','deleted_evidence_access',
       'knowledge_changes','materialized_pages','page_revisions','relations','entity_aliases','entities','statements','evidence','fragments','document_versions','documents','collection_policies','collections']) {

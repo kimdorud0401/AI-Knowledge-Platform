@@ -56,9 +56,10 @@ import { canUseAgentProfile, getToolCatalog, readResource, ToolError } from './m
 import { adapterRegistry } from './adapters.js';
 import { getOcrReadiness } from './ocr-provider.js';
 import {
-  exportKnowledgePackage, finalizePackageImportApproval, importKnowledgePackage,
+  exportKnowledgePackage, finalizePackageImportApproval, importKnowledgePackage, previewKnowledgePackageImport, assertPackageReadAccess,
   listKnowledgePackages, PackageError, readKnowledgePackage,
 } from './packages.js';
+import { listPackageAccess, packageIdentityOptions, remapPackageAccess } from './package-access.js';
 import {
   ApprovalError, createDualControlApproval, decideApproval, getApproval, listApprovals, markApprovalExecuted,
   renotifyExpiringApprovals, type ApprovalRecord,
@@ -580,7 +581,8 @@ export function createApp() {
       && !(['PATCH', 'DELETE'].includes(req.method) && /^\/api\/v1\/wiki-categories\/[^/]+$/u.test(req.path))
       && !/^PATCH \/api\/v1\/models\/[^/]+$/.test(routeKey)
       && !/^POST \/api\/v1\/jobs\/[^/]+\/retry$/.test(routeKey)
-      && !/^POST \/api\/v1\/connectors\/[^/]+\/sync$/.test(routeKey)) { next(); return; }
+      && !/^POST \/api\/v1\/connectors\/[^/]+\/sync$/.test(routeKey)
+      && !/^PATCH \/api\/v1\/packages\/access\/[^/]+$/.test(routeKey)) { next(); return; }
     const key = req.header('idempotency-key');
     const { scope, correlationId } = context(res);
     if (!key || key.length < 8 || key.length > 160) {
@@ -596,6 +598,13 @@ export function createApp() {
         return;
       }
       const replay = JSON.parse(existing.response_json) as { status: number; body: unknown };
+      if (routeKey === 'POST /api/v1/packages/export' && replay.status < 300) {
+        try {
+          const {principal} = context(res);
+          if (!hasAdminRole(principal)) throw new PackageError(403, 'ADMIN_REQUIRED', 'Package export requires an administrator.');
+          assertPackageReadAccess(scope, ((replay.body as JsonRecord).package as {sections: Record<string, unknown>}).sections);
+        } catch (error) {next(error); return;}
+      }
       res.setHeader('idempotency-replayed', 'true');
       res.status(replay.status).json(replay.body);
       return;
@@ -793,6 +802,7 @@ export function createApp() {
       const exported = exportKnowledgePackage({
         tenantId: scope.tenantId,
         principalId: scope.principalId,
+        accessScope: scope,
         correlationId,
         scopeType: scopeType as 'tenant' | 'collection',
         collectionId: collectionId == null ? undefined : String(collectionId),
@@ -832,9 +842,27 @@ export function createApp() {
         correlationId,
         package: packagePayload,
         mergeStrategy: req.body.merge_strategy ?? req.body.mergeStrategy,
+        identityMappings: req.body.identity_mappings,
       });
       res.status(imported.status === 'approval_required' ? 202 : 201).json(imported);
     } catch (error) { next(error); }
+  });
+
+  app.post('/api/v1/packages/import/preview', (req, res, next) => {
+    try {
+      const {principal, scope} = context(res);
+      res.json(previewKnowledgePackageImport({tenantId: scope.tenantId, principal, package: req.body.package,
+        mergeStrategy: req.body.merge_strategy, identityMappings: req.body.identity_mappings}));
+    } catch (error) {next(error);}
+  });
+  app.get('/api/v1/packages/access', (_req, res, next) => {
+    try {const {principal} = context(res); res.json({documents: listPackageAccess(principal), ...packageIdentityOptions(principal.tenantId)});} catch (error) {next(error);}
+  });
+  app.patch('/api/v1/packages/access/:documentId', (req, res, next) => {
+    try {
+      const {principal, correlationId} = context(res);
+      res.json(remapPackageAccess(principal, String(req.params.documentId), req.body, correlationId));
+    } catch (error) {next(error);}
   });
 
   app.get('/api/v1/openapi.json', (_req, res) => {

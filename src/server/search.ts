@@ -1,5 +1,6 @@
 import { performance } from 'node:perf_hooks';
 import { getDb } from './db.js';
+import { packageAccessRevision } from './package-access.js';
 import { AuthorizationService } from './authz.js';
 import { buildVector, cosine, ftsQuery, morphAnalyzer, ngramAnalyzer, normalizeText } from './analyzers.js';
 import { id, nowIso, sha256 } from './id.js';
@@ -459,7 +460,7 @@ export function searchKnowledge(query: string, scope: EffectiveScope, options: S
   const sourceVisibility = options.noCache ? undefined : verifiedSourceVisibilityRevision(scope);
   const structuredVisibility = options.noCache ? undefined : structuredVisibilityRevision(scope);
   const cacheKey = sha256(JSON.stringify({ query: plan.normalizedQuery, locale: plan.locale, filters: plan.filters, wikiCategoryId: options.wikiCategoryId,
-    fingerprint: scope.aclFingerprint, knowledgeVersion, pageVersion, sourceVisibility, structuredVisibility, ontologyVersion: plan.ontologyVersion, connectorAclVersion, documentIds: options.documentIds,
+    fingerprint: scope.aclFingerprint, knowledgeVersion, pageVersion, sourceVisibility, structuredVisibility, ontologyVersion: plan.ontologyVersion, connectorAclVersion, packageAccessVersion: packageAccessRevision(scope.tenantId), documentIds: options.documentIds,
     limit: options.limit, offset: options.offset, diagnostics: Boolean(options.diagnostics) }));
   if (!options.noCache && cache.has(cacheKey)) {
     const cached = structuredClone(cache.get(cacheKey)!);

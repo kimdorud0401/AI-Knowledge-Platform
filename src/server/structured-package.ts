@@ -17,7 +17,7 @@ export function validateStructuredPackage(knowledge: Row, version: string, expor
       if (row.extractor_version === 'structured-fact@1.0.0') invalid();
       continue;
     }
-    if (version !== '1.2.0' || typeof row.verification_json !== 'string') invalid();
+    if (!['1.2.0','1.3.0'].includes(version) || typeof row.verification_json !== 'string') invalid();
     let saved: Row = {};
     try {saved = JSON.parse(row.verification_json);} catch {invalid();}
     if (!saved! || saved.rule_version !== 'structured-fact@1.0.0' || !Array.isArray(saved.sources) || !saved.sources.length

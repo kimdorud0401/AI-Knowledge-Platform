@@ -4033,7 +4033,7 @@
         ],
         "operationId": "exportKnowledgePackage",
         "summary": "Export a signed tenant or collection Knowledge Package",
-        "description": "Exports package format 1.2.0, including source origin and review history, derived proof lineage, structured statement/relation attestations, deleted-evidence access metadata and active collection ontologies. A collection with external proof dependencies returns PACKAGE_PROVENANCE_SCOPE_INCOMPLETE or PACKAGE_STRUCTURED_SCOPE_INCOMPLETE (409). Permission-managed connector originals return PACKAGE_SOURCE_ACL_UNMAPPED (409) until destination identities can be mapped. The package contains knowledge metadata; original object files require a full backup transfer.",
+        "description": "Exports signed package format 1.3.0 with source provenance, review history, complete proof ancestry, structured fact attestations, active collection ontologies and an explicit source_access snapshot for every document. Permission-managed connector sources require current read access to all exported content. Effective connector and imported restrictions are preserved; credentials, connector configuration and schedules are never copied. Unreadable content, including a cached export retry after revocation, returns PACKAGE_EXPORT_SCOPE_DENIED (403). Incomplete proof scope returns PACKAGE_PROVENANCE_SCOPE_INCOMPLETE or PACKAGE_STRUCTURED_SCOPE_INCOMPLETE (409). Original object files still require a full backup transfer.",
         "parameters": [
           {
             "$ref": "#/components/parameters/idempotencyKey"
@@ -4119,7 +4119,7 @@
         ],
         "operationId": "importKnowledgePackage",
         "summary": "Validate and import a signed Knowledge Package",
-        "description": "Imported source reviews are archived as historical records. New source trust starts unreviewed; derived sources, verified Wiki/FAQ pages and structured facts require local reverification. Imported structured facts are candidates; deleted proof references remain available only for ACL-bound historical review, never automatic publication. Existing destination provenance is preserved. Inconsistent ancestry or source identities reject the entire import. Source-containing format 1.0.0 packages return PACKAGE_PROVENANCE_UPGRADE_REQUIRED (409); re-export with the current format. Source-only format 1.1.0 remains supported; structured attestations require 1.2.0. Overwrite approval is bound to source provenance, lineage, import history and collection ontology state.",
+        "description": "Imports a signed Knowledge Package atomically. Format 1.3.0 requires explicit identity_mappings for every restricted source principal; destination IDs are never inferred. Use null to deny a source principal. Empty grants remain closed. Imported access is an additional document restriction and remains subject to collection, project, clearance and live connector policies; Agents use their owner identity. Skip preserves existing local mappings, including revocations; same-source imported snapshots can be replaced only through approved overwrite. Incompatible existing document identities fail before writes. Source trust starts unreviewed; verified derivatives and structured facts require local reverification. Old source-only 1.1.0 and structured 1.2.0 packages remain supported without source_access; source-containing 1.0.0 requires re-export. Overwrite approval binds mappings, authentication realm, local account state, connector ACLs, source provenance, lineage and ontology state. A changed target invalidates that approval. An old package cannot remove an existing imported restriction.",
         "parameters": [
           {
             "$ref": "#/components/parameters/idempotencyKey"
@@ -4154,6 +4154,12 @@
                       "skip",
                       "overwrite"
                     ]
+                  },
+                  "identity_mappings": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/PackageIdentityMapping"
+                    }
                   }
                 }
               }
@@ -17911,6 +17917,153 @@
           }
         }
       }
+    },
+    "/packages/import/preview": {
+      "post": {
+        "tags": [
+          "Operations"
+        ],
+        "operationId": "previewKnowledgePackageImport",
+        "summary": "Preview destination identity mappings and import effects",
+        "description": "Human administrator only. Verifies signature, proof relationships, compatibility and access ownership without writing anything. Returns package hash, required source principals and document IDs, active destination local account choices, conflict list, retained access documents and whether approval is required. Optional identity_mappings are validated. Does not infer mappings from matching IDs.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "package"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "package": {
+                    "type": "object"
+                  },
+                  "merge_strategy": {
+                    "type": "string",
+                    "enum": [
+                      "skip",
+                      "overwrite"
+                    ]
+                  },
+                  "identity_mappings": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/PackageIdentityMapping"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Current transfer or access information"
+          },
+          "400": {
+            "$ref": "#/components/responses/problemResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/problemResponse"
+          },
+          "409": {
+            "$ref": "#/components/responses/problemResponse"
+          }
+        },
+        "x-source-route": "src/server/app.ts"
+      }
+    },
+    "/packages/access": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "operationId": "listPackageAccess",
+        "summary": "List imported document access snapshots",
+        "description": "Human administrator only. Returns source identity history, current explicit mappings, destination principals, revision and whether the current authentication realm matches. Does not return source text or credentials. Also returns active destination account choices.",
+        "responses": {
+          "200": {
+            "description": "Current transfer or access information"
+          },
+          "400": {
+            "$ref": "#/components/responses/problemResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/problemResponse"
+          },
+          "409": {
+            "$ref": "#/components/responses/problemResponse"
+          }
+        },
+        "x-source-route": "src/server/app.ts"
+      }
+    },
+    "/packages/access/{documentId}": {
+      "patch": {
+        "tags": [
+          "Operations"
+        ],
+        "operationId": "remapPackageAccess",
+        "summary": "Change or revoke imported document identity mappings",
+        "description": "Human administrator only. Requires the current revision and a complete mapping of original source principals. null revokes a grant. The document remains restricted even with an empty allowlist. Changes are atomic, audited and visible to new reads and cached search. No live connector configuration is modified. A changed authentication realm denies reads until remapped in the new realm.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "revision",
+                  "identity_mappings"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "identity_mappings": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/PackageIdentityMapping"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Current transfer or access information"
+          },
+          "400": {
+            "$ref": "#/components/responses/problemResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/problemResponse"
+          },
+          "409": {
+            "$ref": "#/components/responses/problemResponse"
+          }
+        },
+        "x-source-route": "src/server/app.ts",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          },
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -20553,6 +20706,30 @@
           },
           "fact_verified": {
             "const": false
+          }
+        }
+      },
+      "PackageIdentityMapping": {
+        "type": "object",
+        "required": [
+          "source_principal_id",
+          "destination_principal_id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "source_principal_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "destination_principal_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 512,
+            "description": "Exact destination human principal ID, or null to explicitly deny. Local mode requires an active account in the destination tenant; OIDC uses the configured issuer subject. IDs are never copied automatically."
           }
         }
       }

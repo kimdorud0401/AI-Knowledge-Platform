@@ -44,9 +44,6 @@ function unknownProvenance(version: Row): Row {
 /** Export only the requested scope. A derived source requires its complete proof ancestry in that scope. */
 export function collectPackageProvenance(tenantId: string, documents: Row[], versions: Row[], fragments: Row[], evidence: Row[]): Record<string, Row[]> {
   const documentIds = new Set(documents.map(row => row.id)), versionIds = new Set(versions.map(row => row.id));
-  if ((getDb().prepare('SELECT document_id FROM connector_items WHERE tenant_id=? AND permission_managed=1').all(tenantId) as Row[])
-    .some(row => documentIds.has(row.document_id))) throw new PackageError(409, 'PACKAGE_SOURCE_ACL_UNMAPPED',
-    'Permission-managed connector sources need destination identity mapping. Reconnect them at the destination before transferring their derived knowledge.');
   const result: Record<string, Row[]> = {};
   for (const table of provenanceTransferTables) result[table] = (getDb().prepare(`SELECT * FROM ${table} WHERE tenant_id=?`).all(tenantId) as Row[])
     .filter(row => table === 'deleted_evidence_access' ? documentIds.has(row.document_id) : versionIds.has(row.version_id))

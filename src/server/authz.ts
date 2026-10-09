@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Request } from 'express';
 import type { EffectiveScope, Principal, SecurityLabel } from '../shared/types.js';
 import { getDb } from './db.js';
+import { packageDocumentReadable, packageIdentityRealm } from './package-access.js';
 import { assertTenantActive } from './tenant-access.js';
 import { verifiedSourcePushdown, verifiedSourceReadable } from './source-lineage.js';
 
@@ -46,7 +47,7 @@ export class AuthorizationService {
       collections: [...collections].sort(),
       projects: [...principal.projectIds].filter((id) => id !== '*' || principal.roles.includes('admin')).sort(),
       clearance: principal.clearance,
-      policyVersions: ['knowledge-access@1.4.0', 'existence-leak@1.1.0'],
+      policyVersions: ['knowledge-access@1.5.0', 'existence-leak@1.1.0'],
       ...(principal.agent ? { agent: principal.agent.connectionId, delegatedBy: principal.agent.ownerId, agentScopes: [...principal.agent.scopes].sort() } : {}),
     };
     const aclFingerprint = createHash('sha256').update(JSON.stringify(normalized)).digest('hex');
@@ -104,6 +105,7 @@ export class AuthorizationService {
             allowed: number;
           };
         if (Boolean(acl.managed) && !Boolean(acl.allowed)) return false;
+        if (!packageDocumentReadable(resource.tenantId, resource.resourceId, scope.aclPrincipalId || scope.principalId)) return false;
         if (!verifiedSourceReadable(scope, resource.resourceId, lineageDepth, forReview)) return false;
       }
       return true;
@@ -150,8 +152,10 @@ export class AuthorizationService {
       clause: `${base.clause} AND ${alias}.status IN (${scope.pushdown.statuses.map(() => '?').join(',')})
         AND (NOT EXISTS (SELECT 1 FROM connector_items ci WHERE ci.tenant_id = ${alias}.tenant_id AND ci.document_id = ${alias}.id AND ci.permission_managed = 1)
           OR EXISTS (SELECT 1 FROM resource_acl ra WHERE ra.tenant_id = ${alias}.tenant_id AND ra.resource_type = 'document'
-            AND ra.resource_id = ${alias}.id AND ra.principal_id = ? AND ra.permission = 'read')) AND ${lineage.clause}`,
-      params: [...base.params, ...scope.pushdown.statuses, scope.aclPrincipalId || scope.principalId, ...lineage.params],
+            AND ra.resource_id = ${alias}.id AND ra.principal_id = ? AND ra.permission = 'read'))
+        AND NOT EXISTS (SELECT 1 FROM package_document_access pa WHERE pa.tenant_id=${alias}.tenant_id AND pa.document_id=${alias}.id
+          AND (pa.identity_realm != ? OR NOT EXISTS (SELECT 1 FROM json_each(pa.principals_json) WHERE value=?))) AND ${lineage.clause}`,
+      params: [...base.params, ...scope.pushdown.statuses, scope.aclPrincipalId || scope.principalId, packageIdentityRealm(), scope.aclPrincipalId || scope.principalId, ...lineage.params],
     };
   }
 }

@@ -19,7 +19,11 @@ import { PackageError } from './package-error.js';
 export { PackageError } from './package-error.js';
 import { collectPackageProvenance, validatePackageProvenance, importPackageProvenance, provenanceTransferTables } from './package-provenance.js';
 import { validateStructuredPackage, importedStructuredFact } from './structured-package.js';
-import type { Principal } from '../shared/types.js';
+import { AuthorizationService } from './authz.js';
+import { verifiedSourceVersionReadable } from './source-lineage.js';
+import { assertPackageAdministrator, assertPackageAccessCompatible, collectSourceAccess, importPackageAccess, normalizePackageMappings,
+  packageIdentityOptions, packageIdentityState, requiredPackageIdentities, validateSourceAccess } from './package-access.js';
+import type { EffectiveScope, Principal } from '../shared/types.js';
 
 type JsonRecord = Record<string, unknown>;
 type StoredRow = Record<string, string | number | null>;
@@ -27,8 +31,8 @@ type PackageScope = { type: 'tenant'; collection_id?: never } | { type: 'collect
 type CompatibilityGrade = 'major' | 'minor' | 'patch';
 export type PackageMergeStrategy = 'skip' | 'overwrite';
 
-const PACKAGE_SCHEMA_VERSION = '1.2.0' as const;
-const PACKAGE_VERSION = '1.2.0' as const;
+const PACKAGE_SCHEMA_VERSION = '1.3.0' as const;
+const PACKAGE_VERSION = '1.3.0' as const;
 const SIGNATURE_ALGORITHM = 'HMAC-SHA256' as const;
 const SIGNATURE_PURPOSE = 'knowledge-package-manifest-v1';
 const EMPTY_HMAC = '0'.repeat(64);
@@ -43,9 +47,9 @@ export interface KnowledgePackageManifestSection {
 }
 
 export interface KnowledgePackageManifest {
-  schema_version: '1.0.0' | '1.1.0' | typeof PACKAGE_SCHEMA_VERSION;
+  schema_version: '1.0.0' | '1.1.0' | '1.2.0' | typeof PACKAGE_SCHEMA_VERSION;
   package_id: string;
-  package_version: '1.0.0' | '1.1.0' | typeof PACKAGE_VERSION;
+  package_version: '1.0.0' | '1.1.0' | '1.2.0' | typeof PACKAGE_VERSION;
   source_tenant_id: string;
   scope: PackageScope;
   created_at: string;
@@ -94,9 +98,9 @@ const manifestSchema = {
     'ontology_version', 'compatibility_grade', 'sections', 'signature',
   ],
   properties: {
-    schema_version: { enum: ['1.0.0', '1.1.0', PACKAGE_SCHEMA_VERSION] },
+    schema_version: { enum: ['1.0.0', '1.1.0', '1.2.0', PACKAGE_SCHEMA_VERSION] },
     package_id: { type: 'string', pattern: '^pkg_[A-Za-z0-9]+$' },
-    package_version: { enum: ['1.0.0', '1.1.0', PACKAGE_VERSION] },
+    package_version: { enum: ['1.0.0', '1.1.0', '1.2.0', PACKAGE_VERSION] },
     source_tenant_id: { type: 'string', minLength: 1, maxLength: 256 },
     scope: {
       type: 'object',
@@ -301,7 +305,7 @@ function countSection(name: SectionName, section: unknown): number {
     const provenance = value.provenance as JsonRecord | undefined;
     return ['entities', 'entity_aliases', 'relations', 'statements'].reduce(
       (total, key) => total + (Array.isArray(value[key]) ? value[key].length : 0), 0,
-    ) + ['documents', 'document_versions', 'fragments', 'evidence', ...provenanceTransferTables].reduce(
+    ) + ['documents', 'document_versions', 'fragments', 'evidence', 'source_access', ...provenanceTransferTables].reduce(
       (total, key) => total + (Array.isArray(provenance?.[key]) ? (provenance?.[key] as unknown[]).length : 0), 0,
     );
   }
@@ -327,8 +331,10 @@ function tenantSigningIdentity(tenantId: string): { keyReference: string; keyVer
   return { keyReference, keyVersion, key };
 }
 
-function packageSections(tenantId: string, collectionId?: string): Record<SectionName, unknown> {
+function packageSections(tenantId: string, collectionId?: string, accessScope?: EffectiveScope): Record<SectionName, unknown> {
   const scoped = scopedRows(tenantId, collectionId);
+  const sourceAccess = collectSourceAccess(tenantId, scoped.documents);
+  if (sourceAccess.some(entry => entry.restricted) && !accessScope) throw new PackageError(403, 'PACKAGE_EXPORT_SCOPE_REQUIRED', 'Permission-managed sources require the exporting principal’s current access scope.');
   const packageOntologyId = collectionId ? activeOntologyPackForCollection(tenantId, collectionId) : undefined;
   const ontology = listOntologyExtensions(tenantId, packageOntologyId ? { packageId: packageOntologyId } : {}) as JsonRecord;
   const effectiveOntology = getEffectiveOntology(tenantId, packageOntologyId);
@@ -382,6 +388,7 @@ function packageSections(tenantId: string, collectionId?: string): Record<Sectio
         document_versions: scoped.versions,
         fragments: scoped.fragments,
         evidence: scoped.evidence,
+        source_access: sourceAccess,
         ...collectPackageProvenance(tenantId, scoped.documents, scoped.versions, scoped.fragments, scoped.evidence),
       },
     },
@@ -427,6 +434,7 @@ export function exportKnowledgePackage(input: {
   correlationId: string;
   scopeType?: 'tenant' | 'collection';
   collectionId?: string;
+  accessScope?: EffectiveScope;
 }): JsonRecord {
   const scopeType = input.scopeType || (input.collectionId ? 'collection' : 'tenant');
   if (!['tenant', 'collection'].includes(scopeType)) {
@@ -441,7 +449,10 @@ export function exportKnowledgePackage(input: {
   getEffectiveOntology(input.tenantId);
   const current = getDb().prepare(`SELECT version, compatibility_grade FROM ontology_versions
     WHERE tenant_id = ? AND is_current = 1`).get(input.tenantId) as { version: string; compatibility_grade: CompatibilityGrade };
-  const sections = packageSections(input.tenantId, input.collectionId);
+  if (input.accessScope && (input.accessScope.tenantId !== input.tenantId || input.accessScope.principalId !== input.principalId)) throw new PackageError(403, 'PACKAGE_EXPORT_SCOPE_DENIED', 'The exporting scope does not match its actor.');
+  const sections = packageSections(input.tenantId, input.collectionId, input.accessScope);
+  validateSourceAccess((sections.knowledge as JsonRecord).provenance as JsonRecord, PACKAGE_SCHEMA_VERSION);
+  if (input.accessScope) assertPackageReadAccess(input.accessScope, sections);
   validateStructuredPackage(sections.knowledge as JsonRecord, PACKAGE_SCHEMA_VERSION, true);
   const packageId = id('pkg');
   const createdAt = nowIso();
@@ -519,6 +530,33 @@ export function exportKnowledgePackage(input: {
     manifest,
     package: document,
   };
+}
+
+/** Also used for an HTTP idempotency replay: an old export response must not bypass current access. */
+export function assertPackageReadAccess(scope: EffectiveScope, sections: Record<string, unknown>): void {
+  const knowledge = plainJsonRecord(sections.knowledge), provenance = plainJsonRecord(knowledge.provenance), pages = plainJsonRecord(sections.pages);
+  const canReadRow = (row: StoredRow, document = false) => AuthorizationService.canRead(scope, {tenantId: String(row.tenant_id),
+    collectionId: row.collection_id == null ? undefined : String(row.collection_id), projectId: row.project_id == null ? undefined : String(row.project_id),
+    securityLabel: String(row.security_label || 'internal'), ...(document ? {resourceType: 'document', resourceId: String(row.id)} : {})}, 0, true);
+  const denied = () => {throw new PackageError(403, 'PACKAGE_EXPORT_SCOPE_DENIED', 'The exported content is outside the principal’s current access. Create a new export within a readable collection.');};
+  for (const document of recordArray(provenance.documents)) {
+    const current = getDb().prepare('SELECT * FROM documents WHERE tenant_id=? AND id=?').get(scope.tenantId, String(document.id)) as StoredRow | undefined;
+    if (!current || !canReadRow(document, true) || !canReadRow(current, true)) denied();
+  }
+  for (const version of recordArray(provenance.document_versions)) {
+    if (!getDb().prepare('SELECT 1 FROM document_versions WHERE tenant_id=? AND document_id=? AND id=?').get(scope.tenantId, String(version.document_id), String(version.id))
+      || !verifiedSourceVersionReadable(scope, String(version.id), 0, true)) denied();
+  }
+  for (const [table, rows] of [['fragments', provenance.fragments], ['evidence', provenance.evidence], ['entities', knowledge.entities],
+    ['relations', knowledge.relations], ['statements', knowledge.statements], ['materialized_pages', pages.wiki], ['materialized_pages', pages.faq]] as const) {
+    for (const row of recordArray(rows)) {
+      const current = getDb().prepare(`SELECT * FROM ${table} WHERE tenant_id=? AND id=?`).get(scope.tenantId, String(row.id)) as StoredRow | undefined;
+      if (!current || !canReadRow(row) || !canReadRow(current)) denied();
+    }
+  }
+  for (const row of recordArray(provenance.deleted_evidence_access)) {
+    if (![row.evidence_label, row.fragment_label].every(label => AuthorizationService.canRead(scope, {tenantId: scope.tenantId, securityLabel: String(label)}))) denied();
+  }
 }
 
 export function listKnowledgePackages(tenantId: string): JsonRecord[] {
@@ -662,6 +700,7 @@ function validatePackage(input: unknown): { document: KnowledgePackageDocument; 
     });
   }
   validatePackageProvenance(provenance, manifest.source_tenant_id, manifest.schema_version !== '1.0.0');
+  validateSourceAccess(provenance, manifest.schema_version);
   validateStructuredPackage(knowledge, manifest.schema_version);
   return decoded;
 }
@@ -811,6 +850,10 @@ function importTargetStateSha256(tenantId: string): string {
     { table: 'verified_source_links', order: 'version_id,evidence_id' },
     { table: 'deleted_evidence_access', order: 'evidence_id' },
     { table: 'source_imports', order: 'version_id,source_tenant_id,package_sha256' },
+    { table: 'package_document_access', order: 'document_id' },
+    { table: 'connector_items', order: 'connector_id,source_item_id' },
+    { table: 'connector_principal_map', order: 'connector_id,source_account' },
+    { table: 'resource_acl', order: 'resource_type,resource_id,connector_id,source_account,permission' },
     { table: 'ontology_packs', order: 'id' },
     { table: 'ontology_pack_versions', order: 'id' },
     { table: 'entities', order: 'id' },
@@ -827,7 +870,7 @@ function importTargetStateSha256(tenantId: string): string {
     table,
     rawRows(`SELECT * FROM ${table} WHERE tenant_id = ? ORDER BY ${order}`, tenantId),
   ]));
-  return sha256(canonicalJson({ tenant: tenant || null, ontology: ontology || null, rows }));
+  return sha256(canonicalJson({ tenant: tenant || null, ontology: ontology || null, rows, identity_state: packageIdentityState(tenantId) }));
 }
 
 function normalizeMergeStrategy(value: unknown, conflicts: PackageConflict[]): PackageMergeStrategy | undefined {
@@ -1037,6 +1080,7 @@ function applyPackageDocument(input: {
   migrationId: string;
   approvalId?: string;
   pendingMigration?: boolean;
+  identityMappings?: unknown;
 }): JsonRecord {
   const knowledge = sectionRecord(input.document, 'knowledge');
   const provenance = knowledge.provenance && typeof knowledge.provenance === 'object' && !Array.isArray(knowledge.provenance)
@@ -1046,6 +1090,9 @@ function applyPackageDocument(input: {
   const indexConfiguration = sectionRecord(input.document, 'index_configuration');
   const ontology = sectionRecord(input.document, 'ontology');
   const counts = transaction(() => {
+    const entries = validateSourceAccess(provenance, input.document.manifest.schema_version);
+    const mappings = normalizePackageMappings(input.tenantId, entries, input.identityMappings);
+    assertPackageAccessCompatible(input.tenantId, input.document.manifest.source_tenant_id, entries, input.strategy === 'overwrite');
     const applied: JsonRecord = {};
     const sourceState = ontology.state ?? (ontology.effective as JsonRecord | undefined)?.extension_state;
     const ontologyPackageId = input.document.manifest.scope.type === 'collection'
@@ -1097,6 +1144,8 @@ function applyPackageDocument(input: {
     applied.evidence = insertRows('evidence', evidenceRows, { tenantId: input.tenantId });
     applied.provenance = importPackageProvenance(provenance, {tenantId: input.tenantId, principalId: input.principalId,
       sourceTenantId: input.document.manifest.source_tenant_id, packageId: input.document.manifest.package_id, packageHash: input.packageHash});
+    applied.source_access = importPackageAccess({tenantId: input.tenantId, principalId: input.principalId, correlationId: input.correlationId, sourceTenantId: input.document.manifest.source_tenant_id,
+      packageId: input.document.manifest.package_id, packageHash: input.packageHash, entries, mappings, overwrite: input.strategy === 'overwrite'});
     const structuredProofExists = (row: StoredRow, evidenceId: unknown) => tenantOwnsId('evidence', input.tenantId, evidenceId)
       || Boolean(row.verification_json && getDb().prepare('SELECT 1 FROM deleted_evidence_access WHERE tenant_id=? AND evidence_id=?').get(input.tenantId, String(evidenceId)));
     const entityRows = recordArray(knowledge.entities).filter((row) => (
@@ -1265,20 +1314,44 @@ function applyPackageDocument(input: {
   };
 }
 
+export function previewKnowledgePackageImport(input: {tenantId: string; principal: Principal; package: unknown; mergeStrategy?: unknown; identityMappings?: unknown}): JsonRecord {
+  assertPackageAdministrator(input.principal, input.tenantId);
+  const validated = assertImportablePackage(input.package);
+  const targetVersion = assertCompatible(input.tenantId, validated.document);
+  const conflicts = detectConflicts(input.tenantId, validated.document);
+  const strategy = normalizeMergeStrategy(input.mergeStrategy ?? 'skip', conflicts);
+  const entries = validateSourceAccess(sectionRecord(validated.document, 'knowledge').provenance as JsonRecord, validated.document.manifest.schema_version);
+  assertPackageAccessCompatible(input.tenantId, validated.document.manifest.source_tenant_id, entries, strategy === 'overwrite');
+  const required = requiredPackageIdentities(entries);
+  const mappings = input.identityMappings === undefined ? undefined : normalizePackageMappings(input.tenantId, entries, input.identityMappings);
+  return {package_id: validated.document.manifest.package_id, source_tenant_id: validated.document.manifest.source_tenant_id,
+    schema_version: validated.document.manifest.schema_version, package_sha256: validated.hash, size_bytes: validated.bytes,
+    target_ontology_version: targetVersion, conflicts, merge_strategy: strategy || null,
+    approval_required: strategy === 'overwrite' || validated.bytes > config.knowledgePackageImportDualControlBytes,
+    ready: required.length === 0 || mappings !== undefined,
+    restricted_documents: entries.filter(entry => entry.restricted).length,
+    required_identities: required.map(principal => ({source_principal_id: principal, document_ids: entries.filter(entry => entry.principals.includes(principal)).map(entry => entry.document_id)})),
+    identity_mappings: mappings, ...packageIdentityOptions(input.tenantId),
+    retained_access_documents: strategy !== 'overwrite' ? entries.filter(entry => getDb().prepare('SELECT 1 FROM package_document_access WHERE tenant_id=? AND document_id=?').get(input.tenantId, entry.document_id)).map(entry => entry.document_id) : [],
+  };
+}
+
 export function importKnowledgePackage(input: {
   tenantId: string;
   principal: Principal;
   correlationId: string;
   package: unknown;
   mergeStrategy?: unknown;
+  identityMappings?: unknown;
 }): JsonRecord {
-  if (!input.principal.roles.some((role) => ['knowledge-admin', 'admin', 'platform-admin'].includes(role.toLocaleLowerCase()))) {
-    throw new PackageError(403, 'ADMIN_REQUIRED', 'Knowledge package import requires an administrator.', {}, 'Administrator role required');
-  }
+  assertPackageAdministrator(input.principal, input.tenantId);
   const validated = assertImportablePackage(input.package);
   const targetVersion = assertCompatible(input.tenantId, validated.document);
   const conflicts = detectConflicts(input.tenantId, validated.document);
   const strategy = normalizeMergeStrategy(input.mergeStrategy, conflicts);
+  const entries = validateSourceAccess(sectionRecord(validated.document, 'knowledge').provenance as JsonRecord, validated.document.manifest.schema_version);
+  const identityMappings = normalizePackageMappings(input.tenantId, entries, input.identityMappings);
+  assertPackageAccessCompatible(input.tenantId, validated.document.manifest.source_tenant_id, entries, strategy === 'overwrite');
   const migrationId = id('pmig');
   const needsApproval = strategy === 'overwrite' || validated.bytes > config.knowledgePackageImportDualControlBytes;
   if (!needsApproval) {
@@ -1292,6 +1365,7 @@ export function importKnowledgePackage(input: {
       strategy,
       conflicts,
       migrationId,
+      identityMappings,
     });
   }
   const objectStoreName = adapterRegistry.selectedName('objectStore');
@@ -1305,6 +1379,7 @@ export function importKnowledgePackage(input: {
     package_hash: validated.hash,
     merge_strategy: strategy || null,
     conflicts,
+    identity_mappings: identityMappings,
   });
   const approval = transaction(() => {
     const created = createDualControlApproval({
@@ -1322,6 +1397,7 @@ export function importKnowledgePackage(input: {
         target_tenant_id: input.tenantId,
         target_ontology_version: targetVersion,
         target_state_sha256: targetStateSha256,
+        identity_mappings: identityMappings,
         staged_object_store_name: objectStoreName,
         staged_object_key: stagedObjectKey,
         toolName: 'packages.import',
@@ -1330,7 +1406,7 @@ export function importKnowledgePackage(input: {
         target: validated.document.manifest.package_id,
         sessionId: null,
       },
-      diff: { operation: 'knowledge_package_import', conflicts, merge_strategy: strategy || null },
+      diff: { operation: 'knowledge_package_import', conflicts, merge_strategy: strategy || null, identity_mappings: identityMappings },
       preview: {
         package_id: validated.document.manifest.package_id,
         source_tenant_id: validated.document.manifest.source_tenant_id,
@@ -1402,6 +1478,8 @@ export function finalizePackageImportApproval(input: {
   const conflicts = detectConflicts(input.tenantId, validated.document);
   const targetVersion = assertCompatible(input.tenantId, validated.document);
   const targetStateSha256 = importTargetStateSha256(input.tenantId);
+  const entries = validateSourceAccess(sectionRecord(validated.document, 'knowledge').provenance as JsonRecord, validated.document.manifest.schema_version);
+  const identityMappings = normalizePackageMappings(input.tenantId, entries, action.identity_mappings);
   const binding = canonicalJson({
     target_tenant_id: input.tenantId,
     target_ontology_version: targetVersion,
@@ -1409,6 +1487,7 @@ export function finalizePackageImportApproval(input: {
     package_hash: validated.hash,
     merge_strategy: strategy || null,
     conflicts,
+    identity_mappings: identityMappings,
   });
   if (validated.hash !== migration.package_sha256
     || targetVersion !== String(migration.target_ontology_version)
@@ -1430,6 +1509,7 @@ export function finalizePackageImportApproval(input: {
     migrationId,
     approvalId: input.approval.id,
     pendingMigration: true,
+    identityMappings,
   });
 }
 

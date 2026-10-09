@@ -165,7 +165,7 @@ async function ensureExport(): Promise<JsonRecord> {
     ontologySeeded = true;
   }
   const response = await request(app).post('/api/v1/packages/export')
-    .set(headers(`admin_export_${suiteToken}`))
+    .set({...headers(`admin_export_${suiteToken}`), 'x-projects': `${projectId},prj_hidden_${suiteToken}`})
     .set('idempotency-key', idempotency('package-export'))
     .send({ scope_type: 'tenant' })
     .expect(201);
@@ -178,10 +178,13 @@ beforeAll(() => seedPortableKnowledge());
 
 describe('Knowledge portability and vendor independence', () => {
   it('BR-012 ADM-008 exports a signed, hashed, tenant-scoped Knowledge Package and lists it', async () => {
+    const denied = await request(app).post('/api/v1/packages/export').set(headers(`limited_export_${suiteToken}`))
+      .set('idempotency-key', idempotency('limited-package-export')).send({scope_type: 'tenant'}).expect(403);
+    expect(denied.body.code).toBe('PACKAGE_EXPORT_SCOPE_DENIED');
     const document = await ensureExport();
     expect(document.manifest).toMatchObject({
-      schema_version: '1.2.0',
-      package_version: '1.2.0',
+      schema_version: '1.3.0',
+      package_version: '1.3.0',
       source_tenant_id: tenantId,
       scope: { type: 'tenant' },
       ontology_version: expect.stringMatching(/^\d+\.\d+\.\d+$/),

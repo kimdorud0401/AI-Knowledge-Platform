@@ -1,6 +1,6 @@
 import {afterEach,expect,it,vi} from 'vitest';
 import {DatabaseSync} from 'node:sqlite';
-import {memoKnowledgeRead,withKnowledgeRead,withKnowledgeSnapshot} from './knowledge-read.js';
+import {memoKnowledgeRead,memoKnowledgeProof,withKnowledgeRead,withKnowledgeSnapshot} from './knowledge-read.js';
 import {getDb,closeDb,prepareRead} from './db.js';
 import {config} from './config.js';
 import {ingestDocument} from './ingest.js';
@@ -10,6 +10,77 @@ import {evidenceVisible,relationVisible,entityVisible} from './knowledge-visibil
 import {createFixture} from '../../eval/ontology-fixture.js';
 
 afterEach(()=>vi.useRealTimers());
+it('invalidates retained attestations across requests while enforcing current tenant and collection access',async()=>{
+  const oldMode=config.authMode;config.authMode='local';
+  const external=new DatabaseSync(config.databasePath);
+  try {
+    const f=createFixture('retained-proof'),text='Server A depends on Server B.',source=await f.upload(text,'Dependency');
+    f.review(source.documentId);await f.register(['Server A','Server B'],[{documentId:source.documentId,text}]);await f.settle();
+    const row=()=>f.db.prepare("SELECT * FROM relations WHERE tenant_id=? AND status='published'").get(f.tenantId)!;
+    const run=(scope=f.scope)=>withKnowledgeSnapshot(f.tenantId,()=>relationVisible(scope,row()),()=>{});
+    let calls=0;
+    const probe=()=>withKnowledgeSnapshot(f.tenantId,()=>memoKnowledgeProof(f.tenantId,'test-proof',[],()=>++calls),()=>{});
+    expect(probe()).toBe(1);expect(probe()).toBe(1);expect(run()).toBe(true);expect(run()).toBe(true);
+    expect(run({...f.scope,pushdown:{...f.scope.pushdown,collectionIds:[]}})).toBe(false);
+    external.prepare("UPDATE tenants SET status='deleted' WHERE id=?").run(f.tenantId);
+    expect(probe()).toBe(1);expect(run()).toBe(false);
+    external.prepare("UPDATE tenants SET status='active' WHERE id=?").run(f.tenantId);
+    expect(run()).toBe(true);
+    const rule=JSON.parse(String(row().verification_json)).rule.id;
+    external.prepare('UPDATE knowledge_grounding_rules SET enabled=0 WHERE id=?').run(rule);
+    expect(probe()).toBe(2);expect(run()).toBe(false);
+    external.prepare('UPDATE knowledge_grounding_rules SET enabled=1 WHERE id=?').run(rule);
+    expect(run()).toBe(true);
+    external.prepare("UPDATE ontology_packs SET status='paused' WHERE id=?").run(f.packs.main);
+    expect(run()).toBe(false);
+    external.prepare("UPDATE ontology_packs SET status='active' WHERE id=?").run(f.packs.main);
+    expect(run()).toBe(true);
+    const version=f.db.prepare('SELECT id,version FROM ontology_versions WHERE tenant_id=? AND is_current=1').get(f.tenantId)!;
+    external.prepare("UPDATE ontology_versions SET version='changed' WHERE id=?").run(version.id);
+    expect(run()).toBe(false);
+    external.prepare('UPDATE ontology_versions SET version=? WHERE id=?').run(version.version,version.id);
+    expect(run()).toBe(true);
+    const candidate=f.db.prepare('SELECT relation_id,extractor_version FROM ontology_relation_candidates WHERE relation_id=?').get(row().id)!;
+    external.prepare("UPDATE ontology_relation_candidates SET extractor_version='ontology-auto@0' WHERE relation_id=?").run(candidate.relation_id);
+    expect(run()).toBe(false);
+    external.prepare('UPDATE ontology_relation_candidates SET extractor_version=? WHERE relation_id=?').run(candidate.extractor_version,candidate.relation_id);
+    expect(run()).toBe(true);
+    const binding=f.db.prepare('SELECT * FROM entity_mention_bindings WHERE tenant_id=? LIMIT 1').get(f.tenantId)!;
+    external.prepare('DELETE FROM entity_mention_bindings WHERE tenant_id=? AND mention_id=?').run(f.tenantId,binding.mention_id);
+    expect(run()).toBe(false);
+    external.prepare(`INSERT INTO entity_mention_bindings(${Object.keys(binding).join(',')}) VALUES(${Object.keys(binding).map(()=>'?').join(',')})`).run(...Object.values(binding));
+    expect(run()).toBe(true);
+    const table=id('schema_probe');external.exec(`CREATE TABLE ${table}(value TEXT)`);
+    expect(probe()).toBe(3);external.exec(`DROP TABLE ${table}`);
+    external.prepare("UPDATE source_provenance SET trust_level='unreviewed' WHERE document_id=?").run(source.documentId);
+    expect(run()).toBe(false);
+  }finally{external.close();config.authMode=oldMode;}
+});
+
+it('keeps verified relation scope, endpoints, status and rule revocation effective within one read',async()=>{
+  const oldMode=config.authMode;config.authMode='local';
+  try {
+    const f=createFixture('read-verdict'),text='Server A depends on Server B.',source=await f.upload(text,'Dependency');
+    f.review(source.documentId);await f.register(['Server A','Server B'],[{documentId:source.documentId,text}]);await f.settle();
+    const relation=f.db.prepare("SELECT * FROM relations WHERE tenant_id=? AND status='published'").get(f.tenantId)!;
+    const rule=JSON.parse(String(relation.verification_json)).rule.id;
+    withKnowledgeRead(f.tenantId,()=>{
+      expect(relationVisible(f.scope,relation)).toBe(true);
+      expect(relationVisible(f.scope,{...relation,status:'deprecated'})).toBe(false);
+      expect(relationVisible(f.scope,{...relation,target_id:null})).toBe(false);
+      expect(relationVisible({...f.scope,tenantId:'other'},relation)).toBe(false);
+      expect(relationVisible({...f.scope,pushdown:{...f.scope.pushdown,collectionIds:[]}},relation)).toBe(false);
+      const label=f.db.prepare('SELECT security_label FROM entities WHERE id=?').get(relation.target_id)!.security_label;
+      f.db.prepare("UPDATE entities SET security_label='restricted' WHERE id=?").run(relation.target_id);
+      expect(relationVisible(f.scope,relation)).toBe(false);
+      f.db.prepare('UPDATE entities SET security_label=? WHERE id=?').run(label,relation.target_id);
+      expect(relationVisible(f.scope,relation)).toBe(true);
+      f.db.prepare('UPDATE knowledge_grounding_rules SET enabled=0 WHERE id=?').run(rule);
+      expect(relationVisible(f.scope,relation)).toBe(false);
+    });
+  }finally{config.authMode=oldMode;}
+});
+
 it('retries a read-only snapshot after an external commit and restores transaction settings after failure',()=>{
   const db=getDb(),table=id('snapshot_test'),external=new DatabaseSync(config.databasePath);
   const sql=`SELECT value FROM ${table}`;
@@ -109,6 +180,10 @@ it('expires a cached verified relation at its source boundary even within one re
     const relation=f.db.prepare("SELECT * FROM relations WHERE tenant_id=? AND status='published'").get(f.tenantId)!;
     expect(relation).toBeTruthy();
     vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(boundary-1000);
+    const snapshot=()=>withKnowledgeSnapshot(f.tenantId,()=>relationVisible(f.scope,relation),()=>{});
+    expect(snapshot()).toBe(true);expect(snapshot()).toBe(true);
+    vi.setSystemTime(boundary+1);expect(snapshot()).toBe(false);
+    vi.setSystemTime(boundary-1000);expect(snapshot()).toBe(true);
     withKnowledgeRead(f.tenantId,()=>{
       expect(relationVisible(f.scope,relation)).toBe(true);
       vi.setSystemTime(boundary+1);expect(relationVisible(f.scope,relation)).toBe(false);

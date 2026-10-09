@@ -11,7 +11,7 @@ import {registeredEntityCurrent,identityEvidenceBound} from './entity-identities
 import {ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION} from './ontology-auto-state.js';
 import { config } from './config.js';
 import { getActiveLocalAccount } from './local-auth.js';
-import {memoKnowledgeRead} from './knowledge-read.js';
+import {memoKnowledgeRead,memoKnowledgeProof} from './knowledge-read.js';
 import type { FactVerification, ProposedClaim } from './fact-verifier.js';
 
 type Row = Record<string, any>;
@@ -56,6 +56,9 @@ function serializeRule(row: Row): GroundingRule {
     package_id: row.package_id, cardinality: row.cardinality, enabled: Boolean(row.enabled), builtin: false, revision: digest(row)};
 }
 export function getGroundingRule(tenantId: string, ruleId: string): GroundingRule | null {
+  return memoKnowledgeRead(tenantId,'grounding-rule',ruleId,()=>getGroundingRuleUncached(tenantId,ruleId));
+}
+function getGroundingRuleUncached(tenantId: string, ruleId: string): GroundingRule | null {
   const builtin = ruleId.startsWith('core:') ? builtins().find(rule => rule.id === ruleId) : undefined;
   if (builtin) return builtin;
   const row = prepareRead('SELECT * FROM knowledge_grounding_rules WHERE tenant_id=? AND id=?').get(tenantId, ruleId) as Row | undefined;
@@ -201,8 +204,9 @@ export function structuredEvidenceIds(row: Row): string[] {
 }
 export function structuredSnapshotReadable(scope: EffectiveScope, row: Row, type: StructuredType, forReview = false): boolean {
   if (row.tenant_id !== scope.tenantId || !AuthorizationService.canRead(scope, {tenantId: scope.tenantId, securityLabel: row.security_label})) return false;
-  if (row.verification_json && !structuredEvidenceIds(row).length) return false;
-  if (!structuredEvidenceIds(row).every(evidenceId => forReview ? evidenceReadableForReview(scope, evidenceId) : evidenceVisible(scope, evidenceId))) return false;
+  const evidenceIds=structuredEvidenceIds(row);
+  if (row.verification_json && !evidenceIds.length) return false;
+  if (!evidenceIds.every(evidenceId => forReview ? evidenceReadableForReview(scope, evidenceId) : evidenceVisible(scope, evidenceId))) return false;
   return (type === 'statement' ? [row.subject_id] : [row.source_id,row.target_id]).filter(Boolean).every(entityId => {
     const entity = prepareRead('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId, entityId) as Row | undefined;
     if (entity?.type === 'Document') {
@@ -215,7 +219,7 @@ export function structuredSnapshotReadable(scope: EffectiveScope, row: Row, type
   });
 }
 export function structuredState(row: Row, type: StructuredType): {stale: boolean; reason: string | null} | null {
-  return memoKnowledgeRead(String(row.tenant_id),'structured-state',[row,type],()=>structuredStateUncached(row,type));
+  return memoKnowledgeProof(String(row.tenant_id),'structured-state',[row,type],()=>structuredStateUncached(row,type));
 }
 function structuredStateUncached(row: Row, type: StructuredType): {stale: boolean; reason: string | null} | null {
   if (!row.verification_json) return null;

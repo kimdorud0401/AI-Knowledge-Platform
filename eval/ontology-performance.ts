@@ -73,7 +73,8 @@ export async function evaluatePerformance(onProgress?:(message:string)=>void) {
     }
   }
   return {measurements,passed:measurements.length===4&&measurements.every(row=>row.passed),
-    method:'Uncached paired queries, rotated A/B/C order, same process/hardware/data; no model generation. Filler populated directly into the index; all measured dependency edges created by the real registration and automatic Task verification path.'};
+    cachePolicy:{response:'bypassed',compiledStatements:'bounded reuse',attestations:'bounded reuse only for unchanged proof inputs, durable knowledge revision, schema and source time window; current ACLs checked on every request'},
+    method:'Response-cache-bypassed paired queries after warmup, rotated A/B/C order, same process/hardware/data; no model generation. Filler populated directly into the index; all measured dependency edges created by the real registration and automatic Task verification path.'};
 }
 
 export async function evaluateImpact() {

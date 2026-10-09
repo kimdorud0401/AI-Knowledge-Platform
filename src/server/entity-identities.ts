@@ -6,7 +6,7 @@ import {evidenceVisible,evidenceReadableForReview} from './knowledge-visibility.
 import {activeOntologyPackForCollection,getEffectiveOntology,ontologyEntityForStorage} from './ontology.js';
 import {entityIdentityKind} from '../shared/entity-identity.js';
 import type {EffectiveScope} from '../shared/types.js';
-import {memoKnowledgeRead} from './knowledge-read.js';
+import {memoKnowledgeRead,memoKnowledgeProof} from './knowledge-read.js';
 
 type Row=Record<string,any>;
 export class EntityIdentityError extends Error {constructor(public code:string,message=code){super(message);}}
@@ -72,7 +72,7 @@ export function registeredEntityReadable(scope:EffectiveScope,entity:Row):boolea
 /** Registration is meaningful only while its exact reviewed source, ontology and entity payload remain current. */
 export function registeredEntityCurrent(entity:Row):boolean {
  if(entityIdentityKind(entity)!=='instance')return true;
- return memoKnowledgeRead(String(entity.tenant_id),'registered-current',identityPayloadRevision(entity),()=>registeredEntityCurrentUncached(entity));
+ return memoKnowledgeProof(String(entity.tenant_id),'registered-current',identityPayloadRevision(entity),()=>registeredEntityCurrentUncached(entity));
 }
 function currentSourceAttestation(tenantId:string,evidenceId:string):Row|undefined {
  return memoKnowledgeRead(tenantId,'identity-source-attestation',evidenceId,()=>{
@@ -177,13 +177,24 @@ export function applyEntityRegistration(scope:EffectiveScope,input:EntityRegistr
 }
 
 export function resolveRegisteredMention(tenantId:string,mentionId:string):Row|undefined {
- return memoKnowledgeRead(tenantId,'registered-mention',mentionId,()=>resolveRegisteredMentionUncached(tenantId,mentionId));
+ return memoKnowledgeRead(tenantId,'registered-mention',mentionId,()=>registeredMentionRows(tenantId,[mentionId]).get(mentionId));
 }
-function resolveRegisteredMentionUncached(tenantId:string,mentionId:string):Row|undefined {
+export function resolveRegisteredMentions(tenantId:string,mentionIds:string[]):Map<string,Row> {
+ const ids=[...new Set(mentionIds)];
+ return memoKnowledgeRead(tenantId,'registered-mentions',ids,()=>{
+  const resolved=new Map<string,Row>();
+  for(let offset=0;offset<ids.length;offset+=128)for(const [mentionId,entity] of registeredMentionRows(tenantId,ids.slice(offset,offset+128))) {
+   const current=memoKnowledgeRead(tenantId,'registered-mention',mentionId,()=>entity);
+   if(current)resolved.set(mentionId,current);
+  }
+  return resolved;
+ });
+}
+function registeredMentionRows(tenantId:string,mentionIds:string[]):Map<string,Row> {
  // Read the binding, mention and current source together. These are the same
  // identity constraints used at registration; the attested payload is still
  // checked separately against the current ontology and source provenance.
- const entity=prepareRead(`SELECT e.* FROM entity_mention_bindings b
+ const rows=prepareRead(`SELECT b.mention_id AS resolved_mention_id,e.* FROM entity_mention_bindings b
   JOIN entities m ON m.tenant_id=b.tenant_id AND m.id=b.mention_id
   JOIN entities e ON e.tenant_id=b.tenant_id AND e.id=b.entity_id
   JOIN entity_identities i ON i.tenant_id=e.tenant_id AND i.entity_id=e.id
@@ -191,11 +202,11 @@ function resolveRegisteredMentionUncached(tenantId:string,mentionId:string):Row|
   JOIN fragments f ON f.tenant_id=a.tenant_id AND f.id=a.fragment_id
   JOIN document_versions v ON v.tenant_id=f.tenant_id AND v.id=f.version_id
   JOIN documents d ON d.tenant_id=a.tenant_id AND d.id=a.document_id AND v.document_id=d.id
-  WHERE b.tenant_id=? AND b.mention_id=? AND d.status IN ('published','approved','validated') AND d.current_version=v.version
+  WHERE b.tenant_id=? AND b.mention_id IN (${mentionIds.map(()=>'?').join(',')}) AND d.status IN ('published','approved','validated') AND d.current_version=v.version
    AND f.version_id=b.version_id AND d.id=b.document_id AND m.name=b.name AND m.name=e.name AND m.type=e.type AND m.status='published'
    AND COALESCE(m.project_id,'')=COALESCE(e.project_id,'') AND i.collection_id=d.collection_id AND i.project_id=COALESCE(d.project_id,'')`)
-  .get(tenantId,mentionId) as Row|undefined;
- return entity&&registeredEntityCurrent(entity)?entity:undefined;
+  .all(tenantId,...mentionIds) as Row[];
+ return new Map(rows.flatMap(({resolved_mention_id,...entity})=>registeredEntityCurrent(entity)?[[String(resolved_mention_id),entity] as const]:[]));
 }
 
 export function identityEvidenceBound(entity:Row,evidenceIds:string[]):boolean {

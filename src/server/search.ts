@@ -10,7 +10,7 @@ import { structuredVisibilityRevision } from './structured-knowledge.js';
 import { verifiedSourceVisibilityRevision } from './source-lineage.js';
 import { KnowledgeSelectionError } from './knowledge-selection.js';
 import { searchEvaluationMode } from './search-evaluation.js';
-import {resolveRegisteredMention} from './entity-identities.js';
+import {resolveRegisteredMentions} from './entity-identities.js';
 import {withKnowledgeSnapshot} from './knowledge-read.js';
 import type { AnswerResponse, EffectiveScope, EvidenceRef, QueryPlan, SearchResponse, SearchResult, StageTiming } from '../shared/types.js';
 
@@ -224,9 +224,12 @@ export function buildQueryPlan(query: string, scope: EffectiveScope, options: Se
     WHERE e.tenant_id=? AND instr(lower(?),lower(e.name))>0`).all(scope.tenantId,query) as Array<Record<string,unknown>>:[];
   const exactAliases=mode==='C'?[...visibleAliases,...registeredNames.filter(row=>entityVisible(scope,row))]
     .map(row=>({row,spans:phraseSpans(String(row.alias))})).filter(match=>match.spans.length):[];
-  const focusedIds=[...new Set(exactAliases.filter(match=>match.spans.some(([start,end])=>!exactAliases.some(other=>
-    other.spans.some(([outerStart,outerEnd])=>outerStart<=start&&outerEnd>=end&&outerEnd-outerStart>end-start)))).map(({row})=>{
-    const registered=resolveRegisteredMention(scope.tenantId,String(row.entity_id));
+  const spans=[...new Map(exactAliases.flatMap(match=>match.spans).map(span=>[span.join(':'),span])).values()];
+  const focusedAliases=exactAliases.filter(match=>match.spans.some(([start,end])=>!spans.some(([outerStart,outerEnd])=>
+    outerStart<=start&&outerEnd>=end&&outerEnd-outerStart>end-start)));
+  const registrations=resolveRegisteredMentions(scope.tenantId,focusedAliases.map(({row})=>String(row.entity_id)));
+  const focusedIds=[...new Set(focusedAliases.map(({row})=>{
+    const registered=registrations.get(String(row.entity_id));
     return registered&&entityVisible(scope,registered)?String(registered.id):String(row.entity_id);
   }))];
   const ontologyEntityRows = ontology.classNames.length && !(mode==='C'&&focusedIds.length)

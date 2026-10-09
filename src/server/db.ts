@@ -2182,7 +2182,8 @@ function applyDefensiveMigrations(db: DatabaseSync): void {
   db.exec('CREATE INDEX IF NOT EXISTS idx_jobs_lane_status_created ON jobs(lane, status, created_at, id)');
   // Durable invalidation shared by REST, MCP, other processes and old cursors.
   db.exec('CREATE TABLE IF NOT EXISTS graph_search_revisions(tenant_id TEXT PRIMARY KEY,revision INTEGER NOT NULL DEFAULT 0)');
-  for (const table of ['relations','entities','entity_aliases','evidence','fragments','documents','document_versions','entity_identities','entity_mention_bindings']) {
+  for (const table of ['relations','entities','entity_aliases','evidence','fragments','documents','document_versions','entity_identities','entity_mention_bindings',
+    'source_provenance','ontology_versions','ontology_packs','knowledge_grounding_rules','ontology_relation_candidates']) {
     for (const operation of ['INSERT','UPDATE','DELETE']) {
       const record=operation==='DELETE'?'OLD':'NEW';
       db.exec(`CREATE TRIGGER IF NOT EXISTS trg_graph_search_${table}_${operation.toLowerCase()} AFTER ${operation} ON ${table}

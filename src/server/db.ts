@@ -1691,6 +1691,7 @@ CREATE INDEX IF NOT EXISTS idx_fragments_document ON fragments(tenant_id, docume
 CREATE INDEX IF NOT EXISTS idx_fragments_version ON fragments(tenant_id, version_id, security_label);
 CREATE INDEX IF NOT EXISTS idx_evidence_fragment ON evidence(tenant_id, fragment_id);
 CREATE INDEX IF NOT EXISTS idx_evidence_document ON evidence(tenant_id, document_id);
+CREATE INDEX IF NOT EXISTS idx_evidence_tenant_id ON evidence(tenant_id, id);
 CREATE INDEX IF NOT EXISTS idx_fragments_scope_recent ON fragments(tenant_id, collection_id, security_label, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_sensitivity_findings_document ON sensitivity_findings(tenant_id, document_id);
 CREATE INDEX IF NOT EXISTS idx_sensitivity_findings_fragment ON sensitivity_findings(fragment_id);

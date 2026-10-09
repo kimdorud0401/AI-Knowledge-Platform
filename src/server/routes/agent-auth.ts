@@ -43,7 +43,7 @@ export function registerAgentConnectionRoutes(app: Express): void {
       const connections = listAgentConnections(principal);
       const collections = (getDb().prepare('SELECT id, name FROM collections WHERE tenant_id = ? ORDER BY name').all(scope.tenantId) as { id: string; name: string }[])
         .filter((row) => scope.pushdown.collectionIds.includes(row.id));
-      const canWrite = principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin'].includes(role));
+      const canWrite = principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin', 'platform-admin'].includes(role));
       res.json({ supported: true, mode: config.authMode, connections, collections, scopes: canWrite ? AGENT_SCOPES : ['knowledge:read'],
         access_lifetime_seconds: 3600, endpoint: `${origin(_req)}/mcp`, refresh_endpoint: `${origin(_req)}/auth/agent/token` });
     } catch (error) { next(error); }

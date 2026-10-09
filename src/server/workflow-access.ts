@@ -1,5 +1,6 @@
 import type { EffectiveScope, Principal } from '../shared/types.js';
 import { AuthorizationService } from './authz.js';
+import { assertAgentActive } from './agent-auth.js';
 import { config } from './config.js';
 import { getActiveLocalAccount } from './local-auth.js';
 import { referencedResourcesVisible } from './task-runtime.js';
@@ -12,8 +13,13 @@ export function workflowPrincipal(context: WorkflowContext): Principal {
   if (!principal) throw new TaskRuntimeError('WORKFLOW_ACCOUNT_REQUIRED', '현재 로그인 계정을 확인하세요.', 403);
   return principal;
 }
+export const workflowOwnerId = (principal: Principal): string => principal.agent?.ownerId || principal.principalId;
+const curator = (principal: Principal): boolean => principal.roles.some((role) => ['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role));
 export function canAuthorWorkflow(principal: Principal): boolean {
-  return !principal.agent && principal.roles.some((role) => ['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role));
+  return curator(principal) && (!principal.agent || principal.agent.scopes.includes('workflows:write'));
+}
+export function canExecuteWorkflow(principal: Principal): boolean {
+  return curator(principal) && (!principal.agent || principal.agent.scopes.includes('workflows:execute'));
 }
 export function workflowDefinitionVisible(context: WorkflowContext, row: Row): boolean {
   return workflowDefinitionVisibleToScope(AuthorizationService.resolveScope(workflowPrincipal(context)), row);
@@ -27,10 +33,11 @@ export function assertWorkflowDefinitionReadable(context: WorkflowContext, row: 
 }
 export function assertWorkflowAuthor(context: WorkflowContext, row?: Row): Principal {
   const principal = workflowPrincipal(context);
+  assertAgentActive(principal);
   if (!canAuthorWorkflow(principal)) throw new TaskRuntimeError('WORKFLOW_PERMISSION_DENIED', 'Workflow를 저장하려면 지식 관리 권한이 필요합니다.', 403);
   if (row) {
     assertWorkflowDefinitionReadable(context, row);
-    if (!row.created_by || row.created_by !== principal.principalId) throw new TaskRuntimeError('WORKFLOW_TEMPLATE_READ_ONLY', '공통 템플릿은 복사해서 저장하세요.', 403);
+    if (!row.created_by || row.created_by !== workflowOwnerId(principal)) throw new TaskRuntimeError('WORKFLOW_TEMPLATE_READ_ONLY', '공통 템플릿은 복사해서 저장하세요.', 403);
   }
   return principal;
 }

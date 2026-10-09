@@ -10070,7 +10070,18 @@
             }
           }
         },
-        "description": "로컬 웹 사용자 또는 demo/OIDC 지식 관리 역할이 소유한 정의를 저장합니다. 로컬 웹 호출은 같은 사이트의 Origin이 필요합니다. Agent Bearer 생성·시작은 지원하지 않습니다."
+        "description": "현재 지식 관리 역할이 소유한 정의를 저장합니다. Agent Bearer는 workflows:write와 Idempotency-Key가 필요합니다. 정의 소유자는 연결을 발급한 사람이며 실제 작성자는 불변 버전에 기록합니다. 같은 키의 저장은 호출자별로 구분합니다. 로컬 웹 호출은 같은 사이트의 Origin이 필요합니다.",
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "agentBearer": []
+          }
+        ],
+        "x-agent-scopes": [
+          "workflows:write"
+        ]
       },
       "get": {
         "operationId": "get_workflow_catalog__workflows",
@@ -10154,7 +10165,18 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "agentBearer": []
+          }
+        ],
+        "x-agent-scopes": [
+          "knowledge:read"
+        ]
       }
     },
     "/workflows/{id}": {
@@ -10213,6 +10235,17 @@
               "type": "string"
             }
           }
+        ],
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "agentBearer": []
+          }
+        ],
+        "x-agent-scopes": [
+          "knowledge:read"
         ]
       },
       "put": {
@@ -10284,7 +10317,19 @@
               }
             }
           }
-        }
+        },
+        "description": "현재 지식 관리 역할이 소유한 정의를 저장합니다. Agent Bearer는 workflows:write와 Idempotency-Key가 필요합니다. 정의 소유자는 연결을 발급한 사람이며 실제 작성자는 불변 버전에 기록합니다. 같은 키의 저장은 호출자별로 구분합니다. 로컬 웹 호출은 같은 사이트의 Origin이 필요합니다.",
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "agentBearer": []
+          }
+        ],
+        "x-agent-scopes": [
+          "workflows:write"
+        ]
       }
     },
     "/workflows/{id}/plan": {
@@ -10359,7 +10404,18 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "agentBearer": []
+          }
+        ],
+        "x-agent-scopes": [
+          "knowledge:read"
+        ]
       }
     },
     "/workflows/{id}/simulate": {
@@ -10431,7 +10487,18 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "agentBearer": []
+          }
+        ],
+        "x-agent-scopes": [
+          "knowledge:read"
+        ]
       }
     },
     "/workflows/{id}/execute": {
@@ -10511,7 +10578,7 @@
             }
           }
         ],
-        "description": "Start a workflow from its current definition. New remote workflows require a local human account with knowledge management permissions and an idempotency key. Remote execution and approvals resume in the background after restart. Request-supplied step outputs cannot replace executor results.",
+        "description": "영속 실행은 현재 지식 관리 역할의 로컬 계정 또는 workflows:execute Agent 연결로 시작합니다. 원격 실행기 단계에는 tasks:execute도 필요합니다. Agent는 원격 실행기·조건·대기·사용자 입력을 지원하고 로컬 실행기·자격 증명·자동 보상은 사용할 수 없습니다. 요청 키는 호출자별로 구분하며 동일 요청은 기존 기록을 반환합니다. 접수된 실행은 토큰 갱신 후에도 연결의 현재 권한으로 복구하고 연결 회수·만료·권한 변경 시 중단합니다. 외부 변경은 단계별 사람 승인이 필요하며 결과 주입은 거절합니다.",
         "requestBody": {
           "required": true,
           "content": {
@@ -10521,7 +10588,18 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "agentBearer": []
+          }
+        ],
+        "x-agent-scopes": [
+          "workflows:execute"
+        ]
       }
     },
     "/workflow-runs/{id}": {
@@ -10580,7 +10658,7 @@
             }
           }
         ],
-        "description": "실행 소유자의 웹 세션 또는 tasks:execute를 가진 소유자의 Agent 연결로 현재 자료 권한 범위에서 조회한다.",
+        "description": "소유자의 웹 세션 또는 tasks:execute/workflows:execute Agent 연결로 현재 자료 권한 범위에서 조회합니다.",
         "security": [
           {
             "localSession": []
@@ -10588,6 +10666,10 @@
           {
             "agentBearer": []
           }
+        ],
+        "x-agent-any-scope": [
+          "tasks:execute",
+          "workflows:execute"
         ]
       }
     },
@@ -10661,7 +10743,19 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "agentBearer": []
+          }
+        ],
+        "x-agent-scopes": [
+          "workflows:execute"
+        ],
+        "description": "사람 소유자 또는 이 실행을 시작한 workflows:execute Agent 연결로 요청합니다. 다른 연결의 실행을 대신 재개·취소할 수 없습니다. 현재 권한과 고정 정의를 다시 검사합니다. 취소는 이미 발생한 외부 변경의 자동 복구를 의미하지 않습니다."
       }
     },
     "/workflow-runs/{id}/execute": {
@@ -10734,7 +10828,19 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "agentBearer": []
+          }
+        ],
+        "x-agent-scopes": [
+          "workflows:execute"
+        ],
+        "description": "사람 소유자 또는 이 실행을 시작한 workflows:execute Agent 연결로 요청합니다. 다른 연결의 실행을 대신 재개·취소할 수 없습니다. 현재 권한과 고정 정의를 다시 검사합니다. 취소는 이미 발생한 외부 변경의 자동 복구를 의미하지 않습니다."
       }
     },
     "/workflow-runs/{id}/verify": {
@@ -12519,7 +12625,9 @@
                         "knowledge:read",
                         "documents:write",
                         "knowledge:propose",
-                        "tasks:execute"
+                        "tasks:execute",
+                        "workflows:write",
+                        "workflows:execute"
                       ]
                     },
                     "default": [
@@ -17068,7 +17176,7 @@
         "x-source-route": "src/server/routes/workflow-controls.ts",
         "operationId": "submitWorkflowEvent",
         "summary": "Workflow 대기 이벤트 제출",
-        "description": "실행 소유자 세션(동일 사이트 Origin) 또는 소유자의 tasks:execute Agent 연결이 필요하다. source_connection_id가 지정되면 해당 연결만 제출할 수 있다.",
+        "description": "실행 소유자 세션(동일 사이트 Origin) 또는 tasks:execute/workflows:execute Agent 연결이 필요합니다. 현재 자료 권한과 지정된 source_connection_id를 확인하고 종류·연결 값·JSON 스키마가 일치하는 이벤트만 수신합니다.",
         "security": [
           {
             "localSession": []
@@ -17126,7 +17234,11 @@
               }
             }
           }
-        }
+        },
+        "x-agent-any-scope": [
+          "tasks:execute",
+          "workflows:execute"
+        ]
       }
     },
     "/workflow-runs": {
@@ -17208,7 +17320,20 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "agentBearer": []
+          }
+        ],
+        "description": "소유자의 웹 세션 또는 tasks:execute/workflows:execute Agent 연결로 현재 자료 권한 범위에서 조회합니다.",
+        "x-agent-any-scope": [
+          "tasks:execute",
+          "workflows:execute"
+        ]
       }
     },
     "/workflow-inputs": {
@@ -17339,7 +17464,18 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "agentBearer": []
+          }
+        ],
+        "x-agent-scopes": [
+          "knowledge:read"
+        ]
       }
     },
     "/workflows/{id}/versions": {
@@ -17388,7 +17524,18 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "agentBearer": []
+          }
+        ],
+        "x-agent-scopes": [
+          "knowledge:read"
+        ]
       }
     },
     "/workflows/{id}/versions/{version}": {
@@ -17437,7 +17584,18 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "agentBearer": []
+          }
+        ],
+        "x-agent-scopes": [
+          "knowledge:read"
+        ]
       }
     },
     "/workflows/{id}/readiness": {
@@ -17478,7 +17636,18 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "agentBearer": []
+          }
+        ],
+        "x-agent-scopes": [
+          "knowledge:read"
+        ]
       }
     },
     "/workflow-runs/{id}/cancel": {
@@ -17538,7 +17707,19 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "agentBearer": []
+          }
+        ],
+        "x-agent-scopes": [
+          "workflows:execute"
+        ],
+        "description": "사람 소유자 또는 이 실행을 시작한 workflows:execute Agent 연결로 요청합니다. 다른 연결의 실행을 대신 재개·취소할 수 없습니다. 현재 권한과 고정 정의를 다시 검사합니다. 취소는 이미 발생한 외부 변경의 자동 복구를 의미하지 않습니다."
       }
     }
   },
@@ -19431,6 +19612,24 @@
           },
           "workflow_title": {
             "type": "string"
+          },
+          "owner_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requested_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "connection_id": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "description": "A durable run pins its definition and owner. waiting_agent, waiting_input, waiting_event and approval_required are step states while the run stays running. skipped branches are explicit. Completion confirms execution and output checks; reported output is not fact-verified knowledge."

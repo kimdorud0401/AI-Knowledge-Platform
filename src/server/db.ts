@@ -761,6 +761,7 @@ CREATE TABLE IF NOT EXISTS workflow_versions (
   revision TEXT NOT NULL,
   definition_json TEXT NOT NULL,
   created_by TEXT,
+  actor_id TEXT,
   created_at TEXT NOT NULL,
   request_key TEXT,
   request_hash TEXT,
@@ -1665,9 +1666,19 @@ export function migrateWorkflowRunsForRecovery(db: DatabaseSync): void {
     } catch (error) { db.exec('ROLLBACK'); throw error; }
     finally { db.exec(`PRAGMA foreign_keys=${foreignKeys ? 'ON' : 'OFF'}`); }
   }
-  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_workflow_run_request ON workflow_runs(tenant_id,json_extract(execution_snapshot_json,'$.principal_id'),request_key) WHERE request_key IS NOT NULL");
+  const requestIndex = db.prepare("SELECT sql FROM sqlite_master WHERE name='idx_workflow_run_request'").get();
+  if (requestIndex && !String(requestIndex.sql).includes('requester_id')) db.exec('DROP INDEX idx_workflow_run_request');
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_workflow_run_request ON workflow_runs(tenant_id,COALESCE(json_extract(execution_snapshot_json,'$.requester_id'),json_extract(execution_snapshot_json,'$.principal_id')),request_key) WHERE request_key IS NOT NULL");
   db.exec('CREATE INDEX IF NOT EXISTS idx_workflow_runs_tenant_status ON workflow_runs(tenant_id, status, updated_at DESC)');
   db.exec('CREATE INDEX IF NOT EXISTS idx_workflow_runs_tenant_workflow ON workflow_runs(tenant_id, workflow_id, created_at DESC)');
+}
+
+export function migrateWorkflowVersionActors(db: DatabaseSync): void {
+  const columns = db.prepare('PRAGMA table_info(workflow_versions)').all() as {name:string}[];
+  if (!columns.some(column => column.name === 'actor_id')) db.exec('ALTER TABLE workflow_versions ADD COLUMN actor_id TEXT');
+  const index = db.prepare("SELECT sql FROM sqlite_master WHERE name='idx_workflow_author_request'").get();
+  if (index && !String(index.sql).includes('actor_id')) db.exec('DROP INDEX idx_workflow_author_request');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_workflow_author_request ON workflow_versions(tenant_id,COALESCE(actor_id,created_by),request_key) WHERE request_key IS NOT NULL');
 }
 
 function applyDefensiveMigrations(db: DatabaseSync): void {
@@ -1680,6 +1691,7 @@ function applyDefensiveMigrations(db: DatabaseSync): void {
       .run(sha256(String(row.definition_json)),row.id);
   }
   db.exec('CREATE INDEX IF NOT EXISTS idx_workflow_owner_page ON workflows(tenant_id,created_by,created_at DESC,id DESC)');
+  migrateWorkflowVersionActors(db);
   const deletedEvidenceColumns = new Set((db.prepare('PRAGMA table_info(deleted_evidence_access)').all() as Array<{name: string}>).map(column => column.name));
   if (!deletedEvidenceColumns.has('version_id')) db.exec('ALTER TABLE deleted_evidence_access ADD COLUMN version_id TEXT');
   const taskColumns = new Set((db.prepare('PRAGMA table_info(tasks)').all() as Array<{ name: string }>).map((column) => column.name));

@@ -3183,6 +3183,7 @@ export function createApp() {
 
   const resumeRun = (req: Request, res: Response, next: NextFunction) => {
     try {
+      assertWorkflowOrigin(req,res);
       const { principal, scope, correlationId } = context(res);
       const run = resumeWorkflowRun(
         { tenantId: scope.tenantId, principalId: scope.principalId, correlationId, principal },

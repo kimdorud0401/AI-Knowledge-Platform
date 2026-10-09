@@ -234,10 +234,11 @@ function principalIdentity(principal: Principal | string): { principalId: string
 }
 
 export function isAgentPrincipal(principal: Principal | string, tenantId?: string): boolean {
+  if (typeof principal !== 'string' && principal.agent) return true;
   const identity = principalIdentity(principal);
   const normalizedRoles = identity.roles.map((role) => role.toLocaleLowerCase());
   if (normalizedRoles.some((role) => role === 'agent' || role.startsWith('agent-') || role.endsWith('-agent'))) return true;
-  if (identity.principalId.startsWith('agt_') || identity.principalId.startsWith('agent_')) return true;
+  if (identity.principalId.startsWith('agt_') || identity.principalId.startsWith('agent_') || identity.principalId.startsWith('agent:')) return true;
   const effectiveTenantId = tenantId || identity.tenantId;
   if (!effectiveTenantId) return false;
   return Boolean(getDb().prepare('SELECT 1 FROM agent_registry WHERE tenant_id = ? AND id = ?')

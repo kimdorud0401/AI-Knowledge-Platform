@@ -2,8 +2,8 @@ import { getDb } from './db.js';
 import { config } from './config.js';
 import { listExecutors } from './agent-delegation.js';
 import { getWorkflowInput } from './workflow-controls.js';
-import { canAuthorWorkflow, workflowDefinitionVisible, workflowPrincipal } from './workflow-access.js';
-import { assertWorkflowReadable, isDurableWorkflow, isRemoteWorkflowStep, workflowSnapshot } from './workflow-remote.js';
+import { canAuthorWorkflow, canExecuteWorkflow, workflowDefinitionVisible, workflowPrincipal } from './workflow-access.js';
+import { assertAgentWorkflowDefinition, assertWorkflowReadable, isDurableWorkflow, isRemoteWorkflowStep, workflowSnapshot } from './workflow-remote.js';
 import { hasStepExecutor } from './workflow-runtime.js';
 import { getWorkflowDefinition, WorkflowError, type WorkflowContext } from './workflows.js';
 
@@ -44,8 +44,8 @@ export function listWorkflows(context: WorkflowContext, query: Query) {
       .all(context.tenantId,owner,date,date,id,q) as Row[], row => workflowDefinitionVisible(context,row), row => ({
         id: row.id,title:row.title,description:row.description,version:row.version,revision:row.revision,
         created_by:row.created_by,updated_at:row.updated_at || row.created_at,step_count:JSON.parse(row.definition_json).steps.length,
-        editable:canAuthorWorkflow(principal) && row.created_by === principal.principalId,
-      })), capabilities: { author:canAuthorWorkflow(principal), execute:config.authMode === 'local' && canAuthorWorkflow(principal) } };
+        editable:canAuthorWorkflow(principal) && row.created_by === owner,
+      })), capabilities: { author:canAuthorWorkflow(principal), execute:config.authMode === 'local' && canExecuteWorkflow(principal) } };
 }
 
 export function workflowVersions(context: WorkflowContext, id: string, version?: string) {
@@ -61,26 +61,31 @@ export function workflowVersions(context: WorkflowContext, id: string, version?:
     return { ...JSON.parse(row.definition_json),id,revision:row.revision,created_by:row.created_by,updated_at:row.created_at };
   }
   if (!visible.some(row => row.version === current.version)) visible.unshift({ ...current,created_at:current.updated_at });
-  return { versions: visible.map(row => ({ version:row.version,revision:row.revision,created_at:row.created_at })) };
+  return { versions: visible.map(row => ({ version:row.version,revision:row.revision,created_at:row.created_at,actor_id:row.actor_id || row.created_by })) };
 }
 
 export function workflowReadiness(context: WorkflowContext, id: string) {
   const definition = getWorkflowDefinition(context.tenantId,id,context);
   if (!definition) throw new WorkflowError(404,'WORKFLOW_NOT_FOUND','Workflow를 찾을 수 없습니다.');
   const principal = workflowPrincipal(context), executors = listExecutors(principal).executors as Row[];
+  let runtimeReason: string | null = null;
+  if (principal.agent) {
+    try { assertAgentWorkflowDefinition(definition); }
+    catch (error) { runtimeReason = error instanceof Error ? error.message : '연결에서 지원하지 않는 단계입니다.'; }
+  }
   const steps = (definition.steps as Row[]).map(step => {
     if (isRemoteWorkflowStep(step)) {
       const args = step.type === 'tool' ? step.inputs : step;
       const matches = executors.filter(executor => executor.enabled && executor.profile === (args.profile || args.agent || args.target_profile)
         && (!args.executor_id || args.executor_id === executor.id));
-      const ready = matches.length === 1 && matches[0].state === 'ready' && matches[0].modes.includes(args.mode)
+      const ready = (!principal.agent || principal.agent.scopes.includes('tasks:execute')) && matches.length === 1 && matches[0].state === 'ready' && matches[0].modes.includes(args.mode)
         && (!args.executor_revision || args.executor_revision === matches[0].revision);
       return { step_id:step.id,ready,reason:ready ? '실행기 연결됨' : '실행기가 연결되지 않았거나 설정이 변경되었습니다.' };
     }
     const supported = isDurableWorkflow(definition) && ['manual','wait','condition'].includes(step.type) || hasStepExecutor(step);
     return { step_id:step.id,ready:supported,reason:supported ? '사용 가능' : '이 단계의 실행기가 설치되지 않았습니다.' };
   });
-  return { ready:config.authMode === 'local' && canAuthorWorkflow(principal) && steps.every(step => step.ready), steps };
+  return { ready:config.authMode === 'local' && canExecuteWorkflow(principal) && !runtimeReason && steps.every(step => step.ready), steps, ...(runtimeReason ? { reason:runtimeReason } : {}) };
 }
 
 export function listWorkflowRuns(context: WorkflowContext, query: Query) {

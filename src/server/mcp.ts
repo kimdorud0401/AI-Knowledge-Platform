@@ -28,8 +28,9 @@ import { appendAudit, verifyAuditChain } from './audit.js';
 import {
   ApprovalError, authorizeToolExecution, createApproval, getApproval, markApprovalExecuted,
 } from './approvals.js';
-import { WorkflowError, createWorkflowPlan, getWorkflowRun, simulateWorkflow } from './workflows.js';
-import { workflowDefinitionVisibleToScope } from './workflow-access.js';
+import { WorkflowError, createWorkflowPlan, simulateWorkflow } from './workflows.js';
+import { canAuthorWorkflow, canExecuteWorkflow, workflowDefinitionVisibleToScope } from './workflow-access.js';
+import { executeWorkflowMcpTool, workflowMcpTools, workflowMutatingTools } from './workflow-mcp.js';
 import { QuotaError, quotaService, resolveActiveModelId } from './quota.js';
 import { id, nowIso, sha256 } from './id.js';
 import {
@@ -173,7 +174,9 @@ const delegationTool = { ...catalog.tools.find((tool) => tool.name === 'agent.de
     required: ['target_profile','objective','request_key'] } };
 const executorTool = { ...gatewayTool('agent.list_executors', '같은 소유자에게 등록된 원격 실행기와 허용 모드·현재 연결 상태를 조회합니다.', 'R1', { session_id: sessionProperty }),
   phase: 'MVP', required_scopes: ['agent.read'] };
-const registeredTools = [...catalog.tools.filter((tool) => tool.name !== 'agent.delegate'), delegationTool, executorTool, ...gatewayTools, ...knowledgeChangeTools];
+const workflowToolNames = new Set(workflowMcpTools.map(tool => tool.name));
+const registeredTools = [...catalog.tools.filter((tool) => tool.name !== 'agent.delegate' && !workflowToolNames.has(tool.name)),
+  delegationTool, executorTool, ...gatewayTools, ...knowledgeChangeTools, ...workflowMcpTools];
 const ajv = new Ajv2020({ strict: false, validateFormats: false, allErrors: true, validateSchema: false });
 const validators = new Map<string, ReturnType<typeof ajv.compile>>();
 for (const tool of registeredTools) {
@@ -183,7 +186,7 @@ for (const tool of registeredTools) {
 const riskRank: Record<string, number> = { R0: 0, R1: 1, R2: 2, R3: 3, R4: 4, R5: 5 };
 const gatewayToolNames = new Set(gatewayTools.map((tool) => tool.name));
 const baselineGrowthTools = new Set([
-  'wiki.publish', 'faq.publish', 'workflow.plan',
+  'wiki.publish', 'faq.publish', 'workflow.plan', 'workflow.simulate',
   'ontology.propose_change', 'ontology.simulate_change', 'ontology.apply_change', 'ontology.rollback',
 ]);
 const hermesGrowthTools = new Set(['workflow.simulate', 'agent.delegate']);
@@ -310,10 +313,13 @@ function visibleCoreTools(principal: Principal, sessionId?: string | null): Tool
   const orchestrationAllowed = orchestrationProfiles.has(profile);
   return registeredTools.filter((tool) => {
     if (!agentToolAllowed(principal, tool)) return false;
+    if (['workflow.create','workflow.update'].includes(tool.name) && !canAuthorWorkflow(principal)) return false;
+    if (['workflow.start','workflow.resume','workflow.cancel'].includes(tool.name) && !canExecuteWorkflow(principal)) return false;
     if (['knowledge.propose_change', 'knowledge.get_change_target'].includes(tool.name) && !principal.roles.some((role) => ['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role))) return false;
     if (riskRank[tool.risk_level] > maxRisk) return false;
     if (tool.name === 'agent.delegate') return orchestrationAllowed;
     if (gatewayToolNames.has(tool.name)) return orchestrationAllowed;
+    if (workflowMutatingTools.has(tool.name)) return orchestrationAllowed;
     if (profile === 'knowledge-orchestrator') {
       if (hermesGrowthTools.has(tool.name) || tool.name === 'workflow.plan') return true;
       const readOnlyScope = tool.required_scopes.length > 0
@@ -593,6 +599,8 @@ async function executeTool(
   invocationId: string,
   metadata: ToolExecutionMetadata,
 ): Promise<JsonRecord> {
+  const workflowOutput = executeWorkflowMcpTool(name,args,principal,scope,invocationId);
+  if (workflowOutput) return workflowOutput;
   const db = getDb();
   switch (name) {
     case 'knowledge.propose_change': {
@@ -1054,11 +1062,6 @@ async function executeTool(
         .sort((left, right) => right.relevance - left.relevance).slice(0, Number(args.max_results || 20));
       return result('질문·Entity·상황과 관련된 적용 가능 Workflow입니다.', ranked, invocationId);
     }
-    case 'workflow.get': {
-      const workflow = db.prepare('SELECT * FROM workflows WHERE id = ? AND tenant_id = ?').get(String(args.workflow_id || ''), scope.tenantId) as JsonRecord | undefined;
-      if (!workflow || !workflowDefinitionVisibleToScope(scope,workflow)) throw new ToolError('RESOURCE_NOT_FOUND', 'Workflow를 찾을 수 없습니다.');
-      return result('버전이 고정된 Workflow 정의입니다.', JSON.parse(String(workflow.definition_json)), invocationId);
-    }
     case 'workflow.plan': {
       const workflowId = String(args.workflow_id || '');
       if (!workflowId) throw new ToolError('INVALID_ARGUMENT', 'workflow_id is required.');
@@ -1084,12 +1087,6 @@ async function executeTool(
         if (error instanceof WorkflowError) throw new ToolError(error.code, error.message, error.status, 'Workflow simulation failed');
         throw error;
       }
-    }
-    case 'workflow.get_status': {
-      const run = getWorkflowRun(scope.tenantId, String(args.workflow_instance_id || ''),
-        { tenantId: scope.tenantId, principalId: scope.principalId, correlationId: invocationId, principal });
-      if (!run) throw new ToolError('RESOURCE_NOT_FOUND', 'Workflow run not found.');
-      return result('Workflow execution status.', run, invocationId);
     }
     case 'agent.get_task_status': {
       const task = getTaskRecord(principal, scope, String(args.task_id || args.workflow_instance_id || ''), metadata.sessionId);
@@ -1422,7 +1419,7 @@ export async function callTool(name: string, args: JsonRecord, principal: Princi
         aliasBindingHash: tool.alias_binding_hash || null, runId: associatedRunId || null } });
     if (error instanceof ApprovalError) throw new ToolError(error.code, error.message);
     if (error instanceof ContextPackError || error instanceof DocumentComparisonError || error instanceof KnowledgeSelectionError || error instanceof AgentAuthError
-      || error instanceof SourceProvenanceError || error instanceof KnowledgeChangeError || error instanceof FactVerificationError || error instanceof StructuredKnowledgeError || error instanceof TaskRuntimeError) throw new ToolError(error.code, error.message, error.status);
+      || error instanceof WorkflowError || error instanceof SourceProvenanceError || error instanceof KnowledgeChangeError || error instanceof FactVerificationError || error instanceof StructuredKnowledgeError || error instanceof TaskRuntimeError) throw new ToolError(error.code, error.message, error.status);
     throw error;
   }
 }
@@ -1453,7 +1450,7 @@ export async function handleMcp(body: JsonRecord, principal: Principal, scope: E
         inputSchema: exposedInputSchema(tool),
         outputSchema: tool.outputSchema,
         annotations: { readOnlyHint: riskRank[tool.risk_level] <= 2
-          && !mutatingGatewayTools.has(tool.core_tool || tool.name) },
+          && !mutatingGatewayTools.has(tool.core_tool || tool.name) && !workflowMutatingTools.has(tool.core_tool || tool.name) },
       })) };
     } else if (method === 'tools/call') {
       const output = await callTool(String(params.name || ''), (params.arguments as JsonRecord) || {}, principal, scope);

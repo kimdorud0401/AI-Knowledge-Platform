@@ -8,7 +8,7 @@ import { id, nowIso, sha256 } from './id.js';
 import { getActiveLocalAccount } from './local-auth.js';
 import { assertTenantActive } from './tenant-access.js';
 
-export const AGENT_SCOPES = ['knowledge:read', 'documents:write', 'knowledge:propose', 'tasks:execute'] as const;
+export const AGENT_SCOPES = ['knowledge:read', 'documents:write', 'knowledge:propose', 'tasks:execute', 'workflows:write', 'workflows:execute'] as const;
 const labels: SecurityLabel[] = ['public', 'internal', 'confidential', 'restricted'];
 const accessLifetime = 3600;
 type Row = Record<string, any>;
@@ -74,7 +74,7 @@ export function createAgentConnection(owner: Principal, input: Row) {
   if (!scopes.includes('knowledge:read') || scopes.some((scope) => !(AGENT_SCOPES as readonly string[]).includes(scope))) {
     throw new AgentAuthError('INVALID_ARGUMENT', '지원하는 Agent 권한을 선택하세요.', 400);
   }
-  if (scopes.some((scope) => scope !== 'knowledge:read') && !owner.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin'].includes(role))) {
+  if (scopes.some((scope) => scope !== 'knowledge:read') && !owner.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin', 'platform-admin'].includes(role))) {
     throw new AgentAuthError('SCOPE_NOT_ALLOWED', '변경 권한을 위임하려면 지식 관리 권한이 필요합니다.', 403);
   }
   const scope = AuthorizationService.resolveScope(owner);
@@ -173,11 +173,23 @@ export function agentConnectionPrincipal(tenantId: string, connectionId: string)
   if (!row) throw deny();
   return delegatedPrincipal(row, '');
 }
+/** Accepted durable work follows the connection's current grants, independently of access-token rotation. */
+export function assertAgentConnectionActive(principal: Principal): void {
+  if (!principal.agent) return;
+  const live = agentConnectionPrincipal(principal.tenantId, principal.agent.connectionId);
+  if (AuthorizationService.resolveScope(live).aclFingerprint !== AuthorizationService.resolveScope(principal).aclFingerprint) {
+    throw new AgentAuthError('AGENT_SCOPE_CHANGED', 'Agent 권한이 변경되었습니다. 현재 권한으로 다시 요청하세요.', 403);
+  }
+}
 const readToolScopes = new Set(['knowledge.read', 'document.read', 'evidence.read', 'graph.read', 'ontology.read', 'wiki.read',
-  'faq.read', 'person.read', 'project.read', 'process.read', 'context.build', 'agent.read']);
+  'faq.read', 'person.read', 'project.read', 'process.read', 'context.build', 'agent.read', 'workflow.read']);
 export function agentToolAllowed(principal: Principal, tool: { name: string; required_scopes: string[] }): boolean {
   if (!principal.agent) return true;
   const scopes = principal.agent.scopes;
+  if (['workflow.create','workflow.update'].includes(tool.name)) return scopes.includes('workflows:write');
+  if (['workflow.start','workflow.resume','workflow.cancel'].includes(tool.name)) return scopes.includes('workflows:execute');
+  if (['workflow.get_status','workflow.list_runs','workflow.send_event'].includes(tool.name)) return scopes.includes('workflows:execute') || scopes.includes('tasks:execute');
+  if (['workflow.plan','workflow.simulate'].includes(tool.name)) return scopes.includes('knowledge:read');
   if (['agent.delegate','agent.list_executors'].includes(tool.name)) return scopes.includes('tasks:execute');
   if (['knowledge.propose_change', 'knowledge.get_change', 'knowledge.get_change_target'].includes(tool.name)) return scopes.includes('knowledge:propose');
   if (['task.submit', 'task.status', 'task.cancel', 'task.result', 'task.retry', 'run.start', 'run.status', 'run.complete'].includes(tool.name)) return scopes.includes('tasks:execute');
@@ -186,7 +198,13 @@ export function agentToolAllowed(principal: Principal, tool: { name: string; req
 export function assertAgentHttpAccess(principal: Principal, method: string, path: string): void {
   if (!principal.agent || path === '/mcp') return;
   const scopes = principal.agent.scopes;
-  if (scopes.includes('tasks:execute') && (method === 'GET' && /^\/api\/v1\/workflow-runs\/[^/]+$/u.test(path)
+  if (scopes.includes('knowledge:read') && (method === 'GET' && /^\/api\/v1\/workflows(?:\/[^/]+(?:\/(?:versions(?:\/[^/]+)?|readiness))?)?$/u.test(path)
+    || method === 'POST' && (path === '/api/v1/workflows/validate' || /^\/api\/v1\/workflows\/[^/]+\/(?:plan|simulate)$/u.test(path)))) return;
+  if (scopes.includes('workflows:write') && (method === 'POST' && path === '/api/v1/workflows'
+    || method === 'PUT' && /^\/api\/v1\/workflows\/[^/]+$/u.test(path))) return;
+  if (scopes.includes('workflows:execute') && method === 'POST' && (/^\/api\/v1\/workflows\/[^/]+\/execute$/u.test(path)
+    || /^\/api\/v1\/workflow-runs\/[^/]+\/(?:resume|execute|cancel)$/u.test(path))) return;
+  if ((scopes.includes('tasks:execute') || scopes.includes('workflows:execute')) && (method === 'GET' && /^\/api\/v1\/workflow-runs(?:\/[^/]+)?$/u.test(path)
     || method === 'POST' && /^\/api\/v1\/workflow-runs\/[^/]+\/steps\/[^/]+\/events$/u.test(path))) return;
   if (scopes.includes('tasks:execute') && ((method === 'GET' && path === '/api/v1/agent-executors')
     || (method === 'POST' && /^\/api\/v1\/agent-executors\/[^/]+\/(?:claim|heartbeat|complete)$/u.test(path))

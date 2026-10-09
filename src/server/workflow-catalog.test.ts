@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import request from 'supertest';
 import { createApp } from './app.js';
 import { config } from './config.js';
-import { getDb, migrateWorkflowRunsForRecovery } from './db.js';
+import { getDb, migrateWorkflowRunsForRecovery, migrateWorkflowVersionActors } from './db.js';
 import { id, nowIso } from './id.js';
 import { createLocalSession } from './local-auth.js';
 import { recoverRemoteWorkflows } from './workflows.js';
@@ -113,6 +113,25 @@ describe('workflow authoring and personal catalog',()=>{
       expect(db.prepare('PRAGMA foreign_keys').get()!.foreign_keys).toBe(1);
       expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
       expect(db.prepare("SELECT name FROM sqlite_master WHERE name='custom_run_index'").get()).toBeTruthy();
+      const insert = db.prepare("INSERT INTO workflow_runs(id,tenant_id,workflow_id,workflow_version,created_at,updated_at,execution_snapshot_json,request_key) VALUES (?,'acme','wf','1.0.0','a','a',?,'stable-request')");
+      insert.run('agent-run',JSON.stringify({principal_id:'owner',requester_id:'agent:one'}));
+      expect(()=>insert.run('duplicate',JSON.stringify({principal_id:'owner',requester_id:'agent:one'}))).toThrow('UNIQUE');
+      expect(()=>insert.run('human-duplicate',JSON.stringify({principal_id:'owner',requester_id:'owner'}))).toThrow('UNIQUE');
     } finally { db.close(); }
+  });
+  it('migrates human version receipts without colliding with later Agent author receipts',()=>{
+    const db=new DatabaseSync(':memory:');
+    try {
+      db.exec("CREATE TABLE workflow_versions(tenant_id TEXT,workflow_id TEXT,created_by TEXT,request_key TEXT,definition_json TEXT)");
+      db.exec("CREATE UNIQUE INDEX idx_workflow_author_request ON workflow_versions(tenant_id,created_by,request_key) WHERE request_key IS NOT NULL");
+      db.exec("INSERT INTO workflow_versions VALUES ('acme','original','owner','same-request','{\"title\":\"saved\"}')");
+      migrateWorkflowVersionActors(db); migrateWorkflowVersionActors(db);
+      expect(db.prepare('SELECT workflow_id,definition_json,actor_id FROM workflow_versions').get())
+        .toEqual({workflow_id:'original',definition_json:'{"title":"saved"}',actor_id:null});
+      const insert=db.prepare("INSERT INTO workflow_versions(tenant_id,workflow_id,created_by,actor_id,request_key,definition_json) VALUES ('acme',?,'owner',?,'same-request','{}')");
+      insert.run('new-one','agent:one'); insert.run('new-two','agent:two');
+      expect(()=>insert.run('same-owner','owner')).toThrow('UNIQUE');
+      expect(()=>insert.run('same-agent','agent:one')).toThrow('UNIQUE');
+    } finally {db.close();}
   });
 });

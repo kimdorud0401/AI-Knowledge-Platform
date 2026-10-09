@@ -14,11 +14,11 @@ import { assertTenantActive } from './tenant-access.js';
 import { executeRegisteredStep } from './workflow-runtime.js';
 import type { Principal } from '../shared/types.js';
 import { orderWorkflowSteps, resolveWorkflowValue, workflowBindingErrors } from './workflow-bindings.js';
-import { assertWorkflowReadable, createWorkflowSnapshot, isDurableWorkflow, isRemoteWorkflowStep, remoteWorkflowDefinitionErrors,
+import { assertWorkflowManageable, assertWorkflowReadable, createWorkflowSnapshot, isDurableWorkflow, isRemoteWorkflowStep, remoteWorkflowDefinitionErrors,
   remoteWorkflowIdentity, remoteWorkflowStepResult, startRemoteWorkflowStep, stopRemoteWorkflowTasks, workflowSnapshot } from './workflow-remote.js';
 import { assertWorkflowDeadline, executeWorkflowControl, isWorkflowControl, workflowControlErrors, workflowStepGate } from './workflow-controls.js';
 import { compileWorkflowSchema } from './workflow-schema.js';
-import { assertWorkflowAuthor, assertWorkflowDefinitionReadable } from './workflow-access.js';
+import { assertWorkflowAuthor, assertWorkflowDefinitionReadable, workflowOwnerId } from './workflow-access.js';
 
 export type JsonRecord = Record<string, unknown>;
 
@@ -28,6 +28,8 @@ export interface WorkflowContext {
   correlationId: string;
   roles?: string[];
   principal?: Principal;
+  /** Trusted entry-point policy; never copied from a request body. */
+  remoteOnly?: boolean;
 }
 
 export interface WorkflowValidationResult {
@@ -307,7 +309,8 @@ export function updateWorkflowDefinition(context: WorkflowContext, workflowId: s
 }
 
 function saveWorkflowDefinition(context: WorkflowContext, input: JsonRecord, options: { workflowId?: string; revision?: string; requestKey?: string }): JsonRecord {
-  assertWorkflowAuthor(context);
+  const author = assertWorkflowAuthor(context), ownerId = workflowOwnerId(author);
+  if (author.agent && !options.requestKey) throw new WorkflowError(400, 'WORKFLOW_REQUEST_KEY_REQUIRED', 'Agent의 정의 저장에는 Idempotency-Key 또는 request_key가 필요합니다.');
   const validation = validateWorkflowDefinition(input);
   if (!validation.valid) {
     throw new WorkflowError(400, 'WORKFLOW_DEFINITION_INVALID', validation.errors.join('; '));
@@ -316,7 +319,7 @@ function saveWorkflowDefinition(context: WorkflowContext, input: JsonRecord, opt
   if (options.requestKey && !/^[\w.:-]{8,128}$/u.test(options.requestKey)) throw new WorkflowError(400, 'WORKFLOW_REQUEST_KEY_INVALID', '요청 키는 8~128자로 지정하세요.');
   return transaction((db) => {
   if (options.requestKey) {
-    const previous = db.prepare('SELECT * FROM workflow_versions WHERE tenant_id=? AND created_by=? AND request_key=?')
+    const previous = db.prepare('SELECT * FROM workflow_versions WHERE tenant_id=? AND COALESCE(actor_id,created_by)=? AND request_key=?')
       .get(context.tenantId, context.principalId, options.requestKey) as JsonRecord | undefined;
     if (previous) {
       assertWorkflowDefinitionReadable(context, previous);
@@ -334,7 +337,7 @@ function saveWorkflowDefinition(context: WorkflowContext, input: JsonRecord, opt
   }
   const definition = normalizeWorkflowDefinition(input, requestedId);
   for (const key of ['id','created_by','revision','updated_at','created_at','status']) delete definition[key];
-  assertWorkflowDefinitionReadable(context, { definition_json: JSON.stringify(definition), created_by: context.principalId });
+  assertWorkflowDefinitionReadable(context, { definition_json: JSON.stringify(definition), created_by: ownerId });
   const createdAt = nowIso();
   const revision = sha256(canonicalJson(definition));
   const existing = db.prepare('SELECT * FROM workflows WHERE tenant_id=? AND id=?').get(context.tenantId, requestedId) as JsonRecord | undefined;
@@ -346,7 +349,7 @@ function saveWorkflowDefinition(context: WorkflowContext, input: JsonRecord, opt
     const different = after.findIndex((part, index) => part !== before[index]);
     if (different < 0 || after[different] < before[different]) throw new WorkflowError(409, 'WORKFLOW_VERSION_CONFLICT', '이전보다 높은 버전으로 저장하세요.');
     db.prepare(`INSERT OR IGNORE INTO workflow_versions (tenant_id,workflow_id,version,revision,definition_json,created_by,created_at)
-      VALUES (?,?,?,?,?,?,?)`).run(context.tenantId, requestedId, String(existing.version), String(existing.revision), String(existing.definition_json), context.principalId, String(existing.updated_at || existing.created_at));
+      VALUES (?,?,?,?,?,?,?)`).run(context.tenantId, requestedId, String(existing.version), String(existing.revision), String(existing.definition_json), ownerId, String(existing.updated_at || existing.created_at));
     db.prepare('UPDATE workflows SET version=?,title=?,description=?,risk=?,definition_json=?,revision=?,updated_at=? WHERE tenant_id=? AND id=?')
       .run(String(definition.version),String(definition.title),String(definition.description),String(definition.risk),JSON.stringify(definition),revision,createdAt,context.tenantId,requestedId);
   } else {
@@ -355,7 +358,7 @@ function saveWorkflowDefinition(context: WorkflowContext, input: JsonRecord, opt
       (id, tenant_id, version, title, description, risk, definition_json, status, created_at, created_by, revision, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, 'published', ?, ?, ?, ?)`)
       .run(requestedId, context.tenantId, String(definition.version), String(definition.title), String(definition.description),
-        String(definition.risk), JSON.stringify(definition), createdAt, context.principalId, revision, createdAt);
+        String(definition.risk), JSON.stringify(definition), createdAt, ownerId, revision, createdAt);
   } catch (error) {
     if (String(error).includes('UNIQUE constraint failed')) {
       throw new WorkflowError(409, 'WORKFLOW_ALREADY_EXISTS', 'A workflow with this id already exists.');
@@ -363,8 +366,8 @@ function saveWorkflowDefinition(context: WorkflowContext, input: JsonRecord, opt
     throw error;
   }
   }
-  db.prepare(`INSERT INTO workflow_versions (tenant_id,workflow_id,version,revision,definition_json,created_by,created_at,request_key,request_hash)
-    VALUES (?,?,?,?,?,?,?,?,?)`).run(context.tenantId, requestedId, String(definition.version), revision, JSON.stringify(definition), context.principalId, createdAt, options.requestKey || null, requestHash);
+  db.prepare(`INSERT INTO workflow_versions (tenant_id,workflow_id,version,revision,definition_json,created_by,actor_id,created_at,request_key,request_hash)
+    VALUES (?,?,?,?,?,?,?,?,?,?)`).run(context.tenantId, requestedId, String(definition.version), revision, JSON.stringify(definition), ownerId, context.principalId, createdAt, options.requestKey || null, requestHash);
   appendAudit({
     tenantId: context.tenantId, principalId: context.principalId, action: options.workflowId ? 'workflow.update' : 'workflow.create', resourceType: 'workflow',
     resourceId: requestedId, correlationId: context.correlationId,
@@ -822,6 +825,9 @@ function runResponse(row: JsonRecord): JsonRecord {
     workflow_version: row.workflow_version,
     workflow_title: workflowSnapshot(row).definition?.title || row.workflow_id,
     definition: workflowSnapshot(row).definition || null,
+    owner_id: workflowSnapshot(row).principal_id || null,
+    requested_by: workflowSnapshot(row).requester_id || workflowSnapshot(row).principal_id || null,
+    connection_id: workflowSnapshot(row).connection_id || null,
     plan_id: row.plan_id,
     status: row.status,
     inputs: parseJsonRecord(row.inputs_json),
@@ -865,7 +871,7 @@ export function cancelWorkflowRun(context: WorkflowContext, runId: string): Json
   return transaction((db) => {
     const row = db.prepare('SELECT * FROM workflow_runs WHERE tenant_id=? AND id=?').get(context.tenantId, runId) as JsonRecord | undefined;
     if (!row || !workflowSnapshot(row).principal_id || !workflowSnapshot(row).managed_remote) throw new WorkflowError(404, 'WORKFLOW_RUN_NOT_FOUND', '취소할 실행을 찾을 수 없습니다.');
-    assertWorkflowReadable(context, row);
+    assertWorkflowManageable(context, row);
     if (!['planned','running','verifying'].includes(String(row.status))) return runResponse(row);
     const states = (JSON.parse(String(row.step_state_json)) as JsonRecord[]).map(state => ['completed','skipped','failed','compensated'].includes(String(state.status))
       ? state : { ...state, status: 'cancelled', completed_at: nowIso() });
@@ -1189,7 +1195,11 @@ function executeWorkflowSteps(
   const outputs = initialOutputs;
   const runRow = getDb().prepare('SELECT * FROM workflow_runs WHERE tenant_id=? AND id=?').get(context.tenantId, runId) as JsonRecord;
   const managedRemote = workflowSnapshot(runRow).managed_remote === true;
-  if (managedRemote) { remoteWorkflowIdentity(context, runRow); assertWorkflowDeadline(runRow); }
+  if (managedRemote) {
+    const identity = remoteWorkflowIdentity(context, runRow);
+    context = { ...context, principalId: identity.principal.principalId, principal: identity.principal };
+    assertWorkflowDeadline(runRow);
+  }
   const saveProgress = () => getDb().prepare('UPDATE workflow_runs SET step_state_json=?,outputs_json=?,updated_at=? WHERE tenant_id=? AND id=?')
     .run(JSON.stringify(stepState), JSON.stringify(outputs), nowIso(), context.tenantId, runId);
   const completeStep = (index: number, step: JsonRecord, result: unknown) => {
@@ -1393,7 +1403,7 @@ function startWorkflowRunForChannel(
     ...(input.definition_revision ? { definition_revision: input.definition_revision } : {}) }));
   if (requestKey) {
     if (!/^[\w.:-]{8,128}$/u.test(requestKey)) throw new WorkflowError(400, 'WORKFLOW_REQUEST_KEY_INVALID', '요청 키는 8~128자의 영문·숫자·밑줄·점·콜론·하이픈으로 지정하세요.');
-    const previous = getDb().prepare("SELECT * FROM workflow_runs WHERE tenant_id=? AND json_extract(execution_snapshot_json,'$.principal_id')=? AND request_key=?")
+    const previous = getDb().prepare("SELECT * FROM workflow_runs WHERE tenant_id=? AND COALESCE(json_extract(execution_snapshot_json,'$.requester_id'),json_extract(execution_snapshot_json,'$.principal_id'))=? AND request_key=?")
       .get(context.tenantId, context.principalId, requestKey) as JsonRecord | undefined;
     if (previous) {
       assertWorkflowReadable(context, previous);
@@ -1450,7 +1460,7 @@ function resumeWorkflowRunForChannel(
   const row = getDb().prepare('SELECT * FROM workflow_runs WHERE tenant_id = ? AND id = ?')
     .get(context.tenantId, runId) as JsonRecord | undefined;
   if (!row) throw new WorkflowError(404, 'WORKFLOW_RUN_NOT_FOUND', 'Workflow run not found.');
-  assertWorkflowReadable(context, row);
+  assertWorkflowManageable(context, row);
   const managedRemote = workflowSnapshot(row).managed_remote === true;
   if (row.status !== 'running') {
     if (managedRemote) return runResponse(row);
@@ -1461,7 +1471,11 @@ function resumeWorkflowRunForChannel(
   const steps = workflow.steps as JsonRecord[];
   const stepState = parseJsonArray(row.step_state_json).filter(isRecord);
   const pendingIndex = stepState.findIndex((state) => state.status === 'approval_required' && (!input.approval_id || state.approval_id === input.approval_id));
-  if (managedRemote) { remoteWorkflowIdentity(context, row); assertWorkflowDeadline(row); }
+  if (managedRemote) {
+    const identity = remoteWorkflowIdentity(context, row);
+    context = { ...context, principalId: identity.principal.principalId, principal: identity.principal };
+    assertWorkflowDeadline(row);
+  }
   if (pendingIndex < 0) {
     if (input.approval_id) throw new WorkflowError(409, 'WORKFLOW_APPROVAL_INVALID', '이 실행에서 기다리는 승인 ID가 아닙니다.');
     if (managedRemote) return advanceRemoteWorkflowRun(context, row);
@@ -1524,7 +1538,8 @@ function advanceRemoteWorkflowRun(context: WorkflowContext, previous: JsonRecord
   const db = getDb();
   const row = db.prepare('SELECT * FROM workflow_runs WHERE tenant_id=? AND id=?').get(context.tenantId, String(previous.id)) as JsonRecord;
   if (!['planned', 'running', 'verifying'].includes(String(row.status))) return runResponse(row);
-  remoteWorkflowIdentity(context, row);
+  const identity = remoteWorkflowIdentity(context, row);
+  context = { ...context, principalId: identity.principal.principalId, principal: identity.principal };
   assertWorkflowDeadline(row);
   if (row.status === 'verifying') return verifyWorkflowRun(context, String(row.id));
   const definition = runWorkflow(row);

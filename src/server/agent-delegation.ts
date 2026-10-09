@@ -1,5 +1,5 @@
 import type { EffectiveScope, Principal } from '../shared/types.js';
-import { agentConnectionPrincipal, assertAgentActive } from './agent-auth.js';
+import { agentConnectionPrincipal, assertAgentActive, assertAgentConnectionActive } from './agent-auth.js';
 import { appendAudit } from './audit.js';
 import { AuthorizationService } from './authz.js';
 import { config } from './config.js';
@@ -29,13 +29,17 @@ function text(value: unknown, name: string, max = 200): string {
   if (typeof value !== 'string' || !value.trim() || value.length > max) fail('INVALID_ARGUMENT', `${name} 값을 확인하세요.`, 400);
   return (value as string).trim();
 }
-function curator(principal: Principal): void {
+function curator(principal: Principal, authority: 'request' | 'connection' = 'request'): void {
   if (config.authMode !== 'local') fail('LOCAL_ACCOUNT_REQUIRED', '원격 실행기는 로컬 계정의 Agent 연결을 사용합니다.', 403);
   const live = getActiveLocalAccount(principal.tenantId, ownerId(principal));
   if (!live?.roles.some((role) => ['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role))) {
     fail('EXECUTOR_PERMISSION_DENIED', '현재 계정의 지식 관리 권한이 필요합니다.', 403);
   }
-  if (principal.agent) assertAgentActive(principal);
+  if (principal.agent) {
+    if (!principal.agent.scopes.includes('tasks:execute')) fail('AGENT_SCOPE_DENIED', '연결에 작업 실행 권한이 필요합니다.', 403);
+    if (authority === 'connection') assertAgentConnectionActive(principal);
+    else assertAgentActive(principal);
+  }
 }
 function audit(principal: Principal, action: string, resourceId: string, details: Row = {}) {
   appendAudit({ tenantId: principal.tenantId, principalId: principal.principalId, action,
@@ -111,8 +115,8 @@ export function saveExecutor(principal: Principal, value: unknown, executorId?: 
   });
 }
 
-export function prepareDelegation(principal: Principal, scope: EffectiveScope, args: Row): { executor: Row; worker: EffectiveScope; args: Row } {
-  curator(principal);
+export function prepareDelegation(principal: Principal, scope: EffectiveScope, args: Row, authority: 'request' | 'connection' = 'request'): { executor: Row; worker: EffectiveScope; args: Row } {
+  curator(principal, authority);
   const profile = text(args.target_profile, 'target_profile', 80);
   const candidates = getDb().prepare('SELECT * FROM agent_executors WHERE tenant_id=? AND owner_id=? AND profile=? AND enabled=1')
     .all(scope.tenantId, ownerId(principal), profile) as Row[];
@@ -140,9 +144,9 @@ export function prepareDelegation(principal: Principal, scope: EffectiveScope, a
   if (!referencedResourcesVisible(scope, normalized) || !referencedResourcesVisible(worker, normalized)) fail('DELEGATION_SCOPE_MISMATCH', '전달할 자료를 요청자와 실행기가 모두 읽을 수 있어야 합니다.', 403);
   return { executor: selected!, worker, args: normalized };
 }
-export function submitDelegation(principal: Principal, scope: EffectiveScope, args: Row, sessionId: string | null, runId?: string): Row {
+export function submitDelegation(principal: Principal, scope: EffectiveScope, args: Row, sessionId: string | null, runId?: string, authority: 'request' | 'connection' = 'request'): Row {
   return transaction((db) => {
-    const prepared = prepareDelegation(principal, scope, args);
+    const prepared = prepareDelegation(principal, scope, args, authority);
     const task = createTask(principal, scope, { tool: 'agent.delegate', args: prepared.args, sessionId, runId,
       requestKey: args.request_key, replayPolicy: 'manual' });
     if (!db.prepare('SELECT 1 FROM agent_delegations WHERE task_id=?').get(task.task_id)) {

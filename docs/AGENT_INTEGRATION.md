@@ -12,7 +12,7 @@ PAIKP를 외부 Agent의 검색 도구 또는 근거 공급 서버로 사용할 
 
 MCP와 REST 호출에는 `Authorization: Bearer <access_token>`을 사용한다. 접근 토큰은 1시간 뒤 만료된다. `POST /auth/agent/token`에 `{"grant_type":"refresh_token","refresh_token":"<refresh_token>"}` JSON을 보내면 두 토큰이 함께 교체된다. 사용한 갱신 토큰을 재사용하면 연결 전체를 회수한다. 응답을 잃어버린 경우 웹 화면에서 기존 연결을 회수하고 새 연결을 발급한다. 연결 수명(최대 90일)이 끝나도 새 연결을 발급해야 한다.
 
-`knowledge:read`는 검색·질문·근거 조회, `documents:write`는 원문 파일 수집과 버전 갱신, `knowledge:propose`는 검증 경로에 지식 변경을 제출할 권한, `tasks:execute`는 작업 실행 권한이다. 연결에 설정한 범위와 **현재** 소유자 권한을 모두 만족해야 한다. 제안 검증 및 작업 실행 기능은 아래 개발 기록의 완료 여부를 함께 확인한다. Agent 자격 증명으로 사용자 관리나 기존 직접 게시 API를 호출할 수 없다.
+`knowledge:read`는 검색·질문·근거와 업무 흐름 정의 조회, `documents:write`는 원문 파일 수집과 버전 갱신, `knowledge:propose`는 검증 경로에 지식 변경을 제출할 권한, `tasks:execute`는 작업 실행 권한이다. `workflows:write`는 업무 흐름 작성·수정, `workflows:execute`는 흐름 시작·재개·취소에 사용한다. 원격 실행기에 작업을 전달하는 흐름에는 `tasks:execute`도 필요하다. 기존 연결에 새 권한을 자동으로 추가하지 않는다. 연결에 설정한 범위와 **현재** 소유자 권한을 모두 만족해야 한다. Agent 자격 증명으로 사용자 관리나 기존 직접 게시 API를 호출할 수 없다.
 
 이 로컬 계정 방식은 Bearer 헤더를 설정하고 갱신할 수 있는 원격 클라이언트용이다. OAuth 동적 등록이나 브라우저 동의 흐름은 포함하지 않는다. 기존 OIDC 모드에서는 `/.well-known/oauth-protected-resource/mcp`가 설정된 인증 서버를 안내한다. 이 발견 방식은 [MCP 2025-11-25 인증 명세](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2025-11-25/basic/authorization.mdx)를 따른다. 운영 HTTPS 및 독립 클라이언트 검증은 아직 완료되지 않았다.
 
@@ -423,6 +423,47 @@ node scripts/remote-agent-worker.mjs --config worker.json --once
 | `GET /api/v1/workflow-inputs` | 배정된 웹 계정의 입력함. `limit`, `cursor` |
 | `POST /api/v1/workflow-runs/{id}/cancel` | 소유한 영속 실행과 활성 원격 작업을 취소. 이후 입력·늦은 결과로 후속 실행하지 않음 |
 
-정의의 작성자와 현재 참조 자료의 권한은 REST 상세·목록·버전, MCP 발견·조회, Context Pack과 Resource URI 모두에 적용한다. 소유자 정보가 없는 기존 정의는 이전 공개 범위를 유지하는 읽기 전용 템플릿이며 복사해 개인 정의로 저장한다. 웹의 로컬 계정 쓰기는 같은 사이트의 `Origin`이 필요하다. 이 절의 작성·목록·취소 API는 웹 계정용이며, Agent Bearer의 Workflow 생성·시작 기능을 추가한 것은 아니다.
+정의의 소유자와 현재 참조 자료의 권한은 REST 상세·목록·버전, MCP 발견·조회, Context Pack과 Resource URI 모두에 적용한다. 소유자 정보가 없는 기존 정의는 이전 공개 범위를 유지하는 읽기 전용 템플릿이며 복사해 개인 정의로 저장한다. 웹의 로컬 계정 쓰기는 같은 사이트의 `Origin`이 필요하다. Agent Bearer 호출은 아래 권한 계약을 따른다.
 
 실행 요청의 선택적 `definition_revision`은 화면에서 확인한 정의가 바뀌었으면 409로 거절한다. 정의 수정은 이미 시작한 실행의 고정된 버전을 바꾸지 않는다. 취소 상태는 `cancelled`이며 이미 발생한 외부 변경을 자동으로 되돌렸다는 뜻이 아니다. 취소 전 완료한 단계와 출력은 기록으로 남는다.
+
+### Agent의 업무 흐름 작성과 실행
+
+원격 Agent는 MCP와 REST에서 같은 개인 정의·불변 버전·실행 기록을 사용한다. Agent가 만든 정의는 연결을 발급한 사람의 **업무 흐름** 화면에 나타난다. 버전의 `actor_id`, 실행의 `owner_id`·`requested_by`·`connection_id`, 감사 기록에 소유자와 호출한 Agent를 구분해 남긴다.
+
+| 작업 | MCP 도구 | Agent 권한 / REST |
+|---|---|---|
+| 목록·정의·버전·준비 상태 | `workflow.list`, `workflow.get`, `workflow.list_versions`, `workflow.readiness` | `knowledge:read`; 위 GET 경로 |
+| 정의 검사·계획·시뮬레이션 | `workflow.validate`, `workflow.plan`, `workflow.simulate` | `knowledge:read`; `/workflows/validate`, `/{id}/plan`, `/{id}/simulate` |
+| 생성·수정 | `workflow.create`, `workflow.update` | `workflows:write`; `POST /api/v1/workflows`, `PUT /api/v1/workflows/{id}` |
+| 시작 | `workflow.start` | `workflows:execute`; `POST /api/v1/workflows/{id}/execute` |
+| 실행 조회·목록 | `workflow.get_status`, `workflow.list_runs` | `workflows:execute` 또는 `tasks:execute`; `/api/v1/workflow-runs[/{id}]` |
+| 재개·취소 | `workflow.resume`, `workflow.cancel` | `workflows:execute`; `POST /api/v1/workflow-runs/{id}/resume` 또는 `/cancel` |
+| 이벤트 제공 | `workflow.send_event` | `workflows:execute` 또는 `tasks:execute`; 기존 단계 `/events` 경로 |
+
+MCP 생성은 `{definition, request_key}`, 수정은 `{workflow_id, definition, revision, request_key}`를 보낸다. REST 생성·수정에서는 `Idempotency-Key` 헤더가 Agent에게 필수다. 같은 요청을 재전송할 때 키와 내용을 유지한다. 저장·실행 키는 호출자별로 구분하므로 같은 사람의 두 Agent가 같은 키를 사용해도 서로의 요청으로 취급하지 않는다. 실행 응답을 잃은 뒤 정의가 새 버전으로 바뀌어도 같은 시작 요청을 보내면 원래 실행 기록을 반환한다.
+
+다음은 MCP 흐름 시작 예시다. `workflow_id`와 `definition_revision`은 생성·조회 응답의 값을 사용한다.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "method": "tools/call",
+  "params": {
+    "name": "workflow.start",
+    "arguments": {
+      "workflow_id": "wf_my_research",
+      "definition_revision": "조회한 revision",
+      "request_key": "research-run-20261009-001",
+      "inputs": { "topic": "비교할 연구 주제" }
+    }
+  }
+}
+```
+
+반환된 `data.id`를 `workflow.get_status`의 `workflow_instance_id`로 전달한다. 최상위 `succeeded`는 도구 요청의 처리 결과이며, 업무 흐름이 끝났는지는 `data.status`와 단계 상태를 확인한다. Agent의 시작 경로와 MCP 실행 도구는 원격 실행기·조건·시간/이벤트 대기·사용자 입력으로 구성한 영속 흐름을 지원한다. 서버 로컬 실행기, 자격 증명 사용, 자동 보상, 배포는 이 경로에 포함하지 않는다. 사용자 입력은 배정된 웹 계정에서 제출하며 Agent 이벤트로 대신할 수 없다. 외부 변경은 입력과 실행기 revision에 묶인 사람 승인을 기다린다.
+
+접수된 실행은 접근 토큰 만료·정상 갱신 후에도 **같은 연결의 현재 권한**으로 복구한다. 연결 회수·연결 만료·소유자 역할 및 자료 권한 변경은 실행과 하위 작업을 중단한다. 연결의 자료 범위보다 넓은 실행기에 작업을 전달하지 않는다. Agent는 자신이 시작한 흐름만 재개·취소할 수 있으며 사람 소유자는 본인의 Agent가 시작한 흐름도 취소할 수 있다. 실행 조회와 이벤트에는 기존과 같이 소유자·현재 자료 범위·지정된 이벤트 제공자 조건을 적용한다.
+
+흐름 완료는 단계 실행과 출력 검사 통과를 뜻한다. Agent의 보고 내용을 사실로 자동 게시하지 않는다. 지식으로 반영하려면 `knowledge.propose_change`에 근거를 제출하고 사실 검증을 통과해야 한다.

@@ -9,6 +9,7 @@ const loadConnections = (signal: AbortSignal) => api<Json>('/api/v1/agent-connec
 const scopeNames: Record<string, string> = {
   'knowledge:read': '자료 검색·질문·근거 읽기', 'documents:write': '원문 문서 수집·갱신',
   'knowledge:propose': '근거 기반 지식 변경 제안', 'tasks:execute': '작업 실행·취소',
+  'workflows:write': '업무 흐름 작성·수정', 'workflows:execute': '업무 흐름 시작·재개·취소',
 };
 export function AgentConnections() {
   const { data, error: loadError, loading, reload } = useResource(loadConnections);

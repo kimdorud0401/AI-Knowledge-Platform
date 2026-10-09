@@ -347,7 +347,7 @@ function vectorRanks(query: string, rows: FragmentRow[]): string[] {
     .map((entry) => entry.id);
 }
 
-function graphRows(plan: QueryPlan, scope: EffectiveScope, options: SearchOptions): {rows:FragmentRow[];truncated:boolean} {
+function graphRows(plan: QueryPlan, scope: EffectiveScope, options: SearchOptions, visibleRows: FragmentRow[]): {rows:FragmentRow[];truncated:boolean} {
   const scanLimit=2048, resultLimit=240, roots=plan.entityIds.slice(0,scanLimit);
   const relationTypes = plan.ontologyRelationTypes || [];
   if (!roots.length && !relationTypes.length) return {rows:[],truncated:false};
@@ -419,12 +419,14 @@ function graphRows(plan: QueryPlan, scope: EffectiveScope, options: SearchOption
     .all(scope.tenantId,...entityIds) as Array<Record<string,unknown>> : [];
   const evidenceIds=[...new Set([...directEvidence,...entities.filter(entity=>entityVisible(scope,entity)).map(entity=>entity.evidence_id).filter(Boolean).map(String)])];
   const rows=new Map<string,FragmentRow>();
+  // These rows passed the same filters and ACLs in this request's read snapshot.
+  const byId=new Map(visibleRows.map(row=>[row.id,row]));
   for(let offset=0;offset<evidenceIds.length;offset+=128) {
     const ids=evidenceIds.slice(offset,offset+128);
     const anchors=prepareRead(`SELECT * FROM evidence WHERE tenant_id=? AND id IN (${marks(ids)})`).all(scope.tenantId,...ids) as Array<Record<string,any>>;
     const anchorsById=new Map(anchors.map(anchor=>[anchor.id,anchor]));
-    const fragments=visibleFragmentRows(scope,options,anchors.length,anchors.map(anchor=>anchor.fragment_id));
-    const byId=new Map(fragments.map(row=>[row.id,row]));
+    const missing=[...new Set<string>(anchors.map(anchor=>String(anchor.fragment_id)).filter(fragmentId=>!byId.has(fragmentId)))];
+    if(missing.length) for(const row of visibleFragmentRows(scope,options,missing.length,missing)) byId.set(row.id,row);
     for(const evidenceId of ids) {
       const anchor=anchorsById.get(evidenceId), row=anchor && byId.get(anchor.fragment_id);
       if(row && !rows.has(row.id) && evidenceVisible(scope,evidenceId)) rows.set(row.id,{...row,evidence_id:evidenceId,evidence_quote:anchor!.quote,
@@ -604,7 +606,7 @@ function searchKnowledgeInRead(query: string, scope: EffectiveScope, options: Se
   const ngramList = sparseUnknownLatin ? [] : keywordRanks('fragment_fts_ngram', ftsQuery(ngramTokens.slice(0, 14)), scope, options);
   const matchedIds = [...new Set([...keywordList, ...ngramList, ...(options.vectorIds || [])])];
   const matchedRows = visibleFragmentRows(scope, options, Math.max(1, matchedIds.length), matchedIds);
-  const graph=searchEvaluationMode() === 'C' ? graphRows(plan,scope,options) : {rows:[],truncated:false};
+  const graph=searchEvaluationMode() === 'C' ? graphRows(plan,scope,options,[...recentRows,...matchedRows]) : {rows:[],truncated:false};
   if(graph.truncated) plan.retrievalWarnings=['GRAPH_RETRIEVAL_LIMIT'];
   // Keep the original text-search anchor when the same fragment is found by
   // lexical retrieval. A narrow graph passage must not erase its query context.

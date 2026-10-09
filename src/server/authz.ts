@@ -5,6 +5,7 @@ import { prepareRead } from './db.js';
 import { packageDocumentReadable, packageIdentityRealm } from './package-access.js';
 import { assertTenantActive } from './tenant-access.js';
 import { verifiedSourcePushdown, verifiedSourceReadable } from './source-lineage.js';
+import {memoKnowledgeRead} from './knowledge-read.js';
 
 const labelRank: Record<SecurityLabel, number> = {
   public: 0,
@@ -81,37 +82,39 @@ export class AuthorizationService {
     lineageDepth = 0,
     forReview = false,
   ): boolean {
-    try {
-      assertTenantActive(scope.tenantId);
-      if (resource.tenantId !== scope.tenantId) return false;
-      const label = resource.securityLabel as SecurityLabel;
-      if (!(label in labelRank) || labelRank[label] > labelRank[scope.pushdown.securityLabelMax]) return false;
-      if (resource.collectionId && !scope.pushdown.collectionIds.includes(resource.collectionId)) return false;
-      if (resource.projectId && !scope.pushdown.projectIds.includes('*') && !scope.pushdown.projectIds.includes(resource.projectId)) return false;
-      if (resource.status && !scope.pushdown.statuses.includes(resource.status)) return false;
-      if (resource.resourceId && resource.resourceType?.toLocaleLowerCase() === 'document') {
-        const acl = prepareRead(`SELECT
-            EXISTS (
-              SELECT 1 FROM connector_items ci
-              WHERE ci.tenant_id = ? AND ci.document_id = ? AND ci.permission_managed = 1
-            ) AS managed,
-            EXISTS (
-              SELECT 1 FROM resource_acl ra
-              WHERE ra.tenant_id = ? AND ra.resource_type = 'document' AND ra.resource_id = ?
-                AND ra.principal_id = ? AND ra.permission = 'read'
-            ) AS allowed`)
-          .get(resource.tenantId, resource.resourceId, resource.tenantId, resource.resourceId, scope.aclPrincipalId || scope.principalId) as {
-            managed: number;
-            allowed: number;
-          };
-        if (Boolean(acl.managed) && !Boolean(acl.allowed)) return false;
-        if (!packageDocumentReadable(resource.tenantId, resource.resourceId, scope.aclPrincipalId || scope.principalId)) return false;
-        if (!verifiedSourceReadable(scope, resource.resourceId, lineageDepth, forReview)) return false;
+    return memoKnowledgeRead(scope.tenantId,'authorization-read',[scope,resource,lineageDepth,forReview],()=>{
+      try {
+        assertTenantActive(scope.tenantId);
+        if (resource.tenantId !== scope.tenantId) return false;
+        const label = resource.securityLabel as SecurityLabel;
+        if (!(label in labelRank) || labelRank[label] > labelRank[scope.pushdown.securityLabelMax]) return false;
+        if (resource.collectionId && !scope.pushdown.collectionIds.includes(resource.collectionId)) return false;
+        if (resource.projectId && !scope.pushdown.projectIds.includes('*') && !scope.pushdown.projectIds.includes(resource.projectId)) return false;
+        if (resource.status && !scope.pushdown.statuses.includes(resource.status)) return false;
+        if (resource.resourceId && resource.resourceType?.toLocaleLowerCase() === 'document') {
+          const acl = prepareRead(`SELECT
+              EXISTS (
+                SELECT 1 FROM connector_items ci
+                WHERE ci.tenant_id = ? AND ci.document_id = ? AND ci.permission_managed = 1
+              ) AS managed,
+              EXISTS (
+                SELECT 1 FROM resource_acl ra
+                WHERE ra.tenant_id = ? AND ra.resource_type = 'document' AND ra.resource_id = ?
+                  AND ra.principal_id = ? AND ra.permission = 'read'
+              ) AS allowed`)
+            .get(resource.tenantId, resource.resourceId, resource.tenantId, resource.resourceId, scope.aclPrincipalId || scope.principalId) as {
+              managed: number;
+              allowed: number;
+            };
+          if (Boolean(acl.managed) && !Boolean(acl.allowed)) return false;
+          if (!packageDocumentReadable(resource.tenantId, resource.resourceId, scope.aclPrincipalId || scope.principalId)) return false;
+          if (!verifiedSourceReadable(scope, resource.resourceId, lineageDepth, forReview)) return false;
+        }
+        return true;
+      } catch {
+        return false;
       }
-      return true;
-    } catch {
-      return false;
-    }
+    });
   }
 
   static filterVisible<T extends {

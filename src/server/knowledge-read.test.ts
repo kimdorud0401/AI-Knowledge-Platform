@@ -10,6 +10,41 @@ import {evidenceVisible,relationVisible,entityVisible} from './knowledge-visibil
 import {createFixture} from '../../eval/ontology-fixture.js';
 
 afterEach(()=>vi.useRealTimers());
+it('rechecks repeated document authorization after scope, connector grants and tenant status change',async()=>{
+  const f=createFixture('authorization-read'),doc=await f.upload('A document with changing connector access.','Access fixture');
+  const resource={tenantId:f.tenantId,collectionId:f.collections.main,securityLabel:'public',resourceType:'document',resourceId:doc.documentId};
+  const read=(scope=f.scope)=>AuthorizationService.canRead(scope,resource);
+  const external=new DatabaseSync(config.databasePath);
+  try {
+    withKnowledgeRead(f.tenantId,()=>{
+      expect(read()).toBe(true);expect(read()).toBe(true);
+      expect(read({...f.scope,pushdown:{...f.scope.pushdown,collectionIds:[]}})).toBe(false);
+      expect(AuthorizationService.canRead(f.scope,{...resource,tenantId:'other'})).toBe(false);
+      f.db.prepare("INSERT INTO connector_items VALUES (?,?,?, ?,NULL,1,'now','now')")
+        .run(f.tenantId,'test-connector','test-item',doc.documentId);
+      expect(read()).toBe(false);
+      external.prepare("INSERT INTO resource_acl VALUES (?,'document',?,?,? ,?,'read','now','now')")
+        .run(f.tenantId,doc.documentId,f.scope.principalId,'test-account','test-connector');
+      expect(read()).toBe(true);
+      external.prepare('DELETE FROM resource_acl WHERE tenant_id=?').run(f.tenantId);
+      expect(read()).toBe(false);
+    });
+    external.prepare('DELETE FROM connector_items WHERE tenant_id=?').run(f.tenantId);
+    const snapshot=()=>withKnowledgeSnapshot(f.tenantId,read,()=>{});
+    expect(snapshot()).toBe(true);
+    external.prepare("UPDATE tenants SET status='deleted' WHERE id=?").run(f.tenantId);
+    expect(snapshot()).toBe(false);
+    external.prepare("UPDATE tenants SET status='active' WHERE id=?").run(f.tenantId);
+    let attempts=0;
+    expect(withKnowledgeSnapshot(f.tenantId,()=>{
+      const allowed=read();
+      if(++attempts===1)external.prepare("UPDATE tenants SET status='deleted' WHERE id=?").run(f.tenantId);
+      return allowed;
+    },()=>{})).toBe(false);
+    expect(attempts).toBe(2);
+  }finally {external.close();}
+});
+
 it('invalidates retained attestations across requests while enforcing current tenant and collection access',async()=>{
   const oldMode=config.authMode;config.authMode='local';
   const external=new DatabaseSync(config.databasePath);

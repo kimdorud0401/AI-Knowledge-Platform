@@ -153,11 +153,15 @@ it('invalidates cached graph results and cursor pages after a relation is withdr
 });
 
 it('keeps collection, document, project and security filters on directly loaded graph evidence',async () => {
-  const f=await fixture();noise(f,245);
-  for(const options of [{collectionId:id('other')},{documentIds:[]},{documentIds:[id('other')]},{projectId:id('other')},{securityLabel:'public'}]) {
-    expect(searchKnowledge(f.alias,f.scope,{type:'fragment',vectorIds:[],...options}).results).toEqual([]);
+  const f=await fixture();
+  for(const preloaded of [true,false]) {
+    if(!preloaded)noise(f,245);
+    expect(visibleFragmentRows(f.scope,{}).some(row=>row.document_id===f.source.documentId)).toBe(preloaded);
+    for(const options of [{collectionId:id('other')},{documentIds:[]},{documentIds:[id('other')]},{projectId:id('other')},{securityLabel:'public'}]) {
+      expect(searchKnowledge(f.alias,f.scope,{type:'fragment',vectorIds:[],...options}).results).toEqual([]);
+    }
+    expect(searchKnowledge(f.alias,f.scope,{type:'fragment',documentIds:[f.source.documentId]}).results).toHaveLength(1);
   }
-  expect(searchKnowledge(f.alias,f.scope,{type:'fragment',documentIds:[f.source.documentId]}).results).toHaveLength(1);
 });
 
 it('withdraws expired graph paths from cached results at the time boundary',async () => {

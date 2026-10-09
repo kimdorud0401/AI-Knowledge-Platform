@@ -1,5 +1,5 @@
 import type { EffectiveScope, Principal } from '../shared/types.js';
-import { getDb, transaction } from './db.js';
+import { getDb, transaction, prepareRead } from './db.js';
 import { id, nowIso, sha256 } from './id.js';
 import { canonicalJson } from './supplychain.js';
 import { AuthorizationService } from './authz.js';
@@ -11,6 +11,7 @@ import {registeredEntityCurrent,identityEvidenceBound} from './entity-identities
 import {ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION} from './ontology-auto-state.js';
 import { config } from './config.js';
 import { getActiveLocalAccount } from './local-auth.js';
+import {memoKnowledgeRead} from './knowledge-read.js';
 import type { FactVerification, ProposedClaim } from './fact-verifier.js';
 
 type Row = Record<string, any>;
@@ -55,17 +56,17 @@ function serializeRule(row: Row): GroundingRule {
     package_id: row.package_id, cardinality: row.cardinality, enabled: Boolean(row.enabled), builtin: false, revision: digest(row)};
 }
 export function getGroundingRule(tenantId: string, ruleId: string): GroundingRule | null {
-  const builtin = builtins().find(rule => rule.id === ruleId);
+  const builtin = ruleId.startsWith('core:') ? builtins().find(rule => rule.id === ruleId) : undefined;
   if (builtin) return builtin;
-  const row = getDb().prepare('SELECT * FROM knowledge_grounding_rules WHERE tenant_id=? AND id=?').get(tenantId, ruleId) as Row | undefined;
+  const row = prepareRead('SELECT * FROM knowledge_grounding_rules WHERE tenant_id=? AND id=?').get(tenantId, ruleId) as Row | undefined;
   return row ? serializeRule(row) : null;
 }
 export function listGroundingRules(scope: EffectiveScope): {rules: GroundingRule[]} {
-  const rules = getDb().prepare('SELECT * FROM knowledge_grounding_rules WHERE tenant_id=? ORDER BY created_at,id').all(scope.tenantId) as Row[];
+  const rules = prepareRead('SELECT * FROM knowledge_grounding_rules WHERE tenant_id=? ORDER BY created_at,id').all(scope.tenantId) as Row[];
   return {rules: [...builtins(), ...rules.filter(row => !row.package_id || packageReadable(scope, row.package_id)).map(serializeRule)]};
 }
 function packageReadable(scope: EffectiveScope, packageId: string): boolean {
-  const row = getDb().prepare('SELECT collection_id,status FROM ontology_packs WHERE tenant_id=? AND id=?').get(scope.tenantId, packageId) as Row | undefined;
+  const row = prepareRead('SELECT collection_id,status FROM ontology_packs WHERE tenant_id=? AND id=?').get(scope.tenantId, packageId) as Row | undefined;
   return Boolean(row && row.status === 'active' && (!row.collection_id || scope.pushdown.collectionIds.includes(row.collection_id)));
 }
 function assertRuleReviewer(principal: Principal, scope: EffectiveScope) {
@@ -157,14 +158,14 @@ export function verifyStructuredProposal(scope: EffectiveScope, proposal: Struct
   result.rule = rule;
   const ontology = getEffectiveOntology(scope.tenantId, rule.package_id || undefined);
   result.ontology_revision = digest(ontology);
-  const entities = bindings(proposal).map(entityId => getDb().prepare('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId, entityId) as Row | undefined);
+  const entities = bindings(proposal).map(entityId => prepareRead('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId, entityId) as Row | undefined);
   if (entities.some(entity => !entity || !entityVisible(scope, entity))) {result.reasons.push('STRUCTURED_ENTITY_UNAVAILABLE'); return result;}
   const rows = entities as Row[];
   if(rows.some(row=>entityIdentityKind(row)==='unresolved')) result.reasons.push('ENTITY_IDENTITY_UNRESOLVED');
   if(rows.some(row=>!identityEvidenceBound(row,proposal.claims[0].evidence.map(anchor=>anchor.evidence_id))))result.reasons.push('ENTITY_MENTION_MAPPING_UNPROVEN');
   result.bindings = rows.map(entity => ({id: entity.id, revision: entityRevision(entity)}));
   // Do not silently choose between homonyms, even when one is outside the requester's scope.
-  const names = getDb().prepare('SELECT id,name FROM entities WHERE tenant_id=? AND status IN (\'published\',\'approved\',\'validated\')').all(scope.tenantId) as Row[];
+  const names = prepareRead('SELECT id,name FROM entities WHERE tenant_id=? AND status IN (\'published\',\'approved\',\'validated\')').all(scope.tenantId) as Row[];
   if (rows.some(entity => entityIdentityKind(entity)!=='instance'&&names.some(other => other.id !== entity.id && normalized(other.name) === normalized(entity.name)))) result.reasons.push('STRUCTURED_ENTITY_AMBIGUOUS');
   const subject = normalized(rows[0].name), object = normalized(proposal.target_type === 'statement' ? value.object_text : rows[1].name);
   // Slot values cannot add a second sentence, a condition or a second relation to a reviewed grammar.
@@ -176,8 +177,8 @@ export function verifyStructuredProposal(scope: EffectiveScope, proposal: Struct
   if (proposal.target_type === 'statement' && !ontology.properties.some(item => (typeof item === 'string' ? item : item.name ?? item.id ?? item.property) === predicate)) result.reasons.push('STRUCTURED_ONTOLOGY_INVALID');
   // Existing facts are never silently replaced. Disagreement remains a review item, with its old version intact.
   const candidates = proposal.target_type === 'statement'
-    ? getDb().prepare(`SELECT * FROM statements WHERE tenant_id=? AND subject_id=? AND predicate=? AND knowledge_status IN ('approved','published','validated') AND superseded=0`).all(scope.tenantId, value.subject_id, predicate) as Row[]
-    : getDb().prepare(`SELECT * FROM relations WHERE tenant_id=? AND source_id=? AND type=? AND status IN ('approved','published','validated') AND superseded=0`).all(scope.tenantId, value.source_id, predicate) as Row[];
+    ? prepareRead(`SELECT * FROM statements WHERE tenant_id=? AND subject_id=? AND predicate=? AND knowledge_status IN ('approved','published','validated') AND superseded=0`).all(scope.tenantId, value.subject_id, predicate) as Row[]
+    : prepareRead(`SELECT * FROM relations WHERE tenant_id=? AND source_id=? AND type=? AND status IN ('approved','published','validated') AND superseded=0`).all(scope.tenantId, value.source_id, predicate) as Row[];
   for (const candidate of candidates) {
     const instant = proposal.as_of || nowIso();
     if (candidate.valid_from && candidate.valid_from > instant || candidate.valid_to && candidate.valid_to < instant) continue;
@@ -203,9 +204,9 @@ export function structuredSnapshotReadable(scope: EffectiveScope, row: Row, type
   if (row.verification_json && !structuredEvidenceIds(row).length) return false;
   if (!structuredEvidenceIds(row).every(evidenceId => forReview ? evidenceReadableForReview(scope, evidenceId) : evidenceVisible(scope, evidenceId))) return false;
   return (type === 'statement' ? [row.subject_id] : [row.source_id,row.target_id]).filter(Boolean).every(entityId => {
-    const entity = getDb().prepare('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId, entityId) as Row | undefined;
+    const entity = prepareRead('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId, entityId) as Row | undefined;
     if (entity?.type === 'Document') {
-      const document = getDb().prepare('SELECT * FROM documents WHERE tenant_id=? AND id=?').get(scope.tenantId, entity.external_id) as Row | undefined;
+      const document = prepareRead('SELECT * FROM documents WHERE tenant_id=? AND id=?').get(scope.tenantId, entity.external_id) as Row | undefined;
       if (!document || !AuthorizationService.canRead(scope, {tenantId: scope.tenantId, collectionId: document.collection_id, projectId: document.project_id,
         securityLabel: document.security_label, resourceType: 'document', resourceId: document.id}, 0, forReview)) return false;
     }
@@ -214,9 +215,12 @@ export function structuredSnapshotReadable(scope: EffectiveScope, row: Row, type
   });
 }
 export function structuredState(row: Row, type: StructuredType): {stale: boolean; reason: string | null} | null {
+  return memoKnowledgeRead(String(row.tenant_id),'structured-state',[row,type],()=>structuredStateUncached(row,type));
+}
+function structuredStateUncached(row: Row, type: StructuredType): {stale: boolean; reason: string | null} | null {
   if (!row.verification_json) return null;
   if(type==='relation') {
-    const candidate=getDb().prepare("SELECT extractor_version FROM ontology_relation_candidates WHERE tenant_id=? AND relation_id=? AND state<>'retired'").get(row.tenant_id,row.id);
+    const candidate=prepareRead("SELECT extractor_version FROM ontology_relation_candidates WHERE tenant_id=? AND relation_id=? AND state<>'retired'").get(row.tenant_id,row.id);
     if(candidate && candidate.extractor_version!==ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION) return {stale:true,reason:'AUTO_IDENTITY_REVIEW_REQUIRED'};
   }
   try {
@@ -225,20 +229,23 @@ export function structuredState(row: Row, type: StructuredType): {stale: boolean
     if (saved.payload_revision !== digest(payload(row, type))) return {stale: true, reason: 'STRUCTURED_PAYLOAD_CHANGED'};
     const rule = getGroundingRule(row.tenant_id, saved.rule.id);
     if (!rule?.enabled || rule.revision !== saved.rule.revision) return {stale: true, reason: 'GROUNDING_RULE_CHANGED'};
-    const ontology = getEffectiveOntology(row.tenant_id, rule.package_id || undefined);
-    if (rule.package_id && ontology.package_status !== 'active' || digest(ontology) !== saved.ontology_revision) return {stale: true, reason: 'STRUCTURED_ONTOLOGY_CHANGED'};
+    const ontology = memoKnowledgeRead(row.tenant_id,'structured-ontology-revision',rule.package_id,()=>{
+      const current=getEffectiveOntology(row.tenant_id,rule.package_id||undefined);
+      return {package_status:current.package_status,revision:digest(current)};
+    });
+    if (rule.package_id && ontology.package_status !== 'active' || ontology.revision !== saved.ontology_revision) return {stale: true, reason: 'STRUCTURED_ONTOLOGY_CHANGED'};
     if (!Array.isArray(saved.bindings) || !saved.bindings.length || saved.bindings.some((binding: Row) => {
-      const entity = getDb().prepare('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(row.tenant_id, binding.id);
+      const entity = prepareRead('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(row.tenant_id, binding.id);
       return !entity || !registeredEntityCurrent(entity)||!identityEvidenceBound(entity,(saved.sources||[]).map((source:Row)=>source.evidence_id))||entityRevision(entity) !== binding.revision;
     })) return {stale: true, reason: 'STRUCTURED_ENTITY_CHANGED'};
     if (!Array.isArray(saved.sources) || !saved.sources.length) return {stale: true, reason: 'SOURCE_LINEAGE_MISSING'};
     for (const source of saved.sources) {
-      const version = getDb().prepare(`SELECT v.content_hash,v.normalized_content,d.current_version,d.status FROM document_versions v JOIN documents d ON d.tenant_id=v.tenant_id AND d.id=v.document_id
+      const version = prepareRead(`SELECT v.content_hash,v.normalized_content,d.current_version,d.status FROM document_versions v JOIN documents d ON d.tenant_id=v.tenant_id AND d.id=v.document_id
         JOIN fragments f ON f.tenant_id=v.tenant_id AND f.version_id=v.id JOIN evidence e ON e.tenant_id=f.tenant_id AND e.fragment_id=f.id
         WHERE v.tenant_id=? AND v.id=? AND v.document_id=? AND e.id=?`).get(row.tenant_id, source.version_id, source.document_id, source.evidence_id) as Row | undefined;
       if (!version || version.current_version !== source.version || version.content_hash !== source.content_hash || sha256(version.normalized_content) !== source.normalized_hash
         || !['approved','published','validated'].includes(version.status)) return {stale: true, reason: 'SOURCE_CHANGED'};
-      const provenance = getDb().prepare('SELECT * FROM source_provenance WHERE tenant_id=? AND version_id=?').get(row.tenant_id, source.version_id) as Row | undefined;
+      const provenance = prepareRead('SELECT * FROM source_provenance WHERE tenant_id=? AND version_id=?').get(row.tenant_id, source.version_id) as Row | undefined;
       if (!provenance || sha256(JSON.stringify(provenance)) !== source.provenance_revision || provenance.trust_level !== 'verified') return {stale: true, reason: 'SOURCE_TRUST_CHANGED'};
       if (provenance.published_at && provenance.published_at > at || provenance.valid_from && provenance.valid_from > at || provenance.valid_to && provenance.valid_to <= at) return {stale: true, reason: 'SOURCE_TIME_CHANGED'};
     }
@@ -252,6 +259,6 @@ export function structuredAttestation(row: Row, type: StructuredType, grounding:
 }
 /** Relation evidence can influence ranking even when the edge itself is not on the requested page. */
 export function structuredVisibilityRevision(scope: EffectiveScope): string {
-  const rows = getDb().prepare('SELECT * FROM relations WHERE tenant_id=? AND verification_json IS NOT NULL ORDER BY id').all(scope.tenantId) as Row[];
+  const rows = prepareRead('SELECT * FROM relations WHERE tenant_id=? AND verification_json IS NOT NULL ORDER BY id').all(scope.tenantId) as Row[];
   return digest(rows.map(row => [row.id, !structuredState(row, 'relation')?.stale && structuredSnapshotReadable(scope, row, 'relation')]));
 }

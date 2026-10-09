@@ -1,4 +1,4 @@
-import { getDb } from './db.js';
+import { getDb, prepareRead } from './db.js';
 import { AuthorizationService } from './authz.js';
 import { nowIso, sha256 } from './id.js';
 import type { EffectiveScope } from '../shared/types.js';
@@ -7,7 +7,7 @@ import type { FactVerification } from './fact-verifier.js';
 type Row = Record<string, any>;
 /** Only the verified-change transaction calls this after storing an explicitly derived version. */
 export function recordVerifiedSource(input: {tenantId: string; documentId: string; versionId: string; changeId: string; asOf?: string; sources: FactVerification['sources']}) {
-  const db = getDb(), version = db.prepare('SELECT p.* FROM source_provenance p JOIN document_versions v ON v.id=p.version_id AND v.tenant_id=p.tenant_id WHERE p.tenant_id=? AND p.version_id=? AND v.document_id=?')
+  const db = getDb(), version = prepareRead('SELECT p.* FROM source_provenance p JOIN document_versions v ON v.id=p.version_id AND v.tenant_id=p.tenant_id WHERE p.tenant_id=? AND p.version_id=? AND v.document_id=?')
     .get(input.tenantId, input.versionId, input.documentId) as Row | undefined;
   const derived = version && JSON.parse(version.derived_from_json);
   if (!version || version.content_origin !== 'ai_generated' || !Array.isArray(derived) || !input.sources.length
@@ -28,7 +28,7 @@ export function copyVerifiedSource(tenantId: string, oldVersionId: string, newVe
 }
 
 function dependencies(tenantId: string, versionId: string): Row[] {
-  return getDb().prepare(`SELECT l.*,d.collection_id,d.project_id,d.status,d.security_label,d.current_version,
+  return prepareRead(`SELECT l.*,d.collection_id,d.project_id,d.status,d.security_label,d.current_version,
     v.version,COALESCE(e.security_label,deleted.evidence_label) AS evidence_label,COALESCE(f.security_label,deleted.fragment_label) AS fragment_label
     FROM verified_source_links l LEFT JOIN documents d ON d.tenant_id=l.tenant_id AND d.id=l.source_document_id
     LEFT JOIN document_versions v ON v.tenant_id=l.tenant_id AND v.id=l.source_version_id AND v.document_id=d.id
@@ -38,21 +38,21 @@ function dependencies(tenantId: string, versionId: string): Row[] {
     WHERE l.tenant_id=? AND l.version_id=?`).all(tenantId, versionId) as Row[];
 }
 export function verifiedSourceState(tenantId: string, versionId: string): {stale: boolean; reason: string | null} | null {
-  const db = getDb(), state = db.prepare('SELECT * FROM verified_source_versions WHERE tenant_id=? AND version_id=?').get(tenantId, versionId) as Row | undefined;
+  const db = getDb(), state = prepareRead('SELECT * FROM verified_source_versions WHERE tenant_id=? AND version_id=?').get(tenantId, versionId) as Row | undefined;
   if (!state) return null;
   if (state.stale) return {stale: true, reason: state.stale_reason};
   const links = dependencies(tenantId, versionId), at = state.as_of || nowIso();
   if (!links.length) return {stale: true, reason: 'SOURCE_LINEAGE_MISSING'};
   for (const source of links) {
     if (!['published', 'approved', 'validated'].includes(source.status) || source.current_version !== source.version || !source.evidence_label || !source.fragment_label) return {stale: true, reason: 'SOURCE_CHANGED'};
-    const provenance = db.prepare('SELECT * FROM source_provenance WHERE tenant_id=? AND version_id=?').get(tenantId, source.source_version_id) as Row | undefined;
+    const provenance = prepareRead('SELECT * FROM source_provenance WHERE tenant_id=? AND version_id=?').get(tenantId, source.source_version_id) as Row | undefined;
     if (!provenance || sha256(JSON.stringify(provenance)) !== source.provenance_revision) return {stale: true, reason: 'SOURCE_TRUST_CHANGED'};
     if (provenance.published_at && provenance.published_at > at || provenance.valid_from && provenance.valid_from > at || provenance.valid_to && provenance.valid_to <= at) return {stale: true, reason: 'SOURCE_TIME_CHANGED'};
   }
   return {stale: false, reason: null};
 }
 export function verifiedSourceReadable(scope: EffectiveScope, documentId: string, depth: number, forReview = false): boolean {
-  const row = getDb().prepare(`SELECT s.version_id FROM verified_source_versions s JOIN document_versions v ON v.tenant_id=s.tenant_id AND v.id=s.version_id
+  const row = prepareRead(`SELECT s.version_id FROM verified_source_versions s JOIN document_versions v ON v.tenant_id=s.tenant_id AND v.id=s.version_id
     JOIN documents d ON d.tenant_id=v.tenant_id AND d.id=v.document_id AND d.current_version=v.version WHERE d.tenant_id=? AND d.id=?`).get(scope.tenantId, documentId) as Row | undefined;
   if (!row) return true;
   return verifiedSourceVersionReadable(scope, row.version_id, depth, forReview);
@@ -98,7 +98,7 @@ export function verifiedSourcePushdown(scope: EffectiveScope, alias: string, ver
 export function verifiedSourceVisibilityRevision(scope: EffectiveScope): string {
   const document = AuthorizationService.documentPushdown(scope, 'snapshot_document', false);
   const lineage = verifiedSourcePushdown(scope, 'snapshot_document', 'snapshot_state.version_id');
-  const rows = getDb().prepare(`SELECT snapshot_state.version_id FROM verified_source_versions snapshot_state
+  const rows = prepareRead(`SELECT snapshot_state.version_id FROM verified_source_versions snapshot_state
     JOIN documents snapshot_document ON snapshot_document.tenant_id=snapshot_state.tenant_id AND snapshot_document.id=snapshot_state.document_id
     WHERE snapshot_state.tenant_id=? AND ${document.clause} AND ${lineage.clause} ORDER BY snapshot_state.version_id`)
     .all(...[scope.tenantId, ...document.params, ...lineage.params] as Array<string | number>);
@@ -110,7 +110,7 @@ export function invalidateVerifiedSources(tenantId: string, sourceDocumentId: st
   const db = getDb(), at = nowIso(), pending = [sourceDocumentId], seen = new Set<string>();
   while (pending.length) {
     const source = pending.shift()!; if (seen.has(source)) continue; seen.add(source);
-    const children = db.prepare(`SELECT DISTINCT s.version_id,s.document_id FROM verified_source_links l
+    const children = prepareRead(`SELECT DISTINCT s.version_id,s.document_id FROM verified_source_links l
       JOIN verified_source_versions s ON s.tenant_id=l.tenant_id AND s.version_id=l.version_id
       WHERE l.tenant_id=? AND l.source_document_id=? AND s.stale=0`).all(tenantId, source) as Row[];
     for (const child of children) {
@@ -120,7 +120,7 @@ export function invalidateVerifiedSources(tenantId: string, sourceDocumentId: st
       db.prepare(`UPDATE statements SET knowledge_status='deprecated',deprecation_reason='source_changed',superseded=1,superseded_at=? WHERE tenant_id=? AND EXISTS (SELECT 1 FROM json_each(evidence_ids_json) WHERE value IN (${evidence}))`).run(at, tenantId, tenantId, child.version_id);
       db.prepare(`UPDATE relations SET status='deprecated',superseded=1,superseded_at=? WHERE tenant_id=? AND evidence_id IN (${evidence})`).run(at, tenantId, tenantId, child.version_id);
       // Historical attestations remain stale without invalidating an unrelated replacement version.
-      const current = db.prepare(`SELECT 1 FROM documents d JOIN document_versions v ON v.tenant_id=d.tenant_id AND v.document_id=d.id AND v.version=d.current_version
+      const current = prepareRead(`SELECT 1 FROM documents d JOIN document_versions v ON v.tenant_id=d.tenant_id AND v.document_id=d.id AND v.version=d.current_version
         WHERE d.tenant_id=? AND d.id=? AND v.id=?`).get(tenantId, child.document_id, child.version_id);
       if (current) {
         pending.push(child.document_id);

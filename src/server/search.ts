@@ -1,15 +1,17 @@
 import { performance } from 'node:perf_hooks';
-import { getDb } from './db.js';
+import { getDb, prepareRead } from './db.js';
 import { packageAccessRevision } from './package-access.js';
 import { AuthorizationService } from './authz.js';
 import { buildVector, cosine, ftsQuery, morphAnalyzer, ngramAnalyzer, normalizeText } from './analyzers.js';
 import { id, nowIso, sha256 } from './id.js';
-import { activeOntologyPackForCollection, expandQueryWithOntology } from './ontology.js';
+import { activeOntologyPackForCollection, expandQueryWithOntology, ensureOntologyBaseline } from './ontology.js';
 import { documentVisible, evidenceVisible, entityVisible, materializedPageVisible, relationVisible } from './knowledge-visibility.js';
 import { structuredVisibilityRevision } from './structured-knowledge.js';
 import { verifiedSourceVisibilityRevision } from './source-lineage.js';
 import { KnowledgeSelectionError } from './knowledge-selection.js';
 import { searchEvaluationMode } from './search-evaluation.js';
+import {resolveRegisteredMention} from './entity-identities.js';
+import {withKnowledgeSnapshot} from './knowledge-read.js';
 import type { AnswerResponse, EffectiveScope, EvidenceRef, QueryPlan, SearchResponse, SearchResult, StageTiming } from '../shared/types.js';
 
 interface SearchOptions {
@@ -181,11 +183,9 @@ function detectIntent(query: string): QueryPlan['intent'] {
 }
 
 export function buildQueryPlan(query: string, scope: EffectiveScope, options: SearchOptions = {}): QueryPlan {
-  const db = getDb();
   const normalizedQuery = normalizeText(query);
   const compact = normalizedQuery.replace(/\s+/g, '');
-  const aliasRows = db.prepare(`SELECT ea.entity_id, ea.alias, e.name, e.aliases_json, e.tenant_id, e.security_label, e.project_id, e.status,
-      e.type, e.external_id, e.evidence_id, ev.document_id AS source_document_id
+  const aliasRows = prepareRead(`SELECT e.*, ea.entity_id, ea.alias, ea.normalized_alias, ev.document_id AS source_document_id
     FROM entity_aliases ea JOIN entities e ON e.id = ea.entity_id
     LEFT JOIN evidence ev ON ev.id = e.evidence_id
     WHERE ea.tenant_id = ? AND (? LIKE '%' || ea.normalized_alias || '%' OR ea.normalized_alias LIKE '%' || ? || '%')`)
@@ -210,8 +210,27 @@ export function buildQueryPlan(query: string, scope: EffectiveScope, options: Se
     ? {terms: [], classNames: [], relationTypes: [], matches: [], version: 'evaluation:baseline'}
     : expandQueryWithOntology(scope.tenantId, query, ontologyPackageId);
   ontology.terms.forEach((term) => expanded.add(term));
-  const ontologyEntityRows = ontology.classNames.length
-    ? db.prepare(`SELECT e.*, ev.document_id AS source_document_id FROM entities e
+  // Prefer complete names/aliases over class-wide roots. Keep separate mentions
+  // in comparisons, suppressing a short alias only inside a longer name.
+  const phraseSpans=(value:string)=>{
+    const phrase=normalizeText(value).replace(/[.*+?^${}()|[\]\\]/gu,'\\$&');
+    if(!phrase)return [];
+    return [...normalizedQuery.matchAll(new RegExp(`(?<!\\S)${phrase}(?=$|\\s|(?:은|는|이|가|을|를|의|에서|에|와|과|도|만|으로|로)(?!\\S))`,'gu'))]
+      .map(match=>[match.index!,match.index!+match[0].length]);
+  };
+  const registeredNames=mode==='C'?prepareRead(`SELECT e.*, e.id AS entity_id,e.name AS alias,ev.document_id AS source_document_id
+    FROM entity_identities i JOIN entities e ON e.tenant_id=i.tenant_id AND e.id=i.entity_id
+    LEFT JOIN evidence ev ON ev.tenant_id=e.tenant_id AND ev.id=e.evidence_id
+    WHERE e.tenant_id=? AND instr(lower(?),lower(e.name))>0`).all(scope.tenantId,query) as Array<Record<string,unknown>>:[];
+  const exactAliases=mode==='C'?[...visibleAliases,...registeredNames.filter(row=>entityVisible(scope,row))]
+    .map(row=>({row,spans:phraseSpans(String(row.alias))})).filter(match=>match.spans.length):[];
+  const focusedIds=[...new Set(exactAliases.filter(match=>match.spans.some(([start,end])=>!exactAliases.some(other=>
+    other.spans.some(([outerStart,outerEnd])=>outerStart<=start&&outerEnd>=end&&outerEnd-outerStart>end-start)))).map(({row})=>{
+    const registered=resolveRegisteredMention(scope.tenantId,String(row.entity_id));
+    return registered&&entityVisible(scope,registered)?String(registered.id):String(row.entity_id);
+  }))];
+  const ontologyEntityRows = ontology.classNames.length && !(mode==='C'&&focusedIds.length)
+    ? prepareRead(`SELECT e.*, ev.document_id AS source_document_id FROM entities e
         LEFT JOIN evidence ev ON ev.id = e.evidence_id
         WHERE e.tenant_id = ? AND e.type IN (${ontology.classNames.map(() => '?').join(',')})`)
       .all(scope.tenantId, ...ontology.classNames) as Array<Record<string, unknown>>
@@ -229,7 +248,7 @@ export function buildQueryPlan(query: string, scope: EffectiveScope, options: Se
     locale: detectLocale(query, options.locale),
     normalizedQuery,
     expandedTerms: [...expanded].slice(0, 24),
-    entityIds: [...new Set([...visibleAliases.map((row) => String(row.entity_id)), ...ontologyEntityIds])],
+    entityIds: mode==='C'&&focusedIds.length?focusedIds:[...new Set([...visibleAliases.map((row) => String(row.entity_id)), ...ontologyEntityIds])],
     routes,
     filters: Object.fromEntries(Object.entries({
       collectionId: options.collectionId,
@@ -269,7 +288,7 @@ export function visibleFragmentRows(scope: EffectiveScope, options: SearchOption
   // a full tenant scan. Large/wildcard scopes retain the general query plan.
   const projects = !ids && !scope.pushdown.projectIds.includes('*') && scope.pushdown.projectIds.length <= 16
     ? [...new Set<string | null>(options.projectId ? [options.projectId] : [null, '', ...scope.pushdown.projectIds])] : null;
-  const statement = getDb().prepare(`SELECT f.*, d.title, d.status AS document_status, d.updated_at AS document_updated_at,
+  const statement = prepareRead(`SELECT f.*, d.title, d.status AS document_status, d.updated_at AS document_updated_at,
       e.id AS evidence_id, e.quote AS evidence_quote, e.confidence AS evidence_confidence
     FROM fragments f ${ids ? 'INDEXED BY idx_fragments_tenant_id' : projects ? 'INDEXED BY idx_fragments_project_recent' : ''}
     JOIN documents d ON d.id = f.document_id AND d.tenant_id = f.tenant_id
@@ -305,7 +324,7 @@ function keywordRanks(table: 'fragment_fts_morph' | 'fragment_fts_ngram', query:
       filters.push(`f.${column} ${column === 'language' ? 'LIKE' : '='} ?`);
       params.push(column === 'language' ? `${value}%` : value);
     }
-    const matches = getDb().prepare(`SELECT ${table}.fragment_id, bm25(${table}) AS rank FROM ${table}
+    const matches = prepareRead(`SELECT ${table}.fragment_id, bm25(${table}) AS rank FROM ${table}
       CROSS JOIN fragments f ON f.id = ${table}.fragment_id CROSS JOIN documents d ON d.id = f.document_id AND d.tenant_id = f.tenant_id
       WHERE ${table} MATCH ? AND ${pushdown.clause} AND ${fragmentAcl.clause} ${filters.length ? `AND ${filters.join(' AND ')}` : ''} LIMIT 480`)
       .all(query, ...(pushdown.params as Array<string | number | null>), ...(fragmentAcl.params as Array<string | number | null>), ...params) as Array<{ fragment_id: string; rank: number }>;
@@ -326,7 +345,7 @@ function vectorRanks(query: string, rows: FragmentRow[]): string[] {
 }
 
 function graphRows(plan: QueryPlan, scope: EffectiveScope, options: SearchOptions): {rows:FragmentRow[];truncated:boolean} {
-  const db=getDb(), scanLimit=2048, resultLimit=240, roots=plan.entityIds.slice(0,scanLimit);
+  const scanLimit=2048, resultLimit=240, roots=plan.entityIds.slice(0,scanLimit);
   const relationTypes = plan.ontologyRelationTypes || [];
   if (!roots.length && !relationTypes.length) return {rows:[],truncated:false};
   const labels=['public','internal','confidential','restricted'].slice(0,['public','internal','confidential','restricted'].indexOf(scope.pushdown.securityLabelMax)+1);
@@ -346,13 +365,28 @@ function graphRows(plan: QueryPlan, scope: EffectiveScope, options: SearchOption
       params:[...labels,...scope.pushdown.statuses,...(projects.includes('*')?[]:projects),...doc.params,...labels,...labels,...doc.params]};
   };
   const sourceAcl=entityAcl('s'),targetAcl=entityAcl('t'),relationDoc=AuthorizationService.documentPushdown(scope,'d');
-  const entityClause = roots.length
-    ? `(r.source_id IN (${marks(roots)}) OR r.target_id IN (${marks(roots)}))`
-    : '';
   const typeClause = relationTypes.length ? `r.type IN (${marks(relationTypes)})` : '';
-  const relations = db.prepare(`SELECT r.* FROM relations r JOIN entities s ON s.tenant_id=r.tenant_id AND s.id=r.source_id
+  const entityIds = new Set(roots), directEvidence=new Set<string>(),scanned=new Set<string>();
+  let frontier=roots,truncated=plan.entityIds.length>scanLimit;
+  // Two bounded breadth-first layers collect multi-hop evidence. An inaccessible
+  // or stale edge never contributes endpoints to the next layer.
+  for(let depth=0;depth<2;depth++) {
+    if(depth>0&&!frontier.length)break;
+    if(frontier.length>scanLimit)truncated=true;
+    frontier=frontier.slice(0,scanLimit);
+    const remaining=scanLimit-scanned.size;
+    if(remaining<=0){truncated=true;break;}
+    const entityClause=frontier.length?`(r.source_id IN (${marks(frontier)}) OR r.target_id IN (${marks(frontier)}))`:'';
+    const selector=[entityClause,typeClause].filter(Boolean).join(' AND ');
+    if(!selector)break;
+    // An exhausted frontier needs no repeated ACL/provenance join. This is
+    // only an existence probe; every returned edge still takes the full path.
+    if(depth>0&&!prepareRead(`SELECT 1 FROM relations r WHERE r.tenant_id=? AND (${selector})
+      AND r.id NOT IN (${marks([...scanned])}) AND r.status IN ('approved','published','validated') AND r.superseded=0 LIMIT 1`)
+      .get(scope.tenantId,...frontier,...frontier,...relationTypes,...scanned))break;
+    const relations = prepareRead(`SELECT r.* FROM relations r JOIN entities s ON s.tenant_id=r.tenant_id AND s.id=r.source_id
     JOIN entities t ON t.tenant_id=r.tenant_id AND t.id=r.target_id
-    WHERE r.tenant_id=? AND (${[entityClause,typeClause].filter(Boolean).join(' OR ')})
+    WHERE r.tenant_id=? AND (${selector}) ${scanned.size?`AND r.id NOT IN (${marks([...scanned])})`:''}
       AND r.status IN ('approved','published','validated') AND r.superseded=0 AND r.security_label IN (${marks(labels)})
       AND ${sourceAcl.clause} AND ${targetAcl.clause}
       AND (r.evidence_id IS NULL OR EXISTS(SELECT 1 FROM evidence e JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id
@@ -360,26 +394,31 @@ function graphRows(plan: QueryPlan, scope: EffectiveScope, options: SearchOption
         AND e.security_label IN (${marks(labels)}) AND f.security_label IN (${marks(labels)}) AND ${relationDoc.clause}
         AND f.version_id IN (SELECT id FROM document_versions WHERE tenant_id=d.tenant_id AND document_id=d.id AND version=d.current_version)))
       ORDER BY r.id LIMIT ?`)
-    .all(scope.tenantId,...roots,...roots,...relationTypes,...labels,...sourceAcl.params as any[],...targetAcl.params as any[],
-      ...labels,...labels,...relationDoc.params as any[],scanLimit+1) as Array<Record<string, unknown>>;
-  const entityIds = new Set(roots), directEvidence=new Set<string>();
-  for (const relation of relations.slice(0,scanLimit)) {
-    const validFrom = relation.valid_from ? Date.parse(String(relation.valid_from)) : Number.NEGATIVE_INFINITY;
-    const validTo = relation.valid_to ? Date.parse(String(relation.valid_to)) : Number.POSITIVE_INFINITY;
-    if (relationVisible(scope, relation) && Number(relation.superseded || 0) === 0
-      && Date.now() >= validFrom && Date.now() < validTo) {
-      entityIds.add(String(relation.source_id));
-      entityIds.add(String(relation.target_id));
-      if (relation.evidence_id) directEvidence.add(String(relation.evidence_id));
+      .all(scope.tenantId,...frontier,...frontier,...relationTypes,...scanned,...labels,...sourceAcl.params as any[],...targetAcl.params as any[],
+        ...labels,...labels,...relationDoc.params as any[],remaining+1) as Array<Record<string, unknown>>;
+    if(relations.length>remaining)truncated=true;
+    const next=new Set<string>();
+    for (const relation of relations.slice(0,remaining)) {
+      scanned.add(String(relation.id));
+      const validFrom = relation.valid_from ? Date.parse(String(relation.valid_from)) : Number.NEGATIVE_INFINITY;
+      const validTo = relation.valid_to ? Date.parse(String(relation.valid_to)) : Number.POSITIVE_INFINITY;
+      if (Date.now() >= validFrom && Date.now() < validTo && relationVisible(scope, relation)) {
+        for(const endpoint of [String(relation.source_id),String(relation.target_id)]) {
+          if(!entityIds.has(endpoint))next.add(endpoint);
+          entityIds.add(endpoint);
+        }
+        if (relation.evidence_id) directEvidence.add(String(relation.evidence_id));
+      }
     }
+    frontier=[...next];
   }
-  const entities = entityIds.size ? db.prepare(`SELECT * FROM entities WHERE tenant_id=? AND id IN (${marks([...entityIds])}) ORDER BY id`)
+  const entities = entityIds.size ? prepareRead(`SELECT * FROM entities WHERE tenant_id=? AND id IN (${marks([...entityIds])}) ORDER BY id`)
     .all(scope.tenantId,...entityIds) as Array<Record<string,unknown>> : [];
   const evidenceIds=[...new Set([...directEvidence,...entities.filter(entity=>entityVisible(scope,entity)).map(entity=>entity.evidence_id).filter(Boolean).map(String)])];
   const rows=new Map<string,FragmentRow>();
   for(let offset=0;offset<evidenceIds.length;offset+=128) {
     const ids=evidenceIds.slice(offset,offset+128);
-    const anchors=db.prepare(`SELECT * FROM evidence WHERE tenant_id=? AND id IN (${marks(ids)})`).all(scope.tenantId,...ids) as Array<Record<string,any>>;
+    const anchors=prepareRead(`SELECT * FROM evidence WHERE tenant_id=? AND id IN (${marks(ids)})`).all(scope.tenantId,...ids) as Array<Record<string,any>>;
     const anchorsById=new Map(anchors.map(anchor=>[anchor.id,anchor]));
     const fragments=visibleFragmentRows(scope,options,anchors.length,anchors.map(anchor=>anchor.fragment_id));
     const byId=new Map(fragments.map(row=>[row.id,row]));
@@ -391,7 +430,7 @@ function graphRows(plan: QueryPlan, scope: EffectiveScope, options: SearchOption
     }
     if(rows.size>resultLimit) break;
   }
-  return {rows:[...rows.values()].slice(0,resultLimit),truncated:plan.entityIds.length>scanLimit || relations.length>scanLimit || rows.size>resultLimit};
+  return {rows:[...rows.values()].slice(0,resultLimit),truncated:truncated || rows.size>resultLimit};
 }
 
 function snippet(content: string, terms: string[]): string {
@@ -423,9 +462,9 @@ function matchesMetadata(row: Record<string, unknown>, scope: EffectiveScope, op
   if (!options.collectionId && !options.projectId && !options.language && !options.documentIds) return true;
   const evidenceIds = row.evidence_ids_json ? JSON.parse(String(row.evidence_ids_json)) as string[]
     : row.evidence_id ? [String(row.evidence_id)] : [];
-  const docs = evidenceIds.length ? getDb().prepare(`SELECT DISTINCT d.* FROM evidence e JOIN documents d ON d.id = e.document_id AND d.tenant_id = e.tenant_id
+  const docs = evidenceIds.length ? prepareRead(`SELECT DISTINCT d.* FROM evidence e JOIN documents d ON d.id = e.document_id AND d.tenant_id = e.tenant_id
     WHERE e.tenant_id = ? AND e.id IN (${evidenceIds.map(() => '?').join(',')})`).all(scope.tenantId, ...evidenceIds) as Record<string, unknown>[]
-    : row.type === 'Document' && row.external_id ? getDb().prepare('SELECT * FROM documents WHERE tenant_id = ? AND id = ?').all(scope.tenantId, String(row.external_id)) as Record<string, unknown>[] : [];
+    : row.type === 'Document' && row.external_id ? prepareRead('SELECT * FROM documents WHERE tenant_id = ? AND id = ?').all(scope.tenantId, String(row.external_id)) as Record<string, unknown>[] : [];
   if (!docs.length) return !options.collectionId && !options.language && !options.documentIds && row.project_id === options.projectId;
   // A composite page must not smuggle evidence from outside the selected scope.
   return docs.every((doc) => (!options.collectionId || doc.collection_id === options.collectionId)
@@ -439,7 +478,7 @@ function entityAndPageResults(query: string, plan: QueryPlan, scope: EffectiveSc
   const like = `%${normalized.replace(/\s+/g, '%')}%`;
   const results: SearchResult[] = [];
   if (!options.type || ['entity', 'person', 'project', 'process'].includes(options.type)) {
-    const rows = getDb().prepare(`SELECT e.*, ev.document_id AS source_document_id FROM entities e
+    const rows = prepareRead(`SELECT e.*, ev.document_id AS source_document_id FROM entities e
       LEFT JOIN evidence ev ON ev.id = e.evidence_id
       WHERE e.tenant_id = ? AND (lower(e.name) LIKE ? OR lower(e.aliases_json) LIKE ? OR lower(e.summary) LIKE ?) LIMIT 30`)
       .all(scope.tenantId, like, like, like) as Array<Record<string, unknown>>;
@@ -459,7 +498,7 @@ function entityAndPageResults(query: string, plan: QueryPlan, scope: EffectiveSc
     }
   }
   if (!options.type || options.type === 'wiki' || options.type === 'faq') {
-    const rows = getDb().prepare(`SELECT * FROM materialized_pages WHERE tenant_id = ? AND status = 'published' AND stale = 0
+    const rows = prepareRead(`SELECT * FROM materialized_pages WHERE tenant_id = ? AND status = 'published' AND stale = 0
       AND (? IS NULL OR (? = 'uncategorized' AND category_id IS NULL) OR category_id = ?)
       AND (lower(title) LIKE ? OR lower(summary) LIKE ?) LIMIT 20`)
       .all(scope.tenantId, options.wikiCategoryId || null, options.wikiCategoryId || null, options.wikiCategoryId || null, like, like) as Array<Record<string, unknown>>;
@@ -474,7 +513,7 @@ function entityAndPageResults(query: string, plan: QueryPlan, scope: EffectiveSc
   }
   for (const entityId of plan.entityIds) {
     if (!results.some((result) => result.id === entityId)) {
-      const row = getDb().prepare(`SELECT e.*, ev.document_id AS source_document_id FROM entities e
+      const row = prepareRead(`SELECT e.*, ev.document_id AS source_document_id FROM entities e
         LEFT JOIN evidence ev ON ev.id = e.evidence_id WHERE e.id = ?`).get(entityId) as Record<string, unknown> | undefined;
       if (row && matchesMetadata(row, scope, options) && entityVisible(scope, row) && AuthorizationService.canRead(scope, {
         tenantId: String(row.tenant_id), projectId: row.project_id ? String(row.project_id) : null,
@@ -482,7 +521,7 @@ function entityAndPageResults(query: string, plan: QueryPlan, scope: EffectiveSc
       })) results.unshift({
         id: String(row.id), type: ['person', 'project', 'process'].includes(String(row.type).toLocaleLowerCase()) ? String(row.type).toLocaleLowerCase() as SearchResult['type'] : 'entity',
         title: String(row.name), snippet: String(row.summary), score: 0.032, projectId: row.project_id ? String(row.project_id) : undefined,
-        securityLabel: String(row.security_label) as SearchResult['securityLabel'], updatedAt: String(row.updated_at), matchedBy: ['alias', 'graph'],
+        securityLabel: String(row.security_label) as SearchResult['securityLabel'], updatedAt: String(row.updated_at), matchedBy: searchEvaluationMode()==='C'?['alias', 'graph']:['alias'],
       });
     }
   }
@@ -490,6 +529,10 @@ function entityAndPageResults(query: string, plan: QueryPlan, scope: EffectiveSc
 }
 
 export function searchKnowledge(query: string, scope: EffectiveScope, options: SearchOptions = {}): SearchResponse {
+  ensureOntologyBaseline(scope.tenantId);
+  return withKnowledgeSnapshot(scope.tenantId,()=>searchKnowledgeInRead(query,scope,options),invalidateSearchCache);
+}
+function searchKnowledgeInRead(query: string, scope: EffectiveScope, options: SearchOptions): SearchResponse {
   const correlationId = id('trc');
   const stages: StageTiming[] = [];
   let started = performance.now();
@@ -497,9 +540,9 @@ export function searchKnowledge(query: string, scope: EffectiveScope, options: S
   started = performance.now();
   const plan = buildQueryPlan(query, scope, options);
   stages.push(timing('query_understanding', started));
-  const knowledgeVersion = (getDb().prepare('SELECT max(updated_at) AS value FROM documents WHERE tenant_id = ?').get(scope.tenantId) as { value?: string }).value || 'empty';
-  const pageVersion = sha256(JSON.stringify(getDb().prepare('SELECT id, category_id, status, stale, source_snapshot, updated_at FROM materialized_pages WHERE tenant_id = ? ORDER BY id').all(scope.tenantId)));
-  const connectorAclVersion = getDb().prepare(`SELECT
+  const knowledgeVersion = (prepareRead('SELECT max(updated_at) AS value FROM documents WHERE tenant_id = ?').get(scope.tenantId) as { value?: string }).value || 'empty';
+  const pageVersion = sha256(JSON.stringify(prepareRead('SELECT id, category_id, status, stale, source_snapshot, updated_at FROM materialized_pages WHERE tenant_id = ? ORDER BY id').all(scope.tenantId)));
+  const connectorAclVersion = prepareRead(`SELECT
       (SELECT count(*) FROM connector_items WHERE tenant_id = ? AND permission_managed = 1) AS managed_count,
       (SELECT max(updated_at) FROM connector_items WHERE tenant_id = ? AND permission_managed = 1) AS managed_updated_at,
       (SELECT count(*) FROM resource_acl WHERE tenant_id = ? AND principal_id = ? AND permission = 'read') AS acl_count,
@@ -507,8 +550,8 @@ export function searchKnowledge(query: string, scope: EffectiveScope, options: S
     .get(scope.tenantId, scope.tenantId, scope.tenantId, scope.aclPrincipalId || scope.principalId, scope.tenantId, scope.aclPrincipalId || scope.principalId);
   const sourceVisibility = options.noCache ? undefined : verifiedSourceVisibilityRevision(scope);
   const structuredVisibility = options.noCache ? undefined : structuredVisibilityRevision(scope);
-  const graphRevision=getDb().prepare('SELECT revision FROM graph_search_revisions WHERE tenant_id=?').get(scope.tenantId)?.revision || 0;
-  const graphTimeBoundary=getDb().prepare(`SELECT min(boundary) AS value FROM (
+  const graphRevision=prepareRead('SELECT revision FROM graph_search_revisions WHERE tenant_id=?').get(scope.tenantId)?.revision || 0;
+  const graphTimeBoundary=prepareRead(`SELECT min(boundary) AS value FROM (
     SELECT valid_from AS boundary FROM relations WHERE tenant_id=? AND valid_from>?
     UNION ALL SELECT valid_to AS boundary FROM relations WHERE tenant_id=? AND valid_to>?)`).get(scope.tenantId,nowIso(),scope.tenantId,nowIso())?.value;
   const paginationFingerprint = sha256(JSON.stringify({ query: plan.normalizedQuery, locale: plan.locale, filters: plan.filters, wikiCategoryId: options.wikiCategoryId,
@@ -529,12 +572,12 @@ export function searchKnowledge(query: string, scope: EffectiveScope, options: S
     const cached = structuredClone(cache.get(cacheKey)!);
     const stillVisible = cached.results.every((result) => {
       if (result.type === 'wiki' || result.type === 'faq') {
-        const row = getDb().prepare('SELECT * FROM materialized_pages WHERE tenant_id = ? AND id = ?')
+        const row = prepareRead('SELECT * FROM materialized_pages WHERE tenant_id = ? AND id = ?')
           .get(scope.tenantId, result.id) as Record<string, unknown> | undefined;
         return row && materializedPageVisible(scope, row);
       }
       if (result.type === 'fragment' || result.type === 'document') return true;
-      const row = getDb().prepare('SELECT * FROM entities WHERE tenant_id = ? AND id = ?')
+      const row = prepareRead('SELECT * FROM entities WHERE tenant_id = ? AND id = ?')
         .get(scope.tenantId, result.id) as Record<string, unknown> | undefined;
       return row && entityVisible(scope, row);
     });
@@ -631,7 +674,7 @@ export function searchKnowledge(query: string, scope: EffectiveScope, options: S
   } : result);
   // Apply the type contract to every retrieval route, including alias matches,
   // before computing totals and pagination.
-  const entityIds = options.entityClass ? new Set((getDb().prepare('SELECT id FROM entities WHERE tenant_id = ? AND type = ?')
+  const entityIds = options.entityClass ? new Set((prepareRead('SELECT id FROM entities WHERE tenant_id = ? AND type = ?')
     .all(scope.tenantId, options.entityClass) as Array<{ id: string }>).map(row => row.id)) : undefined;
   const all = [...fragmentResults, ...extras].filter(result => !entityIds || entityIds.has(result.id)).filter((result) => !options.type
     || result.type === options.type
@@ -672,7 +715,7 @@ export function answerFromSearch(query: string, scope: EffectiveScope, retrieved
     if (result.evidence) return evidenceVisible(scope, result.evidence.evidenceId);
     if (result.type === 'document') return documentVisible(scope, result.id);
     const page = result.type === 'wiki' || result.type === 'faq';
-    const row = getDb().prepare(`SELECT * FROM ${page ? 'materialized_pages' : 'entities'} WHERE tenant_id=? AND id=?`).get(scope.tenantId, result.id);
+    const row = prepareRead(`SELECT * FROM ${page ? 'materialized_pages' : 'entities'} WHERE tenant_id=? AND id=?`).get(scope.tenantId, result.id);
     return row && (page ? materializedPageVisible(scope, row) : entityVisible(scope, row));
   }) };
   // Research retains the earlier question for retrieval, while the latest turn
@@ -689,7 +732,7 @@ export function answerFromSearch(query: string, scope: EffectiveScope, retrieved
   const contextTerms = questionTurns.length > 1 ? questionTerms(questionTurns[0]) : [];
   // Only visible, resolved entity aliases can stand in for a question's subject.
   const aliases=search.plan.entityIds.flatMap(entityId=>{
-    const entity=getDb().prepare('SELECT name,aliases_json FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId,entityId) as {name:string;aliases_json:string}|undefined;
+    const entity=prepareRead('SELECT name,aliases_json FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId,entityId) as {name:string;aliases_json:string}|undefined;
     return entity?[[entity.name,...JSON.parse(entity.aliases_json) as string[]].map(normalizeText)]:[];
   });
   const equivalents:Record<string,string[]>={search:['검색'],quality:['품질'],권한:['acl']};

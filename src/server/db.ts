@@ -1,10 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import { config } from './config.js';
 import { sha256 } from './id.js';
 
 let database: DatabaseSync | undefined;
+const preparedReads=new Map<string,StatementSync>();
 
 const schema = `
 PRAGMA journal_mode = WAL;
@@ -297,6 +298,9 @@ CREATE TABLE IF NOT EXISTS source_provenance (
   updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_source_provenance_document ON source_provenance(tenant_id,document_id);
+CREATE INDEX IF NOT EXISTS idx_source_provenance_published ON source_provenance(tenant_id,published_at);
+CREATE INDEX IF NOT EXISTS idx_source_provenance_valid_from ON source_provenance(tenant_id,valid_from);
+CREATE INDEX IF NOT EXISTS idx_source_provenance_valid_to ON source_provenance(tenant_id,valid_to);
 CREATE TABLE IF NOT EXISTS source_imports (
   tenant_id TEXT NOT NULL,
   version_id TEXT NOT NULL,
@@ -1684,6 +1688,7 @@ CREATE INDEX IF NOT EXISTS idx_fragments_tenant_recent ON fragments(tenant_id, c
 CREATE INDEX IF NOT EXISTS idx_fragments_tenant_id ON fragments(tenant_id, id);
 CREATE INDEX IF NOT EXISTS idx_fragments_project_recent ON fragments(tenant_id, project_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_fragments_document ON fragments(tenant_id, document_id);
+CREATE INDEX IF NOT EXISTS idx_fragments_version ON fragments(tenant_id, version_id, security_label);
 CREATE INDEX IF NOT EXISTS idx_evidence_fragment ON evidence(tenant_id, fragment_id);
 CREATE INDEX IF NOT EXISTS idx_evidence_document ON evidence(tenant_id, document_id);
 CREATE INDEX IF NOT EXISTS idx_fragments_scope_recent ON fragments(tenant_id, collection_id, security_label, created_at DESC);
@@ -2217,8 +2222,20 @@ export function getDb(): DatabaseSync {
 }
 
 export function closeDb(): void {
+  preparedReads.clear();
   database?.close();
   database = undefined;
+}
+
+/** Reuse compiled SELECTs, never their rows or authorization verdicts. */
+export function prepareRead(sql:string):StatementSync {
+  const db=getDb();
+  if(!/^\s*SELECT\b/iu.test(sql))throw new Error('PREPARED_READ_REQUIRES_SELECT');
+  const existing=preparedReads.get(sql);
+  if(existing){preparedReads.delete(sql);preparedReads.set(sql,existing);return existing;}
+  const statement=db.prepare(sql);preparedReads.set(sql,statement);
+  if(preparedReads.size>256)preparedReads.delete(preparedReads.keys().next().value!);
+  return statement;
 }
 
 export function resetDbForTests(databasePath: string): void {

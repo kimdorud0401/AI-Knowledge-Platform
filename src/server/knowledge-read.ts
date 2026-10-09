@@ -1,0 +1,109 @@
+import {getDb} from './db.js';
+import type {DatabaseSync,StatementSync} from 'node:sqlite';
+import {config} from './config.js';
+
+interface ReadContext {
+  tenantId:string; db:DatabaseSync; entries:Map<string,unknown>; generation:number; depth:number;
+  snapshot:boolean;
+  changeQuery:StatementSync; versionQuery:StatementSync; boundaryQuery:StatementSync;
+  changes:unknown; version:unknown; realm:string; checkedAt:number; expiresAt:number;
+}
+// Only a synchronous read owns this context. It never survives an await or a
+// request boundary, and contains no application-wide authorization cache.
+let context:ReadContext|undefined;
+const copy=<T>(value:T):T=>{
+  if(value===null||typeof value!=='object')return value;
+  const prototype=Object.getPrototypeOf(value);
+  // SQLite rows contain scalar values. Copy those cheaply; nested application
+  // objects still require a deep copy so callers cannot mutate a saved result.
+  if((prototype===Object.prototype||prototype===null)&&Object.values(value).every(item=>item===null||typeof item!=='object'))return {...value};
+  return structuredClone(value);
+};
+
+function refresh(state:ReadContext):void {
+  const changes=state.snapshot?0:state.changeQuery.get()!.value,version=state.snapshot?0:state.versionQuery.get()!.data_version,now=Date.now();
+  const realm=JSON.stringify([config.authMode,config.oidcIssuer,config.oidcAudience]);
+  if(changes!==state.changes||version!==state.version||realm!==state.realm||now>=state.expiresAt||now<state.checkedAt) {
+    state.entries.clear();state.generation++;state.changes=changes;state.version=version;
+    state.realm=realm;
+    const at=new Date(now).toISOString();
+    const boundary=state.boundaryQuery.get(state.tenantId,at,state.tenantId,at,state.tenantId,at)?.value;
+    const parsed=boundary?Date.parse(String(boundary)):Number.POSITIVE_INFINITY;
+    state.expiresAt=Number.isNaN(parsed)?now:parsed;
+  }
+  state.checkedAt=now;
+}
+
+/** Reuse a pure read only while the DB, scope/inputs and source time window agree. */
+export function memoKnowledgeRead<T>(tenantId:string,namespace:string,inputs:unknown,read:()=>T):T {
+  const state=context;
+  // A savepoint rollback does not change total_changes(); never memoize inside
+  // a write transaction, including nested savepoints owned by other services.
+  if(!state||state.tenantId!==tenantId||state.db.isTransaction&&!state.snapshot)return read();
+  const key=namespace+'\0'+JSON.stringify(inputs);
+  const compute=()=>{
+    if(state.entries.has(key))return copy(state.entries.get(key)) as T;
+    const result=read();
+    if(state.entries.size<8192)state.entries.set(key,copy(result));
+    return result;
+  };
+  // A nested pure computation shares the outer checkpoint. A concurrent write
+  // or source expiry invalidates the entire computation before its result can
+  // escape, then retries against fresh data. Continuous changes fail closed.
+  if(state.depth)return compute();
+  for(let attempt=0;attempt<3;attempt++) {
+    refresh(state);const generation=state.generation;
+    state.depth++;
+    let result:T;
+    try{result=compute();}finally{state.depth--;}
+    refresh(state);
+    if(state.generation===generation)return result;
+  }
+  throw new Error('KNOWLEDGE_READ_CHANGED');
+}
+
+/** Nested scopes keep their own keys; local/external writes invalidate all saved reads. */
+export function withKnowledgeRead<T>(tenantId:string,read:()=>T):T {
+  return readContext(tenantId,read,false);
+}
+function readContext<T>(tenantId:string,read:()=>T,snapshot:boolean):T {
+  if(context?.tenantId===tenantId)return read();
+  const previous=context,db=getDb();
+  context={tenantId,db,snapshot,entries:new Map(),generation:0,depth:0,changes:undefined,version:undefined,realm:'',checkedAt:Date.now(),expiresAt:0,
+    changeQuery:db.prepare('SELECT total_changes() AS value'),versionQuery:db.prepare('PRAGMA data_version'),
+    boundaryQuery:db.prepare(`SELECT min(boundary) AS value FROM (
+      SELECT min(published_at) AS boundary FROM source_provenance WHERE tenant_id=? AND published_at>?
+      UNION ALL SELECT min(valid_from) FROM source_provenance WHERE tenant_id=? AND valid_from>?
+      UNION ALL SELECT min(valid_to) FROM source_provenance WHERE tenant_id=? AND valid_to>?)`)};
+  try {
+    if(snapshot)refresh(context);
+    const result=read();
+    if(result&&typeof(result as {then?:unknown}).then==='function')throw new Error('KNOWLEDGE_READ_MUST_BE_SYNCHRONOUS');
+    if(snapshot){refresh(context);if(context.generation!==1)throw new Error('KNOWLEDGE_READ_CHANGED');}
+    return result;
+  }finally {context=previous;}
+}
+
+/** One coherent read-only SQLite snapshot; recheck external commits before returning. */
+export function withKnowledgeSnapshot<T>(tenantId:string,read:()=>T,onRetry:()=>void):T {
+  const db=getDb();
+  if(db.isTransaction||context)return withKnowledgeRead(tenantId,read);
+  const version=db.prepare('PRAGMA data_version'),queryOnly=Number(db.prepare('PRAGMA query_only').get()!.query_only);
+  try {
+    db.exec('PRAGMA query_only=ON');
+    for(let attempt=0;attempt<3;attempt++) {
+      const before=version.get()!.data_version;
+      db.exec('BEGIN');
+      let result:T;
+      try {result=readContext(tenantId,read,true);db.exec('COMMIT');}
+      catch(error) {
+        if(db.isTransaction)db.exec('ROLLBACK');
+        if(error instanceof Error&&error.message==='KNOWLEDGE_READ_CHANGED'){onRetry();continue;}
+        throw error;
+      }
+      if(version.get()!.data_version===before)return result;
+      onRetry();
+    }
+    throw new Error('KNOWLEDGE_READ_CHANGED');
+  } finally {db.exec(queryOnly?'PRAGMA query_only=ON':'PRAGMA query_only=OFF');}
+}

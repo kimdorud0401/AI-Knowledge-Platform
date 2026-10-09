@@ -1,5 +1,5 @@
 import { config } from './config.js';
-import { getDb, transaction } from './db.js';
+import { getDb, transaction, prepareRead } from './db.js';
 import { nowIso, sha256 } from './id.js';
 import { canonicalJson } from './supplychain.js';
 import { appendAudit } from './audit.js';
@@ -35,7 +35,7 @@ export function assertPackageAdministrator(principal: Principal, tenantId: strin
 
 /** The snapshot is an additional document restriction, independent of any live connector. */
 export function packageDocumentReadable(tenantId: string, documentId: string, principalId: string): boolean {
-  const row = getDb().prepare('SELECT identity_realm,principals_json FROM package_document_access WHERE tenant_id=? AND document_id=?')
+  const row = prepareRead('SELECT identity_realm,principals_json FROM package_document_access WHERE tenant_id=? AND document_id=?')
     .get(tenantId, documentId) as Row | undefined;
   if (!row) return true;
   try {return row.identity_realm === packageIdentityRealm() && JSON.parse(row.principals_json).includes(principalId);} catch {return false;}

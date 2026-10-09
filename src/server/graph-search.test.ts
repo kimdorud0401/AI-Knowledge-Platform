@@ -6,11 +6,19 @@ import {id,nowIso,sha256} from './id.js';
 import {adapterRegistry} from './adapters.js';
 import {AuthorizationService} from './authz.js';
 import {ingestDocument} from './ingest.js';
-import {answerQuestion,searchKnowledge,visibleFragmentRows} from './search.js';
+import {answerQuestion,searchKnowledge,visibleFragmentRows,buildQueryPlan} from './search.js';
 import type {Principal} from '../shared/types.js';
 import {buildContextPack} from './context-pack.js';
 
 type Row = Record<string,any>;
+it('searches an empty tenant before its lazy ontology baseline exists',()=>{
+  const tenantId=id('empty_search');
+  const scope=AuthorizationService.resolveScope({tenantId,principalId:'reader',displayName:'Reader',roles:['employee'],collectionIds:[],projectIds:[],clearance:'internal',locale:'en'});
+  expect(getDb().prepare('SELECT 1 FROM ontology_versions WHERE tenant_id=?').get(tenantId)).toBeUndefined();
+  expect(searchKnowledge('new knowledge',scope).results).toEqual([]);
+  expect(getDb().prepare('SELECT 1 FROM ontology_versions WHERE tenant_id=?').get(tenantId)).toBeTruthy();
+});
+
 async function fixture() {
   const tenantId=id('graph_tenant'),collectionId=id('graph_collection'),alias='GJQXZ',db=getDb();
   const principal:Principal={tenantId,principalId:'reader',displayName:'Reader',roles:['employee','knowledge-curator'],collectionIds:[collectionId],projectIds:[],clearance:'internal',locale:'en-US'};
@@ -64,6 +72,36 @@ it('retrieves the relation own evidence even when neither endpoint uses that doc
   f.db.prepare('UPDATE relations SET evidence_id=? WHERE id=?').run(proof.id,f.edge);
   const result=searchKnowledge(f.alias,f.scope,{type:'fragment',noCache:true});
   expect(result.results.find(row=>row.documentId===source.documentId)).toMatchObject({matchedBy:expect.arrayContaining(['graph']),evidence:{evidenceId:proof.id}});
+});
+
+it('keeps separate named roots in comparisons while ignoring an alias nested inside a longer name',async()=>{
+  const f=await fixture();
+  for(const [entityId,alias] of [[f.root,'North Bridge'],[f.target,'Bridge'],[f.target,'South']])
+    f.db.prepare('INSERT INTO entity_aliases(tenant_id,entity_id,alias,normalized_alias) VALUES(?,?,?,?)').run(f.tenantId,entityId,alias,alias.toLowerCase().replace(/\s/gu,''));
+  expect(buildQueryPlan('North Bridge System',f.scope).entityIds).toEqual([f.root]);
+  expect(buildQueryPlan('North Bridge는 System',f.scope).entityIds).toEqual([f.root]);
+  expect(new Set(buildQueryPlan('Compare North Bridge and South System',f.scope).entityIds)).toEqual(new Set([f.root,f.target]));
+  expect(new Set(buildQueryPlan('North Bridge and Bridge System',f.scope).entityIds)).toEqual(new Set([f.root,f.target]));
+});
+
+it('collects two-hop evidence for an explicit alias without mixing unrelated class instances or crossing a hidden middle',async()=>{
+  const f=await fixture(),end=id('end'),otherRoot=id('other'),otherEnd=id('other');
+  for(const entityId of [end,otherRoot,otherEnd]) f.db.prepare(`INSERT INTO entities(id,tenant_id,type,name,aliases_json,status,security_label,created_at,updated_at)
+    VALUES(?,?,'System',?,'[]','published','internal',?,?)`).run(entityId,f.tenantId,entityId,nowIso(),nowIso());
+  const second=await ingestDocument({...f.input,title:'Second connection',buffer:Buffer.from('A separate inspection establishes the upstream connection.')});
+  const unrelated=await ingestDocument({...f.input,title:'Unrelated connection',buffer:Buffer.from('This inspection belongs to a different topology.')});
+  const anchor=(documentId:string)=>String(f.db.prepare('SELECT id FROM evidence WHERE tenant_id=? AND document_id=? LIMIT 1').get(f.tenantId,documentId)!.id);
+  for(const [source,target,evidence] of [[f.target,end,anchor(second.documentId)],[otherRoot,otherEnd,anchor(unrelated.documentId)]])
+    f.db.prepare(`INSERT INTO relations(id,tenant_id,source_id,target_id,type,label,confidence,status,extractor_version,evidence_id,security_label,created_at)
+      VALUES(?,?,?,?,'USES','reviewed connection',1,'approved','reviewed-test@1',?,'internal',?)`).run(id('rel'),f.tenantId,source,target,evidence,nowIso());
+  noise(f,245);
+  const run=()=>searchKnowledge(f.alias+' System',f.scope,{type:'fragment',noCache:true});
+  const result=run();
+  expect(result.plan.entityIds).toEqual([f.root]);
+  const graphDocs=result.results.filter(row=>row.matchedBy.includes('graph')).map(row=>row.documentId);
+  expect(graphDocs).toContain(second.documentId);expect(graphDocs).not.toContain(unrelated.documentId);
+  f.db.prepare("UPDATE entities SET security_label='restricted' WHERE id=?").run(f.target);
+  expect(run().results.filter(row=>row.matchedBy.includes('graph')).map(row=>row.documentId)).not.toContain(second.documentId);
 });
 
 it('returns the actual relation anchor rather than a different anchor from the same fragment',async () => {

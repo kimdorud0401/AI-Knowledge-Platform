@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Request } from 'express';
 import type { EffectiveScope, Principal, SecurityLabel } from '../shared/types.js';
-import { getDb } from './db.js';
+import { prepareRead } from './db.js';
 import { packageDocumentReadable, packageIdentityRealm } from './package-access.js';
 import { assertTenantActive } from './tenant-access.js';
 import { verifiedSourcePushdown, verifiedSourceReadable } from './source-lineage.js';
@@ -38,7 +38,7 @@ export class AuthorizationService {
   static resolveScope(principal: Principal): EffectiveScope {
     assertTenantActive(principal.tenantId);
     const collections = principal.collectionIds.includes('*') && principal.roles.includes('admin')
-      ? (getDb().prepare('SELECT id FROM collections WHERE tenant_id = ? ORDER BY id').all(principal.tenantId) as Array<{ id: string }>).map((row) => row.id)
+      ? (prepareRead('SELECT id FROM collections WHERE tenant_id = ? ORDER BY id').all(principal.tenantId) as Array<{ id: string }>).map((row) => row.id)
       : principal.collectionIds.filter((id) => id !== '*');
     const normalized = {
       tenantId: principal.tenantId,
@@ -90,7 +90,7 @@ export class AuthorizationService {
       if (resource.projectId && !scope.pushdown.projectIds.includes('*') && !scope.pushdown.projectIds.includes(resource.projectId)) return false;
       if (resource.status && !scope.pushdown.statuses.includes(resource.status)) return false;
       if (resource.resourceId && resource.resourceType?.toLocaleLowerCase() === 'document') {
-        const acl = getDb().prepare(`SELECT
+        const acl = prepareRead(`SELECT
             EXISTS (
               SELECT 1 FROM connector_items ci
               WHERE ci.tenant_id = ? AND ci.document_id = ? AND ci.permission_managed = 1

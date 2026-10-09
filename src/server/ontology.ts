@@ -3,12 +3,13 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import { appendAudit } from './audit.js';
 import { createApproval, getApproval, markApprovalExecuted } from './approvals.js';
 import { config } from './config.js';
-import { getDb, transaction } from './db.js';
+import { getDb, transaction, prepareRead } from './db.js';
 import { id, nowIso, sha256 } from './id.js';
 import type { Principal } from '../shared/types.js';
 import {isDeepStrictEqual} from 'node:util';
 import {ontologyPropertyTypes,matchesOntologyPropertyType} from '../shared/ontology-property-types.js';
 import {entityWithProperties} from './entity-properties.js';
+import {memoKnowledgeRead} from './knowledge-read.js';
 
 type JsonRecord = Record<string, unknown>;
 export type OntologyItem = string | JsonRecord;
@@ -355,7 +356,7 @@ function serializeVersion(row: OntologyVersionRow): JsonRecord {
 }
 
 function currentVersionRow(tenantId: string): OntologyVersionRow {
-  let row = getDb().prepare('SELECT * FROM ontology_versions WHERE tenant_id = ? AND is_current = 1')
+  let row = prepareRead('SELECT * FROM ontology_versions WHERE tenant_id = ? AND is_current = 1')
     .get(tenantId) as OntologyVersionRow | undefined;
   if (row) return row;
   const createdAt = nowIso();
@@ -375,6 +376,9 @@ function currentVersionRow(tenantId: string): OntologyVersionRow {
   return row || getDb().prepare('SELECT * FROM ontology_versions WHERE tenant_id = ? AND is_current = 1')
     .get(tenantId) as OntologyVersionRow;
 }
+
+/** Initialize the lazy baseline before entering a read-only search snapshot. */
+export function ensureOntologyBaseline(tenantId:string):void {currentVersionRow(tenantId);}
 
 function ensureOntologyPack(
   tenantId: string,
@@ -1202,9 +1206,11 @@ export function getOntologyPack(tenantId: string, packageId: string): JsonRecord
 }
 
 export function activeOntologyPackForCollection(tenantId: string, collectionId: string): string | undefined {
-  const rows = getDb().prepare(`SELECT id FROM ontology_packs WHERE tenant_id = ? AND collection_id = ?
+  return memoKnowledgeRead(tenantId,'active-ontology-pack',collectionId,()=>{
+  const rows = prepareRead(`SELECT id FROM ontology_packs WHERE tenant_id = ? AND collection_id = ?
     AND status = 'active' ORDER BY updated_at DESC, id`).all(tenantId, collectionId) as Array<{ id: string }>;
   return rows.length === 1 ? rows[0].id : undefined;
+  });
 }
 
 export function applyOntologyPackImport(
@@ -1463,6 +1469,9 @@ export function rollbackOntology(
 }
 
 export function getEffectiveOntology(tenantId: string, packageId?: string): JsonRecord & OntologyState {
+  return memoKnowledgeRead(tenantId,'effective-ontology',packageId,()=>getEffectiveOntologyUncached(tenantId,packageId));
+}
+function getEffectiveOntologyUncached(tenantId: string, packageId?: string): JsonRecord & OntologyState {
   const current = currentVersionRow(tenantId);
   const tenantState = parseState(current.state_json);
   const pack = packageId

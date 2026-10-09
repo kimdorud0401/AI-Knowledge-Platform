@@ -76,3 +76,52 @@ it('requires acknowledgement for deletion and submits only the selected entry',a
   expect(mutations).toHaveLength(1);expect(JSON.parse(String(mutations[0].body)).action).toBe('delete_source');
   expect(vi.mocked(api).mock.calls.find(([,options])=>options?.method)?.[0]).toBe('/api/v1/bundled-packs/world-history/entries/equipment/operations');
 });
+
+const mergePlan={revision:detail.revision,conflicts:1,coarse:false,fields:{
+  title:{chunks:[{kind:'unchanged',base:'장비 기준',current:'장비 기준',available:'장비 기준',value:'장비 기준'}],conflicts:0,merged:'장비 기준',coarse:false},
+  markdown:{chunks:[{kind:'conflict',id:'markdown-1',base:'점검 간격 7일\n',current:'점검 간격 10일\n',available:'점검 간격 14일\n'},
+    {kind:'current',base:'기본 메모',current:'사용자 현장 메모',available:'기본 메모',value:'사용자 현장 메모'}],conflicts:1,merged:null,coarse:false}
+}};
+it('previews without writing, resolves conflicts and preserves retry keys and independent notes in the merge UI',async()=>{
+  const writes:RequestInit[]=[];
+  vi.mocked(api).mockImplementation(async(url,options)=>{
+    if(options?.method){writes.push(options);throw new Error('응답 연결이 끊겼습니다.');}
+    if(url.endsWith('/merge'))return mergePlan;
+    return url==='/api/v1/bundled-packs'?{packs:[pack]}:url.endsWith('/entries/equipment')?detail:{entries:[entry],cursor:null};
+  });
+  await act(async()=>root.render(React.createElement(BundledPacksView,{onEdit:vi.fn()})));
+  await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="기본 자료 목록"] button')!.click());
+  await select('기본 자료 처리 방법','merge_source');await reason('사용자 메모를 보존하며 배포 내용을 병합합니다.');
+  expect(writes).toHaveLength(0);expect(button('사용자 수정과 병합').disabled).toBe(true);
+  expect(host.textContent).toContain('선택할 충돌 1건');
+  await select('markdown-1 해결 방법','available');
+  expect(button('사용자 수정과 병합').disabled).toBe(false);expect(host.textContent).toContain('점검 간격 14일\n사용자 현장 메모');
+  await act(async()=>host.querySelector('form')!.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+  expect(host.textContent).toContain('응답 연결이 끊겼습니다.');
+  await act(async()=>host.querySelector('form')!.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+  expect(writes).toHaveLength(2);expect(writes[0].body).toBe(writes[1].body);expect(writes[0].headers).toEqual(writes[1].headers);
+  expect(JSON.parse(String(writes[0].body))).toMatchObject({action:'merge_source',revision:detail.revision,resolutions:{'markdown-1':{choice:'available'}}});
+  await select('markdown-1 해결 방법','manual');
+  const editor=host.querySelector<HTMLTextAreaElement>('[aria-label="markdown-1 합친 내용"]')!;
+  await act(async()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value')!.set!.call(editor,'현장 조건에 따른 점검\n');editor.dispatchEvent(new Event('input',{bubbles:true}));});
+  expect(host.textContent).toContain('현장 조건에 따른 점검\n사용자 현장 메모');
+  await act(async()=>host.querySelector('form')!.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+  expect(JSON.parse(String(writes[2].body))).toMatchObject({resolutions:{'markdown-1':{choice:'manual',text:'현장 조건에 따른 점검\n'}}});
+  expect(JSON.parse(String(writes[2].body)).request_key).not.toBe(JSON.parse(String(writes[0].body)).request_key);
+});
+
+it('blocks an outdated merge preview and does not reuse choices when switching operations',async()=>{
+  let fetchCount=0;
+  vi.mocked(api).mockImplementation(async(url)=>{
+    if(url.endsWith('/merge'))return {...mergePlan,revision:++fetchCount===1?'b'.repeat(64):detail.revision};
+    return url==='/api/v1/bundled-packs'?{packs:[pack]}:url.endsWith('/entries/equipment')?detail:{entries:[entry],cursor:null};
+  });
+  await act(async()=>root.render(React.createElement(BundledPacksView,{onEdit:vi.fn()})));
+  await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="기본 자료 목록"] button')!.click());
+  await select('기본 자료 처리 방법','merge_source');await reason('최신 비교 기준으로 병합 결과를 검토합니다.');
+  expect(host.textContent).toContain('비교 중 자료가 변경되었습니다');expect(button('사용자 수정과 병합').disabled).toBe(true);
+  await select('기본 자료 처리 방법','keep_current');await select('기본 자료 처리 방법','merge_source');
+  await select('markdown-1 해결 방법','current');expect(button('사용자 수정과 병합').disabled).toBe(false);
+  await select('기본 자료 처리 방법','keep_current');await select('기본 자료 처리 방법','merge_source');
+  expect(button('사용자 수정과 병합').disabled).toBe(true);expect(host.textContent).toContain('선택할 충돌 1건');
+});

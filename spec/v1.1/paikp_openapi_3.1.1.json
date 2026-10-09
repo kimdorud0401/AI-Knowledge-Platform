@@ -15413,8 +15413,8 @@
       ],
       "post": {
         "operationId": "operateBundledEntry",
-        "summary": "Explicit human-curator source install, update, restore, defer or deletion; preserves existing Wiki and unreviewed provenance",
-        "description": "Requires the revision from the current comparison. Recheck current user, ACL, source and Wiki inside the ingest transaction; request_key replays the same committed result. New Wiki pages remain drafts. Conflicts return 409. A generic ingest retry cannot bypass this operation.",
+        "summary": "Human-curator source install, update, three-way merge, restore, defer or deletion",
+        "description": "Requires the revision from the current comparison. Recheck current user, ACL, source and Wiki inside the ingest transaction; request_key replays the same committed result. New Wiki pages remain drafts. Conflicts return 409. A generic ingest retry cannot bypass this operation. merge_source uses the last accepted upstream release, immutable UTF-8 source bytes and the new release. Resolve every overlapping edit in resolutions; independent edits survive. It does not verify facts or publish Wiki. The accepted upstream baseline advances separately from the merged local document. No usable baseline, deletion, changed original hash or revision conflict prevents merging. Sources are bounded to 1,000,000 UTF-16 code units and titles to 500; large line comparisons fall back to conservative coarse conflicts. Existing Wiki content is preserved. This endpoint remains human-curator only; Agent fact-checked knowledge proposals use the knowledge change API.",
         "requestBody": {
           "required": true,
           "content": {
@@ -15434,6 +15434,7 @@
                     "enum": [
                       "install_source",
                       "update_source",
+                      "merge_source",
                       "restore_source",
                       "keep_current",
                       "delete_source"
@@ -15451,8 +15452,39 @@
                   "request_key": {
                     "type": "string",
                     "pattern": "^[\\w.:-]{8,128}$"
+                  },
+                  "resolutions": {
+                    "type": "object",
+                    "maxProperties": 1000,
+                    "propertyNames": {
+                      "pattern": "^(?:title|markdown)-[1-9]\\d{0,5}$"
+                    },
+                    "additionalProperties": {
+                      "$ref": "#/components/schemas/BundledMergeResolution"
+                    }
                   }
-                }
+                },
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "action": {
+                          "const": "merge_source"
+                        }
+                      },
+                      "required": [
+                        "action"
+                      ]
+                    },
+                    "else": {
+                      "not": {
+                        "required": [
+                          "resolutions"
+                        ]
+                      }
+                    }
+                  }
+                ]
               }
             }
           }
@@ -15495,6 +15527,72 @@
                     "created_at": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "merge": {
+                      "type": "object",
+                      "description": "Only present for merge_source. Records choices and content hashes. Manual source text stays in the ACL-checked document version, never in receipt/history metadata.",
+                      "properties": {
+                        "algorithm": {
+                          "const": "bounded-line-merge@1"
+                        },
+                        "baseline_hash": {
+                          "type": "string"
+                        },
+                        "available_hash": {
+                          "type": "string"
+                        },
+                        "result_hash": {
+                          "type": "string"
+                        },
+                        "resolutions": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "choice"
+                                ],
+                                "properties": {
+                                  "choice": {
+                                    "enum": [
+                                      "current",
+                                      "available"
+                                    ]
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "choice",
+                                  "text_hash",
+                                  "characters"
+                                ],
+                                "properties": {
+                                  "choice": {
+                                    "const": "manual"
+                                  },
+                                  "text_hash": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9]{64}$"
+                                  },
+                                  "characters": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1000000
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "fact_verified": {
+                          "const": false
+                        }
+                      }
                     }
                   }
                 }
@@ -17721,6 +17819,53 @@
         ],
         "description": "사람 소유자 또는 이 실행을 시작한 workflows:execute Agent 연결로 요청합니다. 다른 연결의 실행을 대신 재개·취소할 수 없습니다. 현재 권한과 고정 정의를 다시 검사합니다. 취소는 이미 발생한 외부 변경의 자동 복구를 의미하지 않습니다."
       }
+    },
+    "/bundled-packs/{key}/entries/{entryKey}/merge": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "key",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "path",
+          "name": "entryKey",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "previewBundledSourceMerge",
+        "summary": "Read-only three-way source merge preview for a human knowledge curator",
+        "description": "Checks current source and historical version access. No database or source mutation. Revision binds current source title/version/hash, Wiki, release baseline, available release and scope. Missing trustworthy baselines and deleted entries cannot be merged. Retains exact UTF-8 bytes including CRLF and a BOM. Large comparisons use coarse conflicts instead of guessing.",
+        "responses": {
+          "200": {
+            "description": "Merge plan and conflict IDs. No factual verification is implied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BundledSourceMergePlan"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid scope, permission, cursor or unavailable resource",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -19572,7 +19717,10 @@
                 "attempt_history": {
                   "type": "array",
                   "maxItems": 10,
-                  "items": { "type": "object", "additionalProperties": true },
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
                   "description": "각 시도의 task_id, 시도 번호, 완료 시각과 실패 코드. 재시도 작업의 retry_of는 이전 작업을 가리킨다."
                 }
               }
@@ -19621,7 +19769,10 @@
           },
           "pending_retries": {
             "type": "array",
-            "items": { "type": "object", "additionalProperties": true },
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
             "description": "재시도 대기 단계. retry_at, next_attempt, failure_code와 앞선 시도 이력을 포함하며 실행 전체는 running이다."
           },
           "pending_waits": {
@@ -19803,6 +19954,215 @@
               "null"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "BundledMergeResolution": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "choice"
+            ],
+            "properties": {
+              "choice": {
+                "enum": [
+                  "current",
+                  "available"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "choice",
+              "text"
+            ],
+            "properties": {
+              "choice": {
+                "const": "manual"
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 1000000
+              }
+            }
+          }
+        ]
+      },
+      "BundledMergeChunk": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "base",
+          "current",
+          "available"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "unchanged",
+              "current",
+              "available",
+              "both",
+              "conflict"
+            ]
+          },
+          "base": {
+            "type": "string"
+          },
+          "current": {
+            "type": "string"
+          },
+          "available": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "BundledTextMerge": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "chunks",
+          "conflicts",
+          "merged",
+          "coarse"
+        ],
+        "properties": {
+          "chunks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BundledMergeChunk"
+            }
+          },
+          "conflicts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "merged": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "coarse": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BundledSourceMergePlan": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "revision",
+          "baseline_hash",
+          "available_hash",
+          "algorithm",
+          "baseline",
+          "current",
+          "available",
+          "fields",
+          "conflicts",
+          "coarse",
+          "wiki_preserved",
+          "fact_verified"
+        ],
+        "properties": {
+          "revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "baseline_hash": {
+            "type": "string"
+          },
+          "available_hash": {
+            "type": "string"
+          },
+          "algorithm": {
+            "const": "bounded-line-merge@1"
+          },
+          "baseline": {
+            "type": "object",
+            "required": [
+              "title",
+              "markdown"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "markdown": {
+                "type": "string"
+              }
+            }
+          },
+          "current": {
+            "type": "object",
+            "required": [
+              "title",
+              "markdown"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "markdown": {
+                "type": "string"
+              }
+            }
+          },
+          "available": {
+            "type": "object",
+            "required": [
+              "title",
+              "markdown"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "markdown": {
+                "type": "string"
+              }
+            }
+          },
+          "fields": {
+            "type": "object",
+            "required": [
+              "title",
+              "markdown"
+            ],
+            "properties": {
+              "title": {
+                "$ref": "#/components/schemas/BundledTextMerge"
+              },
+              "markdown": {
+                "$ref": "#/components/schemas/BundledTextMerge"
+              }
+            }
+          },
+          "conflicts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "coarse": {
+            "type": "boolean"
+          },
+          "wiki_preserved": {
+            "const": true
+          },
+          "fact_verified": {
+            "const": false
           }
         }
       }

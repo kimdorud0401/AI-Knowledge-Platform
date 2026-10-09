@@ -39,7 +39,7 @@ function inspect(scope: EffectiveScope, row: Row): { view: Row; document?: Row; 
     update_available:row.installed_hash !== row.available_hash,update_deferred:row.reviewed_hash === row.available_hash,new_entry:!row.installed_document_version,
     source_deleted:document?.status === 'deleted',
     revision:sha256(JSON.stringify([scope.aclFingerprint,row.installed_hash,row.available_hash,row.reviewed_hash,row.state,row.installed_document_version,row.installed_page_hash,
-      document?.current_version,document?.status,document?.content_hash,destination.collection_id,destination.project_id,document?.security_label,page&&bundledPageHash(page)]))}};
+      row.source_baseline_json,document?.title,document?.mime_type,document?.current_version,document?.status,document?.content_hash,destination.collection_id,destination.project_id,document?.security_label,page&&bundledPageHash(page)]))}};
 }
 /** Internal context for the same ACL-checked entry shown in the review screen. */
 export function getBundledEntryContext(principal: Principal,scope: EffectiveScope,packKey:string,entryKey:string) {

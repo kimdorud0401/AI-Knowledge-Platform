@@ -16,6 +16,7 @@
 .bundled-detail > p { font-size: 13px; line-height: 1.8; }
 .bundled-comparison { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
 .bundled-comparison h4 { margin: 16px 0 10px; font-size: 13px; }
+.bundled-source-title { font-size: 12px; line-height: 1.7; color: var(--ink-soft); overflow-wrap: anywhere; }
 .bundled-detail pre { overflow: auto; max-height: 520px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0; padding: 16px; background: var(--paper); border: 1px solid var(--line); border-radius: 7px; font: 12px/1.9 var(--body); }
 .bundled-detail details { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
 .bundled-detail summary { cursor: pointer; font-size: 13px; font-weight: 600; }
@@ -29,6 +30,13 @@
 .bundled-operation textarea { width: 100%; padding: 12px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--surface); color: var(--ink); resize: vertical; }
 .bundled-operation button[type="submit"] { justify-self: start; }
 .bundled-operation .bundled-delete-confirm { display: flex; align-items: start; gap: 10px; line-height: 1.8; }
+.bundled-merge { min-width: 0; display: grid; gap: 14px; }
+.bundled-merge h5 { font-size: 13px; margin: 16px 0 10px; overflow-wrap: anywhere; }
+.bundled-merge-field > div > b, .bundled-merge-conflict b { font-size: 12px; }
+.bundled-merge-conflict { min-width: 0; margin: 16px 0; padding: 16px; border: 1px solid var(--line-strong); border-radius: 7px; }
+.bundled-merge-conflict legend { font-size: 13px; font-weight: 700; padding: 0 6px; }
+.bundled-merge-conflict label { margin-top: 16px; }
+.bundled-merge-conflict details { margin-top: 0; padding-top: 0; border: 0; }
 .bundled-batch { margin-bottom: 24px; padding: 20px; }
 .bundled-batch > summary { cursor: pointer; font-size: 14px; font-weight: 700; }
 .bundled-batch h3 { font-size: 14px; margin: 20px 0 12px; }

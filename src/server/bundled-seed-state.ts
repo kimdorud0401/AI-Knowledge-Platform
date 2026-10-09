@@ -63,6 +63,11 @@ export function beginBundledEntry(entry: BundledEntry): boolean {
   return transaction((db) => {
     const key = [entry.tenantId, entry.packKey, entry.key];
     const ledger = db.prepare('SELECT * FROM bundled_seed_entries WHERE tenant_id=? AND pack_key=? AND entry_key=?').get(...key) as Row | undefined;
+    // Retain the last accepted upstream bytes, separately from a locally merged version.
+    // Legacy rows can recover this baseline only while their recorded release still matches.
+    if (ledger && !ledger.source_baseline_json && ledger.installed_hash === sha256(ledger.available_json)) {
+      db.prepare('UPDATE bundled_seed_entries SET source_baseline_json=? WHERE tenant_id=? AND pack_key=? AND entry_key=?').run(ledger.available_json,...key);
+    }
     const document = db.prepare('SELECT * FROM documents WHERE tenant_id=? AND id=?').get(entry.tenantId, entry.documentId) as Row | undefined;
     const page = db.prepare('SELECT * FROM materialized_pages WHERE tenant_id=? AND id=?').get(entry.tenantId, entry.pageId) as Row | undefined;
     const availableJson = JSON.stringify({ title: entry.title, markdown: entry.markdown });
@@ -102,7 +107,7 @@ export function completeBundledEntry(entry: BundledEntry): void {
   const document = db.prepare('SELECT current_version FROM documents WHERE tenant_id=? AND id=?').get(entry.tenantId, entry.documentId);
   const page = db.prepare('SELECT * FROM materialized_pages WHERE tenant_id=? AND id=?').get(entry.tenantId, entry.pageId) as Row | undefined;
   if (!document || !page) throw new Error(`Incomplete bundled entry: ${entry.packKey}/${entry.key}`);
-  db.prepare(`UPDATE bundled_seed_entries SET installed_hash=available_hash,installed_document_version=?,installed_page_hash=?,state='installed',updated_at=?
+  db.prepare(`UPDATE bundled_seed_entries SET installed_hash=available_hash,source_baseline_json=available_json,installed_document_version=?,installed_page_hash=?,state='installed',updated_at=?
     WHERE tenant_id=? AND pack_key=? AND entry_key=? AND state='installing'`)
     .run(document.current_version, bundledPageHash(page), nowIso(), entry.tenantId, entry.packKey, entry.key);
   entryEvent(entry.tenantId,entry.packKey,entry.key,'installed',before,

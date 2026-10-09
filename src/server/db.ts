@@ -1704,6 +1704,7 @@ function applyDefensiveMigrations(db: DatabaseSync): void {
   const changeColumns = new Set((db.prepare('PRAGMA table_info(knowledge_changes)').all() as Array<{ name: string }>).map((column) => column.name));
   const bundledColumns = new Set((db.prepare('PRAGMA table_info(bundled_seed_entries)').all() as Array<{name:string}>).map(column=>column.name));
   if (!bundledColumns.has('reviewed_hash')) db.exec('ALTER TABLE bundled_seed_entries ADD COLUMN reviewed_hash TEXT');
+  if (!bundledColumns.has('source_baseline_json')) db.exec('ALTER TABLE bundled_seed_entries ADD COLUMN source_baseline_json TEXT');
   const installationColumns=new Set((db.prepare('PRAGMA table_info(bundled_pack_installations)').all() as Array<{name:string}>).map(column=>column.name));
   if(!installationColumns.has('collection_id'))db.exec('ALTER TABLE bundled_pack_installations ADD COLUMN collection_id TEXT');
   if (!changeColumns.has('task_id')) db.exec('ALTER TABLE knowledge_changes ADD COLUMN task_id TEXT');

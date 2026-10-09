@@ -138,7 +138,17 @@ npm.cmd run verify:agent -- "Atlas 주요 위험"
 - Context Pack과 `knowledge.ask`의 `scope`는 `collection_id`, `ontology_package_id`만 받는다. Wiki/FAQ 초안에도 같은 `scope` 및 원문 문서 ID 배열 `source_ids`를 적용한다. 지원하지 않는 범위는 거절한다.
 - 기존 문서 갱신은 관리자 권한으로 `POST /api/v1/documents/{id}/versions`에 multipart `file`, `base_version`을 보낸다. 같은 변경의 재시도는 새 버전을 만들지 않는다. 다른 변경이 먼저 반영되면 409다. 새 파일을 일반 업로드하는 흐름과 명시적으로 구분한다.
 - 원문 갱신 시 이전 버전은 보존하지만 일반 검색은 현재 버전만 사용한다. 이전 근거를 쓰는 Wiki는 재검증 대상으로 표시하고 관련 Context Pack은 만료한다. 역사 원문은 `/api/v1/documents/{id}/versions/{version}` 또는 `pkp://document/{id}/version/{version}`에서 조회한다.
-- 기본 자료는 새 항목만 최초 설치한다. 설치 이후 재시작은 편집·초안·삭제를 덮어쓰지 않는다. 배포에 포함된 새 내용은 `bundled_seed_entries`의 업데이트 후보로 기록하며, 검증·적용 관리 흐름은 후속 개발 대상이다.
+- 기본 자료는 새 항목만 최초 설치한다. 설치 이후 재시작은 편집·초안·삭제를 덮어쓰지 않는다. 배포에 포함된 새 내용은 업데이트 후보로 기록하며, 지식 관리 화면에서 비교·설치·원문 갱신·복원·보류와 팩 일괄 처리를 제공한다. 원문 병합과 사실 검증의 경계는 아래 설명을 따른다.
+
+#### 기본 자료 원문의 사용자 수정 병합
+
+지식 관리 → 기본 자료 업데이트 → 항목 선택 → **사용자 수정과 병합**에서 마지막으로 수용한 배포본·현재 사용자 원문·새 배포본을 대조한다. 서로 다른 줄의 수정은 함께 보존하고, 겹친 수정은 현재 내용 유지·배포 내용 사용·직접 입력 중 선택한다. 제목도 별도로 비교한다. 마지막 배포본은 병합한 원문과 분리해 저장하므로 다음 배포에서도 개인 메모가 사라지지 않는다.
+
+- 사람 지식 관리자의 `GET /api/v1/bundled-packs/{key}/entries/{entryKey}/merge`는 저장 없이 병합안을 반환한다. `fields.title`과 `fields.markdown`의 `conflict` 구간 ID를 사용한다. 큰 비교는 추측하는 대신 넓은 구간의 충돌로 반환하며 `coarse:true`로 표시한다.
+- 기존 `POST .../operations`에 `action:"merge_source"`, 비교의 `revision`, `reason`, `request_key`, `resolutions`를 제출한다. 예: `"resolutions":{"title-1":{"choice":"current"},"markdown-1":{"choice":"manual","text":"검토한 원문\n"}}`. 충돌이 없으면 빈 객체를 사용한다. 모든 충돌을 해결해야 하며 다른 비교의 ID는 거절한다. `manual`의 빈 문자열은 해당 구간 삭제를 뜻하지만 최종 제목·원문 전체를 비울 수는 없다.
+- UTF-8 Markdown·일반 텍스트의 **원본 파일**을 병합하며, 파서가 정리한 본문을 원본으로 대신하지 않는다. 원문 100만 자, 제목 500자(서버 UTF-16 길이 기준)까지 지원한다. 줄바꿈·BOM을 보존하며 원본 해시가 달라졌거나 신뢰할 수 있는 이전 배포본이 없으면 중단한다. 레거시 기준은 설치 해시와 이전 배포 JSON이 일치할 때만 복구한다.
+- 저장 직전에 현재 계정·권한·원문 버전·제목·Wiki·배포본·기준본을 재확인한다. 버전·병합 기준·처리 영수증·감사는 한 트랜잭션에 저장한다. 같은 요청의 재전송은 기존 결과를 반환한다. 원문 설치/갱신 실패에 대한 일반 수집 작업 재시도로 이 검사를 우회할 수 없다.
+- 병합은 **원문 새 버전 저장**이며 사실 검증 성공 판정이 아니다. 새 버전의 출처 신뢰를 올리지 않고, 기존 Wiki와 사용자 편집은 보존하며 오래된 근거를 재검토 상태로 둔다. Agent는 이 사람 관리 API 대신 `knowledge.propose_change`의 주장·근거 검증 경로를 사용한다. Wiki 자체의 사용자 수정 병합과 검증 통과 배포본의 자동 게시 연결은 아직 남아 있다.
 ## 근거 검증을 통한 지식 변경 (현재 구현)
 
 원격 연결에 `knowledge:propose`를 위임하면 `knowledge.propose_change`와 `knowledge.get_change`를 사용할 수 있다. 대응 REST는 `POST /api/v1/knowledge-changes`, `GET /api/v1/knowledge-changes/{id}`다. 직접 게시 권한을 위임하지 않고 서버의 원문 검사 결과에 따라 자동 반영한다.

@@ -10,20 +10,23 @@ import { getBundledEntryContext, BundledPackReviewError } from './bundled-pack-r
 import { syncCollectionKnowledgePack } from './automatic-knowledge.js';
 import { invalidateSearchCache } from './search.js';
 import { quotaService } from './quota.js';
+import { parseMergeResolutions, previewBundledSourceMerge, resolveBundledSourceMerge } from './bundled-source-merge.js';
+import type { MergeResolution } from '../shared/three-way-merge.js';
 
 type Row=Record<string,any>;
-type Action='install_source'|'update_source'|'restore_source'|'keep_current'|'delete_source';
-interface Operation { action:Action; revision:string; reason:string; request_key:string }
+type Action='install_source'|'update_source'|'merge_source'|'restore_source'|'keep_current'|'delete_source';
+interface Operation { action:Action; revision:string; reason:string; request_key:string; resolutions?:Record<string,MergeResolution> }
 const pending=new Map<string,{hash:string;promise:Promise<Row>}>();
 function fail(code:string,message:string,status=409):never {throw new BundledPackReviewError(code,message,status);}
 function parse(value:unknown):Operation {
   const input=value as Row;
-  if(!input||Array.isArray(input)||Object.keys(input).some(key=>!['action','revision','reason','request_key'].includes(key))
-    || !['install_source','update_source','restore_source','keep_current','delete_source'].includes(input.action)
+  if(!input||Array.isArray(input)||Object.keys(input).some(key=>!['action','revision','reason','request_key',...(input.action==='merge_source'?['resolutions']:[])].includes(key))
+    || !['install_source','update_source','merge_source','restore_source','keep_current','delete_source'].includes(input.action)
     || typeof input.revision!=='string'||!/^[a-f0-9]{64}$/u.test(input.revision)
     || typeof input.request_key!=='string'||!/^[\w.:-]{8,128}$/u.test(input.request_key)
     || typeof input.reason!=='string'||input.reason.trim().length<5||input.reason.length>2000) fail('INVALID_ARGUMENT','변경 종류·기준 버전·요청 키와 5~2,000자의 판단 근거가 필요합니다.',400);
-  return {action:input.action,revision:input.revision,reason:input.reason.trim(),request_key:input.request_key};
+  return {action:input.action,revision:input.revision,reason:input.reason.trim(),request_key:input.request_key,
+    ...(input.action==='merge_source'?{resolutions:parseMergeResolutions(input.resolutions===undefined?{}:input.resolutions)}:{})};
 }
 export function resolveBundledManager(original:Principal):{principal:Principal;scope:EffectiveScope} {
   if(original.agent)fail('CURATOR_REQUIRED','기본 자료 관리는 지식 관리자가 수행해야 합니다.',403);
@@ -59,13 +62,20 @@ export async function operateBundledEntry(original:Principal,packKey:string,entr
     if(completed())fail('OPERATION_ALREADY_COMPLETED','이미 처리한 변경입니다.');
     if(current.view.revision!==input.revision)fail('BUNDLED_REVISION_CONFLICT','원문·Wiki·배포 자료 또는 권한이 변경되었습니다. 최신 비교 내용을 확인하세요.');
     const hasSource=Boolean(current.document&&current.document.status!=='deleted');
-    if(input.action==='install_source'&&current.document || input.action==='update_source'&&!hasSource
+    if(input.action==='install_source'&&current.document || ['update_source','merge_source'].includes(input.action)&&!hasSource
       || input.action==='restore_source'&&current.document?.status!=='deleted' || input.action==='delete_source'&&!hasSource) {
       fail('BUNDLED_ACTION_CONFLICT','현재 설치 상태에 맞는 작업을 선택하세요.');
+    }
+    if(input.action==='merge_source') {
+      // Recheck version ACLs and original bytes at commit, including fragment/provenance restrictions.
+      const plan=previewBundledSourceMerge(currentAuth.principal,currentAuth.scope,packKey,entryKey);
+      if(plan.revision!==input.revision)fail('BUNDLED_REVISION_CONFLICT','병합 기준이 변경되었습니다. 최신 비교 내용을 확인하세요.');
+      resolveBundledSourceMerge(plan,input.resolutions!);
     }
     return current;
   };
   check();
+  const merged=input.action==='merge_source'?resolveBundledSourceMerge(previewBundledSourceMerge(principal,scope,packKey,entryKey),input.resolutions!):undefined;
   const operationId=id('bop'),at=nowIso();
   let outcome:Row|undefined;
   const record=(result?:IngestResult)=>{
@@ -85,8 +95,8 @@ export async function operateBundledEntry(original:Principal,packKey:string,entr
         page=db.prepare('SELECT * FROM materialized_pages WHERE id=?').get(row.page_id) as Row;
         db.prepare('INSERT INTO page_revisions VALUES (?,?,?,?,?,?)').run(id('rev'),scope.tenantId,row.page_id,JSON.stringify(page),scope.principalId,at);
       }
-      state=initial.view.state==='customized'?'customized':'installed';
-      db.prepare(`UPDATE bundled_seed_entries SET installed_hash=available_hash,installed_document_version=?,installed_page_hash=?,reviewed_hash=NULL,state=?,updated_at=?
+      state=initial.view.state==='customized'||merged&&JSON.stringify(merged)!==row.available_json?'customized':'installed';
+      db.prepare(`UPDATE bundled_seed_entries SET installed_hash=available_hash,source_baseline_json=available_json,installed_document_version=?,installed_page_hash=?,reviewed_hash=NULL,state=?,updated_at=?
         WHERE tenant_id=? AND pack_key=? AND entry_key=?`).run(document.current_version,state==='customized'?row.installed_page_hash:bundledPageHash(page),state,at,scope.tenantId,packKey,entryKey);
       syncCollectionKnowledgePack(scope.tenantId,document.collection_id);
     }else if(input.action==='delete_source') {
@@ -96,8 +106,14 @@ export async function operateBundledEntry(original:Principal,packKey:string,entr
     }
     const version=result?Number(db.prepare('SELECT current_version FROM documents WHERE id=?').get(row.document_id)!.current_version):initial.document?.current_version??null;
     outcome={operation_id:operationId,action:input.action,pack_key:packKey,entry_key:entryKey,document_id:row.document_id,version,state,wiki_preserved:Boolean(initial.page),created_at:at};
+    // History/receipts can remain readable after a fragment is restricted. Keep raw
+    // manual text only in the ACL-checked source version, not in these metadata views.
+    if(merged)outcome.merge={algorithm:'bounded-line-merge@1',baseline_hash:initial.row.installed_hash,available_hash:initial.row.available_hash,
+      resolutions:Object.fromEntries(Object.entries(input.resolutions!).map(([key,value])=>[key,value.choice==='manual'
+        ?{choice:'manual',text_hash:sha256(value.text),characters:value.text.length}:{choice:value.choice}])),
+      result_hash:sha256(JSON.stringify(merged)),fact_verified:false};
     db.prepare('INSERT INTO bundled_entry_operations VALUES (?,?,?,?,?,?,?,?)').run(scope.tenantId,scope.principalId,input.request_key,requestHash,packKey,entryKey,JSON.stringify(outcome),at);
-    const after={state,installed_document_version:version,actor_id:scope.principalId,reason:input.reason,available_hash:row.available_hash,operation_id:operationId};
+    const after={state,installed_document_version:version,actor_id:scope.principalId,reason:input.reason,available_hash:row.available_hash,operation_id:operationId,...(merged?{merge:outcome.merge}:{})};
     db.prepare('INSERT INTO bundled_seed_events VALUES (?,?,?,?,?,?,?,?)').run(id('bse'),scope.tenantId,packKey,entryKey,input.action,JSON.stringify(initial.view),JSON.stringify(after),at);
     appendAudit({tenantId:scope.tenantId,principalId:scope.principalId,action:`bundled.${input.action}`,resourceType:'bundled_entry',resourceId:row.document_id,correlationId:operationId,details:{...after,pack_key:packKey,entry_key:entryKey}});
   };
@@ -109,7 +125,7 @@ export async function operateBundledEntry(original:Principal,packKey:string,entr
         record();
       });
       else {
-        const available=JSON.parse(initial.row.available_json);
+        const available=merged||JSON.parse(initial.row.available_json);
         quotaService.enforceStorage(scope.tenantId,Buffer.byteLength(available.markdown)*2);
         await ingestDocument({tenantId:scope.tenantId,principalId:scope.principalId,actingPrincipal:principal,accessScope:scope,
           documentId:initial.row.document_id,expectedVersion:initial.document?.current_version,

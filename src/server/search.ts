@@ -556,7 +556,12 @@ export function searchKnowledge(query: string, scope: EffectiveScope, options: S
   const matchedRows = visibleFragmentRows(scope, options, Math.max(1, matchedIds.length), matchedIds);
   const graph=graphRows(plan,scope,options);
   if(graph.truncated) plan.retrievalWarnings=['GRAPH_RETRIEVAL_LIMIT'];
-  const rows = [...new Map([...recentRows, ...matchedRows,...graph.rows].map((row) => [row.id, row])).values()];
+  // Keep the original text-search anchor when the same fragment is found by
+  // lexical retrieval. A narrow graph passage must not erase its query context.
+  // Graph-only candidates retain the actual relation/representative anchor.
+  const lexicalIds=new Set([...keywordList,...ngramList]);
+  const rows = [...new Map([...recentRows, ...matchedRows,...graph.rows,
+    ...matchedRows.filter(row=>lexicalIds.has(row.id))].map((row) => [row.id, row])).values()];
   const rowById = new Map(rows.map((row) => [row.id, row]));
   const rankedLists = new Map<string, string[]>([
     ['keyword', keywordList],

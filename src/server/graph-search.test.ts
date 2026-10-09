@@ -2,10 +2,11 @@ import {expect,it,vi} from 'vitest';
 import request from 'supertest';
 import {createApp} from './app.js';
 import {getDb,transaction} from './db.js';
-import {id,nowIso} from './id.js';
+import {id,nowIso,sha256} from './id.js';
+import {adapterRegistry} from './adapters.js';
 import {AuthorizationService} from './authz.js';
 import {ingestDocument} from './ingest.js';
-import {searchKnowledge,visibleFragmentRows} from './search.js';
+import {answerQuestion,searchKnowledge,visibleFragmentRows} from './search.js';
 import type {Principal} from '../shared/types.js';
 import {buildContextPack} from './context-pack.js';
 
@@ -32,9 +33,11 @@ function noise(f:Awaited<ReturnType<typeof fixture>>,count:number) {
   transaction(db => {
     for(let n=0;n<count;n++) {
       const doc=id('noise_doc'),version=id('noise_version'),fragment=id('noise_fragment'),evidence=id('noise_evidence');
+      const content=`Unrelated material ${n}.`,contentHash=sha256(content),objectPath=`graph-fixtures/${f.tenantId}/${doc}.md`;
+      adapterRegistry.resolve('objectStore').write(objectPath,Buffer.from(content));
       const at=new Date(Date.now()+n+1000).toISOString();
-      const changes=[{id:doc,title:`Irrelevant ${n}`,content_hash:doc,created_at:at,updated_at:at},
-        {id:version,document_id:doc,content_hash:doc,normalized_content:`Unrelated material ${n}.`,created_at:at},
+      const changes=[{id:doc,title:`Irrelevant ${n}`,content_hash:contentHash,created_at:at,updated_at:at},
+        {id:version,document_id:doc,content_hash:contentHash,object_path:objectPath,normalized_content:content,created_at:at},
         {id:fragment,document_id:doc,version_id:version,content:`Unrelated material ${n}.`,vector_json:'[]',created_at:at},
         {id:evidence,document_id:doc,fragment_id:fragment,quote:`Unrelated material ${n}.`,created_at:at}];
       for(let index=0;index<tables.length;index++) {
@@ -84,6 +87,18 @@ it('does not let thousands of inaccessible relation anchors consume the visible 
   expect(result.results.find(row=>row.documentId===f.source.documentId)?.matchedBy).toContain('graph');
   expect(result.plan.retrievalWarnings).toBeUndefined();
   expect(result.results.every(row=>row.evidence?.evidenceId!==hidden)).toBe(true);
+});
+
+it('preserves the lexical anchor when a narrower graph passage would remove the question subject',async () => {
+  const f=await fixture(),narrow=id('narrow_anchor');
+  f.db.prepare('INSERT INTO entity_aliases(tenant_id,entity_id,alias,normalized_alias) VALUES(?,?,?,?)').run(f.tenantId,f.root,'measured','measured');
+  f.db.prepare(`INSERT INTO evidence SELECT ?,tenant_id,document_id,fragment_id,'seven days',location,confidence,source_authority,security_label,created_at FROM evidence WHERE id=?`).run(narrow,f.proof.id);
+  f.db.prepare('UPDATE relations SET evidence_id=? WHERE id=?').run(narrow,f.edge);
+  const result=searchKnowledge('measured',f.scope,{type:'fragment'}).results.find(row=>row.documentId===f.source.documentId)!;
+  expect(result.matchedBy).toEqual(expect.arrayContaining(['keyword','graph']));
+  expect(result.evidence?.evidenceId).toBe(f.proof.id);
+  expect(answerQuestion('measured',f.scope).answerStatus).not.toBe('insufficient');
+  expect(searchKnowledge(f.alias,f.scope,{type:'fragment'}).results.find(row=>row.documentId===f.source.documentId)?.evidence?.evidenceId).toBe(narrow);
 });
 
 it('invalidates cached graph results and cursor pages after a relation is withdrawn, without an explicit cache clear',async () => {

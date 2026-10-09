@@ -2,6 +2,7 @@ import { assertTenantActive } from './tenant-access.js';
 import { AgentAuthError, agentToolAllowed, assertAgentActive } from './agent-auth.js';
 import { getKnowledgeChange, getKnowledgeChangeTarget, KnowledgeChangeError, submitKnowledgeChange } from './knowledge-changes.js';
 import { FactVerificationError } from './fact-verifier.js';
+import { listGroundingRules, StructuredKnowledgeError } from './structured-knowledge.js';
 import { getSourceProvenance, SourceProvenanceError } from './source-provenance.js';
 import { bindTaskDriver, cancelTask, createTask, getTaskRecord, referencedResourcesVisible, retryTask, taskResult, taskView } from './task-runtime.js';
 import { assertTaskActive, currentTaskId, TaskRuntimeError } from './task-control.js';
@@ -137,11 +138,18 @@ const claimSchema = { type: 'object', additionalProperties: false, required: ['i
     } } },
 } };
 const knowledgeChangeTools: ToolDefinition[] = [
-  { ...gatewayTool('knowledge.get_change_target', '기존 원문·Wiki·FAQ의 현재 내용과 변경 제안에 필요한 기준 revision을 조회합니다.', 'R1', {
-    target_type: {enum: ['wiki', 'faq', 'source']}, target_id: {type: 'string', minLength: 1, maxLength: 150}, session_id: sessionProperty,
+  { ...gatewayTool('knowledge.get_grounding_rules', '사실·관계 자동 반영에 사용할 수 있는 검토된 문장 형식과 규칙 revision을 조회합니다.', 'R1', {session_id: sessionProperty}, []),
+    phase: 'MVP', category: 'Knowledge Changes', required_scopes: ['knowledge.read'] },
+  { ...gatewayTool('knowledge.get_change_target', '기존 원문·Wiki·FAQ·사실·관계의 현재 내용과 변경 제안에 필요한 기준 revision을 조회합니다.', 'R1', {
+    target_type: {enum: ['wiki', 'faq', 'source', 'statement', 'relation']}, target_id: {type: 'string', minLength: 1, maxLength: 150}, session_id: sessionProperty,
   }, ['target_type', 'target_id']), phase: 'MVP', category: 'Knowledge Changes', required_scopes: ['knowledge.read'] },
-  { ...gatewayTool('knowledge.propose_change', '주장별 근거를 검증하고 통과한 원문·Wiki·FAQ 변경을 자동 반영합니다. 새 원문에는 collection_id가 필요하며 기존 원문은 위치를 유지합니다. 생성 원문은 파생 자료로 기록합니다.', 'R2', {
-    target_type: { enum: ['wiki','faq','source'] }, target_id: { type: 'string' }, base_revision: { type: 'string' }, title: { type: 'string', maxLength: 300 },
+  { ...gatewayTool('knowledge.propose_change', '근거 검증을 통과한 원문·Wiki·FAQ·사실·관계 변경을 자동 반영합니다. 새 원문에는 collection_id가 필요합니다. 사실·관계에는 하나의 주장과 검토된 grounding_rule_id/revision, statement/relation 값이 필요합니다.', 'R2', {
+    target_type: { enum: ['wiki','faq','source','statement','relation'] }, target_id: { type: 'string' }, base_revision: { type: 'string' }, title: { type: 'string', maxLength: 300 },
+    grounding_rule_id: {type: 'string', maxLength: 150}, grounding_rule_revision: {type: 'string', pattern: '^[a-f0-9]{64}$'},
+    statement: {type: 'object', additionalProperties: false, required: ['subject_id','predicate','object_text'], properties: {
+      subject_id: {type: 'string', minLength: 1, maxLength: 150}, predicate: {type: 'string', minLength: 1, maxLength: 150}, object_text: {type: 'string', minLength: 1, maxLength: 2000}}},
+    relation: {type: 'object', additionalProperties: false, required: ['source_id','type','target_id'], properties: {
+      source_id: {type: 'string', minLength: 1, maxLength: 150}, type: {type: 'string', minLength: 1, maxLength: 150}, target_id: {type: 'string', minLength: 1, maxLength: 150}}},
     collection_id: {type: 'string', minLength: 1, maxLength: 100}, project_id: {type: 'string', minLength: 1, maxLength: 100},
     claims: { type: 'array', minItems: 1, maxItems: 50, items: claimSchema }, as_of: { type: 'string', format: 'date-time' },
     request_key: { type: 'string', minLength: 8, maxLength: 128 }, session_id: sessionProperty,
@@ -586,6 +594,7 @@ async function executeTool(
       return result(change.status === 'applied' ? '근거 검증을 통과한 변경을 반영했습니다.' : '지식 변경을 보류했습니다. 검증 사유를 확인하세요.', change, invocationId);
     }
     case 'knowledge.get_change': return result('지식 변경 검증과 이력입니다.', getKnowledgeChange(principal, scope, String(args.change_id)), invocationId);
+    case 'knowledge.get_grounding_rules': return result('검토된 문장과 구조화된 지식의 대응 규칙입니다.', listGroundingRules(scope), invocationId);
     case 'knowledge.get_change_target': return result('현재 지식과 변경 제안 기준 버전입니다.', getKnowledgeChangeTarget(principal, scope, String(args.target_type), String(args.target_id)), invocationId);
     case 'document.get_source': return result('원문 출처와 신뢰 검토 기록입니다.', { source: getSourceProvenance(scope, String(args.document_id), args.version === undefined ? undefined : Number(args.version)) }, invocationId);
     case 'knowledge.search': {
@@ -1418,7 +1427,7 @@ export async function callTool(name: string, args: JsonRecord, principal: Princi
         aliasBindingHash: tool.alias_binding_hash || null, runId: associatedRunId || null } });
     if (error instanceof ApprovalError) throw new ToolError(error.code, error.message);
     if (error instanceof ContextPackError || error instanceof DocumentComparisonError || error instanceof KnowledgeSelectionError || error instanceof AgentAuthError
-      || error instanceof SourceProvenanceError || error instanceof KnowledgeChangeError || error instanceof FactVerificationError || error instanceof TaskRuntimeError) throw new ToolError(error.code, error.message, error.status);
+      || error instanceof SourceProvenanceError || error instanceof KnowledgeChangeError || error instanceof FactVerificationError || error instanceof StructuredKnowledgeError || error instanceof TaskRuntimeError) throw new ToolError(error.code, error.message, error.status);
     throw error;
   }
 }

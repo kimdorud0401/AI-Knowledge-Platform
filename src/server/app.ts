@@ -18,6 +18,7 @@ import { TaskRuntimeError } from './task-control.js';
 import { SourceProvenanceError } from './source-provenance.js';
 import { KnowledgeChangeError } from './knowledge-changes.js';
 import { FactVerificationError } from './fact-verifier.js';
+import { StructuredKnowledgeError } from './structured-knowledge.js';
 import { AgentAuthError, assertAgentHttpAccess } from './agent-auth.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -3331,7 +3332,7 @@ export function createApp() {
     const correlationId = context(res)?.correlationId;
     if (error instanceof ContextPackError || error instanceof DocumentComparisonError || error instanceof KnowledgeSelectionError) { res.status(error.status).type('application/problem+json').json(problem(error.status, error.code, 'Request unavailable', error.message, correlationId)); return; }
     if (error instanceof ProviderError) { res.status(error.status).json(problem(error.status, error.code, 'Model provider failed', error.message, correlationId)); return; }
-    if (error instanceof SourceProvenanceError || error instanceof KnowledgeChangeError || error instanceof FactVerificationError || error instanceof TaskRuntimeError || error instanceof ReviewQueueError || error instanceof ResearchError || error instanceof BundledPackReviewError) {
+    if (error instanceof SourceProvenanceError || error instanceof KnowledgeChangeError || error instanceof FactVerificationError || error instanceof StructuredKnowledgeError || error instanceof TaskRuntimeError || error instanceof ReviewQueueError || error instanceof ResearchError || error instanceof BundledPackReviewError) {
       res.status(error.status).json(problem(error.status, error.code, 'Knowledge verification error', error.message, correlationId)); return;
     }
     if (error instanceof AgentAuthError || error instanceof AuthenticationError) {

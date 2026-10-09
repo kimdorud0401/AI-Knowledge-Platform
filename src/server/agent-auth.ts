@@ -179,7 +179,8 @@ export function agentToolAllowed(principal: Principal, tool: { name: string; req
 export function assertAgentHttpAccess(principal: Principal, method: string, path: string): void {
   if (!principal.agent || path === '/mcp') return;
   const scopes = principal.agent.scopes;
-  if (method === 'GET' && /^\/api\/v1\/knowledge-change-targets\/(?:wiki|faq|source)\/[^/]+$/u.test(path) && scopes.includes('knowledge:propose')) return;
+  if (method === 'GET' && /^\/api\/v1\/knowledge-change-targets\/(?:wiki|faq|source|statement|relation)\/[^/]+$/u.test(path) && scopes.includes('knowledge:propose')) return;
+  if (method === 'GET' && path === '/api/v1/knowledge-grounding-rules' && scopes.includes('knowledge:read')) return;
   if (method === 'GET' && /^\/api\/v1\/documents\/[^/]+\/source-provenance$/u.test(path) && scopes.includes('knowledge:read')) return;
   const read = /^\/api\/v1\/(?:me|collections|search(?:\/[^/]+)?|documents(?:\/[^/]+(?:\/(?:versions(?:\/[^/]+)?|fragments))?)?|entities(?:\/[^/]+(?:\/[^/]+)?)?|graph(?:\/[^/]+)?|wiki(?:\/[^/]+)?|faq(?:\/[^/]+)?|context-packs\/[^/]+|tools|agents|ontology(?:\/[^/]+)?)$/u;
   const query = /^\/api\/v1\/(?:ask|documents\/compare|sessions|context-packs(?:\/[^/]+\/compact)?)$/u;

@@ -17,9 +17,12 @@ import { config } from './config.js';
 import { getActiveLocalAccount } from './local-auth.js';
 import { deleteDocumentCascade, ingestDocument, IngestError } from './ingest.js';
 import { copyVerifiedSource, recordVerifiedSource, verifiedSourceState, verifiedSourceVersionReadable } from './source-lineage.js';
+import { parseStructuredProposal, structuredType, structuredSnapshotReadable, structuredState, structuredAttestation,
+  structuredEvidenceIds, verifyStructuredProposal, type StructuredProposal, type StructuredVerification } from './structured-knowledge.js';
 
 type Row = Record<string, any>;
-type Proposal = { target_type: 'wiki' | 'faq' | 'source'; target_id?: string; base_revision?: string; title?: string; collection_id?: string; project_id?: string; claims: ProposedClaim[]; as_of?: string; request_key: string };
+type Proposal = { target_type: 'wiki' | 'faq' | 'source' | 'statement' | 'relation'; target_id?: string; base_revision?: string; title?: string; collection_id?: string; project_id?: string; claims: ProposedClaim[]; as_of?: string; request_key: string }
+  & Partial<Pick<StructuredProposal, 'statement' | 'relation' | 'grounding_rule_id' | 'grounding_rule_revision'>>;
 const inFlight = new Map<string, Promise<Row>>();
 export class KnowledgeChangeError extends Error {
   constructor(public readonly code: string, message: string, public readonly status = 400) { super(message); }
@@ -46,6 +49,12 @@ function pageVisible(scope: EffectiveScope, row: Row): boolean {
 function targetPage(scope: EffectiveScope, proposal: Proposal): Row | null {
   if (!proposal.target_id) return null;
   if (proposal.target_type === 'source') return sourceSnapshot(scope, proposal.target_id);
+  if (structuredType(proposal.target_type)) {
+    const row = getDb().prepare(`SELECT * FROM ${proposal.target_type === 'statement' ? 'statements' : 'relations'} WHERE tenant_id=? AND id=?`)
+      .get(scope.tenantId, proposal.target_id) as Row | undefined;
+    if (!row || row.status === 'deleted' || !structuredSnapshotReadable(scope, row, proposal.target_type, true)) throw new KnowledgeChangeError('RESOURCE_NOT_FOUND', '변경할 지식을 찾을 수 없습니다.', 404);
+    return row;
+  }
   const row = getDb().prepare('SELECT * FROM materialized_pages WHERE id = ? AND tenant_id = ? AND page_type = ?')
     .get(proposal.target_id, scope.tenantId, proposal.target_type) as Row | undefined;
   if (!row || !pageVisible(scope, row)) throw new KnowledgeChangeError('RESOURCE_NOT_FOUND', '변경할 지식을 찾을 수 없습니다.', 404);
@@ -54,15 +63,15 @@ function targetPage(scope: EffectiveScope, proposal: Proposal): Row | null {
 /** Clients receive the server's revision instead of reproducing an internal row hash. */
 export function getKnowledgeChangeTarget(principal: Principal, scope: EffectiveScope, targetType: string, targetId: string): Row {
   allowed(principal);
-  if (!['wiki', 'faq', 'source'].includes(targetType) || !targetId || targetId.length > 150) {
+  if (!['wiki', 'faq', 'source', 'statement', 'relation'].includes(targetType) || !targetId || targetId.length > 150) {
     throw new KnowledgeChangeError('INVALID_ARGUMENT', '변경 대상 종류와 ID를 확인하세요.');
   }
   const snapshot = targetPage(scope, {target_type: targetType as Proposal['target_type'], target_id: targetId, claims: [], request_key: 'read-target'})!;
   return {target_type: targetType, target_id: targetId, revision: knowledgeRevision(snapshot), snapshot};
 }
 function parseProposal(input: Row): Proposal {
-  const keys = ['target_type','target_id','base_revision','title','claims','as_of','request_key','collection_id','project_id'];
-  if (!input || Array.isArray(input) || Object.keys(input).some((key) => !keys.includes(key)) || !['wiki','faq','source'].includes(input.target_type)
+  const keys = ['target_type','target_id','base_revision','title','claims','as_of','request_key','collection_id','project_id','statement','relation','grounding_rule_id','grounding_rule_revision'];
+  if (!input || Array.isArray(input) || Object.keys(input).some((key) => !keys.includes(key)) || !['wiki','faq','source','statement','relation'].includes(input.target_type)
     || typeof input.request_key !== 'string' || !/^[\w.:-]{8,128}$/u.test(input.request_key)
     || input.title !== undefined && (typeof input.title !== 'string' || !input.title.trim() || input.title.length > 300)
     || input.target_id !== undefined && (typeof input.target_id !== 'string' || !input.target_id || typeof input.base_revision !== 'string' || !/^[a-f0-9]{64}$/u.test(input.base_revision))
@@ -75,8 +84,13 @@ function parseProposal(input: Row): Proposal {
     throw new KnowledgeChangeError('INVALID_PROPOSAL', '새 원문에는 저장할 컬렉션을 지정하세요. 기존 원문의 저장 위치는 변경할 수 없습니다.');
   }
   if (JSON.stringify(input).length > 1_000_000) throw new KnowledgeChangeError('PROPOSAL_TOO_LARGE', '제안 내용을 1MB 이내로 나누어 제출하세요.', 413);
+  const claims = parseProposedClaims(input.claims);
+  if (!structuredType(input.target_type) && ['statement','relation','grounding_rule_id','grounding_rule_revision'].some(key => input[key] !== undefined)) {
+    throw new KnowledgeChangeError('INVALID_PROPOSAL', '구조화된 값은 사실·관계 변경에만 사용할 수 있습니다.');
+  }
   return { target_type: input.target_type, ...(input.target_id ? { target_id: input.target_id, base_revision: input.base_revision } : {}),
-    ...(input.title ? { title: input.title.trim() } : {}), ...(input.collection_id ? {collection_id: input.collection_id} : {}), ...(input.project_id ? {project_id: input.project_id} : {}), claims: parseProposedClaims(input.claims),
+    ...(input.title ? { title: input.title.trim() } : {}), ...(input.collection_id ? {collection_id: input.collection_id} : {}), ...(input.project_id ? {project_id: input.project_id} : {}), claims,
+    ...(structuredType(input.target_type) ? parseStructuredProposal({...input, claims}) : {}),
     ...(input.as_of ? { as_of: new Date(input.as_of).toISOString() } : {}), request_key: input.request_key };
 }
 function serialize(row: Row): Row {
@@ -84,10 +98,18 @@ function serialize(row: Row): Row {
   const sourceState = row.target_type === 'source' && after ? verifiedSourceState(row.tenant_id, after.version_id) : null;
   const sourceIsCurrent = sourceState && Boolean(getDb().prepare('SELECT 1 FROM documents WHERE tenant_id=? AND id=? AND current_version=? AND status<>\'deleted\'')
     .get(row.tenant_id, after.id, after.current_version));
+  let structuredReview: Row | undefined;
+  if (structuredType(row.target_type) && after) {
+    const current = getDb().prepare(`SELECT * FROM ${row.target_type === 'statement' ? 'statements' : 'relations'} WHERE tenant_id=? AND id=?`)
+      .get(row.tenant_id, row.target_id) as Row | undefined;
+    structuredReview = {...structuredState(after, row.target_type), is_current: Boolean(current && current.verification_json === after.verification_json
+      && current.status !== 'deleted' && current.knowledge_status !== 'rejected' && structuredState(current, row.target_type)?.reason !== 'STRUCTURED_PAYLOAD_CHANGED')};
+  }
   return { id: row.id, target_type: row.target_type, target_id: row.target_id, requested_by: row.requested_by, connection_id: row.connection_id,
     status: row.status, task_id: row.task_id, proposal: JSON.parse(row.proposal_json), verification: JSON.parse(row.verification_json),
     before: row.before_json ? JSON.parse(row.before_json) : null, after,
     ...(sourceState ? {source_review: {...sourceState, is_current: sourceIsCurrent}} : {}),
+    ...(structuredReview ? {structured_review: structuredReview} : {}),
     applied_revision: row.applied_revision, created_at: row.created_at, updated_at: row.updated_at };
 }
 function readable(principal: Principal, scope: EffectiveScope, row: Row): boolean {
@@ -102,10 +124,14 @@ function readable(principal: Principal, scope: EffectiveScope, row: Row): boolea
       if (!sourceSnapshotReadable(scope, historical.id, historical.security_label)
         || !verifiedSourceVersionReadable(scope, historical.version_id, 0, true)) return false;
     }
+  } else if (structuredType(row.target_type)) {
+    for (const snapshot of [row.before_json, row.after_json]) if (snapshot && !structuredSnapshotReadable(scope, JSON.parse(snapshot), row.target_type, true)) return false;
+    const value = proposal[row.target_type];
+    if (value && !structuredSnapshotReadable(scope, {tenant_id: scope.tenantId, security_label: 'public', ...value}, row.target_type, true)) return false;
   } else if (row.before_json && !pageVisible(scope, JSON.parse(row.before_json))) return false;
   return proposal.claims.every((claim) => claim.evidence.every((anchor) => {
     const source = getDb().prepare('SELECT id FROM evidence WHERE tenant_id = ? AND id = ?').get(scope.tenantId, anchor.evidence_id);
-    return row.target_type === 'source' && evidenceReadableForReview(scope, anchor.evidence_id)
+    return (row.target_type === 'source' || structuredType(row.target_type)) && evidenceReadableForReview(scope, anchor.evidence_id)
       || (source ? evidenceVisible(scope, anchor.evidence_id) : row.status === 'held' && owns);
   }));
 }
@@ -156,15 +182,98 @@ function hold(changeId: string, scope: EffectiveScope, verification: FactVerific
     resourceId: changeId, correlationId: changeId, details: { rule_version: verification.rule_version, reasons, claims: verification.claims } });
   return serialize(getDb().prepare('SELECT * FROM knowledge_changes WHERE id = ?').get(changeId) as Row);
 }
+function verifyAndApplyStructured(principal: Principal, scope: EffectiveScope, changeId: string, proposal: Proposal & StructuredProposal,
+  verification: FactVerification, initial: StructuredVerification): Row {
+  return transaction(db => {
+    try {allowed(principal); assertTaskActive();} catch (error) {return hold(changeId, scope, verification, [error instanceof TaskRuntimeError ? 'TASK_CANCELLED' : 'AUTHORIZATION_CHANGED']);}
+    let before: Row | null;
+    try {before = targetPage(scope, proposal);} catch {return hold(changeId, scope, verification, ['TARGET_UNAVAILABLE']);}
+    if (before && knowledgeRevision(before) !== proposal.base_revision) return hold(changeId, scope, verification, ['TARGET_REVISION_CHANGED']);
+    const value = proposal[proposal.target_type]! as Row;
+    const identity = proposal.target_type === 'statement' ? ['subject_id','predicate'] : ['source_id','type'];
+    if (before && identity.some(key => before![key] !== value[key])) return hold(changeId, scope, verification, ['STRUCTURED_TARGET_IDENTITY_CHANGED']);
+    if (!verification.passed || !initial.passed) return hold(changeId, scope, {...verification, grounding: initial}, initial.reasons);
+    const current = verifyProposedClaims(scope, proposal.claims, proposal.as_of);
+    if (!current.passed || JSON.stringify(current.sources) !== JSON.stringify(verification.sources)) return hold(changeId, scope, current, ['SOURCE_CHANGED_DURING_VERIFICATION']);
+    const grounding = verifyStructuredProposal(scope, proposal);
+    if (!grounding.passed || JSON.stringify(grounding) !== JSON.stringify(initial)) return hold(changeId, scope, {...current, grounding}, [...grounding.reasons, 'STRUCTURED_CONTEXT_CHANGED']);
+    const table = proposal.target_type === 'statement' ? 'statements' : 'relations', targetId = before?.id || id(proposal.target_type === 'statement' ? 'stmt' : 'rel'), at = nowIso();
+    const evidenceIds = [...new Set(proposal.claims[0].evidence.map(anchor => anchor.evidence_id))];
+    const labels = ['public','internal','confidential','restricted'];
+    const proofLabels = evidenceIds.flatMap(evidenceId => {
+      const row = db.prepare(`SELECT e.security_label,f.security_label AS fragment_label,d.security_label AS document_label FROM evidence e
+        JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id JOIN documents d ON d.tenant_id=e.tenant_id AND d.id=e.document_id WHERE e.tenant_id=? AND e.id=?`)
+        .get(scope.tenantId, evidenceId) as Row;
+      return [row.security_label,row.fragment_label,row.document_label];
+    });
+    const entityLabels = grounding.bindings.map(binding => (db.prepare('SELECT security_label FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId, binding.id) as Row).security_label);
+    const security = labels[Math.max(...[...proofLabels, ...entityLabels, before?.security_label || 'public'].map(label => labels.indexOf(label)))];
+    if (proposal.target_type === 'statement') {
+      db.prepare(`INSERT INTO statements(id,tenant_id,subject_id,predicate,object_text,knowledge_type,knowledge_status,confidence,evidence_ids_json,security_label,valid_from,valid_to,observed_at,created_at)
+        VALUES(?,?,?,?,?,'Fact','published',1,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET object_text=excluded.object_text,knowledge_type='Fact',knowledge_status='published',confidence=1,
+        evidence_ids_json=excluded.evidence_ids_json,security_label=excluded.security_label,valid_from=excluded.valid_from,valid_to=excluded.valid_to,observed_at=excluded.observed_at,
+        superseded=0,superseded_at=NULL,superseded_by=NULL,deprecation_reason=NULL,conflict_id=NULL,source_run_id=NULL,artifact_ids_json='[]'`)
+        .run(targetId, scope.tenantId, value.subject_id, value.predicate, value.object_text, JSON.stringify(evidenceIds), security, proposal.as_of || null, proposal.as_of || null, at, before?.created_at || at);
+    } else {
+      db.prepare(`INSERT INTO relations(id,tenant_id,source_id,target_id,type,label,confidence,status,extractor_version,evidence_id,security_label,valid_from,valid_to,observed_at,created_at)
+        VALUES(?,?,?,?,?,?,1,'published','structured-fact@1.0.0',?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET target_id=excluded.target_id,label=excluded.label,confidence=1,status='published',
+        extractor_version=excluded.extractor_version,evidence_id=excluded.evidence_id,security_label=excluded.security_label,valid_from=excluded.valid_from,valid_to=excluded.valid_to,
+        observed_at=excluded.observed_at,superseded=0,superseded_at=NULL,superseded_by=NULL`)
+        .run(targetId, scope.tenantId, value.source_id, value.target_id, value.type, grounding.rendered!, evidenceIds[0], security, proposal.as_of || null, proposal.as_of || null, at, before?.created_at || at);
+    }
+    const stored = db.prepare(`SELECT * FROM ${table} WHERE tenant_id=? AND id=?`).get(scope.tenantId, targetId) as Row;
+    db.prepare(`UPDATE ${table} SET verification_json=? WHERE tenant_id=? AND id=?`)
+      .run(structuredAttestation(stored, proposal.target_type, grounding, current, changeId, proposal.as_of), scope.tenantId, targetId);
+    const after = db.prepare(`SELECT * FROM ${table} WHERE tenant_id=? AND id=?`).get(scope.tenantId, targetId) as Row;
+    db.prepare("UPDATE knowledge_changes SET target_id=?,status='applied',verification_json=?,before_json=?,after_json=?,applied_revision=?,updated_at=? WHERE id=?")
+      .run(targetId, JSON.stringify({...current, grounding}), before ? JSON.stringify(before) : null, JSON.stringify(after), knowledgeRevision(after), at, changeId);
+    appendAudit({tenantId: scope.tenantId, principalId: scope.principalId, action: 'knowledge.change.auto_apply', resourceType: 'knowledge_change', resourceId: changeId,
+      correlationId: changeId, details: {target_type: proposal.target_type, target_id: targetId, rule_version: 'structured-fact@1.0.0', grounding_rule: grounding.rule!.id,
+        grounding_revision: grounding.rule!.revision, evidence_ids: evidenceIds, connection_id: principal.agent?.connectionId || null}});
+    invalidateSearchCache();
+    return serialize(db.prepare('SELECT * FROM knowledge_changes WHERE id=?').get(changeId) as Row);
+  });
+}
+function rollbackStructuredChange(principal: Principal, scope: EffectiveScope, changeId: string): Row {
+  return transaction(db => {
+    allowed(principal);
+    const change = getKnowledgeChange(principal, scope, changeId);
+    if (change.status === 'rolled_back') return change;
+    if (change.status !== 'applied') throw new KnowledgeChangeError('CHANGE_NOT_APPLIED', '반영된 변경만 복구할 수 있습니다.', 409);
+    const type = change.target_type as StructuredProposal['target_type'], table = type === 'statement' ? 'statements' : 'relations';
+    const current = db.prepare(`SELECT * FROM ${table} WHERE tenant_id=? AND id=?`).get(scope.tenantId, change.target_id) as Row | undefined;
+    if (!current || knowledgeRevision(current) !== change.applied_revision) throw new KnowledgeChangeError('ROLLBACK_CONFLICT', '반영 후 다른 편집이 있습니다. 현재 내용을 먼저 검토하세요.', 409);
+    if (change.before) {
+      const previous: Row = {...change.before};
+      const usable = !structuredState(previous, type)?.stale && structuredSnapshotReadable(scope, previous, type);
+      if (!usable) {
+        if (type === 'statement') {previous.knowledge_status = 'deprecated'; previous.deprecation_reason = 'source_changed';}
+        else previous.status = 'deprecated';
+        previous.superseded = 1; previous.superseded_at = nowIso();
+      }
+      const columns = (db.prepare(`PRAGMA table_info(${table})`).all() as Array<{name:string}>).map(column => column.name).filter(name => !['id','tenant_id'].includes(name) && Object.hasOwn(previous, name));
+      db.prepare(`UPDATE ${table} SET ${columns.map(name => `${name}=?`).join(',')} WHERE tenant_id=? AND id=?`)
+        .run(...columns.map(name => previous[name]), scope.tenantId, current.id);
+    } else if (type === 'statement') db.prepare("UPDATE statements SET knowledge_status='rejected',superseded=1,superseded_at=?,deprecation_reason='verified_change_rolled_back' WHERE tenant_id=? AND id=?").run(nowIso(), scope.tenantId, current.id);
+    else db.prepare("UPDATE relations SET status='deleted',superseded=1,superseded_at=? WHERE tenant_id=? AND id=?").run(nowIso(), scope.tenantId, current.id);
+    db.prepare("UPDATE knowledge_changes SET status='rolled_back',updated_at=? WHERE id=?").run(nowIso(), changeId);
+    appendAudit({tenantId: scope.tenantId, principalId: scope.principalId, action: 'knowledge.change.rollback', resourceType: 'knowledge_change', resourceId: changeId, correlationId: changeId,
+      details: {target_type: type, target_id: current.id, evidence_ids: structuredEvidenceIds(current)}});
+    invalidateSearchCache();
+    return serialize(db.prepare('SELECT * FROM knowledge_changes WHERE id=?').get(changeId) as Row);
+  });
+}
 function pageSnapshot(scope: EffectiveScope, page: Row): void {
   getDb().prepare('INSERT INTO page_revisions (id,tenant_id,page_id,snapshot_json,created_by,created_at) VALUES (?,?,?,?,?,?)')
     .run(id('rev'), scope.tenantId, page.id, JSON.stringify(page), scope.principalId, nowIso());
 }
 async function verifyAndApply(principal: Principal, scope: EffectiveScope, changeId: string, proposal: Proposal): Promise<Row> {
+  const grounding = structuredType(proposal.target_type) ? verifyStructuredProposal(scope, proposal as StructuredProposal) : null;
   let verification: FactVerification;
   try { verification = await factVerifier.verify(scope, proposal.claims, proposal.as_of); }
   catch { return transaction(() => hold(changeId, scope, { rule_version: 'fact-gate@1.0.0', claims: [] }, ['VERIFIER_UNAVAILABLE'])); }
   if (proposal.target_type === 'source') return verifyAndApplySource(principal, scope, changeId, proposal, verification);
+  if (grounding) return verifyAndApplyStructured(principal, scope, changeId, proposal as Proposal & StructuredProposal, verification, grounding);
   return transaction((db) => {
     try { allowed(principal); assertTaskActive(); } catch (error) { return hold(changeId, scope, verification, [error instanceof TaskRuntimeError ? 'TASK_CANCELLED' : 'AUTHORIZATION_CHANGED']); }
     let before: Row | null;
@@ -238,6 +347,7 @@ export async function rollbackKnowledgeChange(principal: Principal, scope: Effec
   allowed(principal);
   if (principal.agent) throw new KnowledgeChangeError('HUMAN_REVIEW_REQUIRED', '변경 복구는 지식 관리 화면에서 요청하세요.', 403);
   if (getKnowledgeChange(principal, scope, changeId).target_type === 'source') return rollbackSourceChange(principal, scope, changeId);
+  if (structuredType(getKnowledgeChange(principal, scope, changeId).target_type)) return rollbackStructuredChange(principal, scope, changeId);
   return transaction((db) => {
     const change = getKnowledgeChange(principal, scope, changeId);
     if (change.status === 'rolled_back') return change;

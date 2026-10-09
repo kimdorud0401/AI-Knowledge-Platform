@@ -2,8 +2,21 @@ import type { Express } from 'express';
 import { context } from '../http/context.js';
 import { getSourceProvenance, reviewSourceProvenance, SourceProvenanceError } from '../source-provenance.js';
 import { getKnowledgeChange, getKnowledgeChangeTarget, listKnowledgeChanges, rollbackKnowledgeChange, submitKnowledgeChange } from '../knowledge-changes.js';
+import { listGroundingRules, saveGroundingRule } from '../structured-knowledge.js';
 
 export function registerKnowledgeChangeRoutes(app: Express): void {
+  app.get('/api/v1/knowledge-grounding-rules', (req, res, next) => {
+    try {
+      if (Object.keys(req.query).length) throw new SourceProvenanceError('INVALID_ARGUMENT', '지원하지 않는 조회 조건입니다.');
+      res.json(listGroundingRules(context(res).scope));
+    } catch (error) {next(error);}
+  });
+  app.post('/api/v1/knowledge-grounding-rules', (req, res, next) => {
+    try {const {principal, scope} = context(res); res.status(201).json(saveGroundingRule(principal, scope, req.body));} catch (error) {next(error);}
+  });
+  app.patch('/api/v1/knowledge-grounding-rules/:id', (req, res, next) => {
+    try {const {principal, scope} = context(res); res.json(saveGroundingRule(principal, scope, req.body, String(req.params.id)));} catch (error) {next(error);}
+  });
   app.get('/api/v1/knowledge-change-targets/:type/:id', (req, res, next) => {
     try {
       if (Object.keys(req.query).length) throw new SourceProvenanceError('INVALID_ARGUMENT', '지원하지 않는 조회 조건입니다.');

@@ -5,6 +5,7 @@ import { getDb, transaction } from '../db.js';
 import { id, nowIso, sha256 } from '../id.js';
 import { AuthorizationService } from '../authz.js';
 import { evidenceVisible, evidenceReadableForReview, entityVisible } from '../knowledge-visibility.js';
+import { structuredSnapshotReadable, structuredState } from '../structured-knowledge.js';
 import { adapterRegistry } from '../adapters.js';
 import { createApproval } from '../approvals.js';
 import { assertOntologyRelation, getEffectiveOntology, getOntologyPack } from '../ontology.js';
@@ -373,14 +374,15 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
     const entities = (getDb().prepare('SELECT * FROM entities WHERE tenant_id = ?').all(scope.tenantId) as Row[]).filter((r) => entityVisible(scope, r));
     const ids = new Set(entities.map((e) => e.id));
     const relations = (getDb().prepare('SELECT * FROM relations WHERE tenant_id = ? ORDER BY created_at DESC').all(scope.tenantId) as Row[])
-      .filter((r) => ids.has(r.source_id) && ids.has(r.target_id) && AuthorizationService.canRead(scope, { tenantId: scope.tenantId, securityLabel: r.security_label }) && (!r.evidence_id || evidenceVisible(scope, r.evidence_id)))
-      .map((r) => ({ ...r, revision: sha256(JSON.stringify(r)) }));
+      .filter((r) => ids.has(r.source_id) && ids.has(r.target_id) && structuredSnapshotReadable(scope, r, 'relation', true))
+      .map((r) => ({ ...r, verification_state: structuredState(r, 'relation'), revision: sha256(JSON.stringify(r)) }));
     res.json({ entities, relations });
   });
   const writeRelation = (req: any, res: any) => {
     const { scope, correlationId } = context(res);
     const db = getDb();
     const old = req.params.id ? db.prepare('SELECT * FROM relations WHERE tenant_id = ? AND id = ?').get(scope.tenantId, req.params.id) as Row | undefined : undefined;
+    if (old?.verification_json && !structuredSnapshotReadable(scope, old, 'relation', true)) {res.status(404).json({detail: '관계를 찾을 수 없습니다.'}); return;}
     if (req.params.id && (!old || ![old.source_id, old.target_id].every((eid) => {
       const entity = db.prepare('SELECT * FROM entities WHERE tenant_id = ? AND id = ?').get(scope.tenantId, eid) as Row | undefined;
       return entity && entityVisible(scope, entity);

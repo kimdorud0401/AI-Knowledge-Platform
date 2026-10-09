@@ -21,6 +21,13 @@
 .knowledge-change-history .panel-head p, .verification-policy { font-size: 13px; line-height: 1.7; color: var(--ink-soft); margin-bottom: 8px; }
 .verification-policy { border-left: 3px solid var(--accent); padding-left: 12px; margin-bottom: 20px; }
 .change-filter { max-width: 200px; margin-bottom: 20px; }
+.knowledge-change-history > .outline-button { margin-bottom: 18px; }
+.grounding-rules { padding: 18px; margin-bottom: 22px; border: 1px solid var(--line); border-radius: 8px; }
+.grounding-rules > p, .grounding-rules > small { font-size: 12px; line-height: 1.7; color: var(--ink-soft); }
+.grounding-rule-list { list-style: none; padding: 0; display: grid; gap: 14px; max-height: 320px; overflow-y: auto; }
+.grounding-rule-list li { padding-block: 10px; border-top: 1px solid var(--line); font-size: 12px; overflow-wrap: anywhere; }
+.grounding-rule-list p { margin-block: 5px; }
+.grounding-rule-list button { margin-left: 12px; }
 .knowledge-change { border-top: 1px solid var(--line); }
 .knowledge-change > summary { display: flex; align-items: center; gap: 12px; cursor: pointer; padding: 18px 0; }
 .knowledge-change > summary strong { font-size: 13px; flex: 1; overflow-wrap: anywhere; }

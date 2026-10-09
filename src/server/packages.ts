@@ -18,6 +18,7 @@ import { invalidateSearchCache } from './search.js';
 import { PackageError } from './package-error.js';
 export { PackageError } from './package-error.js';
 import { collectPackageProvenance, validatePackageProvenance, importPackageProvenance, provenanceTransferTables } from './package-provenance.js';
+import { validateStructuredPackage, importedStructuredFact } from './structured-package.js';
 import type { Principal } from '../shared/types.js';
 
 type JsonRecord = Record<string, unknown>;
@@ -26,8 +27,8 @@ type PackageScope = { type: 'tenant'; collection_id?: never } | { type: 'collect
 type CompatibilityGrade = 'major' | 'minor' | 'patch';
 export type PackageMergeStrategy = 'skip' | 'overwrite';
 
-const PACKAGE_SCHEMA_VERSION = '1.1.0' as const;
-const PACKAGE_VERSION = '1.1.0' as const;
+const PACKAGE_SCHEMA_VERSION = '1.2.0' as const;
+const PACKAGE_VERSION = '1.2.0' as const;
 const SIGNATURE_ALGORITHM = 'HMAC-SHA256' as const;
 const SIGNATURE_PURPOSE = 'knowledge-package-manifest-v1';
 const EMPTY_HMAC = '0'.repeat(64);
@@ -42,9 +43,9 @@ export interface KnowledgePackageManifestSection {
 }
 
 export interface KnowledgePackageManifest {
-  schema_version: '1.0.0' | typeof PACKAGE_SCHEMA_VERSION;
+  schema_version: '1.0.0' | '1.1.0' | typeof PACKAGE_SCHEMA_VERSION;
   package_id: string;
-  package_version: '1.0.0' | typeof PACKAGE_VERSION;
+  package_version: '1.0.0' | '1.1.0' | typeof PACKAGE_VERSION;
   source_tenant_id: string;
   scope: PackageScope;
   created_at: string;
@@ -93,9 +94,9 @@ const manifestSchema = {
     'ontology_version', 'compatibility_grade', 'sections', 'signature',
   ],
   properties: {
-    schema_version: { enum: ['1.0.0', PACKAGE_SCHEMA_VERSION] },
+    schema_version: { enum: ['1.0.0', '1.1.0', PACKAGE_SCHEMA_VERSION] },
     package_id: { type: 'string', pattern: '^pkg_[A-Za-z0-9]+$' },
-    package_version: { enum: ['1.0.0', PACKAGE_VERSION] },
+    package_version: { enum: ['1.0.0', '1.1.0', PACKAGE_VERSION] },
     source_tenant_id: { type: 'string', minLength: 1, maxLength: 256 },
     scope: {
       type: 'object',
@@ -414,7 +415,7 @@ function packageSections(tenantId: string, collectionId?: string): Record<Sectio
         default_security_label: 'internal',
         deny_by_default: true,
         visible_statuses: ['published', 'approved', 'validated'],
-        policy_versions: ['knowledge-access@1.3.0', 'existence-leak@1.1.0'],
+        policy_versions: ['knowledge-access@1.4.0', 'existence-leak@1.1.0'],
       },
     },
   };
@@ -441,6 +442,7 @@ export function exportKnowledgePackage(input: {
   const current = getDb().prepare(`SELECT version, compatibility_grade FROM ontology_versions
     WHERE tenant_id = ? AND is_current = 1`).get(input.tenantId) as { version: string; compatibility_grade: CompatibilityGrade };
   const sections = packageSections(input.tenantId, input.collectionId);
+  validateStructuredPackage(sections.knowledge as JsonRecord, PACKAGE_SCHEMA_VERSION, true);
   const packageId = id('pkg');
   const createdAt = nowIso();
   const signing = tenantSigningIdentity(input.tenantId);
@@ -608,7 +610,7 @@ function validatePackage(input: unknown): { document: KnowledgePackageDocument; 
     }
   }
   const ontologySection = sectionRecord(decoded.document, 'ontology');
-  if (decoded.document.manifest.schema_version === '1.1.0') {
+  if (decoded.document.manifest.schema_version !== '1.0.0') {
     if (!Array.isArray(ontologySection.collection_ontologies)) throw new PackageError(400, 'PACKAGE_MANIFEST_INVALID', 'Collection ontology records are required.');
     const collectionIds = new Set(recordArray(sectionRecord(decoded.document, 'policies').collections).map(row => row.id));
     const seen = new Set<string>();
@@ -659,7 +661,8 @@ function validatePackage(input: unknown): { document: KnowledgePackageDocument; 
       })),
     });
   }
-  validatePackageProvenance(provenance, manifest.source_tenant_id, manifest.schema_version === '1.1.0');
+  validatePackageProvenance(provenance, manifest.source_tenant_id, manifest.schema_version !== '1.0.0');
+  validateStructuredPackage(knowledge, manifest.schema_version);
   return decoded;
 }
 
@@ -1094,6 +1097,8 @@ function applyPackageDocument(input: {
     applied.evidence = insertRows('evidence', evidenceRows, { tenantId: input.tenantId });
     applied.provenance = importPackageProvenance(provenance, {tenantId: input.tenantId, principalId: input.principalId,
       sourceTenantId: input.document.manifest.source_tenant_id, packageId: input.document.manifest.package_id, packageHash: input.packageHash});
+    const structuredProofExists = (row: StoredRow, evidenceId: unknown) => tenantOwnsId('evidence', input.tenantId, evidenceId)
+      || Boolean(row.verification_json && getDb().prepare('SELECT 1 FROM deleted_evidence_access WHERE tenant_id=? AND evidence_id=?').get(input.tenantId, String(evidenceId)));
     const entityRows = recordArray(knowledge.entities).filter((row) => (
       !row.evidence_id || tenantOwnsId('evidence', input.tenantId, row.evidence_id)
     ));
@@ -1112,7 +1117,7 @@ function applyPackageDocument(input: {
     const relationRows = recordArray(knowledge.relations).filter((row) => (
       tenantOwnsId('entities', input.tenantId, row.source_id)
       && tenantOwnsId('entities', input.tenantId, row.target_id)
-      && (!row.evidence_id || tenantOwnsId('evidence', input.tenantId, row.evidence_id))
+      && (!row.evidence_id || structuredProofExists(row, row.evidence_id))
     ));
     for (const row of relationRows) {
       try { assertOntologyRelation(input.tenantId, row, ontologyForKnowledgeRow(input.tenantId, row, ontologyPackageId)); } catch (error) {
@@ -1120,27 +1125,28 @@ function applyPackageDocument(input: {
         throw error;
       }
     }
-    applied.relations = insertRows('relations', relationRows, {
+    applied.relations = insertRows('relations', relationRows.map(row => importedStructuredFact(row, 'relation')), {
       tenantId: input.tenantId, strategy: input.strategy, overwriteById: true,
     });
     const statementRows = recordArray(knowledge.statements).filter((row) => (
       (!row.subject_id || tenantOwnsId('entities', input.tenantId, row.subject_id))
       && jsonArray(row.evidence_ids ?? row.evidence_ids_json)
-        .every((evidenceId) => tenantOwnsId('evidence', input.tenantId, evidenceId))
+        .every((evidenceId) => structuredProofExists(row, evidenceId))
     ));
     for (const row of statementRows) {
       try {
         assertOntologyStatement(input.tenantId, {
           ...row,
+          ...(row.verification_json ? {knowledge_status: 'candidate'} : {}),
           evidence_ids: jsonArray(row.evidence_ids ?? row.evidence_ids_json),
           artifact_ids: jsonArray(row.artifact_ids ?? row.artifact_ids_json),
-        }, ontologyForKnowledgeRow(input.tenantId, row, ontologyPackageId));
+        }, ontologyForKnowledgeRow(input.tenantId, row, ontologyPackageId), {allowDeletedEvidence: Boolean(row.verification_json)});
       } catch (error) {
         if (error instanceof OntologyError) throw new PackageError(422, 'PACKAGE_ONTOLOGY_INVALID', `Statement ${String(row.id || '')}: ${error.message}`);
         throw error;
       }
     }
-    applied.statements = insertRows('statements', statementRows, {
+    applied.statements = insertRows('statements', statementRows.map(row => importedStructuredFact(row, 'statement')), {
       tenantId: input.tenantId, strategy: input.strategy, overwriteById: true,
     });
     const sourceCategoryRows = recordArray(pages.categories);

@@ -3,6 +3,7 @@ import { assertAgentActive } from './agent-auth.js';
 import type { Principal } from '../shared/types.js';
 import { recordSourceProvenance, type ProvenanceInput } from './source-provenance.js';
 import { invalidateVerifiedSources } from './source-lineage.js';
+import { structuredEvidenceIds } from './structured-knowledge.js';
 import path from 'node:path';
 import * as cheerio from 'cheerio';
 import mammoth from 'mammoth';
@@ -491,8 +492,9 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
           (SELECT 1 FROM json_each(statements.evidence_ids_json) WHERE value IN (${previousEvidence}))`)
           .run(createdAt, input.tenantId, input.tenantId, documentId);
         tx.prepare(`UPDATE relations SET status='deprecated',superseded=1,superseded_at=?,valid_to=COALESCE(valid_to,?)
-          WHERE tenant_id=? AND evidence_id IN (${previousEvidence})`)
-          .run(createdAt, createdAt, input.tenantId, input.tenantId, documentId);
+          WHERE tenant_id=? AND (evidence_id IN (${previousEvidence}) OR EXISTS
+            (SELECT 1 FROM json_each(CASE WHEN json_valid(verification_json) THEN verification_json ELSE '{}' END,'$.sources') proof WHERE json_extract(proof.value,'$.document_id')=?))`)
+          .run(createdAt, createdAt, input.tenantId, input.tenantId, documentId, documentId);
         tx.prepare(`UPDATE context_packs SET expires_at='1970-01-01T00:00:00.000Z' WHERE tenant_id=? AND EXISTS
           (SELECT 1 FROM json_tree(context_packs.payload_json) WHERE key='document_id' AND value=?)`).run(input.tenantId, documentId);
       }
@@ -718,8 +720,8 @@ export function deleteDocumentCascade(input: DeleteDocumentCascadeInput): Delete
     const affectedIds = new Set<string>([input.documentId, ...deletedEvidenceIds]);
     const entities = tx.prepare("SELECT id FROM entities WHERE tenant_id = ? AND type = 'Document' AND external_id = ?").all(input.tenantId, input.documentId) as Array<{ id: string }>;
     entities.forEach((entity) => affectedIds.add(entity.id));
-    const relations = tx.prepare('SELECT id, source_id, target_id, evidence_id FROM relations WHERE tenant_id = ?').all(input.tenantId) as Array<{ id: string; source_id: string; target_id: string; evidence_id: string }>;
-    for (const relation of relations) if (affectedIds.has(relation.source_id) || affectedIds.has(relation.target_id) || affectedIds.has(relation.evidence_id)) affectedIds.add(relation.id);
+    const relations = tx.prepare('SELECT id, source_id, target_id, evidence_id, verification_json FROM relations WHERE tenant_id = ?').all(input.tenantId) as Array<{ id: string; source_id: string; target_id: string; evidence_id: string; verification_json: string | null }>;
+    for (const relation of relations) if (affectedIds.has(relation.source_id) || affectedIds.has(relation.target_id) || structuredEvidenceIds(relation).some(evidenceId => affectedIds.has(evidenceId))) affectedIds.add(relation.id);
     const referencesDeletedSource = (value: unknown): boolean => {
       if (typeof value === 'string') return affectedIds.has(value) || value === `pkp://document/${input.documentId}` || value.startsWith(`pkp://document/${input.documentId}/`);
       if (Array.isArray(value)) return value.some(referencesDeletedSource);
@@ -762,12 +764,13 @@ export function deleteDocumentCascade(input: DeleteDocumentCascadeInput): Delete
     }
 
     const relationsDeprecated = Number(tx.prepare(`UPDATE relations SET status = 'deprecated',
-      evidence_id = CASE WHEN evidence_id IN (SELECT id FROM evidence WHERE tenant_id = ? AND document_id = ?) THEN NULL ELSE evidence_id END
+      evidence_id = CASE WHEN verification_json IS NULL AND evidence_id IN (SELECT id FROM evidence WHERE tenant_id = ? AND document_id = ?) THEN NULL ELSE evidence_id END
       WHERE tenant_id = ? AND (evidence_id IN (SELECT id FROM evidence WHERE tenant_id = ? AND document_id = ?)
         OR source_id IN (SELECT id FROM entities WHERE tenant_id = ? AND type = 'Document' AND external_id = ?)
-        OR target_id IN (SELECT id FROM entities WHERE tenant_id = ? AND type = 'Document' AND external_id = ?))`)
+        OR target_id IN (SELECT id FROM entities WHERE tenant_id = ? AND type = 'Document' AND external_id = ?)
+        OR EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(verification_json) THEN verification_json ELSE '{}' END,'$.sources') proof WHERE json_extract(proof.value,'$.document_id')=?))`)
       .run(input.tenantId, input.documentId, input.tenantId, input.tenantId, input.documentId,
-        input.tenantId, input.documentId, input.tenantId, input.documentId).changes);
+        input.tenantId, input.documentId, input.tenantId, input.documentId, input.documentId).changes);
     refreshAutoEntityEvidence(tx, input.tenantId, [...deletedEvidenceIds], deletedAt);
     tx.prepare(`UPDATE entities SET status = 'deprecated', evidence_id = NULL, updated_at = ?
       WHERE tenant_id = ? AND external_id LIKE 'document-knowledge:%'

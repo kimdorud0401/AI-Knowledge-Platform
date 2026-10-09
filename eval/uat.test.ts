@@ -123,9 +123,9 @@ describe('MVP pilot UAT-01–08', () => {
     expect(collections.body.collections.every((item: { processing_policy: unknown }) => item.processing_policy)).toBe(true);
     expect(new Set(models.body.models.map((model: { kind: string }) => model.kind))).toEqual(new Set(['embedding', 'llm', 'reranker']));
     expect(agents.body.agents[0]).toMatchObject({ agent_type: 'mcp-client', profile: 'knowledge-reader' });
-    expect(tools.body.total).toBe(73); // Registry plus verified changes, current target revision, source provenance and task retry.
+    expect(tools.body.total).toBe(74); // Registry plus verified changes, grounding rules, target revisions, source provenance and task retry.
     expect(tools.body.tools.map((tool: { name: string }) => tool.name)).toEqual(expect.arrayContaining([
-      'knowledge.propose_change', 'knowledge.get_change', 'knowledge.get_change_target', 'document.get_source',
+      'knowledge.propose_change', 'knowledge.get_change', 'knowledge.get_change_target', 'knowledge.get_grounding_rules', 'document.get_source',
     ]));
   });
 

@@ -180,8 +180,8 @@ describe('Knowledge portability and vendor independence', () => {
   it('BR-012 ADM-008 exports a signed, hashed, tenant-scoped Knowledge Package and lists it', async () => {
     const document = await ensureExport();
     expect(document.manifest).toMatchObject({
-      schema_version: '1.1.0',
-      package_version: '1.1.0',
+      schema_version: '1.2.0',
+      package_version: '1.2.0',
       source_tenant_id: tenantId,
       scope: { type: 'tenant' },
       ontology_version: expect.stringMatching(/^\d+\.\d+\.\d+$/),

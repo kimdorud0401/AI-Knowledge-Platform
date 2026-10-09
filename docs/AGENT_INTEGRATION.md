@@ -145,7 +145,7 @@ npm.cmd run verify:agent -- "Atlas 주요 위험"
 
 1. 검색 후 `document.get_fragment`, `resources/read`의 버전 리소스와 `document.get_source`로 원문 전체 인용·문서 버전·해시·출처 검토를 확인한다. `document.get_source`의 REST는 `GET /api/v1/documents/{id}/source-provenance`다.
 2. 주장마다 `id`, `text`, `evidence`를 제출한다. 근거 항목에는 `evidence_id`, `document_version`, `content_hash`, `quote`가 필요하다. `quote`는 주변 맥락을 유지한 전체 fragment여야 한다.
-3. `target_type`은 `source`, `wiki`, `faq`다. 새 지식은 대상 ID를 생략한다. 새 원문에는 접근 가능한 기존 `collection_id`가 필요하며 `project_id`는 선택이다. 기존 지식은 `knowledge.get_change_target`(REST: `GET /api/v1/knowledge-change-targets/{type}/{id}`)에서 받은 `revision`을 `base_revision`으로 제출한다. 제목은 기존 제목·원문 제목·검증된 주장과 일치해야 한다.
+3. `target_type`은 `source`, `wiki`, `faq`, `statement`, `relation`이다. 새 지식은 대상 ID를 생략한다. 새 원문에는 접근 가능한 기존 `collection_id`가 필요하며 `project_id`는 선택이다. 기존 지식은 `knowledge.get_change_target`(REST: `GET /api/v1/knowledge-change-targets/{type}/{id}`)에서 받은 `revision`을 `base_revision`으로 제출한다. 원문·Wiki·FAQ 제목은 기존 제목·원문 제목·검증된 주장과 일치해야 한다. 사실·관계에는 아래 문장 대응 규칙을 함께 지정한다.
 4. 같은 변경의 네트워크 재시도는 같은 `request_key`를 사용한다. 같은 키의 다른 내용은 409다. 보류된 변경을 새로 검증하려면 새 키를 사용한다. 검증 결과는 `applied` 또는 `held`로 저장되며 `verification.claims[].reasons`와 `hold_reasons`를 확인한다.
 5. `as_of`를 명시하면 해당 시점의 유효성을 검사하고 게시물에 기준 시점을 표시한다. 미래 시점은 허용하지 않는다.
 
@@ -154,6 +154,33 @@ npm.cmd run verify:agent -- "Atlas 주요 위험"
 패키지로 가져온 자료의 이전 검토 기록은 현재 환경의 자동 반영 권한을 부여하지 않는다. 원래 근거를 현재 환경에서 검토한 뒤 `knowledge.get_change_target`의 최신 revision으로 변경을 다시 제안해야 한다. AI 파생 원문은 새 버전으로 재검증하며 원래 근거의 접근 범위를 계속 적용한다. 패키지 관리와 출처 신뢰 검토는 원격 Agent의 제안 권한에 포함되지 않는다.
 
 `GET /api/v1/knowledge-changes`는 `status`, `limit`(1~100), `cursor`로 이력을 조회한다. 커서는 요청자·권한·필터에 묶인다. `POST /api/v1/knowledge-changes/{id}/rollback`은 웹 사용자의 지식 관리 권한으로만 호출할 수 있고 이후 편집이 있으면 409로 거절한다. Agent Gateway에서 동일한 이력·인용·전후 내용·재검증·복구를 확인할 수 있다.
+
+### 사실·관계의 문장 대응 검사
+
+`knowledge.get_grounding_rules` 또는 `GET /api/v1/knowledge-grounding-rules`에서 현재 규칙의 `id`, `revision`, `target_type`, `predicate`, `template`을 조회한다. 원문 일치 검사에 더해, 서버가 항목 이름과 값을 규칙의 `{subject}`·`{object}`에 대입한 문장이 주장과 일치해야 한다. 사용자가 승인한 문장 형식과 원문 검사를 결합하는 방식이며 임의의 재서술에 대한 의미 판단은 아직 보류한다. Agent가 전송한 자신만의 문장 형식이나 `supported` 점수는 사용하지 않는다.
+
+관계 제안 예시(근거와 revision 값은 실제 조회 결과로 대체):
+
+```json
+{
+  "target_type": "relation",
+  "grounding_rule_id": "core:USES:1",
+  "grounding_rule_revision": "<규칙 조회에서 받은 64자리 revision>",
+  "relation": {"source_id": "<Atlas 항목 ID>", "type": "USES", "target_id": "<Quartz 항목 ID>"},
+  "claims": [{"id": "uses", "text": "Atlas uses Quartz.", "evidence": [
+    {"evidence_id": "<근거 ID>", "document_version": 1, "content_hash": "<원문 해시>", "quote": "<fragment 전체>"}
+  ]}],
+  "request_key": "agent-relation-0001"
+}
+```
+
+`statement`는 `statement: {subject_id, predicate, object_text}`를 사용한다. 구조화된 제안은 요청당 주장 하나와 사실/관계 하나를 처리하고 `title`을 받지 않는다. 기존 항목 이름에 정확히 대응하며, 동명이인·여러 문장·조건이 섞여 대상을 확정할 수 없으면 보류한다. 주체와 서술어를 바꾸는 요청은 별도 사실로 제안해야 한다. 현재 다른 값이 있는 단일 값 규칙은 `STRUCTURED_FACT_CONFLICT`, 같은 사실을 다시 만드는 요청은 `STRUCTURED_FACT_EXISTS`로 보류한다. 근거 갱신으로 무효화된 기존 항목은 최신 revision과 새 근거를 제출해 갱신한다.
+
+기본 관계 문장 형식은 서버에 고정돼 있다. 새 속성/관계는 온톨로지에 등록하고, 사람이 Agent Gateway의 ‘문장 대응 규칙’에서 형식과 단일/복수 값 여부·검토 근거를 저장한다. REST 관리 경로는 `POST /api/v1/knowledge-grounding-rules`, `PATCH /api/v1/knowledge-grounding-rules/{id}`다. 필드는 `target_type`, `predicate`, `template`, `cardinality`(`one`/`many`), `reason`, 선택적 `package_id`다. 변경 시 조회한 `revision`을 요구하고 `enabled: false`로 중지할 수 있다. Agent 토큰은 규칙 등록·변경을 할 수 없다. 규칙 검토는 출처 신뢰 검토나 개별 변경의 사실 검증을 대신하지 않는다.
+
+반영 이력에 `verification.grounding`과 전후 스냅샷이 추가된다. 근거 버전·신뢰·유효기간, 항목의 이름/정의, 온톨로지 또는 문장 규칙이 바뀌면 현재 사실·그래프·검색 경로에서 제외한다. 관련 근거를 모두 읽을 수 있어야 변경 이력과 저장된 작업 결과를 조회할 수 있다. `as_of`가 있는 사실·관계는 지정된 시점에서만 조회하고 현재 사실로 확대하지 않는다. 복구 시 옛 근거가 무효하면 이전 내용을 폐기 상태로 보존한다.
+
+지식 패키지 1.2.0은 사실·관계의 모든 근거와 문장 대응 검증 기록을 보존한다. 1.1.0 원문 패키지 읽기도 지원하지만 구조화된 검증 기록은 1.2.0이 필요하다. 가져온 기록은 현재 환경에서 재검증 전까지 후보 상태이며, 사용자 문장 규칙은 해당 환경에서 별도로 검토한다. 관계의 두 번째 근거 등이 내보내기 범위 밖에 있으면 `PACKAGE_STRUCTURED_SCOPE_INCOMPLETE`로 거절한다. 이때 필요한 전체 범위를 포함한 패키지를 생성해야 한다.
 
 ## 지속 실행 작업
 

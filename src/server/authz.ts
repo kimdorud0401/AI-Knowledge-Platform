@@ -46,7 +46,7 @@ export class AuthorizationService {
       collections: [...collections].sort(),
       projects: [...principal.projectIds].filter((id) => id !== '*' || principal.roles.includes('admin')).sort(),
       clearance: principal.clearance,
-      policyVersions: ['knowledge-access@1.3.0', 'existence-leak@1.1.0'],
+      policyVersions: ['knowledge-access@1.4.0', 'existence-leak@1.1.0'],
       ...(principal.agent ? { agent: principal.agent.connectionId, delegatedBy: principal.agent.ownerId, agentScopes: [...principal.agent.scopes].sort() } : {}),
     };
     const aclFingerprint = createHash('sha256').update(JSON.stringify(normalized)).digest('hex');

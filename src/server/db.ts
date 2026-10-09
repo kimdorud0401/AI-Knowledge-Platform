@@ -317,6 +317,20 @@ CREATE TABLE IF NOT EXISTS knowledge_changes (
   UNIQUE(tenant_id,requested_by,request_key)
 );
 CREATE INDEX IF NOT EXISTS idx_knowledge_changes_owner ON knowledge_changes(tenant_id,requested_by,created_at DESC);
+CREATE TABLE IF NOT EXISTS knowledge_grounding_rules (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  target_type TEXT NOT NULL CHECK(target_type IN ('statement','relation')),
+  predicate TEXT NOT NULL,
+  template TEXT NOT NULL,
+  package_id TEXT,
+  cardinality TEXT NOT NULL CHECK(cardinality IN ('one','many')),
+  enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0,1)),
+  reviewed_by TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS verified_source_versions (
   tenant_id TEXT NOT NULL,
   version_id TEXT PRIMARY KEY,
@@ -1618,6 +1632,10 @@ function applyDefensiveMigrations(db: DatabaseSync): void {
   const installationColumns=new Set((db.prepare('PRAGMA table_info(bundled_pack_installations)').all() as Array<{name:string}>).map(column=>column.name));
   if(!installationColumns.has('collection_id'))db.exec('ALTER TABLE bundled_pack_installations ADD COLUMN collection_id TEXT');
   if (!changeColumns.has('task_id')) db.exec('ALTER TABLE knowledge_changes ADD COLUMN task_id TEXT');
+  for (const table of ['statements', 'relations']) {
+    const columns = new Set((db.prepare(`PRAGMA table_info(${table})`).all() as Array<{name:string}>).map(column => column.name));
+    if (!columns.has('verification_json')) db.exec(`ALTER TABLE ${table} ADD COLUMN verification_json TEXT`);
+  }
   // Legacy originals keep their immutable hash, but receive no inferred trust or authorship.
   db.exec(`INSERT OR IGNORE INTO source_provenance
     (version_id,tenant_id,document_id,original_hash,ingested_by,actor_kind,content_origin,source_class,trust_level,origin_group,captured_at,updated_at)

@@ -4,6 +4,7 @@ import { useResource } from '../use-resource';
 import { Badge, Empty, ErrorNotice, Loading, RefreshButton, SuccessNotice } from './ui';
 import type { Json } from '../types';
 import './knowledge-changes.css';
+import { KnowledgeGroundingRules } from './knowledge-grounding-rules';
 
 const statusNames: Record<string, string> = { verifying: '검증 중', held: '보류', applied: '자동 반영', rejected: '거절', rolled_back: '복구됨' };
 const reasonNames: Record<string, string> = {
@@ -20,11 +21,18 @@ const reasonNames: Record<string, string> = {
   TASK_CANCELLED: '검증 중 작업이 취소되어 반영하지 않았습니다.',
   TARGET_MANAGED_BY_CONNECTOR: '외부 연결기가 관리하는 원문입니다. 원래 서비스에서 변경해야 합니다.', SELF_REFERENTIAL_SOURCE: '변경할 원문 자신을 독립된 근거로 사용할 수 없습니다.',
   SOURCE_WRITE_FAILED: '검증 이후 원문 저장을 완료하지 못했습니다. 저장 상태를 확인하고 다시 제안하세요.', DOCUMENT_CONTENT_CONFLICT: '같은 내용의 다른 원문이 있습니다. 기존 문서를 확인하세요.',
+  GROUNDING_RULE_UNAVAILABLE: '사용할 문장 대응 규칙이 없거나 버전이 변경되었습니다.', STRUCTURED_ENTITY_UNAVAILABLE: '문장에 연결할 항목을 조회할 수 없습니다.',
+  STRUCTURED_ENTITY_AMBIGUOUS: '동일한 이름의 항목이 있어 대상을 확정할 수 없습니다.', STRUCTURED_BINDING_AMBIGUOUS: '대상이나 값에 추가 문장·조건이 있어 대응을 확정할 수 없습니다.',
+  STRUCTURED_MEANING_MISMATCH: '관계의 방향·대상·값이 근거 문장과 일치하지 않습니다.', STRUCTURED_ONTOLOGY_INVALID: '현재 온톨로지의 속성·관계 조건과 맞지 않습니다.',
+  STRUCTURED_FACT_EXISTS: '동일한 사실이 있습니다. 현재 항목의 변경으로 다시 제안하세요.', STRUCTURED_FACT_CONFLICT: '현재 사실과 값이 다릅니다. 양쪽 근거를 검토해야 합니다.',
+  STRUCTURED_CONTEXT_CHANGED: '검증 중 대상 항목이나 문장 대응 규칙·온톨로지가 변경되었습니다.', STRUCTURED_TARGET_IDENTITY_CHANGED: '기존 항목의 주체나 서술어를 바꿀 수 없습니다. 별도 사실로 제안하세요.',
 };
 const explain = (reason: string) => reasonNames[reason] || `추가 검토가 필요합니다 (${reason}).`;
 const snapshotText = (snapshot: Json | null) => {
   if (!snapshot) return '(새 지식)';
   if (typeof snapshot.normalized_content === 'string') return snapshot.normalized_content;
+  if (snapshot.predicate) return `주체: ${snapshot.subject_id}\n속성: ${snapshot.predicate}\n값: ${snapshot.object_text}`;
+  if (snapshot.source_id && snapshot.target_id) return `${snapshot.label}\n\n${snapshot.source_id} → ${snapshot.type} → ${snapshot.target_id}`;
   let sections: unknown[] = [];
   try { const body = JSON.parse(snapshot.body_json || '{}'); if (Array.isArray(body.sections)) sections = body.sections; } catch { /* Legacy snapshot without structured body. */ }
   return [...new Set([snapshot.title, snapshot.summary, ...sections.map((section) => typeof section === 'string' ? section : JSON.stringify(section))].filter(Boolean))].join('\n\n');
@@ -41,6 +49,7 @@ export function KnowledgeChangeHistory() {
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
   const [confirmId, setConfirmId] = useState('');
+  const [showRules, setShowRules] = useState(false);
   const paging = useRef<AbortController | null>(null);
   useEffect(() => { setMore(null); setConfirmId(''); paging.current?.abort(); setMoreLoading(false); return () => paging.current?.abort(); }, [url, data]);
   const rows: Json[] = more?.changes || data?.changes || [];
@@ -66,16 +75,21 @@ export function KnowledgeChangeHistory() {
     finally { setAction(''); }
   };
   return <section className="panel knowledge-change-history" aria-label="지식 변경 이력">
-    <div className="panel-head"><div><h2>지식 변경 이력</h2><p>근거 검증을 통과한 원문·Wiki·FAQ는 자동 반영됩니다. 보류 사유와 이전 내용을 확인할 수 있습니다.</p></div><RefreshButton loading={loading} disabled={!!action} onClick={reload} /></div>
+    <div className="panel-head"><div><h2>지식 변경 이력</h2><p>근거 검증을 통과한 원문·Wiki·FAQ·사실·관계는 자동 반영됩니다. 보류 사유와 이전 내용을 확인할 수 있습니다.</p></div><RefreshButton loading={loading} disabled={!!action} onClick={reload} /></div>
     <p className="verification-policy">자동 반영은 검토된 출처와 온전하게 일치하는 주장을 대상으로 합니다. 재서술·불확실한 맥락·상충하는 원문은 보류합니다.</p>
+    <button type="button" className="outline-button" aria-expanded={showRules} onClick={() => setShowRules(!showRules)}>문장 대응 규칙 {showRules ? '닫기' : '보기'}</button>
+    {showRules && <KnowledgeGroundingRules canManage={Boolean(data?.can_manage)} />}
     <label className="change-filter">변경 상태<select aria-label="지식 변경 상태" value={status} disabled={!!action} onChange={(event) => setStatus(event.target.value)}><option value="">전체</option>{Object.entries(statusNames).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
     {error && <ErrorNotice message={error} onRetry={reload} />}{actionError && <ErrorNotice message={actionError} />}{notice && <SuccessNotice message={notice} />}
     {loading && <Loading label="지식 변경을 불러오고 있습니다" />}
     {!loading && !error && rows.length === 0 && <Empty title="지식 변경 이력이 없습니다" body="연결된 Agent가 근거와 함께 지식 변경을 제안하면 이곳에 기록됩니다." />}
     {!loading && rows.map((change) => <details className="knowledge-change" key={change.id}>
       <summary><Badge tone={change.status === 'applied' ? 'green' : change.status === 'held' ? 'amber' : 'neutral'}>{statusNames[change.status]}</Badge><strong>{change.after?.title || change.proposal.title || change.proposal.claims[0]?.text || '지식 변경'}</strong><time>{formatDate(change.created_at, true)}</time></summary>
-      <div className="change-detail"><p>{change.connection_id ? '원격 Agent 요청' : '사용자 요청'} · {change.target_type === 'source' ? '원문' : change.target_type === 'wiki' ? 'Wiki' : 'FAQ'} · {change.proposal.claims.length}개 주장</p>
+      <div className="change-detail"><p>{change.connection_id ? '원격 Agent 요청' : '사용자 요청'} · {{source:'원문',wiki:'Wiki',faq:'FAQ',statement:'사실',relation:'관계'}[change.target_type as string]} · {change.proposal.claims.length}개 주장</p>
+        {change.proposal.as_of && <p>사실 기준 시점: {formatDate(change.proposal.as_of, true)}</p>}
         {change.source_review?.stale && <p className="verification-policy">이 반영 버전의 근거가 변경되었거나 유효기간이 지났습니다. {change.source_review.is_current ? '현재 검색과 답변에서 제외됩니다. 최신 근거로 변경안을 다시 제출하세요.' : '과거 반영 이력이므로 현재 문서의 상태는 최신 버전에서 확인하세요.'}</p>}
+        {change.structured_review?.stale && <p className="verification-policy">이 사실·관계의 근거 또는 대응 규칙이 변경되었습니다. {change.structured_review.is_current ? '현재 사실과 그래프에서 제외됩니다. 최신 자료로 다시 검증하세요.' : '과거 반영 이력입니다. 현재 항목의 상태를 확인하세요.'}</p>}
+        {change.verification.grounding && <p>문장 대응 검사: {change.verification.grounding.passed ? '통과' : '검토 필요'}{change.verification.grounding.rendered && ` · ${change.verification.grounding.rendered}`}</p>}
         {change.verification.hold_reasons?.length > 0 && <ul>{change.verification.hold_reasons.map((reason: string) => <li key={reason}>{explain(reason)}</li>)}</ul>}
         <ol className="claim-checks">{change.proposal.claims.map((claim: Json) => {
           const check = change.verification.claims?.find((item: Json) => item.claim_id === claim.id);

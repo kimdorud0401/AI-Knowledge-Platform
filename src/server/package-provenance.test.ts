@@ -72,7 +72,7 @@ function resign(document: Row, knowledgeRecordsDelta = 0) {
 
 it('preserves signed origin, review history and proof ACL across transfer, requiring a fresh local attestation', async () => {
   const f = await fixture(), exported = f.exportPackage(), metadata = exported.sections.knowledge.provenance;
-  expect(exported.manifest.schema_version).toBe('1.1.0'); expect(verifyKnowledgePackage(exported).valid).toBe(true);
+  expect(exported.manifest.schema_version).toBe('1.2.0'); expect(verifyKnowledgePackage(exported).valid).toBe(true);
   expect(metadata.source_provenance).toEqual(expect.arrayContaining([expect.objectContaining({version_id: f.source.versionId, trust_level: 'verified', content_origin: 'human'})]));
   expect(metadata.source_reviews).toHaveLength(1); expect(metadata.verified_source_links).toHaveLength(1);
   const changed = structuredClone(exported); changed.sections.knowledge.provenance.source_provenance[0].trust_level = 'disputed';

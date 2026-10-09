@@ -4,6 +4,7 @@ import { AuthorizationService } from './authz.js';
 import { config } from './config.js';
 import { getDb, transaction } from './db.js';
 import { documentVisible, entityVisible, evidenceVisible } from './knowledge-visibility.js';
+import { structuredSnapshotReadable } from './structured-knowledge.js';
 import { getActiveLocalAccount } from './local-auth.js';
 import { id, nowIso, sha256 } from './id.js';
 import { assertTaskActive, TaskRuntimeError, withTaskExecution } from './task-control.js';
@@ -46,11 +47,22 @@ export function referencedResourcesVisible(scope: EffectiveScope, value: unknown
     if (document && !documentVisible(scope, row.id)) return false;
     const entity = getDb().prepare('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId, row.id);
     if (entity && !entityVisible(scope, entity)) return false;
+    for (const type of ['statement','relation'] as const) {
+      const fact = getDb().prepare(`SELECT * FROM ${type === 'statement' ? 'statements' : 'relations'} WHERE tenant_id=? AND id=?`).get(scope.tenantId, row.id) as Row | undefined;
+      if (fact && !structuredSnapshotReadable(scope, fact, type, true)) return false;
+    }
     const page = getDb().prepare('SELECT * FROM materialized_pages WHERE tenant_id=? AND id=?').get(scope.tenantId, row.id) as Row | undefined;
     if (page && (page.status === 'deleted' || !AuthorizationService.canRead(scope, { tenantId: scope.tenantId, securityLabel: page.security_label })
       || !(JSON.parse(page.evidence_ids_json) as string[]).every((evidence) => evidenceVisible(scope, evidence)))) return false;
   }
   for (const [key, child] of Object.entries(value)) {
+    if (key === 'verification_json' && typeof child === 'string') {
+      try {if (!referencedResourcesVisible(scope, JSON.parse(child), depth + 1)) return false;} catch {return false;}
+    }
+    if (['subject_id','source_id','target_id','entity_id'].includes(key) && typeof child === 'string') {
+      const entity = getDb().prepare('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId, child);
+      if (entity && !entityVisible(scope, entity)) return false;
+    }
     if (['document_id','documentId'].includes(key) && typeof child === 'string' && !documentVisible(scope, child)) return false;
     if (['evidence_id','evidenceId'].includes(key) && typeof child === 'string' && !evidenceVisible(scope, child)) return false;
     if (['evidence_ids','evidenceIds'].includes(key) && Array.isArray(child) && !child.every((entry) => typeof entry === 'string' && evidenceVisible(scope, entry))) return false;

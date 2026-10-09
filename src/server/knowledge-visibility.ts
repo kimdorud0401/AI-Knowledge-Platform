@@ -2,6 +2,7 @@ import { getDb } from './db.js';
 import { AuthorizationService } from './authz.js';
 import { verifiedSourceVersionReadable } from './source-lineage.js';
 import type { EffectiveScope } from '../shared/types.js';
+import { structuredSnapshotReadable, structuredState } from './structured-knowledge.js';
 
 type Row = Record<string, unknown>;
 
@@ -78,6 +79,7 @@ export function entityVisible(scope: EffectiveScope, row: Row): boolean {
 }
 
 export function statementVisible(scope: EffectiveScope, row: Row): boolean {
+  if (row.verification_json && (structuredState(row, 'statement')?.stale || !structuredSnapshotReadable(scope, row, 'statement'))) return false;
   if (row.tenant_id !== scope.tenantId || !AuthorizationService.canRead(scope, {tenantId: scope.tenantId, securityLabel: String(row.security_label)})) return false;
   let evidenceIds: unknown;
   try {evidenceIds = JSON.parse(String(row.evidence_ids_json || '[]'));} catch {return false;}
@@ -88,6 +90,7 @@ export function statementVisible(scope: EffectiveScope, row: Row): boolean {
 }
 
 export function relationVisible(scope: EffectiveScope, row: Row): boolean {
+  if (row.verification_json && (structuredState(row, 'relation')?.stale || !structuredSnapshotReadable(scope, row, 'relation'))) return false;
   if (!['approved', 'published', 'validated'].includes(String(row.status))) return false;
   if (!AuthorizationService.canRead(scope, { tenantId: String(row.tenant_id), securityLabel: String(row.security_label) })) return false;
   if (row.evidence_id && !evidenceVisible(scope, String(row.evidence_id))) return false;

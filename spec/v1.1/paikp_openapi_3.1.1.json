@@ -4033,7 +4033,7 @@
         ],
         "operationId": "exportKnowledgePackage",
         "summary": "Export a signed tenant or collection Knowledge Package",
-        "description": "Exports package format 1.1.0, including source origin and review history, derived proof lineage, deleted-evidence access metadata and active collection ontologies. A collection with external proof dependencies returns PACKAGE_PROVENANCE_SCOPE_INCOMPLETE (409). Permission-managed connector originals return PACKAGE_SOURCE_ACL_UNMAPPED (409) until destination identities can be mapped. The package contains knowledge metadata; original object files require a full backup transfer.",
+        "description": "Exports package format 1.2.0, including source origin and review history, derived proof lineage, structured statement/relation attestations, deleted-evidence access metadata and active collection ontologies. A collection with external proof dependencies returns PACKAGE_PROVENANCE_SCOPE_INCOMPLETE or PACKAGE_STRUCTURED_SCOPE_INCOMPLETE (409). Permission-managed connector originals return PACKAGE_SOURCE_ACL_UNMAPPED (409) until destination identities can be mapped. The package contains knowledge metadata; original object files require a full backup transfer.",
         "parameters": [
           {
             "$ref": "#/components/parameters/idempotencyKey"
@@ -4119,7 +4119,7 @@
         ],
         "operationId": "importKnowledgePackage",
         "summary": "Validate and import a signed Knowledge Package",
-        "description": "Imported source reviews are archived as historical records. New source trust starts unreviewed; derived sources and verified Wiki/FAQ pages require local reverification. Existing destination provenance is preserved. Inconsistent ancestry or source identities reject the entire import. Source-containing format 1.0.0 packages return PACKAGE_PROVENANCE_UPGRADE_REQUIRED (409); re-export with format 1.1.0. Overwrite approval is bound to source provenance, lineage, import history and collection ontology state.",
+        "description": "Imported source reviews are archived as historical records. New source trust starts unreviewed; derived sources, verified Wiki/FAQ pages and structured facts require local reverification. Imported structured facts are candidates; deleted proof references remain available only for ACL-bound historical review, never automatic publication. Existing destination provenance is preserved. Inconsistent ancestry or source identities reject the entire import. Source-containing format 1.0.0 packages return PACKAGE_PROVENANCE_UPGRADE_REQUIRED (409); re-export with the current format. Source-only format 1.1.0 remains supported; structured attestations require 1.2.0. Overwrite approval is bound to source provenance, lineage, import history and collection ontology state.",
         "parameters": [
           {
             "$ref": "#/components/parameters/idempotencyKey"
@@ -12810,7 +12810,7 @@
       },
       "post": {
         "operationId": "proposeKnowledgeChange",
-        "summary": "Verify extractive claims and automatically apply grounded Wiki/FAQ changes; hold uncertain cases",
+        "summary": "Verify grounded source, page, statement or relation proposals; automatically apply passing changes and hold uncertain cases",
         "requestBody": {
           "required": true,
           "content": {
@@ -15477,7 +15477,9 @@
             "enum": [
               "wiki",
               "faq",
-              "source"
+              "source",
+              "statement",
+              "relation"
             ]
           }
         },
@@ -15494,7 +15496,7 @@
       ],
       "get": {
         "operationId": "getKnowledgeChangeTarget",
-        "summary": "Read the current source/Wiki/FAQ snapshot and server revision for an update proposal",
+        "summary": "Read the current source, page, statement or relation and its server revision",
         "description": "Curator access required; Agent connections need knowledge:propose. Current source ACL is checked before returning the snapshot. Supply revision as base_revision in a subsequent proposal. Concurrent edits reject the proposal. This read performs no mutation.",
         "responses": {
           "200": {
@@ -15515,7 +15517,9 @@
                       "enum": [
                         "wiki",
                         "faq",
-                        "source"
+                        "source",
+                        "statement",
+                        "relation"
                       ]
                     },
                     "target_id": {
@@ -15538,6 +15542,262 @@
             "description": "Invalid target, permission changed or inaccessible resource",
             "content": {
               "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/knowledge-grounding-rules": {
+      "get": {
+        "operationId": "listKnowledgeGroundingRules",
+        "summary": "List server-owned and reviewed sentence-to-tuple rules visible in this scope",
+        "responses": {
+          "200": {
+            "description": "Current rules and revisions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "rules"
+                  ],
+                  "properties": {
+                    "rules": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/GroundingRule"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, unavailable rule or declaration, changed revision, or insufficient current human reviewer permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid input, unavailable rule or declaration, changed revision, or insufficient current human reviewer permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid input, unavailable rule or declaration, changed revision, or insufficient current human reviewer permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid input, unavailable rule or declaration, changed revision, or insufficient current human reviewer permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input, unavailable rule or declaration, changed revision, or insufficient current human reviewer permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "reviewKnowledgeGroundingRule",
+        "summary": "Human curator reviews a mapping for a declared ontology property or relation",
+        "description": "Agent credentials cannot change grammar authority. A mapping never substitutes for fact evidence, trust and source verification.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroundingRuleInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded rule review",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroundingRule"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, unavailable rule or declaration, changed revision, or insufficient current human reviewer permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid input, unavailable rule or declaration, changed revision, or insufficient current human reviewer permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid input, unavailable rule or declaration, changed revision, or insufficient current human reviewer permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid input, unavailable rule or declaration, changed revision, or insufficient current human reviewer permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input, unavailable rule or declaration, changed revision, or insufficient current human reviewer permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/knowledge-grounding-rules/{id}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          }
+        }
+      ],
+      "patch": {
+        "operationId": "updateKnowledgeGroundingRule",
+        "summary": "Human curator revises or disables a custom mapping using its current revision",
+        "description": "Built-in rules cannot be changed. Changing a custom rule invalidates existing attestations until a new fact proposal passes verification.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/GroundingRuleInput"
+                  },
+                  {
+                    "required": [
+                      "revision"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated reviewed rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroundingRule"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, unavailable rule or declaration, changed revision, or insufficient current human reviewer permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid input, unavailable rule or declaration, changed revision, or insufficient current human reviewer permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid input, unavailable rule or declaration, changed revision, or insufficient current human reviewer permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid input, unavailable rule or declaration, changed revision, or insufficient current human reviewer permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input, unavailable rule or declaration, changed revision, or insufficient current human reviewer permission",
+            "content": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/problem"
                 }
@@ -16016,7 +16276,9 @@
             "enum": [
               "wiki",
               "faq",
-              "source"
+              "source",
+              "statement",
+              "relation"
             ]
           },
           "target_id": {
@@ -16110,6 +16372,68 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,100}$",
             "description": "Optional project for a new source. Must be readable within the connection scope."
+          },
+          "grounding_rule_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150,
+            "description": "A reviewed rule from GET /knowledge-grounding-rules or knowledge.get_grounding_rules."
+          },
+          "grounding_rule_revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "statement": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "subject_id",
+              "predicate",
+              "object_text"
+            ],
+            "properties": {
+              "subject_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150
+              },
+              "predicate": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150
+              },
+              "object_text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              }
+            }
+          },
+          "relation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source_id",
+              "type",
+              "target_id"
+            ],
+            "properties": {
+              "source_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150
+              },
+              "type": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150
+              },
+              "target_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150
+              }
+            }
           }
         },
         "allOf": [
@@ -16159,9 +16483,118 @@
                 ]
               }
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "target_type": {
+                  "const": "statement"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "statement",
+                "grounding_rule_id",
+                "grounding_rule_revision"
+              ],
+              "properties": {
+                "claims": {
+                  "maxItems": 1
+                }
+              },
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "title"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "relation"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "target_type": {
+                  "const": "relation"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "relation",
+                "grounding_rule_id",
+                "grounding_rule_revision"
+              ],
+              "properties": {
+                "claims": {
+                  "maxItems": 1
+                }
+              },
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "title"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "statement"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "target_type": {
+                  "enum": [
+                    "wiki",
+                    "faq",
+                    "source"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "statement"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "relation"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "grounding_rule_id"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "grounding_rule_revision"
+                    ]
+                  }
+                ]
+              }
+            }
           }
         ],
-        "description": "Only complete extractive claims that pass server evidence consistency, source trust, independence, time, conflict and current ACL checks apply automatically. Source outputs are AI-derived records, never independent proof. Connector-managed sources cannot be overwritten. Source writes and proof lineage are one transaction; current source state is rechecked immediately before commit."
+        "description": "Only complete extractive claims that pass server evidence consistency, source trust, independence, time, conflict and current ACL checks apply automatically. Source outputs are AI-derived records, never independent proof. Connector-managed sources cannot be overwritten. Source writes and proof lineage are one transaction; current source state is rechecked immediately before commit. Statements and relations additionally require exactly one claim, an existing unambiguous entity binding and a reviewed sentence-to-tuple rule. Rules, ontology, entities, current facts and all proofs are rechecked at commit. Historical as_of facts are visible only at that instant. Other paraphrases remain held."
       },
       "KnowledgeChange": {
         "type": "object",
@@ -16181,7 +16614,9 @@
             "enum": [
               "wiki",
               "faq",
-              "source"
+              "source",
+              "statement",
+              "relation"
             ]
           },
           "target_id": {
@@ -16255,6 +16690,29 @@
               "is_current"
             ],
             "description": "Present for applied source versions. Describes the historical applied version; is_current is false if the document has been replaced or deleted. Stale current sources are excluded from normal reads/search/answers; review history still requires original source and destination ACLs.",
+            "properties": {
+              "stale": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "is_current": {
+                "type": "boolean"
+              }
+            }
+          },
+          "structured_review": {
+            "type": "object",
+            "required": [
+              "stale",
+              "reason",
+              "is_current"
+            ],
+            "description": "Present for structured changes. Describes the applied fact version, its current proof/rule/ontology validity and whether the same version remains current. Stale structured facts are excluded from normal statement and graph reads.",
             "properties": {
               "stale": {
                 "type": "boolean"
@@ -16684,6 +17142,119 @@
             }
           }
         ]
+      },
+      "GroundingRuleInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "target_type",
+          "predicate",
+          "template",
+          "cardinality",
+          "reason"
+        ],
+        "properties": {
+          "target_type": {
+            "enum": [
+              "statement",
+              "relation"
+            ]
+          },
+          "predicate": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "template": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "Exactly one {subject} and one {object}; no additional placeholders or line breaks."
+          },
+          "package_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cardinality": {
+            "enum": [
+              "one",
+              "many"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 2000
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      },
+      "GroundingRule": {
+        "type": "object",
+        "required": [
+          "id",
+          "revision",
+          "target_type",
+          "predicate",
+          "template",
+          "cardinality",
+          "enabled",
+          "builtin"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "target_type": {
+            "enum": [
+              "statement",
+              "relation"
+            ]
+          },
+          "predicate": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "template": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "Exactly one {subject} and one {object}; no additional placeholders or line breaks."
+          },
+          "package_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cardinality": {
+            "enum": [
+              "one",
+              "many"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "builtin": {
+            "type": "boolean"
+          }
+        }
       }
     }
   }

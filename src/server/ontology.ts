@@ -1546,7 +1546,7 @@ function constraintLists(value: JsonRecord): { sources: string[]; targets: strin
   };
 }
 
-export function validateOntologyPayload(tenantId: string, payload: JsonRecord, packageId?: string): { valid: boolean; errors: string[] } {
+export function validateOntologyPayload(tenantId: string, payload: JsonRecord, packageId?: string, options: {allowDeletedEvidence?: boolean} = {}): { valid: boolean; errors: string[] } {
   const ontology = getEffectiveOntology(tenantId, packageId);
   const errors: string[] = [];
   const subject = (payload.entity || payload.relation || payload.statement || payload) as JsonRecord;
@@ -1659,8 +1659,11 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord, p
     }
     const evidenceIds = Array.isArray(statement.evidence_ids) ? statement.evidence_ids.map(String) : [];
     if (evidenceIds.length) {
-      const found = getDb().prepare(`SELECT count(*) AS count FROM evidence WHERE tenant_id = ? AND id IN (${evidenceIds.map(() => '?').join(',')})`)
-        .get(tenantId, ...evidenceIds) as { count: number };
+      const historical = options.allowDeletedEvidence && ['candidate','deprecated','rejected'].includes(String(statement.knowledge_status));
+      const placeholders = evidenceIds.map(() => '?').join(',');
+      const found = getDb().prepare(`SELECT count(*) AS count FROM (SELECT id FROM evidence WHERE tenant_id=? AND id IN (${placeholders})
+        ${historical ? `UNION SELECT evidence_id AS id FROM deleted_evidence_access WHERE tenant_id=? AND evidence_id IN (${placeholders})` : ''})`)
+        .get(tenantId, ...evidenceIds, ...(historical ? [tenantId, ...evidenceIds] : [])) as { count: number };
       if (Number(found.count) !== new Set(evidenceIds).size) errors.push('Statement Evidence references must exist in the current tenant.');
     }
     for (const constraint of ontology.constraints as OntologyItem[]) {
@@ -1687,7 +1690,7 @@ export function assertOntologyRelation(tenantId: string, relation: JsonRecord, p
   if (!result.valid) throw new OntologyError(422, 'ONTOLOGY_RELATION_INVALID', result.errors.join('; '));
 }
 
-export function assertOntologyStatement(tenantId: string, statement: JsonRecord, packageId?: string): void {
-  const result = validateOntologyPayload(tenantId, { statement }, packageId);
+export function assertOntologyStatement(tenantId: string, statement: JsonRecord, packageId?: string, options: {allowDeletedEvidence?: boolean} = {}): void {
+  const result = validateOntologyPayload(tenantId, { statement }, packageId, options);
   if (!result.valid) throw new OntologyError(422, 'ONTOLOGY_STATEMENT_INVALID', result.errors.join('; '));
 }

@@ -5,6 +5,7 @@ import { buildVector, cosine, ftsQuery, morphAnalyzer, ngramAnalyzer, normalizeT
 import { id, nowIso, sha256 } from './id.js';
 import { activeOntologyPackForCollection, expandQueryWithOntology } from './ontology.js';
 import { entityVisible, materializedPageVisible, relationVisible } from './knowledge-visibility.js';
+import { structuredVisibilityRevision } from './structured-knowledge.js';
 import { verifiedSourceVisibilityRevision } from './source-lineage.js';
 import type { AnswerResponse, EffectiveScope, EvidenceRef, QueryPlan, SearchResponse, SearchResult, StageTiming } from '../shared/types.js';
 
@@ -456,8 +457,9 @@ export function searchKnowledge(query: string, scope: EffectiveScope, options: S
       (SELECT max(updated_at) FROM resource_acl WHERE tenant_id = ? AND principal_id = ? AND permission = 'read') AS acl_updated_at`)
     .get(scope.tenantId, scope.tenantId, scope.tenantId, scope.aclPrincipalId || scope.principalId, scope.tenantId, scope.aclPrincipalId || scope.principalId);
   const sourceVisibility = options.noCache ? undefined : verifiedSourceVisibilityRevision(scope);
+  const structuredVisibility = options.noCache ? undefined : structuredVisibilityRevision(scope);
   const cacheKey = sha256(JSON.stringify({ query: plan.normalizedQuery, locale: plan.locale, filters: plan.filters, wikiCategoryId: options.wikiCategoryId,
-    fingerprint: scope.aclFingerprint, knowledgeVersion, pageVersion, sourceVisibility, ontologyVersion: plan.ontologyVersion, connectorAclVersion, documentIds: options.documentIds,
+    fingerprint: scope.aclFingerprint, knowledgeVersion, pageVersion, sourceVisibility, structuredVisibility, ontologyVersion: plan.ontologyVersion, connectorAclVersion, documentIds: options.documentIds,
     limit: options.limit, offset: options.offset, diagnostics: Boolean(options.diagnostics) }));
   if (!options.noCache && cache.has(cacheKey)) {
     const cached = structuredClone(cache.get(cacheKey)!);

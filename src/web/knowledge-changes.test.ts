@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { api } from './api';
 import { SourceProvenance } from './components/source-provenance';
 import { KnowledgeChangeHistory } from './components/knowledge-change-history';
+import { KnowledgeGroundingRules } from './components/knowledge-grounding-rules';
 
 vi.mock('./api', async (original) => ({ ...await original<typeof import('./api')>(), api: vi.fn() }));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -96,4 +97,37 @@ it('shows full source snapshots and distinguishes a stale historical attestation
   expect(host.querySelector('.change-diff')!.textContent).toContain('변경 후 원문 전체');
   expect(host.textContent).toContain('현재 문서의 상태는 최신 버전에서 확인');
   expect(host.textContent).not.toContain('현재 검색과 답변에서 제외됩니다');
+});
+
+it('shows structured values, direction checks, and withdrawn verification in history', async () => {
+  vi.mocked(api).mockResolvedValue({changes:[{...change,target_type:'statement',after:{subject_id:'system-1',predicate:'inspection_interval',object_text:'7 days'},
+    structured_review:{stale:true,is_current:true},verification:{...change.verification,grounding:{passed:false},hold_reasons:['STRUCTURED_MEANING_MISMATCH']}}],can_manage:true});
+  await act(async()=>root.render(React.createElement(KnowledgeChangeHistory)));
+  expect(host.querySelector('.change-diff')!.textContent).toContain('7 days');
+  expect(host.textContent).toContain('관계의 방향·대상·값이 근거 문장과 일치하지 않습니다.');
+  expect(host.textContent).toContain('현재 사실과 그래프에서 제외됩니다.');
+  expect(host.textContent).toContain('문장 대응 검사: 검토 필요');
+});
+
+it('reviews a grammar with a declared property and preserves a draft after a rejected save', async () => {
+  vi.mocked(api).mockImplementation(async(url,options)=>{
+    if(options?.method==='POST') throw new Error('현재 계정 권한으로 다시 요청하세요.');
+    return url==='/api/v1/ontology'?{properties:['inspection_interval'],relation_types:['USES']}:{rules:[]};
+  });
+  await act(async()=>root.render(React.createElement(KnowledgeGroundingRules,{canManage:true})));
+  expect(button('문장 규칙 저장').disabled).toBe(true);
+  await field('규칙 속성 관계','inspection_interval'); await field('규칙 문장 형식','{subject}의 점검 간격은 {object}이다.');
+  await field('문장 규칙 검토 근거','주어와 값의 방향 및 단위를 확인했습니다.');
+  await act(async()=>host.querySelector('form')!.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+  const sent=JSON.parse(String(vi.mocked(api).mock.calls.find(([,options])=>options?.method==='POST')![1]?.body));
+  expect(sent).toMatchObject({target_type:'statement',predicate:'inspection_interval',cardinality:'one',template:'{subject}의 점검 간격은 {object}이다.'});
+  expect(host.querySelector<HTMLInputElement>('[aria-label="규칙 문장 형식"]')!.value).toContain('{subject}');
+  expect(host.textContent).toContain('현재 계정 권한으로 다시 요청하세요.');
+});
+
+it('shows grounding rules to readers without offering a rule-authority mutation', async () => {
+  vi.mocked(api).mockResolvedValue({rules:[{id:'core:USES:1',target_type:'relation',predicate:'USES',template:'{subject} uses {object}.',enabled:true,builtin:true}],properties:[],relation_types:[]});
+  await act(async()=>root.render(React.createElement(KnowledgeGroundingRules,{canManage:false})));
+  expect(host.textContent).toContain('{subject} uses {object}.'); expect(host.querySelector('form')).toBeNull();
+  expect(vi.mocked(api).mock.calls.every(([,options])=>!options?.method)).toBe(true);
 });

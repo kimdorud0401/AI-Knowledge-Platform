@@ -1,6 +1,7 @@
 import { getDb } from './db.js';
 import { entityVisible, relationVisible } from './knowledge-visibility.js';
 import type { EffectiveScope, GraphEdge, GraphNode } from '../shared/types.js';
+import {entityIdentityKind} from '../shared/entity-identity.js';
 
 interface GraphOptions {
   rootId?: string;
@@ -24,7 +25,7 @@ function relationInWindow(row: Record<string, unknown>, asOf?: string): boolean 
 
 type Row = Record<string, unknown>;
 function graphNode(row: Row): GraphNode {
-  return { id: String(row.id), type: String(row.type), label: String(row.name), summary: String(row.summary), securityLabel: row.security_label as GraphNode['securityLabel'] };
+  return { id: String(row.id), type: String(row.type), label: String(row.name), identityKind:entityIdentityKind(row),summary: String(row.summary), securityLabel: row.security_label as GraphNode['securityLabel'] };
 }
 function graphEdge(row: Row): GraphEdge {
   return { id: String(row.id), source: String(row.source_id), target: String(row.target_id), type: String(row.type), label: String(row.label), confidence: Number(row.confidence), status: row.status as GraphEdge['status'], evidenceId: row.evidence_id ? String(row.evidence_id) : undefined };

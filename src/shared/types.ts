@@ -140,6 +140,7 @@ export interface GraphNode {
   id: string;
   type: string;
   label: string;
+  identityKind?: import('./entity-identity.js').EntityIdentityKind;
   summary?: string;
   securityLabel: SecurityLabel;
   x?: number;

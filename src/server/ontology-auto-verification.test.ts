@@ -57,6 +57,25 @@ async function settle(f: Awaited<ReturnType<typeof fixture>>) {
 }
 
 describe('automatic ontology relation fact gate', () => {
+  it('hides old verified automatic bindings until identity reconciliation and preserves a valid generic proof',async()=>{
+    const f=await fixture();f.review();expect(await settle(f)).toMatchObject({state:'applied'});
+    const relationId=f.relation().id,taskId=f.candidate().task_id;
+    f.db.prepare("UPDATE ontology_relation_candidates SET extractor_version='ontology-auto@2.0.0' WHERE relation_id=?").run(relationId);
+    expect(relationVisible(f.scope,f.relation())).toBe(false);
+    recoverAutomaticRelationVerifications(100);
+    expect(f.candidate()).toMatchObject({state:'applied',extractor_version:'ontology-auto@3.0.0',task_id:taskId});
+    expect(f.relation().id).toBe(relationId);expect(relationVisible(f.scope,f.relation())).toBe(true);
+  });
+
+  it('preserves a human edit with an older candidate baseline during identity migration',async()=>{
+    const f=await fixture();const relationId=f.relation().id;
+    f.db.prepare("UPDATE ontology_relation_candidates SET extractor_version='ontology-auto@2.0.0' WHERE relation_id=?").run(relationId);
+    f.db.prepare("UPDATE relations SET label='Human reviewed relation',status='approved' WHERE id=?").run(relationId);
+    recoverAutomaticRelationVerifications(100);
+    expect(f.relation()).toMatchObject({label:'Human reviewed relation',status:'approved',extractor_version:'manual@1.2'});
+    expect(f.candidate()).toMatchObject({state:'retired',reasons_json:'["TARGET_CHANGED"]'});
+  });
+
   it.each([false,true])('automatically applies a verified positive source with a reviewed grammar (Korean=%s)', async korean => {
     const f = await fixture(korean ? '서버는 스토리지를 사용한다.' : '# Operating note\n\nServer uses Storage.',korean);
     expect(f.relation()).toMatchObject({status:'draft',confidence:0});
@@ -119,7 +138,7 @@ describe('automatic ontology relation fact gate', () => {
     f.db.prepare('DELETE FROM ontology_relation_candidates WHERE tenant_id=?').run(f.tenantId);
     expect(relationVisible(f.scope,legacy)).toBe(false);
     recoverAutomaticRelationVerifications(100);
-    expect(f.relation()).toMatchObject({status:'draft',extractor_version:'ontology-auto@2.0.0'});
+    expect(f.relation()).toMatchObject({status:'draft',extractor_version:'ontology-auto@3.0.0'});
     expect(f.candidate().state).toBe('held');
   });
 

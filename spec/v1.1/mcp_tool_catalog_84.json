@@ -4331,7 +4331,7 @@
    "category": "Entity, Graph & Ontology",
    "risk_level": "R1",
    "phase": "MVP",
-   "description": "Entity 검색",
+   "description": "Entity 검색 Entity identity_kind distinguishes concept, unresolved source-scoped mention, and unspecified identity. Do not treat a class or unresolved mention as a verified individual resource.",
    "required_scopes": [
     "graph.read"
    ],
@@ -4529,7 +4529,7 @@
    "category": "Entity, Graph & Ontology",
    "risk_level": "R1",
    "phase": "MVP",
-   "description": "Entity 상세 조회",
+   "description": "Entity 상세 조회 Entity identity_kind distinguishes concept, unresolved source-scoped mention, and unspecified identity. Do not treat a class or unresolved mention as a verified individual resource.",
    "required_scopes": [
     "graph.read"
    ],
@@ -4727,7 +4727,7 @@
    "category": "Entity, Graph & Ontology",
    "risk_level": "R1",
    "phase": "MVP",
-   "description": "중복·별칭 후보 해석",
+   "description": "중복·별칭 후보 해석 Entity identity_kind distinguishes concept, unresolved source-scoped mention, and unspecified identity. Do not treat a class or unresolved mention as a verified individual resource.",
    "required_scopes": [
     "graph.read"
    ],

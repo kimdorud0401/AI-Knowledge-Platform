@@ -2733,7 +2733,33 @@
         "summary": "Ontology Entity 목록",
         "responses": {
           "200": {
-            "description": "Visible entities"
+            "description": "Visible entities",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "entities": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "identity_kind": {
+                              "type": "string",
+                              "enum": [
+                                "concept",
+                                "unresolved",
+                                "unspecified"
+                              ],
+                              "description": "concept identifies an automatic ontology class node; unresolved is a source-scoped name mention requiring identity review; unspecified does not assert an individual identity."
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
           },
           "default": {
             "description": "Problem Details error",
@@ -2981,7 +3007,33 @@
         ],
         "responses": {
           "200": {
-            "description": "Visible graph"
+            "description": "Visible graph",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "nodes": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "identityKind": {
+                              "type": "string",
+                              "enum": [
+                                "concept",
+                                "unresolved",
+                                "unspecified"
+                              ],
+                              "description": "concept identifies an automatic ontology class node; unresolved is a source-scoped name mention requiring identity review; unspecified does not assert an individual identity."
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
           },
           "400": {
             "description": "Request rejected"
@@ -8700,7 +8752,25 @@
         ],
         "responses": {
           "200": {
-            "description": "Entity context"
+            "description": "Entity context",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "identity_kind": {
+                        "type": "string",
+                        "enum": [
+                          "concept",
+                          "unresolved",
+                          "unspecified"
+                        ],
+                        "description": "concept identifies an automatic ontology class node; unresolved is a source-scoped name mention requiring identity review; unspecified does not assert an individual identity."
+                      }
+                    }
+                  }
+                }
+              }
           },
           "400": {
             "description": "Request rejected"

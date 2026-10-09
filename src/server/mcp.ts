@@ -1,4 +1,5 @@
 import { assertTenantActive } from './tenant-access.js';
+import {entityIdentityKind} from '../shared/entity-identity.js';
 import { existingDelegation, listExecutors, prepareDelegation, refreshDelegations, submitDelegation } from './agent-delegation.js';
 import { AgentAuthError, agentToolAllowed, assertAgentActive } from './agent-auth.js';
 import { getKnowledgeChange, getKnowledgeChangeTarget, KnowledgeChangeError, submitKnowledgeChange } from './knowledge-changes.js';
@@ -502,7 +503,7 @@ function listEntities(scope: EffectiveScope, args: JsonRecord): JsonRecord[] {
   return rows.filter((row) => rowVisible(scope, row))
     .filter((row) => !args.type || row.type === args.type)
     .filter((row) => !query || `${row.name} ${row.summary} ${row.aliases_json}`.toLocaleLowerCase().includes(query))
-    .map((row) => ({ ...row, aliases: JSON.parse(String(row.aliases_json)), resource_uri: `pkp://entity/${row.id}` }));
+    .map((row) => ({ ...row, identity_kind:entityIdentityKind(row),properties:JSON.parse(String(row.properties_json||'{}')),aliases: JSON.parse(String(row.aliases_json)), resource_uri: `pkp://entity/${row.id}` }));
 }
 
 function readEvidence(scope: EffectiveScope, evidenceId: string): JsonRecord | null {

@@ -1,4 +1,5 @@
 import { indexProviderFragments } from './providers.js';
+import {entityIdentityKind} from '../shared/entity-identity.js';
 import { ModelSettingsError } from './model-settings.js';
 import { registerModelSettingsRoutes } from './routes/model-settings.js';
 import { ProviderError } from './providers.js';
@@ -2552,7 +2553,7 @@ export function createApp() {
     const rows = getDb().prepare('SELECT * FROM entities WHERE tenant_id = ? ORDER BY type, name').all(scope.tenantId) as JsonRecord[];
     const entities = rows.filter((row) => resourceVisible(scope, row))
       .filter((row) => !req.query.type || row.type === req.query.type)
-      .map((row) => ({ ...row, aliases: JSON.parse(String(row.aliases_json)), properties: JSON.parse(String(row.properties_json || '{}')) }));
+      .map((row) => ({ ...row, identity_kind:entityIdentityKind(row),aliases: JSON.parse(String(row.aliases_json)), properties: JSON.parse(String(row.properties_json || '{}')) }));
     res.json({ total: entities.length, entities });
   });
 
@@ -2625,7 +2626,7 @@ export function createApp() {
     }
     const graph = adapterRegistry.resolve('graphStore').getGraph(scope, { rootId: req.params.id, depth: 1, maxNodes: 30, asOf });
     const statements = listStatements(scope, { subjectId: req.params.id, asOf });
-    res.json({ ...row, aliases: JSON.parse(String(row.aliases_json)), graph, statements, as_of: asOf || null });
+    res.json({ ...row, identity_kind:entityIdentityKind(row),aliases: JSON.parse(String(row.aliases_json)), properties:JSON.parse(String(row.properties_json||'{}')),graph, statements, as_of: asOf || null });
   });
 
   app.get('/api/v1/statements', (req, res) => {

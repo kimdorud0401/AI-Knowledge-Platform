@@ -6,6 +6,8 @@ import { AuthorizationService } from './authz.js';
 import { appendAudit } from './audit.js';
 import { getEffectiveOntology, validateOntologyPayload } from './ontology.js';
 import { entityVisible, evidenceReadableForReview, evidenceVisible } from './knowledge-visibility.js';
+import {entityIdentityKind} from '../shared/entity-identity.js';
+import {ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION} from './ontology-auto-state.js';
 import { config } from './config.js';
 import { getActiveLocalAccount } from './local-auth.js';
 import type { FactVerification, ProposedClaim } from './fact-verifier.js';
@@ -157,6 +159,7 @@ export function verifyStructuredProposal(scope: EffectiveScope, proposal: Struct
   const entities = bindings(proposal).map(entityId => getDb().prepare('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId, entityId) as Row | undefined);
   if (entities.some(entity => !entity || !entityVisible(scope, entity))) {result.reasons.push('STRUCTURED_ENTITY_UNAVAILABLE'); return result;}
   const rows = entities as Row[];
+  if(rows.some(row=>entityIdentityKind(row)==='unresolved')) result.reasons.push('ENTITY_IDENTITY_UNRESOLVED');
   result.bindings = rows.map(entity => ({id: entity.id, revision: entityRevision(entity)}));
   // Do not silently choose between homonyms, even when one is outside the requester's scope.
   const names = getDb().prepare('SELECT id,name FROM entities WHERE tenant_id=? AND status IN (\'published\',\'approved\',\'validated\')').all(scope.tenantId) as Row[];
@@ -210,6 +213,10 @@ export function structuredSnapshotReadable(scope: EffectiveScope, row: Row, type
 }
 export function structuredState(row: Row, type: StructuredType): {stale: boolean; reason: string | null} | null {
   if (!row.verification_json) return null;
+  if(type==='relation') {
+    const candidate=getDb().prepare("SELECT extractor_version FROM ontology_relation_candidates WHERE tenant_id=? AND relation_id=? AND state<>'retired'").get(row.tenant_id,row.id);
+    if(candidate && candidate.extractor_version!==ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION) return {stale:true,reason:'AUTO_IDENTITY_REVIEW_REQUIRED'};
+  }
   try {
     const saved = JSON.parse(row.verification_json), at = saved.as_of || nowIso();
     if (saved.imported) return {stale: true, reason: 'IMPORTED_FACT_REQUIRES_VERIFICATION'};

@@ -64,6 +64,18 @@ it('shows an empty graph state when the user has no accessible entities', async 
   expect(host.textContent).toContain('표시할 연결 지식이 없습니다');
 });
 
+it('distinguishes unresolved mentions from concepts in graph choices, nodes and details',async()=>{
+ const nodes=[{id:'mention',type:'System',label:'Server A',identityKind:'unresolved',securityLabel:'internal'},
+  {id:'concept',type:'System',label:'Server',identityKind:'concept',securityLabel:'internal'}];
+ vi.mocked(api).mockImplementation(async url=>url==='/api/v1/entities' ? {entities:nodes.map(n=>({...n,name:n.label,identity_kind:n.identityKind}))}
+  : url.startsWith('/api/v1/impact/') ? {impacted:[],edges:[]} : {nodes,edges:[]});
+ await act(async()=>root.render(React.createElement(GraphView)));
+ expect(host.querySelector('select')?.textContent).toContain('식별 미확정');
+ expect(host.querySelector('svg[role="group"]')?.textContent).toContain('개념');
+ await act(async()=>host.querySelector<SVGGElement>('g[role="button"]')!.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+ expect(host.querySelector('.graph-inspector')?.textContent).toContain('대상 구분: 식별 미확정');
+});
+
 it('renders sourced Markdown without metadata or executable links and navigates related Wiki pages', async () => {
   vi.mocked(api).mockImplementation(async (url) => {
     if (String(url).startsWith('/api/v1/pages')) return { pages: [

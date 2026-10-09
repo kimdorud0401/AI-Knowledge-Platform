@@ -15,6 +15,7 @@ import { invalidateSearchCache } from './search.js';
 import { decryptTenantSecret, encryptTenantSecret } from './enterprise.js';
 import { SourceProvenanceError } from './source-provenance.js';
 import type { EffectiveScope } from '../shared/types.js';
+import {entityIdentityKind} from '../shared/entity-identity.js';
 
 type Row = Record<string, any>;
 const normalized = (value: string) => value.normalize('NFKC').replace(/\s+/gu, ' ').trim();
@@ -86,6 +87,9 @@ function process(candidate: Row): void {
   if (!evidence) {state(candidate,'held',['EVIDENCE_UNAVAILABLE']);return;}
   const reasons = automaticRelationContextReasons(evidence.quote);
   if (reasons.length) { state(candidate,'held',reasons); return; }
+  if([relation.source_id,relation.target_id].some(entityId=>entityIdentityKind(db.prepare('SELECT external_id FROM entities WHERE tenant_id=? AND id=?').get(candidate.tenant_id,entityId)||{})==='unresolved')) {
+    state(candidate,'held',['ENTITY_IDENTITY_UNRESOLVED']);return;
+  }
   if (source.trust_level !== 'verified' || source.content_origin !== 'human') { state(candidate,'held',['SOURCE_UNREVIEWED']); return; }
   // Automatic work uses the person who reviewed this source, with their current account and scope.
   // No synthetic administrator or recovered OIDC token is used.
@@ -141,10 +145,12 @@ function process(candidate: Row): void {
 export function recoverAutomaticRelationVerifications(limit = 20): void {
   const db = getDb();
   const legacy = db.prepare(`SELECT DISTINCT r.tenant_id,e.document_id FROM relations r JOIN evidence e ON e.tenant_id=r.tenant_id AND e.id=r.evidence_id
-    JOIN documents d ON d.tenant_id=e.tenant_id AND d.id=e.document_id WHERE d.status<>'deleted' AND r.extractor_version LIKE 'ontology-auto@%'
-    AND r.extractor_version<>? AND r.status<>'deprecated'
+    JOIN documents d ON d.tenant_id=e.tenant_id AND d.id=e.document_id WHERE d.status<>'deleted'
+    AND (r.extractor_version LIKE 'ontology-auto@%' AND r.extractor_version<>? OR EXISTS(
+      SELECT 1 FROM ontology_relation_candidates c WHERE c.tenant_id=r.tenant_id AND c.relation_id=r.id AND c.state<>'retired' AND c.extractor_version<>?))
+    AND r.status<>'deprecated'
     AND NOT EXISTS(SELECT 1 FROM ontology_relation_migration_errors m WHERE m.tenant_id=r.tenant_id AND m.document_id=e.document_id AND m.retry_at>?)
-    ORDER BY r.tenant_id,e.document_id LIMIT 5`).all(ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION,nowIso()) as Row[];
+    ORDER BY r.tenant_id,e.document_id LIMIT 5`).all(ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION,ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION,nowIso()) as Row[];
   for (const row of legacy) {
     try {
       transaction(db => {

@@ -6,9 +6,9 @@ import {
   getEffectiveOntology, type OntologyItem,
 } from './ontology.js';
 import { invalidateSearchCache } from './search.js';
-import { autoRelationRevision, recordAutoRelationCandidate } from './ontology-auto-state.js';
+import { autoRelationRevision, recordAutoRelationCandidate, ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION } from './ontology-auto-state.js';
 
-export const ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION = 'ontology-auto@2.0.0';
+export { ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION } from './ontology-auto-state.js';
 const MAX_SENTENCE_LENGTH = 1_600;
 const MAX_RELATIONS_PER_DOCUMENT = 500;
 const SECURITY_LABELS = ['public', 'internal', 'confidential', 'restricted'];
@@ -22,6 +22,8 @@ type RelationCandidate = {
   relationLabel: string;
   sourceType: string;
   targetType: string;
+  sourceName?: string;
+  targetName?: string;
   confidence: number;
 };
 
@@ -111,6 +113,15 @@ function typeList(value: unknown): string[] {
   return typeof value === 'string' && value.trim() ? [value.trim()] : [];
 }
 
+/** Preserve explicit suffixes such as Server A. They are mentions, never an identity decision. */
+function mentionName(sentence:string,match:SurfaceMatch,end:number,definition:OntologyItem):string|undefined {
+  let surface=sentence.slice(match.index,end).trim().replace(/[.!?。！？]+$/u,'').trim();
+  if(itemTerms(definition).some(term=>normalized(term)===normalized(surface))) return undefined;
+  surface=surface.replace(/(?:은|는|이|가|을|를)$/u,'').trim();
+  if(itemTerms(definition).some(term=>normalized(term)===normalized(surface))) return undefined;
+  return surface || sentence.slice(match.index,match.end).trim();
+}
+
 function sentencesFrom(content: string): string[] {
   const prose = content.replace(/```[\s\S]*?```/gu, ' ').split(/\r?\n/u)
     .filter(line => !/^\s*#{1,6}\s/u.test(line)).join('\n');
@@ -154,10 +165,17 @@ function extractCandidates(input: {
         const source = bestClassMatch(classDefinitions, sources, sentence, predicateMatch, 'source');
         const target = bestClassMatch(classDefinitions, targets, sentence, predicateMatch, 'target', source?.match);
         // Accept explicit English SVO and Korean SOV word order while keeping domain/range direction fixed.
-        if (!source || !target || source.type === target.type) continue;
+        if (!source || !target) continue;
         const subjectVerbObject = source.match.end <= predicateMatch.index && target.match.index >= predicateMatch.end;
         const subjectObjectVerb = source.match.end <= target.match.index && target.match.end <= predicateMatch.index;
         if (!subjectVerbObject && !subjectObjectVerb) continue;
+
+        const sourceName=mentionName(sentence,source.match,subjectVerbObject?predicateMatch.index:target.match.index,
+          classDefinitions.find(item=>item.name===source.type)!.item);
+        const targetName=mentionName(sentence,target.match,subjectVerbObject?sentence.length:predicateMatch.index,
+          classDefinitions.find(item=>item.name===target.type)!.item);
+        // A generic class cannot depend on itself. Distinct mentions of the same class remain reviewable.
+        if(source.type===target.type && normalized(sourceName||source.type)===normalized(targetName||target.type)) continue;
 
         const relationLabel = String(rule.label ?? rule.title ?? relation.name).trim();
         // Conditions, negations, attribution and questions are part of the evidence.
@@ -165,7 +183,7 @@ function extractCandidates(input: {
         const key = `${relation.name}\u0000${source.type}\u0000${target.type}\u0000${evidenceSentence}`;
         candidates.set(key, {
           fragmentId: input.fragmentId, sentence: evidenceSentence, relationType: relation.name, relationLabel,
-          sourceType: source.type, targetType: target.type, confidence: 0,
+          sourceType: source.type, targetType: target.type, sourceName,targetName,confidence: 0,
         });
         if (candidates.size >= MAX_RELATIONS_PER_DOCUMENT) return [...candidates.values()];
       }
@@ -189,11 +207,15 @@ function upsertConceptEntity(input: {
   securityLabel: string;
   packageId?: string;
   timestamp: string;
+  mentionName?:string;
+  documentId?:string;
 }): { id: string; securityLabel: string } {
   const definition = record(input.definition) || {};
-  const name = String(definition.label ?? definition.title ?? input.type).trim();
-  const aliases = itemTerms(input.definition).filter((term) => term !== name);
-  const externalId = `ontology-auto:${input.collectionId}:${input.projectId || 'tenant'}:${input.type}`;
+  const name = input.mentionName || String(definition.label ?? definition.title ?? input.type).trim();
+  const aliases = input.mentionName ? [] : itemTerms(input.definition).filter((term) => term !== name);
+  const externalId = input.mentionName
+    ? `ontology-auto-mention:${input.collectionId}:${input.projectId || 'tenant'}:${input.documentId}:${input.type}:${sha256(normalized(name))}`
+    : `ontology-auto:${input.collectionId}:${input.projectId || 'tenant'}:${input.type}`;
   const entityId = stableId('ent', `${input.tenantId}:${externalId}`);
   assertOntologyEntity(input.tenantId, { type: input.type, name, aliases }, input.packageId);
   const current = input.db.prepare('SELECT aliases_json, security_label FROM entities WHERE tenant_id = ? AND id = ?')
@@ -212,7 +234,7 @@ function upsertConceptEntity(input: {
       WHERE entities.name<>excluded.name OR entities.aliases_json<>excluded.aliases_json OR entities.status<>'published'
         OR entities.summary<>excluded.summary OR entities.security_label<>excluded.security_label OR entities.evidence_id IS NULL`)
     .run(entityId, input.tenantId, input.type, name, JSON.stringify(mergedAliases), externalId,
-      String(definition.description || `Ontology concept ${input.type}.`), input.projectId,
+      input.mentionName ? '원문에서 발견한 이름입니다. 실제 대상의 동일성은 아직 확인되지 않았습니다.' : String(definition.description || `Ontology concept ${input.type}.`), input.projectId,
       securityLabel, input.evidenceId, input.timestamp, input.timestamp);
   for (const alias of new Set([name, ...mergedAliases])) {
     input.db.prepare('INSERT OR IGNORE INTO entity_aliases (tenant_id, entity_id, alias, normalized_alias) VALUES (?, ?, ?, ?)')
@@ -277,6 +299,22 @@ export function reconcileDocumentOntologyRelations(input: {
   }
 
   const timestamp = nowIso();
+  // Retain edits made after an older extractor's baseline rather than migrating them as automatic facts.
+  const priorRows=db.prepare(`SELECT r.*,c.baseline_revision,c.task_id FROM relations r
+    JOIN ontology_relation_candidates c ON c.tenant_id=r.tenant_id AND c.relation_id=r.id
+    WHERE c.tenant_id=? AND c.document_id=? AND c.extractor_version<>? AND c.state<>'retired'`)
+    .all(input.tenantId,input.documentId,version) as JsonRecord[];
+  for(const prior of priorRows) {
+    const {baseline_revision,task_id,...relation}=prior;
+    const revision=autoRelationRevision(relation);
+    const applied=task_id ? db.prepare('SELECT applied_revision FROM knowledge_changes WHERE tenant_id=? AND task_id=?')
+      .get(input.tenantId,String(task_id)) as JsonRecord|undefined : undefined;
+    if(baseline_revision!==revision && applied?.applied_revision!==revision) {
+      db.prepare("UPDATE relations SET extractor_version='manual@1.2' WHERE tenant_id=? AND id=?").run(input.tenantId,String(relation.id));
+      db.prepare("UPDATE ontology_relation_candidates SET state='retired',reasons_json='[\"TARGET_CHANGED\"]',updated_at=? WHERE tenant_id=? AND relation_id=?")
+        .run(timestamp,input.tenantId,String(relation.id));
+    }
+  }
   const expectedRelationIds = new Set<string>();
   let relationsCreated = 0;
   let relationsUpdated = 0;
@@ -296,10 +334,10 @@ export function reconcileDocumentOntologyRelations(input: {
 
     const source = upsertConceptEntity({ db, tenantId: input.tenantId, collectionId: document.collection_id,
       projectId: document.project_id, type: candidate.sourceType, definition: classSource, evidenceId: candidate.evidenceId,
-      securityLabel: evidence.security_label, packageId, timestamp });
+      securityLabel: evidence.security_label, packageId, timestamp,mentionName:candidate.sourceName,documentId:input.documentId });
     const target = upsertConceptEntity({ db, tenantId: input.tenantId, collectionId: document.collection_id,
       projectId: document.project_id, type: candidate.targetType, definition: classTarget, evidenceId: candidate.evidenceId,
-      securityLabel: evidence.security_label, packageId, timestamp });
+      securityLabel: evidence.security_label, packageId, timestamp,mentionName:candidate.targetName,documentId:input.documentId });
     assertOntologyRelation(input.tenantId, { source_id: source.id, target_id: target.id, type: candidate.relationType }, packageId);
     const relationId = stableId('rel', `${input.tenantId}:ontology-auto:${input.documentId}:${candidate.evidenceId}:${candidate.relationType}:${source.id}:${target.id}`);
     expectedRelationIds.add(relationId);
@@ -312,6 +350,10 @@ export function reconcileDocumentOntologyRelations(input: {
         .run(timestamp,input.tenantId,relationId);
     }
     // Verified facts and subsequent user edits are owned by the change service, never by extraction.
+    if(existing?.verification_json && priorCandidate?.baseline_revision===autoRelationRevision(existing)) {
+      db.prepare('UPDATE ontology_relation_candidates SET extractor_version=? WHERE tenant_id=? AND relation_id=?')
+        .run(version,input.tenantId,relationId);
+    }
     if (existing && (existing.verification_json || !priorCandidate && !String(existing.extractor_version || '').startsWith('ontology-auto@')
       || priorCandidate && priorCandidate.baseline_revision !== autoRelationRevision(existing))) continue;
     const securityLabel = maxSecurityLabel([
@@ -358,7 +400,7 @@ export function reconcileDocumentOntologyRelations(input: {
   const existingRelations = db.prepare(`SELECT r.id, r.evidence_id FROM relations r
     JOIN evidence e ON e.id = r.evidence_id AND e.tenant_id = r.tenant_id
     WHERE r.tenant_id = ? AND e.document_id = ? AND (r.extractor_version LIKE 'ontology-auto@%'
-      OR EXISTS(SELECT 1 FROM ontology_relation_candidates c WHERE c.tenant_id=r.tenant_id AND c.relation_id=r.id)) AND r.status <> 'deprecated'`)
+      OR EXISTS(SELECT 1 FROM ontology_relation_candidates c WHERE c.tenant_id=r.tenant_id AND c.relation_id=r.id AND c.state<>'retired')) AND r.status <> 'deprecated'`)
     .all(input.tenantId, input.documentId) as Array<{ id: string; evidence_id: string | null }>;
   const staleRows = existingRelations.filter((row) => !expectedRelationIds.has(row.id));
   const staleIds = staleRows.map((row) => row.id);
@@ -373,7 +415,9 @@ export function reconcileDocumentOntologyRelations(input: {
     }
   }
 
-  refreshAutoEntityEvidence(db, input.tenantId, staleRows.map((row) => row.evidence_id || ''), timestamp);
+  const previousEvidence=db.prepare(`SELECT e.id FROM evidence e JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id
+    WHERE e.tenant_id=? AND e.document_id=? AND f.version_id<>?`).all(input.tenantId,input.documentId,sourceVersion.id) as Array<{id:string}>;
+  refreshAutoEntityEvidence(db, input.tenantId, [...staleRows.map((row) => row.evidence_id || ''),...previousEvidence.map(row=>row.id)], timestamp);
   if (input.invalidateCache !== false && (relationsCreated || relationsUpdated || staleIds.length)) invalidateSearchCache();
   return { documentId: input.documentId, relationsCreated, relationsUpdated, relationsDeprecated: staleIds.length };
 }
@@ -389,14 +433,16 @@ export function refreshAutoEntityEvidence(
   const ids = [...new Set(affectedEvidenceIds)].filter(Boolean);
   for (let offset = 0; offset < ids.length; offset += 300) {
     const batch = ids.slice(offset, offset + 300);
-    const entities = db.prepare(`SELECT id FROM entities WHERE tenant_id = ? AND external_id LIKE 'ontology-auto:%'
+    const entities = db.prepare(`SELECT id FROM entities WHERE tenant_id = ? AND (external_id LIKE 'ontology-auto:%' OR external_id LIKE 'ontology-auto-mention:%')
       AND evidence_id IN (${batch.map(() => '?').join(',')})`).all(tenantId, ...batch) as Array<{ id: string }>;
     for (const entity of entities) {
       const fallback = db.prepare(`SELECT e.id AS evidence_id, e.security_label FROM relations r
         JOIN evidence e ON e.id = r.evidence_id AND e.tenant_id = r.tenant_id
+        JOIN fragments f ON f.id=e.fragment_id AND f.tenant_id=e.tenant_id
+        JOIN document_versions v ON v.id=f.version_id AND v.tenant_id=f.tenant_id
         JOIN documents d ON d.id = e.document_id AND d.tenant_id = e.tenant_id
         WHERE r.tenant_id = ? AND (r.source_id = ? OR r.target_id = ?)
-          AND r.status IN ('draft', 'approved', 'published', 'validated') AND d.status <> 'deleted'
+          AND r.status IN ('draft', 'approved', 'published', 'validated') AND d.status <> 'deleted' AND d.current_version=v.version
           AND e.id NOT IN (${batch.map(() => '?').join(',')})
         ORDER BY r.confidence DESC, r.created_at DESC LIMIT 1`)
         .get(tenantId, entity.id, entity.id, ...batch) as { evidence_id: string; security_label: string } | undefined;

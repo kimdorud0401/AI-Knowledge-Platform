@@ -8,6 +8,8 @@ import {KnowledgeGroundingRules} from './knowledge-grounding-rules';
 
 const states: Record<string,string> = {pending:'검증 대기',verifying:'검증 중',held:'보류',applied:'자동 반영',retired:'원문 변경'};
 const reasons: Record<string,string> = {
+  ENTITY_IDENTITY_UNRESOLVED:'원문에 등장한 이름의 실제 대상을 확인해야 합니다. 개념 노드로 합쳐 자동 반영하지 않습니다.',
+  AUTO_IDENTITY_REVIEW_REQUIRED:'이전 추출기가 연결한 대상을 다시 검사하고 있습니다. 검사 전에는 확정 관계로 사용하지 않습니다.',
   SOURCE_UNREVIEWED:'문서에서 출처·작성 주체를 검수한 후 자동으로 다시 검사합니다.',
   SOURCE_REVIEWER_UNAVAILABLE:'자동 검증을 실행할 검수자 계정이 필요합니다. 현재는 활성 로컬 검수자 계정을 지원합니다.',
   SOURCE_ACCESS_CHANGED:'원문이나 근거의 접근 권한이 변경되었습니다.',

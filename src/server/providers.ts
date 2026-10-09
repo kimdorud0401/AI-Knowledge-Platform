@@ -115,8 +115,26 @@ export const providerStructuredModel: StructuredModelAdapter = {
     return content;
   },
 };
-async function embed(model: Model, scope: EffectiveScope, input: string[], signal: AbortSignal): Promise<number[][]> {
-  const response = await request(model, scope, 'embeddings', { model: remoteName(model), input }, signal);
+function embeddingBinding(scope: EffectiveScope) {
+  assertTenantActive(scope.tenantId);
+  const model = modelFor(scope, 'embedding');
+  providerEndpoint(model, 'embeddings');
+  return { model,
+    key: sha256(JSON.stringify([model.id, model.endpoint, remoteName(model), model.content_sha256])),
+    revision: sha256(JSON.stringify([model, config.offline, config.providerOrigins])),
+  };
+}
+type EmbeddingBinding = ReturnType<typeof embeddingBinding>;
+function assertEmbeddingBinding(scope: EffectiveScope, binding: EmbeddingBinding): void {
+  if (embeddingBinding(scope).revision !== binding.revision) {
+    throw new ProviderError('MODEL_REVISION_CHANGED', '임베딩 처리 중 모델 설정이 변경되었습니다. 현재 모델로 다시 시도하세요.', 409);
+  }
+}
+async function embed(binding: EmbeddingBinding, scope: EffectiveScope, input: string[], signal: AbortSignal): Promise<number[][]> {
+  assertEmbeddingBinding(scope, binding);
+  const response = await request(binding.model, scope, 'embeddings', { model: remoteName(binding.model), input }, signal);
+  // Do not persist or rank with an in-flight result after model/policy revocation or replacement.
+  assertEmbeddingBinding(scope, binding);
   const data = response.data;
   if (!Array.isArray(data) || data.length !== input.length || data.some((item) => !item || typeof item !== 'object')) throw new ProviderError('EMBEDDING_INVALID', '임베딩 개수가 입력과 다르거나 형식이 잘못되었습니다.');
   const ordered = data.slice().sort((a, b) => a.index - b.index);
@@ -135,16 +153,18 @@ export async function indexProviderFragments(scope: EffectiveScope, options: { a
     || options.after !== undefined && (typeof options.after !== 'string' || options.after.length > 200)) {
     throw new ProviderError('INDEX_OPTIONS_INVALID', 'limit must be 1–128 and after must be a fragment ID.', 400);
   }
-  const model = modelFor(scope, 'embedding');
-  const key = sha256(JSON.stringify([model.id, model.endpoint, remoteName(model), model.content_sha256]));
+  const binding = embeddingBinding(scope), key = binding.key;
   const acl = AuthorizationService.documentPushdown(scope, 'd');
   const limit = Math.min(Math.max(Math.trunc(options.limit || 32), 1), 128);
   const rows = getDb().prepare(`SELECT f.id, f.content FROM fragments f JOIN documents d ON d.id = f.document_id AND d.tenant_id = f.tenant_id
     WHERE ${acl.clause} AND f.id > ? ORDER BY f.id LIMIT ?`).all(...acl.params as string[], options.after || '', limit) as Array<{ id: string; content: string }>;
   for (let start = 0; start < rows.length; start += 32) {
-    const batch = rows.slice(start, start + 32);
-    const vectors = await embed(model, scope, batch.map((row) => row.content), AbortSignal.timeout(config.providerTimeoutMs));
-    assertTenantActive(scope.tenantId);
+    const selected = rows.slice(start, start + 32);
+    const current = new Map(visibleFragmentRows(scope, {}, 32, selected.map(row => row.id)).map(row => [row.id, row.content]));
+    const batch = selected.filter(row => current.get(row.id) === row.content);
+    if (!batch.length) continue;
+    const vectors = await embed(binding, scope, batch.map((row) => row.content), AbortSignal.timeout(config.providerTimeoutMs));
+    assertEmbeddingBinding(scope, binding);
     batch.forEach((row, index) => {
       const current = visibleFragmentRows(scope, {}, 1, [row.id])[0];
       if (!current || current.content !== row.content) return;
@@ -155,9 +175,9 @@ export async function indexProviderFragments(scope: EffectiveScope, options: { a
 }
 export const httpVectorIndexAdapter: VectorIndexAdapter = {
   async search(query, scope, options = {}) {
-    const model = modelFor(scope, 'embedding');
+    const binding = embeddingBinding(scope);
     const signal = AbortSignal.timeout(config.providerTimeoutMs);
-    const key = sha256(JSON.stringify([model.id, model.endpoint, remoteName(model), model.content_sha256]));
+    const key = binding.key;
     // Bounded reranking: never embed the corpus during an interactive query.
     const candidates = searchKnowledge(query, scope, { ...options, type: 'fragment', limit: 160, noCache: true });
     const candidateIds = [...new Set([...candidates.results.map((row) => row.evidence?.fragmentId || row.id), ...visibleFragmentRows(scope, options, 240).map((row) => row.id)])];
@@ -170,7 +190,8 @@ export const httpVectorIndexAdapter: VectorIndexAdapter = {
       return !stored;
     });
     if (pending.length) throw new ProviderError('EMBEDDING_INDEX_INCOMPLETE', '검색 후보의 임베딩 색인이 필요합니다. 관리자 색인 작업을 실행하세요.', 409);
-    const [queryVector] = await embed(model, scope, [query], signal);
+    const [queryVector] = await embed(binding, scope, [query], signal);
+    assertEmbeddingBinding(scope, binding);
     if ([...vectors.values()].some((v) => v.length !== queryVector.length)) throw new ProviderError('EMBEDDING_DIMENSION_CHANGED', '모델 차원이 변경되었습니다. 모델 버전을 갱신한 뒤 다시 색인하세요.');
     const ranked = rows.filter((row) => vectors.has(row.id)).map((row) => ({ id: row.id, score: cosine(queryVector, vectors.get(row.id)!) }))
       .filter((row) => row.score > 0.1).sort((a, b) => b.score - a.score).slice(0, 160).map((row) => row.id);

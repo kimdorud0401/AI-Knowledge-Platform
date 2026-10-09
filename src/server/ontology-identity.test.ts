@@ -47,6 +47,12 @@ it('preserves Korean named endpoints without their subject and object particles'
  expect(f.relations().map(r=>[r.source_name,r.target_name])).toEqual([['서버 A','스토리지 X'],['서버 B','스토리지 Y']]);
 });
 
+it('preserves qualifiers before class words instead of generalizing named resources',async()=>{
+ const f=await fixture('Primary Server uses Fast Storage.');
+ expect(f.relations().map(r=>[r.source_name,r.target_name])).toEqual([['Primary Server','Fast Storage']]);
+ expect(f.db.prepare("SELECT count(*) AS n FROM entities WHERE tenant_id=? AND external_id LIKE 'ontology-auto-mention:%'").get(f.tenantId)!.n).toBe(2);
+});
+
 it('preserves generic concepts and keeps unresolved identities scoped to their source document',async()=>{
  const f=await fixture('Server uses Storage.\nServer A uses Storage X.');
  const generic=f.relations().find(r=>r.source_name==='Server')!;

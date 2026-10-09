@@ -114,8 +114,8 @@ function typeList(value: unknown): string[] {
 }
 
 /** Preserve explicit suffixes such as Server A. They are mentions, never an identity decision. */
-function mentionName(sentence:string,match:SurfaceMatch,end:number,definition:OntologyItem):string|undefined {
-  let surface=sentence.slice(match.index,end).trim().replace(/[.!?。！？]+$/u,'').trim();
+function mentionName(sentence:string,match:SurfaceMatch,end:number,definition:OntologyItem,start=match.index):string|undefined {
+  let surface=sentence.slice(start,end).trim().replace(/[.!?。！？]+$/u,'').trim();
   if(itemTerms(definition).some(term=>normalized(term)===normalized(surface))) return undefined;
   surface=surface.replace(/(?:은|는|이|가|을|를)$/u,'').trim();
   if(itemTerms(definition).some(term=>normalized(term)===normalized(surface))) return undefined;
@@ -171,9 +171,9 @@ function extractCandidates(input: {
         if (!subjectVerbObject && !subjectObjectVerb) continue;
 
         const sourceName=mentionName(sentence,source.match,subjectVerbObject?predicateMatch.index:target.match.index,
-          classDefinitions.find(item=>item.name===source.type)!.item);
+          classDefinitions.find(item=>item.name===source.type)!.item,0);
         const targetName=mentionName(sentence,target.match,subjectVerbObject?sentence.length:predicateMatch.index,
-          classDefinitions.find(item=>item.name===target.type)!.item);
+          classDefinitions.find(item=>item.name===target.type)!.item,subjectVerbObject?predicateMatch.end:target.match.index);
         // A generic class cannot depend on itself. Distinct mentions of the same class remain reviewable.
         if(source.type===target.type && normalized(sourceName||source.type)===normalized(targetName||target.type)) continue;
 

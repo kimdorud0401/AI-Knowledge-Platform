@@ -208,6 +208,7 @@ export function agentToolAllowed(principal: Principal, tool: { name: string; req
 export function assertAgentHttpAccess(principal: Principal, method: string, path: string): void {
   if (!principal.agent || path === '/mcp') return;
   const scopes = principal.agent.scopes;
+  if (method === 'GET' && path === '/api/v1/model-settings' && scopes.includes('knowledge:read')) return;
   if (method === 'GET' && ['/api/v1/workflow-tools','/api/v1/workflow-role-policies'].includes(path) && scopes.some(scope => ['knowledge:read','workflows:write','workflows:execute'].includes(scope))) return;
   if (scopes.includes('knowledge:read') && (method === 'GET' && /^\/api\/v1\/workflows(?:\/[^/]+(?:\/(?:versions(?:\/[^/]+)?|readiness))?)?$/u.test(path)
     || method === 'POST' && (path === '/api/v1/workflows/validate' || /^\/api\/v1\/workflows\/[^/]+\/(?:plan|simulate)$/u.test(path)))) return;

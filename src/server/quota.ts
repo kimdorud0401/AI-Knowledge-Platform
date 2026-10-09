@@ -3,6 +3,7 @@ import path from 'node:path';
 import { config } from './config.js';
 import { getDb, transaction } from './db.js';
 import { id, nowIso } from './id.js';
+import { modelSelection } from './model-selection.js';
 
 export type QuotaDimension = 'principal' | 'tenant' | 'tool' | 'model' | 'connector' | 'storage';
 export type QuotaMetric = 'calls' | 'bytes';
@@ -197,6 +198,12 @@ export function usagePeriodBounds(period = '24h', from?: string, to?: string): {
 }
 
 export function resolveActiveModelId(tenantId: string, kind: 'llm' | 'embedding' | 'reranker'): string {
+  if (kind !== 'reranker') {
+    const selection = modelSelection(tenantId, kind);
+    // An unavailable explicit choice must not silently send data to another provider.
+    if (selection.mode === 'model') return selection.model_id!;
+    if (selection.mode === 'builtin') return kind === 'llm' ? 'mdl_answer_local' : 'mdl_embedding_local';
+  }
   const codex = kind === 'llm' && config.adapterNames.model === 'codex';
   const row = getDb().prepare(`SELECT id FROM model_registry
     WHERE tenant_id = ? AND kind = ? AND status = 'active' AND (? = 0 OR endpoint = 'codex://local')

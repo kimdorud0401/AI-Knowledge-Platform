@@ -4,11 +4,12 @@ import { config } from './config.js';
 import { CodexProviderError, generateWithCodex } from './codex-provider.js';
 import { getDb } from './db.js';
 import { sha256 } from './id.js';
+import { modelSelection, type ModelKind } from './model-selection.js';
 import { quotaService, resolveActiveModelId } from './quota.js';
 import { issueCredential, redeemCredential } from './secrets.js';
 import { decryptTenantSecret } from './enterprise.js';
 import { assertModelCredentialsUsable } from './security-ops.js';
-import { searchKnowledge, visibleFragmentRows, answerQuestion, buildQueryPlan } from './search.js';
+import { searchKnowledge, visibleFragmentRows, answerFromSearch, buildQueryPlan } from './search.js';
 import { evidenceVisible, entityVisible, materializedPageVisible, documentVisible } from './knowledge-visibility.js';
 import { cosine } from './analyzers.js';
 import type { ModelAdapter, StructuredModelAdapter, StructuredModelBinding, VectorIndexAdapter, SearchAdapterOptions } from './adapters.js';
@@ -85,16 +86,27 @@ function remoteName(model: Model): string {
   return String((JSON.parse(model.capabilities_json) || {}).model || model.name);
 }
 
+/** Configuration-only validation. Does not contact or claim connectivity to the provider. */
+export function checkProviderModelConfiguration(scope: EffectiveScope, kind: ModelKind, modelId?: string) {
+  assertTenantActive(scope.tenantId);
+  const model = modelFor(scope, kind, modelId);
+  providerEndpoint(model, kind === 'llm' ? 'chat/completions' : 'embeddings');
+  return { model_id: model.id };
+}
+
 function structuredBinding(scope: EffectiveScope, modelId?: string): StructuredModelBinding {
   assertTenantActive(scope.tenantId);
   const model = modelFor(scope, 'llm', modelId);
   providerEndpoint(model, 'chat/completions');
-  return {model_id: model.id, revision: sha256(JSON.stringify([model, config.offline, config.providerOrigins, config.codexEnabled, config.codexExecutable]))};
+  return {model_id: model.id, ...(modelId ? {} : {selection_revision: modelSelection(scope.tenantId, 'llm').revision}),
+    revision: sha256(JSON.stringify([model, config.offline, config.providerOrigins, config.codexEnabled, config.codexExecutable,
+      modelId ? null : modelSelection(scope.tenantId, 'llm')]))};
 }
 export const providerStructuredModel: StructuredModelAdapter = {
   binding: structuredBinding,
   async generate(scope, binding, input) {
-    if (JSON.stringify(structuredBinding(scope, binding.model_id)) !== JSON.stringify(binding)) throw new ProviderError('MODEL_REVISION_CHANGED', '검증 중 모델 설정이 변경되었습니다.', 409);
+    const selectedId = binding.selection_revision === undefined ? binding.model_id : undefined;
+    if (JSON.stringify(structuredBinding(scope, selectedId)) !== JSON.stringify(binding)) throw new ProviderError('MODEL_REVISION_CHANGED', '검증 중 모델 설정이 변경되었습니다.', 409);
     const model = modelFor(scope, 'llm', binding.model_id);
     quotaService.enforceBudgets({tenantId: scope.tenantId, modelId: model.id});
     quotaService.checkAndIncrement({tenantId: scope.tenantId, principalId: scope.principalId, tool: 'knowledge.fact_verification', modelId: model.id});
@@ -105,7 +117,7 @@ export const providerStructuredModel: StructuredModelAdapter = {
       tool: 'knowledge.fact_verification', text: JSON.stringify(body), calls: 1});
     const timeout = AbortSignal.timeout(model.endpoint === 'codex://local' ? config.codexTimeoutMs : config.providerTimeoutMs);
     const response = await request(model, scope, 'chat/completions', body, input.signal ? AbortSignal.any([timeout, input.signal]) : timeout);
-    if (JSON.stringify(structuredBinding(scope, binding.model_id)) !== JSON.stringify(binding)) throw new ProviderError('MODEL_REVISION_CHANGED', '검증 중 모델 설정이 변경되었습니다.', 409);
+    if (JSON.stringify(structuredBinding(scope, selectedId)) !== JSON.stringify(binding)) throw new ProviderError('MODEL_REVISION_CHANGED', '검증 중 모델 설정이 변경되었습니다.', 409);
     const choice = response.choices?.[0], content = choice?.message?.content;
     if (choice?.message?.refusal || choice?.finish_reason && choice.finish_reason !== 'stop' || typeof content !== 'string' || !content.trim()) {
       throw new ProviderError('MODEL_RESPONSE_INVALID', '완전한 검증 응답을 받지 못했습니다.');
@@ -121,7 +133,7 @@ function embeddingBinding(scope: EffectiveScope) {
   providerEndpoint(model, 'embeddings');
   return { model,
     key: sha256(JSON.stringify([model.id, model.endpoint, remoteName(model), model.content_sha256])),
-    revision: sha256(JSON.stringify([model, config.offline, config.providerOrigins])),
+    revision: sha256(JSON.stringify([model, config.offline, config.providerOrigins, modelSelection(scope.tenantId, 'embedding')])),
   };
 }
 type EmbeddingBinding = ReturnType<typeof embeddingBinding>;
@@ -147,13 +159,19 @@ async function embed(binding: EmbeddingBinding, scope: EffectiveScope, input: st
   return result;
 }
 
-export async function indexProviderFragments(scope: EffectiveScope, options: { after?: string; limit?: number } = {}) {
+export async function indexProviderFragments(scope: EffectiveScope, options: { after?: string; limit?: number; model_id?: string; selection_revision?: number } = {}) {
   assertTenantActive(scope.tenantId);
   if (options.limit !== undefined && (!Number.isInteger(options.limit) || options.limit < 1 || options.limit > 128)
-    || options.after !== undefined && (typeof options.after !== 'string' || options.after.length > 200)) {
+    || options.after !== undefined && (typeof options.after !== 'string' || options.after.length > 200)
+    || options.model_id !== undefined && (typeof options.model_id !== 'string' || !options.model_id || options.model_id.length > 150)
+    || options.selection_revision !== undefined && (!Number.isSafeInteger(options.selection_revision) || options.selection_revision < 0)) {
     throw new ProviderError('INDEX_OPTIONS_INVALID', 'limit must be 1–128 and after must be a fragment ID.', 400);
   }
   const binding = embeddingBinding(scope), key = binding.key;
+  if (options.model_id !== undefined && options.model_id !== binding.model.id
+    || options.selection_revision !== undefined && options.selection_revision !== modelSelection(scope.tenantId, 'embedding').revision) {
+    throw new ProviderError('MODEL_REVISION_CHANGED', '색인 대상 모델 설정이 변경되었습니다. 최신 설정에서 처음부터 색인하세요.', 409);
+  }
   const acl = AuthorizationService.documentPushdown(scope, 'd');
   const limit = Math.min(Math.max(Math.trunc(options.limit || 32), 1), 128);
   const rows = getDb().prepare(`SELECT f.id, f.content FROM fragments f JOIN documents d ON d.id = f.document_id AND d.tenant_id = f.tenant_id
@@ -163,6 +181,10 @@ export async function indexProviderFragments(scope: EffectiveScope, options: { a
     const current = new Map(visibleFragmentRows(scope, {}, 32, selected.map(row => row.id)).map(row => [row.id, row.content]));
     const batch = selected.filter(row => current.get(row.id) === row.content);
     if (!batch.length) continue;
+    quotaService.enforceBudgets({tenantId: scope.tenantId, modelId: binding.model.id});
+    quotaService.checkAndIncrement({tenantId: scope.tenantId, principalId: scope.principalId, tool: 'model.embeddings.index', modelId: binding.model.id});
+    quotaService.recordUsage({tenantId: scope.tenantId, principalId: scope.principalId, tool: 'model.embeddings.index',
+      operation: 'embedding', modelId: binding.model.id, text: JSON.stringify(batch.map(row => row.content)), calls: 1});
     const vectors = await embed(binding, scope, batch.map((row) => row.content), AbortSignal.timeout(config.providerTimeoutMs));
     assertEmbeddingBinding(scope, binding);
     batch.forEach((row, index) => {
@@ -201,10 +223,13 @@ export const httpVectorIndexAdapter: VectorIndexAdapter = {
 export const httpModelAdapter: ModelAdapter = {
   structured: providerStructuredModel,
   async answer(query: string, scope: EffectiveScope, options: SearchAdapterOptions = {}): Promise<AnswerResponse> {
-    const { adapterRegistry } = await import('./adapters.js');
-    const search = await adapterRegistry.resolve('vectorIndex').search(query, scope, { ...options, limit: 8 });
+    const selection = JSON.stringify(modelSelection(scope.tenantId, 'llm'));
+    const { resolveTenantAdapter } = await import('./adapters.js');
+    const search = await resolveTenantAdapter('vectorIndex', scope).search(query, scope, { ...options, limit: 8 });
+    if (JSON.stringify(modelSelection(scope.tenantId, 'llm')) !== selection) throw new ProviderError('MODEL_REVISION_CHANGED', '검색 중 답변 모델 설정이 변경되었습니다.', 409);
     const evidence = [...new Map(search.results.filter((r) => r.evidence).map((r) => [r.evidence!.evidenceId, r.evidence!])).values()].slice(0, 8);
-    if (!evidence.length) return answerQuestion(query, scope, options);
+    if (!evidence.length) return answerFromSearch(query, scope, search);
+    const binding = structuredBinding(scope);
     const model = modelFor(scope, 'llm');
     const response = await request(model, scope, 'chat/completions', {
       model: remoteName(model), temperature: 0, max_tokens: 1600,
@@ -214,6 +239,7 @@ export const httpModelAdapter: ModelAdapter = {
         { role: 'user', content: JSON.stringify({ question: query, evidence: evidence.map((e) => ({ id: e.evidenceId, text: e.quote })) }) },
       ],
     }, AbortSignal.timeout(model.endpoint === 'codex://local' ? config.codexTimeoutMs : config.providerTimeoutMs));
+    if (JSON.stringify(structuredBinding(scope)) !== JSON.stringify(binding)) throw new ProviderError('MODEL_REVISION_CHANGED', '답변 생성 중 모델 설정이 변경되었습니다.', 409);
     let parsed: any;
     try { parsed = JSON.parse(response.choices[0].message.content); } catch { throw new ProviderError('MODEL_RESPONSE_INVALID', '답변 JSON 형식을 확인하지 못했습니다.'); }
     if (!parsed || !Array.isArray(parsed.sentences) || parsed.sentences.length > 30) throw new ProviderError('MODEL_RESPONSE_INVALID', '답변 문장 형식이 잘못되었습니다.');

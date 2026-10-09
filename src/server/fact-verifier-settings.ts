@@ -1,4 +1,4 @@
-import {adapterRegistry, type StructuredModelAdapter} from './adapters.js';
+import {adapterRegistry, tenantAdapterName, type StructuredModelAdapter} from './adapters.js';
 import {appendAudit} from './audit.js';
 import {AuthorizationService} from './authz.js';
 import {config} from './config.js';
@@ -24,7 +24,7 @@ function settings(tenantId: string): Settings {
 }
 function select(scope: EffectiveScope, value: Settings): SemanticModelSelection {
   if (value.mode === 'disabled') return {adapterName: '', mode: value.mode, revision: value.revision};
-  let adapterName = adapterRegistry.selectedName('model');
+  let adapterName = tenantAdapterName(scope.tenantId, 'model');
   if (value.mode === 'model') {
     const model = getDb().prepare("SELECT endpoint FROM model_registry WHERE tenant_id=? AND id=? AND kind='llm' AND status='active' AND health<>'unhealthy'")
       .get(scope.tenantId, value.model_id!);

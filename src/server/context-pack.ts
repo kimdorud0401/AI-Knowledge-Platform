@@ -5,7 +5,7 @@ import { config } from './config.js';
 import { getDb } from './db.js';
 import { entityVisible as visibleEntity, evidenceVisible, relationVisible } from './knowledge-visibility.js';
 import { AuthorizationService } from './authz.js';
-import { adapterRegistry } from './adapters.js';
+import { resolveTenantAdapter } from './adapters.js';
 import { id, nowIso, stableId } from './id.js';
 import { answerQuestion } from './search.js';
 import { resolveKnowledgeSelection } from './knowledge-selection.js';
@@ -48,7 +48,7 @@ export async function buildContextPackAsync(scope: EffectiveScope, options: Buil
      .get(options.sessionId, scope.tenantId, scope.principalId, nowIso()) as { context_pack_count: number } | undefined;
    if (!session || session.context_pack_count >= 10) throw new ContextPackError('세션이 만료되었거나 Context Pack 생성 한도에 도달했습니다.');
  }
- const answer = await adapterRegistry.resolve('model').answer(options.query || options.objective, scope, {
+ const answer = await resolveTenantAdapter('model', scope).answer(options.query || options.objective, scope, {
    locale: options.locale, collectionId: options.collectionId, ontologyPackageId: options.ontologyPackageId,
  });
  // Recheck the session after the asynchronous model call; another request may have consumed the last slot.

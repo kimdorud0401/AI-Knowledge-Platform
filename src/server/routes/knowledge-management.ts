@@ -6,7 +6,7 @@ import { id, nowIso, sha256 } from '../id.js';
 import { AuthorizationService } from '../authz.js';
 import { evidenceVisible, evidenceReadableForReview, entityVisible } from '../knowledge-visibility.js';
 import { structuredSnapshotReadable, structuredState } from '../structured-knowledge.js';
-import { adapterRegistry } from '../adapters.js';
+import { adapterRegistry, resolveTenantAdapter } from '../adapters.js';
 import { createApproval } from '../approvals.js';
 import { assertOntologyRelation, getEffectiveOntology, getOntologyPack } from '../ontology.js';
 import { appendAudit } from '../audit.js';
@@ -198,7 +198,7 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
       assertModelCredentialsUsable(scope.tenantId, modelIds);
       for (const modelId of modelIds) quotaService.enforceBudgets({ tenantId: scope.tenantId, modelId });
       quotaService.checkAndIncrement({ tenantId: scope.tenantId, principalId: scope.principalId, tool: 'wiki.generate_draft', modelIds });
-      const answer = await adapterRegistry.resolve('model').answer(req.body.topic, scope);
+      const answer = await resolveTenantAdapter('model', scope).answer(req.body.topic, scope);
       const payload = JSON.stringify(answer);
       modelIds.forEach((modelId, index) => quotaService.recordUsage({ tenantId: scope.tenantId, principalId: scope.principalId,
         tool: 'wiki.generate_draft', operationType: index ? 'embedding' : 'model', modelId, calls: 1,

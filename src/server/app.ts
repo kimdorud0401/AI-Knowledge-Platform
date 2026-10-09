@@ -1,4 +1,6 @@
 import { indexProviderFragments } from './providers.js';
+import { ModelSettingsError } from './model-settings.js';
+import { registerModelSettingsRoutes } from './routes/model-settings.js';
 import { ProviderError } from './providers.js';
 import { registerKnowledgeManagement } from './routes/knowledge-management.js';
 import { registerDocumentPackRoutes } from './document-packs.js';
@@ -55,7 +57,7 @@ import { KnowledgeSelectionError } from './knowledge-selection.js';
 import { listDocumentPage } from './document-list.js';
 import { createBackup, listBackups, verifyStoredArtifacts } from './backup.js';
 import { canUseAgentProfile, getToolCatalog, readResource, ToolError } from './mcp.js';
-import { adapterRegistry } from './adapters.js';
+import { adapterRegistry, resolveTenantAdapter } from './adapters.js';
 import { getOcrReadiness } from './ocr-provider.js';
 import {
   exportKnowledgePackage, finalizePackageImportApproval, importKnowledgePackage, previewKnowledgePackageImport, assertPackageReadAccess,
@@ -394,7 +396,7 @@ async function executeAskPipeline(input: AskPipelineInput, beforeAnswer?: () => 
     modelIds,
   });
   beforeAnswer?.();
-  const answer = await adapterRegistry.resolve('model').answer(input.resolvedQuestion, input.scope, {
+  const answer = await resolveTenantAdapter('model', input.scope).answer(input.resolvedQuestion, input.scope, {
     locale: input.locale || input.principal.locale,
     collectionId: input.collectionId,
     ontologyPackageId: input.ontologyPackageId,
@@ -556,6 +558,7 @@ export function createApp() {
   registerResearchRoutes(app);
   registerBundledPackRoutes(app);
   registerSubscriptionRoutes(app);
+  registerModelSettingsRoutes(app);
   app.use((req, res, next) => {
     const protectedPaths = new Set([
       'POST /api/v1/sessions',
@@ -1602,7 +1605,7 @@ export function createApp() {
         'The selected ontology pack is linked to a different collection.', correlationId));
       return;
     }
-    const response = await adapterRegistry.resolve('vectorIndex').search(query, scope, {
+    const response = await resolveTenantAdapter('vectorIndex', scope).search(query, scope, {
       limit: Number(req.query.limit || 20), offset: parseCursor(req.query.cursor), type: requestedWikiCategoryId ? 'wiki' : requestedType,
       collectionId: requestedCollectionId || (selectedPack?.collection_id ? String(selectedPack.collection_id) : undefined),
       ontologyPackageId: requestedPackageId || (requestedCollectionId ? activeOntologyPackForCollection(scope.tenantId, requestedCollectionId) : undefined),
@@ -3315,9 +3318,11 @@ export function createApp() {
 
   app.post('/api/v1/models/embeddings/index', async (req, res, next) => {
     try {
+      assertWorkflowOrigin(req, res);
       const { scope, principal, correlationId } = context(res);
       if (!requireSecurityAdmin(principal, correlationId, res)) return;
-      res.json(await indexProviderFragments(scope, { after: req.body.after, limit: Number(req.body.limit || 32) }));
+      res.json(await indexProviderFragments(scope, { after: req.body.after, limit: req.body.limit === undefined ? 32 : Number(req.body.limit),
+        model_id: req.body.model_id, selection_revision: req.body.selection_revision }));
     } catch (error) { next(error); }
   });
 
@@ -3381,7 +3386,7 @@ export function createApp() {
   app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     const correlationId = context(res)?.correlationId;
     if (error instanceof ContextPackError || error instanceof DocumentComparisonError || error instanceof KnowledgeSelectionError) { res.status(error.status).type('application/problem+json').json(problem(error.status, error.code, 'Request unavailable', error.message, correlationId)); return; }
-    if (error instanceof ProviderError) { res.status(error.status).json(problem(error.status, error.code, 'Model provider failed', error.message, correlationId)); return; }
+    if (error instanceof ProviderError || error instanceof ModelSettingsError) { res.status(error.status).json(problem(error.status, error.code, 'Model provider failed', error.message, correlationId)); return; }
     if (error instanceof SourceProvenanceError || error instanceof KnowledgeChangeError || error instanceof FactVerificationError || error instanceof FactVerifierSettingsError || error instanceof StructuredKnowledgeError || error instanceof TaskRuntimeError || error instanceof ReviewQueueError || error instanceof ResearchError || error instanceof BundledPackReviewError) {
       res.status(error.status).json(problem(error.status, error.code, 'Knowledge verification error', error.message, correlationId)); return;
     }

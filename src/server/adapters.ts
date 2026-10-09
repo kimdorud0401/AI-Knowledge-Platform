@@ -1,9 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from './config.js';
+import { getDb } from './db.js';
+import { modelSelection } from './model-selection.js';
 import { codexModelAdapter, httpModelAdapter, httpVectorIndexAdapter } from './providers.js';
 import { analyzeImpact, findPath, getGraph } from './graph.js';
-import { answerQuestion, searchKnowledge } from './search.js';
+import { answerFromSearch, answerQuestion, searchKnowledge } from './search.js';
 import type {
   AnswerResponse,
   EffectiveScope,
@@ -57,7 +59,7 @@ export interface ModelAdapter {
 }
 
 /** Server-owned schemas and pinned model revisions; callers must validate the returned JSON. */
-export interface StructuredModelBinding { model_id: string; revision: string }
+export interface StructuredModelBinding { model_id: string; revision: string; selection_revision?: number }
 export interface StructuredModelRequest {
   name: string;
   schema: JsonRecord;
@@ -204,8 +206,24 @@ export class AdapterRegistry {
 const configuredAdapterNames: AdapterSelections = config.adapterNames;
 export const adapterRegistry = new AdapterRegistry(configuredAdapterNames);
 
+export function tenantAdapterName(tenantId: string, kind: 'model' | 'vectorIndex'): string {
+  const selection = modelSelection(tenantId, kind === 'model' ? 'llm' : 'embedding');
+  if (selection.mode === 'server') return adapterRegistry.selectedName(kind);
+  if (selection.mode === 'builtin') return 'builtin';
+  const model = getDb().prepare('SELECT endpoint FROM model_registry WHERE tenant_id=? AND id=?')
+    .get(tenantId, selection.model_id!);
+  return kind === 'model' && model?.endpoint === 'codex://local' ? 'codex' : 'http';
+}
+export function resolveTenantAdapter<Kind extends 'model' | 'vectorIndex'>(kind: Kind, scope: EffectiveScope): AdapterMap[Kind] {
+  return adapterRegistry.resolve(kind, tenantAdapterName(scope.tenantId, kind));
+}
+
 export const builtinModelAdapter: ModelAdapter = {
   answer(query, scope, options = {}) {
+    if (tenantAdapterName(scope.tenantId, 'vectorIndex') !== 'builtin') {
+      return Promise.resolve(resolveTenantAdapter('vectorIndex', scope).search(query, scope, { ...options, limit: 8 }))
+        .then(search => answerFromSearch(query, scope, search));
+    }
     return answerQuestion(query, scope, options);
   },
 };

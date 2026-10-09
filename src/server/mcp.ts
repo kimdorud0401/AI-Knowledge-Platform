@@ -26,7 +26,8 @@ import {
   activeOntologyPackForCollection, finalizeOntologyApproval, getEffectiveOntology, getOntologyPack, proposeOntologyExtension,
   rollbackOntology, simulateOntologyExtension, validateOntologyPayload,
 } from './ontology.js';
-import { adapterRegistry, bindBuiltinAgentRuntime } from './adapters.js';
+import { adapterRegistry, resolveTenantAdapter, bindBuiltinAgentRuntime } from './adapters.js';
+import { getModelSettings } from './model-settings.js';
 import { AuthorizationService } from './authz.js';
 import { appendAudit, verifyAuditChain } from './audit.js';
 import {
@@ -628,7 +629,7 @@ async function executeTool(
       const requestedWikiCategoryId = filters.wiki_category_id ? String(filters.wiki_category_id) : undefined;
       const selectedPack = resolveMcpOntologyPack(scope,
         filters.ontology_package_id ? String(filters.ontology_package_id) : undefined, requestedCollectionId);
-      const response = await adapterRegistry.resolve('vectorIndex').search(String(args.query || ''), scope, {
+      const response = await resolveTenantAdapter('vectorIndex', scope).search(String(args.query || ''), scope, {
         limit: Number(args.max_results || 20),
         locale: String(args.locale || principal.locale),
         type: requestedWikiCategoryId ? 'wiki' : filters.type ? String(filters.type) : undefined,
@@ -657,7 +658,7 @@ async function executeTool(
       }
       const selectedPack = resolveKnowledgeSelection(scope, { ...nested,
         collection_id: args.collection_id ?? nested.collection_id, ontology_package_id: args.ontology_package_id ?? nested.ontology_package_id });
-      const answer = await adapterRegistry.resolve('model').answer(String(args.question || args.query || ''), scope, {
+      const answer = await resolveTenantAdapter('model', scope).answer(String(args.question || args.query || ''), scope, {
         locale: String(args.locale || principal.locale), collectionId: selectedPack.collectionId,
         ontologyPackageId: selectedPack.ontologyPackageId,
       });
@@ -685,11 +686,11 @@ async function executeTool(
       return result('지정한 두 문서 버전의 원문 차이를 비교했습니다.', comparison, invocationId);
     }
     case 'knowledge.summarize': {
-      const answer = await adapterRegistry.resolve('model').answer(String(args.query || args.scope || '핵심 내용을 요약해줘'), scope);
+      const answer = await resolveTenantAdapter('model', scope).answer(String(args.query || args.scope || '핵심 내용을 요약해줘'), scope);
       return result('지정 범위의 근거 기반 요약입니다.', answer, invocationId, { evidence: answer.evidence });
     }
     case 'knowledge.find_similar': {
-      const response = await adapterRegistry.resolve('vectorIndex').search(String(args.query || args.text || args.document_id || ''), scope, { limit: Number(args.max_results || 10) });
+      const response = await resolveTenantAdapter('vectorIndex', scope).search(String(args.query || args.text || args.document_id || ''), scope, { limit: Number(args.max_results || 10) });
       return result('의미와 키워드가 유사한 지식을 찾았습니다.', response, invocationId, { evidence: response.results.flatMap((item) => item.evidence ? [item.evidence] : []) });
     }
     case 'knowledge.get_recent_changes': {
@@ -731,7 +732,7 @@ async function executeTool(
     case 'document.find_related': {
       const document = getDocument(scope, String(args.document_id || ''));
       if (!document) throw new ToolError('RESOURCE_NOT_FOUND', '문서를 찾을 수 없습니다.');
-      const response = await adapterRegistry.resolve('vectorIndex').search(String(document.title), scope, { limit: Number(args.max_results || 10) });
+      const response = await resolveTenantAdapter('vectorIndex', scope).search(String(document.title), scope, { limit: Number(args.max_results || 10) });
       return result('관련 지식입니다.', response.results.filter((item) => item.documentId !== document.id), invocationId);
     }
     case 'evidence.trace': {
@@ -895,7 +896,7 @@ async function executeTool(
         const document = getDocument(scope, documentId);
         if (!document || selection.collectionId && document.collection_id !== selection.collectionId) throw new ToolError('RESOURCE_NOT_FOUND', '선택한 원문을 현재 자료 범위에서 찾을 수 없습니다.', 404);
       }
-      const answer = await adapterRegistry.resolve('model').answer(String(args.topic || args.query || args.title || args.objective || ''), scope,
+      const answer = await resolveTenantAdapter('model', scope).answer(String(args.topic || args.query || args.title || args.objective || ''), scope,
         { ...selection, documentIds: sourceIds, locale: String(args.locale || principal.locale) });
       assertTaskActive();
       assertAnswerSelection(answer, scope, selection.collectionId, sourceIds);
@@ -1112,6 +1113,7 @@ async function executeTool(
       return result('현재 Profile에 노출된 Tool과 제한입니다.', {
         profile: metadata.profile,
         executors: listExecutors(principal),
+        model_components: getModelSettings(principal, scope).components,
         tools: visibleTools(principal, metadata.sessionId).map((tool) => ({ name: tool.name, risk: tool.risk_level, version: tool.version })),
         limits: { concurrent_tool_calls: 4, context_packs_per_session: 10, session_minutes: 60 },
       }, invocationId);

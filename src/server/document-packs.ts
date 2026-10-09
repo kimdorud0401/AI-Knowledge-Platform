@@ -2,7 +2,7 @@ import type { Express } from 'express';
 import type { DocumentPackEntry, DocumentPackManifest } from '../shared/document-packs.js';
 import { documentPackExample, documentPackPrompt } from '../shared/document-packs.js';
 import type { EffectiveScope, Principal, SecurityLabel } from '../shared/types.js';
-import { adapterRegistry } from './adapters.js';
+import { resolveTenantAdapter, tenantAdapterName } from './adapters.js';
 import { appendAudit } from './audit.js';
 import { AuthorizationService } from './authz.js';
 import { config } from './config.js';
@@ -176,8 +176,8 @@ async function executePack(principal: Principal, packId: string, correlationId: 
           modelIds.forEach((modelId) => quotaService.enforceBudgets({ tenantId: scope.tenantId, modelId }));
           quotaService.checkAndIncrement({ tenantId: scope.tenantId, principalId: scope.principalId, tool: 'wiki.generate_draft', modelIds });
           const query = `${manifest.topic}\n${item.title}`;
-          item.engine = adapterRegistry.selectedName('model');
-          const answer = await adapterRegistry.resolve('model').answer(query, scope, { collectionId: manifest.collection_id });
+          item.engine = tenantAdapterName(scope.tenantId, 'model');
+          const answer = await resolveTenantAdapter('model', scope).answer(query, scope, { collectionId: manifest.collection_id });
           const payload = JSON.stringify(answer);
           modelIds.forEach((modelId, index) => quotaService.recordUsage({ tenantId: scope.tenantId, principalId: scope.principalId,
             tool: 'wiki.generate_draft', operationType: index ? 'embedding' : 'model', modelId, calls: 1,
@@ -263,7 +263,7 @@ export function registerDocumentPackRoutes(app: Express): void {
     const { scope } = context(res);
     const rows = getDb().prepare(`SELECT * FROM document_packs WHERE tenant_id = ? AND (created_by = ? OR created_by IN (?, ?, ?))
       ORDER BY updated_at DESC LIMIT 100`).all(scope.tenantId, scope.principalId, ...baselinePackOwners) as Row[];
-    res.json({ engine: adapterRegistry.selectedName('model'), packs: rows.filter((row) => AuthorizationService.canRead(scope,
+    res.json({ engine: tenantAdapterName(scope.tenantId, 'model'), packs: rows.filter((row) => AuthorizationService.canRead(scope,
       { tenantId: scope.tenantId, collectionId: row.collection_id, securityLabel: row.security_label }))
       .map((row) => serialize(scope, row)).filter((pack) => !pack.automatic || pack.total > 0) });
   });

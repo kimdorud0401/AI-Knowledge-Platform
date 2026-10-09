@@ -11128,7 +11128,26 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "additionalProperties": true
+                  "required": [
+                    "processed",
+                    "next_cursor",
+                    "provider_key"
+                  ],
+                  "properties": {
+                    "processed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "next_cursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "provider_key": {
+                      "type": "string"
+                    }
+                  }
                 }
               }
             }
@@ -11178,13 +11197,22 @@
                     "minimum": 1,
                     "maximum": 128,
                     "default": 32
+                  },
+                  "model_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 150
+                  },
+                  "selection_revision": {
+                    "type": "integer",
+                    "minimum": 0
                   }
                 }
               }
             }
           }
         },
-        "description": "Administrator-only bounded embedding batch. Follow next_cursor until null; interactive search never embeds source documents."
+        "description": "Administrator-only batched indexing of current visible fragments. Uses provider budgets and usage accounting. Optional model_id and selection_revision pin all pages to the same selected configuration; changes return MODEL_REVISION_CHANGED. processed counts examined fragments, not saved vectors."
       }
     },
     "/auth/local/register": {
@@ -16236,6 +16264,40 @@
         }
       }
     },
+    "/model-settings": {
+      "get": {
+        "operationId": "getModelSettings",
+        "summary": "Read independent answer and embedding model selections",
+        "responses": {
+          "200": {"description": "Configuration readiness does not assert connectivity or search quality. Choices are visible only to human administrators.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ModelSettingsResponse"}}}}
+        }
+      }
+    },
+    "/model-settings/{kind}": {
+      "patch": {
+        "operationId": "saveModelSettings",
+        "summary": "Select one model component without changing the other",
+        "description": "Human administrator only; same-origin in local authentication. Checks revision, active tenant model, credentials and egress policy without contacting the provider. Explicit unavailable selections never fall back. Stored knowledge and old vector indexes are preserved.",
+        "security": [{"oidc": []}, {"localSession": []}],
+        "parameters": [{"name": "kind", "in": "path", "required": true, "schema": {"enum": ["llm", "embedding"]}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {
+          "type": "object", "additionalProperties": false, "required": ["revision", "mode", "reason"],
+          "properties": {
+            "revision": {"type": "integer", "minimum": 0},
+            "mode": {"enum": ["server", "builtin", "model"]},
+            "model_id": {"type": ["string", "null"], "maxLength": 150, "description": "Required and nonempty in model mode; absent or null otherwise."},
+            "reason": {"type": "string", "minLength": 5, "maxLength": 2000}
+          }
+        }}}},
+        "responses": {
+          "200": {"description": "Saved and audited", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ModelSettingsResponse"}}}},
+          "400": {"description": "Invalid selection", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/problem"}}}},
+          "403": {"description": "Human administrator, origin or provider policy denied", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/problem"}}}},
+          "409": {"description": "Selection revision changed", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/problem"}}}},
+          "503": {"description": "Selected model unavailable", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/problem"}}}}
+        }
+      }
+    },
     "/fact-verifier/settings": {
       "get": {
         "operationId": "getFactVerifierSettings",
@@ -19324,6 +19386,27 @@
           }
         ],
         "description": "Only complete extractive claims that pass server evidence consistency, source trust, independence, time, conflict and current ACL checks apply automatically. Source outputs are AI-derived records, never independent proof. Connector-managed sources cannot be overwritten. Source writes and proof lineage are one transaction; current source state is rechecked immediately before commit. Statements and relations additionally require exactly one claim, an existing unambiguous entity binding and a reviewed sentence-to-tuple rule. Rules, ontology, entities, current facts and all proofs are rechecked at commit. Historical as_of facts are visible only at that instant. Other paraphrases remain held."
+      },
+      "ModelSettingsResponse": {
+        "type": "object", "required": ["can_manage", "components", "models"],
+        "properties": {
+          "can_manage": {"type": "boolean"},
+          "components": {"type": "array", "items": {
+            "type": "object", "required": ["kind", "settings", "adapter", "readiness", "effective_model_id", "message", "connection_checked"],
+            "properties": {
+              "kind": {"enum": ["llm", "embedding"]},
+              "settings": {"type": "object", "required": ["mode", "model_id", "revision", "updated_at"], "properties": {
+                "mode": {"enum": ["server", "builtin", "model"]}, "model_id": {"type": ["string", "null"]},
+                "revision": {"type": "integer", "minimum": 0}, "updated_by": {"type": ["string", "null"]}, "updated_at": {"type": ["string", "null"]}
+              }},
+              "adapter": {"type": "string"}, "readiness": {"enum": ["builtin", "configured", "unavailable"]},
+              "effective_model_id": {"type": ["string", "null"]}, "message": {"type": ["string", "null"]}, "connection_checked": {"const": false}
+            }
+          }},
+          "models": {"type": "array", "items": {"type": "object", "required": ["id", "name", "kind", "health", "status"], "properties": {
+            "id": {"type": "string"}, "name": {"type": "string"}, "kind": {"enum": ["llm", "embedding"]}, "health": {"type": "string"}, "status": {"type": "string"}
+          }}}
+        }
       },
       "FactVerifierSettingsResponse": {
         "type": "object", "required": ["settings", "can_manage", "readiness", "effective_model_id", "models"],

@@ -5,7 +5,7 @@ import { AuthorizationService } from './authz.js';
 import { buildVector, cosine, ftsQuery, morphAnalyzer, ngramAnalyzer, normalizeText } from './analyzers.js';
 import { id, nowIso, sha256 } from './id.js';
 import { activeOntologyPackForCollection, expandQueryWithOntology } from './ontology.js';
-import { entityVisible, materializedPageVisible, relationVisible } from './knowledge-visibility.js';
+import { documentVisible, evidenceVisible, entityVisible, materializedPageVisible, relationVisible } from './knowledge-visibility.js';
 import { structuredVisibilityRevision } from './structured-knowledge.js';
 import { verifiedSourceVisibilityRevision } from './source-lineage.js';
 import type { AnswerResponse, EffectiveScope, EvidenceRef, QueryPlan, SearchResponse, SearchResult, StageTiming } from '../shared/types.js';
@@ -592,6 +592,18 @@ function selectSentences(content: string, terms: string[], limit = 2): string[] 
 
 export function answerQuestion(query: string, scope: EffectiveScope, options: SearchOptions = {}): AnswerResponse {
   const search = searchKnowledge(query, scope, { ...options, limit: 8 });
+  return answerFromSearch(query, scope, search);
+}
+
+/** Compose extractive answers from the selected retrieval adapter, rechecking its source visibility. */
+export function answerFromSearch(query: string, scope: EffectiveScope, retrieved: SearchResponse): AnswerResponse {
+  const search = { ...retrieved, results: retrieved.results.filter(result => {
+    if (result.evidence) return evidenceVisible(scope, result.evidence.evidenceId);
+    if (result.type === 'document') return documentVisible(scope, result.id);
+    const page = result.type === 'wiki' || result.type === 'faq';
+    const row = getDb().prepare(`SELECT * FROM ${page ? 'materialized_pages' : 'entities'} WHERE tenant_id=? AND id=?`).get(scope.tenantId, result.id);
+    return row && (page ? materializedPageVisible(scope, row) : entityVisible(scope, row));
+  }) };
   // Research retains the earlier question for retrieval, while the latest turn
   // determines which facts to extract. This is text context, never instructions.
   const questionTurns = query.split('\n후속 질문: ');

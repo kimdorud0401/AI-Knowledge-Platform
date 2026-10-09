@@ -121,6 +121,18 @@ CREATE TABLE IF NOT EXISTS model_registry (
   UNIQUE(tenant_id, name, kind)
 );
 
+CREATE TABLE IF NOT EXISTS model_selections (
+  tenant_id TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('llm', 'embedding')),
+  mode TEXT NOT NULL CHECK (mode IN ('server', 'builtin', 'model')),
+  model_id TEXT,
+  revision INTEGER NOT NULL CHECK (revision > 0),
+  updated_by TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (tenant_id, kind),
+  CHECK ((mode = 'model' AND model_id IS NOT NULL) OR (mode <> 'model' AND model_id IS NULL))
+);
+
 CREATE TABLE IF NOT EXISTS fact_verifier_settings (
   tenant_id TEXT PRIMARY KEY,
   mode TEXT NOT NULL CHECK (mode IN ('follow_answer', 'model', 'disabled')),

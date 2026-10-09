@@ -105,7 +105,7 @@ def main():
             assert failed, 'Expected client rejection: ' + method
             return {'exit_code': response.returncode, 'rejected': True}
         if failed or value is None:
-            raise RuntimeError('Client failed ' + method + ': ' + safe(response.stderr[-1500:]))
+            raise RuntimeError('Client failed ' + method + ' ' + (name or '') + ': ' + safe(response.stderr[-1500:]))
         return value
 
     def tool(name, values=None):

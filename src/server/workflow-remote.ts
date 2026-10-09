@@ -10,6 +10,7 @@ import { nowIso, sha256 } from './id.js';
 import { getActiveLocalAccount } from './local-auth.js';
 import { quotaService } from './quota.js';
 import { referencedResourcesVisible, taskResult, getTaskRecord } from './task-runtime.js';
+import { workflowStaticReferences } from './workflow-bindings.js';
 import { TaskRuntimeError } from './task-control.js';
 import { canExecuteWorkflow, workflowOwnerId } from './workflow-access.js';
 import { workflowItemBinding, workflowTemplateSteps } from './workflow-map.js';
@@ -81,7 +82,7 @@ export function assertWorkflowReadable(context: WorkflowContext, row: Row): void
   if (snapshot.managed_remote) {
     if (!principal || config.authMode !== snapshot.auth_mode) fail('RESOURCE_NOT_FOUND', 'Workflow 실행을 읽을 수 없습니다.', 404);
     const scope = AuthorizationService.resolveScope(principal!);
-    if (!referencedResourcesVisible(scope, snapshot.definition)) fail('RESOURCE_NOT_FOUND', 'Workflow 정의의 자료에 접근할 수 없습니다.', 404);
+    if (!referencedResourcesVisible(scope, workflowStaticReferences(snapshot.definition))) fail('RESOURCE_NOT_FOUND', 'Workflow 정의의 자료에 접근할 수 없습니다.', 404);
     for (const field of ['inputs_json', 'outputs_json', 'step_state_json', 'evidence_refs_json', 'recovery_json']) {
       if (!referencedResourcesVisible(scope, JSON.parse(row[field] || '{}'))) fail('RESOURCE_NOT_FOUND', 'Workflow 실행 근거에 접근할 수 없습니다.', 404);
     }

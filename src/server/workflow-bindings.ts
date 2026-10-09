@@ -10,6 +10,33 @@ function pathParts(source: string): string[] {
   return parts;
 }
 
+/** ACL projection for a stored definition only. Concrete inputs/results must never use this projection. */
+export function workflowStaticReferences(definition: unknown): unknown {
+  const deferred = Symbol('workflow binding');
+  let nodes = 0;
+  const visit = (value: unknown, depth: number, key?: string): unknown => {
+    if (depth > 40 || ++nodes > 20_000) throw new Error('WORKFLOW_INPUT_TOO_COMPLEX');
+    if (typeof value === 'string' && value.includes('${')) {
+      const matches = [...value.matchAll(expression)];
+      if (!matches.length || value.replace(expression, '').includes('${')) throw new Error('WORKFLOW_EXPRESSION_INVALID');
+      for (const match of matches) pathParts(match[1]);
+      if (key === 'verification_json' || key === 'evidence_ids_json') {
+        try { return JSON.stringify(visit(JSON.parse(value), depth + 1)); }
+        catch { if (!(matches.length === 1 && matches[0][0] === value)) return value; }
+      }
+      // A dynamic version/fragment does not hide an already concrete document URI.
+      if (key === 'resource_uri' && /^pkp:\/\/document\/[^/$]+(?:\/|$)/u.test(value)) return value;
+      return deferred;
+    }
+    if (Array.isArray(value)) return value.map(child => visit(child, depth + 1)).filter(child => child !== deferred);
+    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value)
+      .map(([key, child]) => [key, visit(child, depth + 1, key)]).filter(([, child]) => child !== deferred));
+    return value;
+  };
+  const value = visit(definition, 0);
+  return value === deferred ? undefined : value;
+}
+
 /** References are data paths, never JavaScript. Inserted output is not evaluated again. */
 export function resolveWorkflowValue(value: unknown, inputs: RecordValue, outputs: RecordValue, runId: string, allowMissing = false, binding?: WorkflowItemBinding, roles: Record<string,string> = {}): unknown {
   const scopedOutputs = { ...outputs, ...Object.fromEntries(Object.entries(binding?.output_aliases || {}).filter(([, id]) => Object.hasOwn(outputs, id)).map(([alias, id]) => [alias, outputs[id]])) };

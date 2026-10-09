@@ -5,6 +5,7 @@ import { config } from './config.js';
 import { getActiveLocalAccount } from './local-auth.js';
 import { referencedResourcesVisible } from './task-runtime.js';
 import { TaskRuntimeError } from './task-control.js';
+import { workflowStaticReferences } from './workflow-bindings.js';
 import type { WorkflowContext } from './workflows.js';
 
 type Row = Record<string, any>;
@@ -26,7 +27,7 @@ export function workflowDefinitionVisible(context: WorkflowContext, row: Row): b
 }
 export function workflowDefinitionVisibleToScope(scope: EffectiveScope, row: Row): boolean {
   if (row.created_by && row.created_by !== (scope.aclPrincipalId || scope.principalId)) return false;
-  return referencedResourcesVisible(scope, JSON.parse(row.definition_json));
+  return referencedResourcesVisible(scope, workflowStaticReferences(JSON.parse(row.definition_json)));
 }
 export function assertWorkflowDefinitionReadable(context: WorkflowContext, row: Row): void {
   if (!workflowDefinitionVisible(context, row)) throw new TaskRuntimeError('RESOURCE_NOT_FOUND', 'Workflow 정의를 찾을 수 없습니다.', 404);

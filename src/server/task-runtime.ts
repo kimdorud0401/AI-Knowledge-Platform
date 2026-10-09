@@ -8,6 +8,7 @@ import { structuredSnapshotReadable } from './structured-knowledge.js';
 import { getActiveLocalAccount } from './local-auth.js';
 import { id, nowIso, sha256 } from './id.js';
 import { assertTaskActive, TaskRuntimeError, withTaskExecution } from './task-control.js';
+import { workflowStaticReferences } from './workflow-bindings.js';
 import type { EffectiveScope, Principal } from '../shared/types.js';
 
 type Row = Record<string, any>;
@@ -32,7 +33,10 @@ function taskContextVisible(scope: EffectiveScope, row: Row): boolean {
   const link = getDb().prepare('SELECT run_id FROM workflow_tool_tasks WHERE tenant_id=? AND task_id=?').get(row.tenant_id, row.id);
   if (!link) return true;
   const run = getDb().prepare('SELECT * FROM workflow_runs WHERE tenant_id=? AND id=?').get(row.tenant_id, link.run_id) as Row | undefined;
-  return !!run && ['execution_snapshot_json','inputs_json','outputs_json','step_state_json','evidence_refs_json','recovery_json']
+  if (!run) return false;
+  const snapshot = JSON.parse(run.execution_snapshot_json || '{}');
+  if (!referencedResourcesVisible(scope, { ...snapshot, definition: workflowStaticReferences(snapshot.definition) })) return false;
+  return ['inputs_json','outputs_json','step_state_json','evidence_refs_json','recovery_json']
     .every(field => referencedResourcesVisible(scope, JSON.parse(run[field] || '{}')));
 }
 function audit(row: Row, action: string, details: Row = {}) {

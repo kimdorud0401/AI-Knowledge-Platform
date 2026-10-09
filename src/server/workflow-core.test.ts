@@ -63,6 +63,47 @@ async function source(owner: Owner) {
 }
 
 describe('durable, governed Workflow tool execution', () => {
+  it('resolves resource ID bindings through a remote MCP workflow without treating expressions as resource IDs', async () => {
+    const owner = account(), doc = await source(owner);
+    const connection = createAgentConnection(owner.principal, { name: '문서 참조 Agent', scopes: ['knowledge:read','workflows:write','workflows:execute'], collection_ids: ['col_product'] });
+    const mcp = async (name: string, args: Row) => {
+      const response = await request(app).post('/mcp').set('Authorization', `Bearer ${connection.access_token}`)
+        .send({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }).expect(200);
+      expect(response.body.result?.isError, JSON.stringify(response.body)).toBe(false);
+      return response.body.result.structuredContent.data;
+    };
+    const wf = await mcp('workflow.create', { request_key: id('create'), definition: definition([
+      core('knowledge.search', { query: doc.text, max_results: 1, filters: { collection_id: 'col_product', type: 'fragment' } }),
+      core('document.get', { document_id: '${steps.search.output.data.results[0].documentId}' }, { id: 'read', retry: { max_attempts: 2 } }),
+    ]) });
+    const first = await mcp('workflow.start', { workflow_id: wf.id, request_key: id('execute') });
+    const result = await advance(owner, first.id);
+    expect(result.status, JSON.stringify(result)).toBe('completed'); expect(result.outputs.read.data.id).toBe(doc.documentId);
+    const remote = await mcp('workflow.get_status', { workflow_instance_id: first.id });
+    expect(remote.outputs).toEqual(result.outputs);
+    getDb().prepare("UPDATE documents SET security_label='restricted' WHERE id=?").run(doc.documentId);
+    await get(owner, `/api/v1/workflow-runs/${first.id}`).expect(404);
+    await get(owner, `/api/v1/tasks/${result.step_state[1].task_id}/result`).expect(404);
+  });
+
+  it('defers only definition expressions and still rejects hidden static references and concrete runtime IDs', async () => {
+    const owner = account(), doc = await source(owner);
+    getDb().prepare("UPDATE documents SET security_label='restricted' WHERE id=?").run(doc.documentId);
+    await post(owner, '/api/v1/workflows').send(definition([
+      core('knowledge.ask', { question: '검토', document_ids: ['${inputs.document_id}', doc.documentId] }),
+    ])).expect(404);
+    for (const reference of [
+      { verification_json: JSON.stringify({ document_id: doc.documentId, version: '${inputs.version}' }) },
+      { resource_uri: `pkp://document/${doc.documentId}/version/` + '${inputs.version}' },
+    ]) await post(owner, '/api/v1/workflows').send(definition([core('knowledge.ask', { question: '검토', ...reference })])).expect(404);
+    const wf = await create(owner, [core('document.get', { document_id: '${inputs.document_id}' })]);
+    for (const document_id of [doc.documentId, '${inputs.another_id}']) {
+      const blocked = await post(owner, `/api/v1/workflows/${wf.id}/execute`).send({ request_key: id('run'), inputs: { document_id } });
+      expect(blocked.status, JSON.stringify(blocked.body)).toBe(404);
+    }
+    expect(Number(getDb().prepare('SELECT count(*) AS n FROM tasks WHERE principal_id=?').get(owner.principal.principalId)?.n)).toBe(0);
+  });
+
   it('persists read-tool backoff, frozen input and task lineage across a database reopening', async () => {
     const owner = account(), questions: string[] = [];
     const restore = adapterRegistry.override('model', 'core-retry', { answer: async (question, scope) => {

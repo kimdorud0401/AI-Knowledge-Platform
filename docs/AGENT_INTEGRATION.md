@@ -477,6 +477,7 @@ MCP 생성은 `{definition, request_key}`, 수정은 `{workflow_id, definition, 
   "workflow_id": "wf_research_many",
   "version": "1.0.0",
   "title": "자료별 근거 조사",
+  "risk": "R2",
   "runtime": "durable",
   "max_concurrency": 4,
   "inputs_schema": {
@@ -497,6 +498,7 @@ MCP 생성은 `{definition, request_key}`, 수정은 `{workflow_id, definition, 
       "profile": "general",
       "mode": "analysis",
       "objective": "전달한 자료를 조사하고 원문 출처를 정리하세요.",
+      "expected_outputs": ["원문 출처가 포함된 조사 결과"],
       "inputs": { "item": "${item}", "index": "${item_index}" }
     }
   }]

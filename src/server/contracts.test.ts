@@ -65,6 +65,15 @@ describe('v1.1 source-of-contract artifacts', () => {
       expect(validate(example), JSON.stringify(validate.errors)).toBe(true);
       expect(validateWorkflowDefinition(example)).toEqual({ valid: true, errors: [] });
     }
+    const repeated = structuredClone(examples.find(example => example.steps.some((step: Record<string, unknown>) => step.type === 'map')));
+    expect(repeated).toBeTruthy();
+    const map = repeated.steps.find((step: Record<string, unknown>) => step.type === 'map');
+    map.items = ['첫 항목', '둘째 항목'];
+    expect(validate(repeated), JSON.stringify(validate.errors)).toBe(true);
+    expect(validateWorkflowDefinition(repeated).valid).toBe(true);
+    map.items = Array(1025).fill('항목');
+    expect(validate(repeated)).toBe(false);
+    expect(validateWorkflowDefinition(repeated).valid).toBe(false);
   });
 
   it('rejects a Context Pack without the ACL binding contract', () => {

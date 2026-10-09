@@ -179,10 +179,10 @@
         "checks": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/check" } },
         "then": { "type": "array", "items": { "type": "string" }, "description": "조건 충족 시 활성화되는 step id 집합" },
         "else": { "type": "array", "items": { "type": "string" } },
-        "items": { "$ref": "#/$defs/expr_string" },
+        "items": { "oneOf": [{ "$ref": "#/$defs/expr_string" }, { "type": "array", "maxItems": 1024 }], "description": "목록 또는 목록을 반환하는 단일 참조식. 반복 시작 시 항목과 순서를 고정한다." },
         "step": { "$ref": "#/$defs/step" },
-        "max_concurrency": { "type": "integer", "minimum": 1 },
-        "failure_threshold": { "type": "integer", "minimum": 0 },
+        "max_concurrency": { "type": "integer", "minimum": 1, "maximum": 16, "default": 1 },
+        "failure_threshold": { "type": "integer", "minimum": 0, "maximum": 1024, "default": 0, "description": "확인 가능한 항목 실패의 허용 수. 권한 오류나 확인되지 않은 외부 변경을 통과시키지 않는다." },
         "until": {
           "oneOf": [
             {

@@ -82,7 +82,9 @@ export class AuthorizationService {
     lineageDepth = 0,
     forReview = false,
   ): boolean {
-    return memoKnowledgeRead(scope.tenantId,'authorization-read',[scope,resource,lineageDepth,forReview],()=>{
+    // Equivalent resource objects can arrive with a different property order.
+    return memoKnowledgeRead(scope.tenantId,'authorization-read',[scope,resource.tenantId,resource.collectionId,resource.projectId,
+      resource.securityLabel,resource.status,resource.resourceId,resource.resourceType,lineageDepth,forReview],()=>{
       try {
         assertTenantActive(scope.tenantId);
         if (resource.tenantId !== scope.tenantId) return false;

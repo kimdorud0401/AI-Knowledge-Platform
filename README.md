@@ -45,6 +45,8 @@ npm.cmd start
 
 화면별 소스와 서버 경계는 [프로젝트 구조 안내](docs/PROJECT_STRUCTURE.md), 외부 Agent 검색 연결과 기능 검토는 [Agent 연결 안내](docs/AGENT_INTEGRATION.md), 온톨로지 기반 검색과 저장 규칙은 [온톨로지와 검색 동작](docs/ONTOLOGY_AND_SEARCH.md), LLM·Wiki·그래프 관리 검수는 [LLM·Wiki·그래프 검수](docs/LLM_WIKI_GRAPH_REVIEW.md)를 참고한다.
 
+연결 지식의 **의존 영향** 모드는 검수 근거와 원천 ID가 유효한 실제 개체 사이의 `DEPENDS_ON`을 역방향으로 탐색하고 단계별 원문 근거를 표시한다. 예를 들어 A가 B에, B가 C에 의존하면 C의 변경에서 B·A로 영향 가능 경로를 찾는다. 실제 장애 발생의 판정은 아니다. REST·MCP에서 `mode`를 생략하면 기존 양방향 **관련 대상** 조회를 유지한다. 접근 제한·시점·조회 한도와 지원 범위는 [온톨로지와 검색](docs/ONTOLOGY_AND_SEARCH.md#관련-대상과-의존-영향)을 참고한다.
+
 ```text
 src/server/   core, ingest, search, authorization, graph, MCP, operations
 src/web/      Portal UI

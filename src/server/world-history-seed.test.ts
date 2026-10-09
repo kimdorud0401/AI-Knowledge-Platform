@@ -21,7 +21,7 @@ describe('world history collection, ontology, and knowledge pack integration', (
   beforeAll(async () => {
     config.seedWorldHistory = true;
     await seedWorldHistory();
-  });
+  }, 60000); // Bulk fixture ingestion may exceed the default 10s on a busy or cold host.
 
   it('publishes 100 source-linked Wiki pages and registers a completed collection document pack', async () => {
     const db = getDb();

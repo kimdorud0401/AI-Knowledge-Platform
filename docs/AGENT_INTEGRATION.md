@@ -4,7 +4,7 @@
 
 PAIKP를 외부 Agent의 검색 도구 또는 근거 공급 서버로 사용할 수 있다. MCP의 `knowledge.search`는 검색 결과·발췌·근거 ID·원문 URI를 제공하고, `resources/read`로 원문을 조회할 수 있다. MCP를 지원하지 않는 Agent는 REST API를 도구 함수로 감싸서 사용하면 된다.
 
-로컬 demo 인증·기본 어댑터 검사에 이어 2026-10-09에는 운영 local 인증의 한정된 임시 Agent 연결로 공개 HTTPS MCP 초기화·도구 조회·검색·원문 읽기와 REST 검색을 확인했다. 검증용 연결은 모두 회수했다. 특정 상용 Agent 제품 등록, 실제 LLM 호출, 운영 OIDC 공급자 연결까지 수행한 것은 아니다. 포털의 Agent Registry에 항목을 등록하는 것만으로 외부 Agent나 모델에 자동 연결되지는 않는다.
+2026-10-09 운영 local 인증의 한정된 임시 Agent 연결에서 MCP Inspector CLI 2.10.1과 FastMCP CLI 4.1.0을 각각 실행했다. 공개 HTTPS 도구 조회·검색·원문 읽기, MCP/REST 페이지 교환, Context Pack 예산, 검색 Task 실행·중복 방지·결과 조회, 토큰 갱신·재사용 탐지·회수를 통과했다. 검증용 연결은 모두 회수했다. 특정 상용 Agent의 계정 등록, 실제 LLM 호출, 운영 OIDC 공급자 연결까지 수행한 것은 아니다. 포털의 Agent Registry에 항목을 등록하는 것만으로 외부 Agent나 모델에 자동 연결되지는 않는다.
 
 ## 연결 정보
 
@@ -14,7 +14,7 @@ MCP와 REST 호출에는 `Authorization: Bearer <access_token>`을 사용한다.
 
 `knowledge:read`는 검색·질문·근거와 업무 흐름 정의 조회, `documents:write`는 원문 파일 수집과 버전 갱신, `knowledge:propose`는 검증 경로에 지식 변경을 제출할 권한, `tasks:execute`는 작업 실행 권한이다. `workflows:write`는 업무 흐름 작성·수정, `workflows:execute`는 흐름 시작·재개·취소에 사용한다. 원격 실행기에 작업을 전달하는 흐름에는 `tasks:execute`도 필요하다. 기존 연결에 새 권한을 자동으로 추가하지 않는다. 연결에 설정한 범위와 **현재** 소유자 권한을 모두 만족해야 한다. Agent 자격 증명으로 사용자 관리나 기존 직접 게시 API를 호출할 수 없다.
 
-이 로컬 계정 방식은 Bearer 헤더를 설정하고 갱신할 수 있는 원격 클라이언트용이다. OAuth 동적 등록이나 브라우저 동의 흐름은 포함하지 않는다. 기존 OIDC 모드에서는 `/.well-known/oauth-protected-resource/mcp`가 설정된 인증 서버를 안내한다. 이 발견 방식은 [MCP 2025-11-25 인증 명세](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2025-11-25/basic/authorization.mdx)를 따른다. 자체 HTTP 클라이언트의 운영 HTTPS 검사는 통과했으며 독립 MCP 제품 2종의 호환성 검사는 남아 있다. 기본 Python urllib User-Agent는 운영 경로에서 403을 받았고 명시적인 검증용 User-Agent는 통과했으므로 연결 오류 시 HTTP 상태와 클라이언트 식별 헤더도 함께 확인한다.
+이 로컬 계정 방식은 Bearer 헤더를 설정하고 갱신할 수 있는 원격 클라이언트용이다. OAuth 동적 등록이나 브라우저 동의 흐름은 포함하지 않는다. 기존 OIDC 모드에서는 `/.well-known/oauth-protected-resource/mcp`가 설정된 인증 서버를 안내한다. 이 발견 방식은 [MCP 2025-11-25 인증 명세](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2025-11-25/basic/authorization.mdx)를 따른다. 위 두 CLI와 자체 REST 클라이언트의 운영 HTTPS 검사는 통과했다. 기본 Python urllib User-Agent는 운영 경로에서 403을 받았고 명시적인 검증용 User-Agent는 통과했으므로 연결 오류 시 HTTP 상태와 클라이언트 식별 헤더도 함께 확인한다.
 
 이번 개발의 실제 검사 상태는 [기능 완성·배포 작업 기록](IMPLEMENTATION_RELEASE_2026_10_08.md)을 참조한다.
 
@@ -92,6 +92,24 @@ HTTP 임베딩 모델은 답변 모델과 독립적으로 교체한다. 새 모�
 승인된 온톨로지의 클래스·관계 라벨과 별칭은 검색 계획의 질의 확장과 그래프 경로 선택에 반영된다. 적용된 온톨로지 버전은 검색 캐시에 포함되며, 폐기되었거나 현재 유효 기간을 벗어난 관계는 Agent 검색에서 사용하지 않는다. 변경·승인·롤백 절차와 저장 검증 범위는 [온톨로지와 검색 동작](ONTOLOGY_AND_SEARCH.md)을 참고한다.
 
 ## 재현 가능한 연결 검사
+
+### 독립 MCP 제품의 운영 검사
+
+[verify-mcp-clients.py](../scripts/verify-mcp-clients.py)는 설치된 CLI 제품을 그대로 실행한다. 제품별 호출·출력 형식은 [Inspector CLI 안내](https://github.com/modelcontextprotocol/inspector/blob/main/clients/cli/README.md)와 [FastMCP CLI 안내](https://github.com/PrefectHQ/fastmcp/blob/main/docs/cli/client.mdx)를 기준으로 확인했다. FastMCP CLI의 `structured_content` 출력과 Inspector의 `structuredContent` 출력은 검증 스크립트에서 구분한다.
+
+검증에는 **새로 발급한 일회용 연결**을 사용한다. `knowledge:read`, `tasks:execute`만 부여하고 세계사 컬렉션의 public 자료처럼 한정된 범위를 선택한다. 스크립트는 검색 Task와 Context Pack을 만들고 토큰을 갱신한 뒤, 이전 갱신 토큰을 의도적으로 재사용하여 연결이 회수되는지 확인한다. 정상 업무용 연결을 사용하면 안 된다. 각 제품을 실행할 때 서로 다른 새 연결의 토큰을 환경 변수 `PAIKP_ACCESS_TOKEN`, `PAIKP_REFRESH_TOKEN`에 넣는다. 실패 시에도 Agent Gateway에서 해당 검증용 연결을 회수한다.
+
+확인한 도구 버전은 Inspector **2.10.1**, FastMCP **4.1.0**, Node **24.21.0**, Python **3.11**이다. 프로젝트 의존성을 바꾸지 않고 `output/tooling/mcp-clients`, `output/tooling/mcp-clients-venv`에 각각 설치했다. 기본 실행 파일 경로는 이 Windows 배치를 따르며 다른 설치 위치에서는 `--node`, `--inspector`, `--fastmcp`로 지정한다.
+
+```powershell
+python scripts/verify-mcp-clients.py --client inspector --url https://graph.cratos112.com --output output/mcp-inspector-acceptance.json
+# 새 검증용 연결의 환경 변수로 바꾼 뒤 실행한다.
+python scripts/verify-mcp-clients.py --client fastmcp --url https://graph.cratos112.com --output output/mcp-fastmcp-acceptance.json
+```
+
+반환된 커서를 서로 다른 채널에서 이어 쓰고 중복 결과가 없는지, 조건을 바꾼 커서가 거절되는지 검사한다. 결과 파일에는 검사 상태·건수·작업 ID를 남기며 자격 증명과 원문 본문은 기록하지 않는다. 이 검사는 모델의 사실 판단 품질이나 외부 업무 실행기의 결과를 평가하지 않는다.
+
+### 로컬 기본 연결 검사
 
 Node.js 24 이상에서 프로젝트 루트 기준으로 실행한다. 첫 번째 터미널:
 

@@ -4,7 +4,7 @@ import { listExecutors } from './agent-delegation.js';
 import { getWorkflowInput } from './workflow-controls.js';
 import { canAuthorWorkflow, canExecuteWorkflow, workflowDefinitionVisible, workflowPrincipal } from './workflow-access.js';
 import { assertAgentWorkflowDefinition, assertWorkflowReadable, isDurableWorkflow, isRemoteWorkflowStep, workflowSnapshot } from './workflow-remote.js';
-import { hasStepExecutor, isCoreWorkflowStep, listWorkflowTools, requireWorkflowTool, workflowToolHash } from './workflow-runtime.js';
+import { assertCoreRetryPolicy, hasStepExecutor, isCoreWorkflowStep, listWorkflowTools, requireWorkflowTool, workflowToolHash } from './workflow-runtime.js';
 import { workflowInspectionSteps } from './workflow-map.js';
 import { getWorkflowDefinition, WorkflowError, type WorkflowContext } from './workflows.js';
 import { resolveWorkflowRoles } from './workflow-roles.js';
@@ -93,7 +93,7 @@ export function workflowReadiness(context: WorkflowContext, id: string) {
   }
   const steps = workflowInspectionSteps(definition.steps as Row[]).map((step: Row) => {
     if (isCoreWorkflowStep(step)) {
-      try { requireWorkflowTool(principal, step.tool); return { step_id: step.id, ready: true, reason: '현재 권한으로 내장 도구 사용 가능' }; }
+      try { assertCoreRetryPolicy(step, requireWorkflowTool(principal, step.tool)); return { step_id: step.id, ready: true, reason: '현재 권한으로 내장 도구 사용 가능' }; }
       catch (error) { return { step_id: step.id, ready: false, reason: error instanceof Error ? error.message : '내장 도구를 사용할 수 없습니다.' }; }
     }
     if (isRemoteWorkflowStep(step)) {

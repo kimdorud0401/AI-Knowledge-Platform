@@ -15,6 +15,7 @@ import { ingestDocument } from './ingest.js';
 import { createLocalSession, getActiveLocalAccount } from './local-auth.js';
 import { getToolCatalog } from './mcp.js';
 import { getEffectiveOntology, rollbackOntology } from './ontology.js';
+import { ProviderError } from './providers.js';
 import { answerQuestion } from './search.js';
 import { getSourceProvenance, reviewSourceProvenance } from './source-provenance.js';
 import { recoverTaskQueue } from './task-runtime.js';
@@ -62,6 +63,102 @@ async function source(owner: Owner) {
 }
 
 describe('durable, governed Workflow tool execution', () => {
+  it('persists read-tool backoff, frozen input and task lineage across a database reopening', async () => {
+    const owner = account(), questions: string[] = [];
+    const restore = adapterRegistry.override('model', 'core-retry', { answer: async (question, scope) => {
+      questions.push(question);
+      if (questions.length === 1) throw new ProviderError('MODEL_CONNECTION_FAILED', 'Temporary model connection failure', 503);
+      return answerQuestion(question, scope);
+    } });
+    try {
+      const wf = await create(owner, [core('knowledge.ask', { question: '${inputs.question}' }, { retry: { max_attempts: 3, backoff_seconds: 60 } })]);
+      const first = await start(owner, wf, { inputs: { question: '개인정보 보존 기간' } });
+      await until(() => { recoverRemoteWorkflows(); return JSON.parse(run(first.id).step_state_json)[0].status === 'waiting_retry'; });
+      const pending = (await get(owner, `/api/v1/workflow-runs/${first.id}`).expect(200)).body;
+      expect(pending.pending_retries[0]).toMatchObject({ attempt: 1, next_attempt: 2, failure_code: 'MODEL_CONNECTION_FAILED' });
+      recoverRemoteWorkflows(); expect(count(first.id)).toBe(1);
+      closeDb(); recoverTaskQueue(); recoverRemoteWorkflows(); expect(count(first.id)).toBe(1);
+      const state = JSON.parse(run(first.id).step_state_json); state[0].retry_at = '2000-01-01T00:00:00Z';
+      getDb().prepare('UPDATE workflow_runs SET step_state_json=? WHERE id=?').run(JSON.stringify(state), first.id);
+      const result = await advance(owner, first.id);
+      expect(result.status, JSON.stringify(result)).toBe('completed'); expect(questions).toEqual(['개인정보 보존 기간', '개인정보 보존 기간']);
+      expect(result.step_state[0].attempt_history.map((item: Row) => item.status)).toEqual(['failed','completed']);
+      expect(result.pending_retries).toEqual([]); expect(count(first.id)).toBe(2);
+      const tasks = getDb().prepare('SELECT t.* FROM tasks t JOIN workflow_tool_tasks l ON t.id=l.task_id WHERE l.run_id=? ORDER BY t.created_at').all(first.id) as Row[];
+      expect(tasks[1].retry_of).toBe(tasks[0].id); expect(tasks[1].args_json).toBe(tasks[0].args_json);
+      recoverRemoteWorkflows(); expect(count(first.id)).toBe(2);
+    } finally { restore(); }
+  });
+
+  it('retries only configured transient failures and stops at the total attempt limit', async () => {
+    for (const [code, retry, attempts] of [
+      ['MODEL_TIMEOUT', { max_attempts: 3, backoff_seconds: 0 }, 3],
+      ['MODEL_CONNECTION_FAILED', { max_attempts: 3, backoff_seconds: 0, retryable_errors: [] }, 1],
+      ['MODEL_TIMEOUT', undefined, 1],
+      ['MODEL_REVISION_CHANGED', { max_attempts: 3, backoff_seconds: 0 }, 1],
+      ['MODEL_CITATION_INVALID', { max_attempts: 3, backoff_seconds: 0 }, 1],
+      ['MODEL_HTTP_ERROR', { max_attempts: 3, backoff_seconds: 0 }, 1],
+    ] as [string, Row | undefined, number][]) {
+      const restore = adapterRegistry.override('model', 'core-retry-limit', { answer: async () => { throw new ProviderError(code, code, 503); } });
+      try {
+        const owner = account(), wf = await create(owner, [core('knowledge.ask', { question: '보존 기간' }, { retry })]);
+        const first = await start(owner, wf), result = await advance(owner, first.id, 'failed');
+        expect(result.status).toBe('failed'); expect(count(first.id), code).toBe(attempts);
+        expect(result.step_state[0].attempt_history).toHaveLength(attempts);
+      } finally { restore(); }
+    }
+  });
+
+  it('stops read-tool retry on cancellation, deadline, account scope, binding or receipt changes', async () => {
+    const restore = adapterRegistry.override('model', 'core-retry-stop', { answer: async () => { throw new ProviderError('MODEL_TIMEOUT', 'Temporary timeout', 503); } });
+    try {
+      for (const change of ['cancel','deadline','scope','binding','receipt']) {
+        const owner = account(), wf = await create(owner, [core('knowledge.ask', { question: '보존 기간' }, { timeout_seconds: 120, retry: { max_attempts: 2, backoff_seconds: 60 } })]);
+        const first = await start(owner, wf);
+        await until(() => { recoverRemoteWorkflows(); return JSON.parse(run(first.id).step_state_json)[0].status === 'waiting_retry'; });
+        const tool = getToolCatalog(owner.principal).find(tool => tool.name === 'knowledge.ask')!, schema = tool.inputSchema;
+        try {
+          if (change === 'cancel') await post(owner, `/api/v1/workflow-runs/${first.id}/cancel`).send({}).expect(200);
+          if (change === 'deadline' || change === 'receipt') {
+            const states = JSON.parse(run(first.id).step_state_json);
+            if (change === 'deadline') states[0].started_at = '2000-01-01T00:00:00Z';
+            else states[0].tool_arguments = { question: 'changed input' };
+            getDb().prepare('UPDATE workflow_runs SET step_state_json=? WHERE id=?').run(JSON.stringify(states), first.id);
+          }
+          if (change === 'scope') getDb().prepare("UPDATE local_users SET collection_ids_json='[]' WHERE id=?").run(owner.principal.principalId);
+          if (change === 'binding') tool.inputSchema = { ...schema, description: 'changed after failure' };
+          recoverRemoteWorkflows(); expect(run(first.id).status, change).toBe(change === 'cancel' ? 'cancelled' : 'failed'); expect(count(first.id)).toBe(1);
+        } finally { tool.inputSchema = schema; }
+      }
+    } finally { restore(); }
+  });
+
+  it('rejects change-tool retries at readiness and execution, and mismatched failure codes at validation', async () => {
+    const owner = account();
+    for (const tool of ['memory.checkpoint','knowledge.propose_change']) {
+      const wf = await create(owner, [core(tool, {}, { retry: { max_attempts: 2 } })]);
+      expect((await get(owner, `/api/v1/workflows/${wf.id}/readiness`).expect(200)).body.ready).toBe(false);
+      const blocked = await post(owner, `/api/v1/workflows/${wf.id}/execute`).send({ request_key: id('blocked') }).expect(400);
+      expect(blocked.body.code).toBe('WORKFLOW_RETRY_UNSAFE');
+    }
+    await post(owner, '/api/v1/workflows').send(definition([core('knowledge.ask', {}, { retry: { retryable_errors: ['AGENT_REPORTED_FAILURE'] } })])).expect(400);
+  });
+
+  it('keeps map items pending during backoff and produces each read result once after recovery', async () => {
+    const seen = new Set<string>();
+    const restore = adapterRegistry.override('model', 'core-retry-map', { answer: async (question, scope) => {
+      if (!seen.has(question)) { seen.add(question); throw new ProviderError('MODEL_TIMEOUT', 'Temporary timeout', 503); }
+      return answerQuestion(question, scope);
+    } });
+    try {
+      const owner = account(), wf = await create(owner, [{ id: 'each', type: 'map', items: ['보존 기간','개인정보'], max_concurrency: 1,
+        step: core('knowledge.ask', { question: '${item}' }, { retry: { max_attempts: 2, backoff_seconds: 0 } }) }]);
+      const first = await start(owner, wf), result = await advance(owner, first.id);
+      expect(result.status, JSON.stringify(result)).toBe('completed'); expect(result.outputs.each).toHaveLength(2); expect(count(first.id)).toBe(4);
+      expect(result.step_state.filter((state: Row) => state.task_id).every((state: Row) => state.attempt_history.length === 2)).toBe(true);
+    } finally { restore(); }
+  });
+
   it('advertises implemented tools with schemas and executes dependencies once without mixing Agent Run IDs', async () => {
     const owner = account(), doc = await source(owner);
     const registry = (await get(owner, '/api/v1/workflow-tools').expect(200)).body.tools as Row[];

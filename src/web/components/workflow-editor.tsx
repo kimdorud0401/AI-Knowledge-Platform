@@ -6,25 +6,26 @@ import type { Json } from '../types';
 import { WorkflowRoleDeclarations, WorkflowRoleAssignment, WorkflowApprovalRole } from './workflow-roles';
 
 export const workflowStepNames:Record<string,string>={agent:'원격 Agent',manual:'사용자 입력',condition:'조건 분기',wait:'대기',tool:'도구',connector:'연결기',map:'반복',approval:'승인'};
-export const workflowRetryErrorLabels:Record<string,string>={DELEGATION_LEASE_EXPIRED:'Agent 응답 중단',DELEGATION_EXPIRED:'작업 수명 만료',AGENT_REPORTED_FAILURE:'Agent가 보고한 실패'};
+export const workflowRetryErrorLabels:Record<string,string>={DELEGATION_LEASE_EXPIRED:'Agent 응답 중단',DELEGATION_EXPIRED:'작업 수명 만료',AGENT_REPORTED_FAILURE:'Agent가 보고한 실패',MODEL_TIMEOUT:'모델 응답 시간 초과',MODEL_CONNECTION_FAILED:'모델 연결 실패'};
 function FailureEditor({step,label,onChange}:{step:Json;label:string;onChange:(value:string|undefined)=>void}) {
   if(step.mode!=='analysis')return null;
   return <label>재시도 후에도 실패하면<select aria-label={`${label} 실패 후 처리`} value={step.on_failure ?? ''} onChange={event=>onChange(event.target.value || undefined)}>
     <option value="">흐름 기본 설정 사용</option><option value="fail">실행 실패 처리</option><option value="continue">실패를 기록하고 계속 진행</option><option value="escalate">소유자의 판단 대기</option>
   </select><small>분석 실패에 적용합니다. 권한 오류와 취소는 실행을 중단합니다.</small></label>;
 }
-function RetryEditor({step,label,onChange}:{step:Json;label:string;onChange:(value:Json|undefined)=>void}) {
-  if(step.mode!=='analysis' || step.approval_policy!=null)return null;
-  const value=step.retry || {},selected:string[]=value.retryable_errors ?? ['DELEGATION_LEASE_EXPIRED','DELEGATION_EXPIRED'];
+function RetryEditor({step,label,onChange,core=false}:{step:Json;label:string;onChange:(value:Json|undefined)=>void;core?:boolean}) {
+  if(!core && step.mode!=='analysis' || step.approval_policy!=null)return null;
+  const codes=core?['MODEL_TIMEOUT','MODEL_CONNECTION_FAILED']:['DELEGATION_LEASE_EXPIRED','DELEGATION_EXPIRED','AGENT_REPORTED_FAILURE'];
+  const value=step.retry || {},selected:string[]=value.retryable_errors ?? codes.slice(0,2);
   return <fieldset><legend>실패 시 재시도</legend>
     <label className="wf-check"><input type="checkbox" aria-label={`${label} 자동 재시도`} checked={!!step.retry}
-      onChange={event=>onChange(event.target.checked?{max_attempts:3,backoff_seconds:30,retryable_errors:selected}:undefined)}/>조사·분석 작업 자동 재시도</label>
+      onChange={event=>onChange(event.target.checked?{max_attempts:3,backoff_seconds:30,retryable_errors:selected}:undefined)}/>{core?'읽기 도구 자동 재시도':'조사·분석 작업 자동 재시도'}</label>
     {step.retry&&<><div className="wf-two"><label>전체 시도 횟수<input aria-label={`${label} 전체 시도 횟수`} type="number" min={1} max={10} required value={value.max_attempts ?? 1}
       onChange={event=>onChange({...value,max_attempts:Number(event.target.value)})}/></label>
       <label>다시 시도하기 전 대기 (초)<input aria-label={`${label} 재시도 대기 시간`} type="number" min={0} max={86400} required value={value.backoff_seconds ?? 30}
         onChange={event=>onChange({...value,backoff_seconds:Number(event.target.value)})}/></label></div><p className="wf-hint">전체 시도 횟수에는 첫 실행도 포함됩니다.</p>
-      {Object.entries(workflowRetryErrorLabels).map(([code,name])=><label key={code} className="wf-check"><input type="checkbox" aria-label={`${label} ${name} 재시도`} checked={selected.includes(code)}
-        onChange={event=>onChange({...value,retryable_errors:event.target.checked?[...selected,code]:selected.filter(item=>item!==code)})}/>{name}</label>)}
+      {codes.map(code=><label key={code} className="wf-check"><input type="checkbox" aria-label={`${label} ${workflowRetryErrorLabels[code]} 재시도`} checked={selected.includes(code)}
+        onChange={event=>onChange({...value,retryable_errors:event.target.checked?[...selected,code]:selected.filter(item=>item!==code)})}/>{workflowRetryErrorLabels[code]}</label>)}
       <p className="wf-hint">각 시도는 호출 한도를 사용합니다. 입력과 실행기를 유지하며, 권한 변경·취소·전체 기한 만료 시 중단합니다.</p>
     </>}
   </fieldset>;
@@ -70,13 +71,14 @@ function SchemaEditor({value,onChange,label}:{value:Json;onChange:(schema:Json)=
 function CoreToolEditor({step,label,tools,onChange,onError}:{step:Json;label:string;tools:Json[];onChange:(value:Json)=>void;onError:(label:string,error:string)=>void}) {
   const selected=tools.find(tool=>tool.name===step.tool);
   return <fieldset><legend>내장 도구 실행</legend>
-    <label>사용할 도구<select aria-label={`${label} 사용할 도구`} value={step.tool || ''} required onChange={event=>onChange({tool:event.target.value,runtime:'core'})}>
+    <label>사용할 도구<select aria-label={`${label} 사용할 도구`} value={step.tool || ''} required onChange={event=>onChange({tool:event.target.value,runtime:'core',...(tools.find(tool=>tool.name===event.target.value)?.replay_policy!=='read'?{retry:undefined}:{})})}>
       <option value="">도구 선택</option>{!selected&&step.tool&&<option value={step.tool}>{step.tool} · 사용 권한 확인 필요</option>}
       {tools.map(tool=><option key={tool.name} value={tool.name}>{tool.name}</option>)}
     </select></label>
     {selected&&<><p>{selected.description}</p><p className="wf-hint">{selected.approval_required?'실행 전 승인을 기다립니다.':selected.replay_policy==='verified'?'출처·사실 검증을 통과한 변경만 자동 반영합니다.':'현재 계정의 권한 범위로 실행합니다.'}</p>
       <details><summary>도구 입력 형식 보기</summary><pre>{JSON.stringify(selected.input_schema,null,2)}</pre></details></>}
     <JsonField label={`${label} 도구 입력`} value={step.inputs || {}} onChange={value=>{if(!value||typeof value!=='object'||Array.isArray(value))throw new Error();onChange({inputs:value});}} onError={error=>onError(`${label} 도구 입력`,error)}/>
+    {selected?.replay_policy==='read'&&<RetryEditor step={step} label={label} core onChange={retry=>onChange({retry})}/>}
     <p className="wf-hint">앞 단계 결과를 입력으로 연결할 수 있습니다. 예: {'${steps.search.output.data}'}. 재시작 시 조회 작업을 이어서 처리하며, 결과를 확인할 수 없는 변경 작업은 멈춥니다.</p>
   </fieldset>;
 }

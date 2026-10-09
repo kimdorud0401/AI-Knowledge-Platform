@@ -12,7 +12,7 @@ import {
 import { WorkspaceGuard, WorkspaceGuardError } from './workspace.js';
 import { assertTenantActive } from './tenant-access.js';
 import { coreWorkflowDefinitionErrors, executeRegisteredStep, isCoreWorkflowStep, requireWorkflowTool } from './workflow-runtime.js';
-import { assertCoreWorkflowCancellable, coreWorkflowStepResult, startCoreWorkflowStep, stopCoreWorkflowTasks } from './workflow-core.js';
+import { assertCoreWorkflowCancellable, coreWorkflowStepResult, prepareCoreWorkflowRetry, startCoreWorkflowStep, stopCoreWorkflowTasks } from './workflow-core.js';
 import type { Principal } from '../shared/types.js';
 import { orderWorkflowSteps, resolveWorkflowValue, workflowBindingErrors } from './workflow-bindings.js';
 import { assertWorkflowManageable, assertWorkflowReadable, createWorkflowSnapshot, isDurableWorkflow, isRemoteWorkflowStep, remoteWorkflowDefinitionErrors,
@@ -22,7 +22,7 @@ import { compileWorkflowSchema } from './workflow-schema.js';
 import { assertWorkflowAuthor, assertWorkflowDefinitionReadable, workflowOwnerId, workflowPrincipal } from './workflow-access.js';
 import { freezeWorkflowMap, WORKFLOW_MAP_LIMITS, workflowExecutionSteps, workflowInspectionSteps, workflowItemBinding, workflowMapCanStart, workflowMapChildren,
   workflowMapDescendant, workflowMapErrors, workflowStateSettled, workflowTemplateSteps } from './workflow-map.js';
-import { WorkflowRemoteStepFailure, workflowRetryDefinitionErrors, workflowRetryPolicy } from './workflow-retry.js';
+import { WORKFLOW_CORE_RETRY_ERRORS, WorkflowCoreStepFailure, WorkflowRemoteStepFailure, workflowRetryDefinitionErrors, workflowRetryPolicy } from './workflow-retry.js';
 import { workflowRoleDefinitionErrors, workflowRoleValues, resolveWorkflowRoles, stopWorkflowRoleApprovals } from './workflow-roles.js';
 import { assertWorkflowFailureCurrent, recordWorkflowFailure, workflowFailureDefinitionErrors, workflowFailurePolicy } from './workflow-failures.js';
 
@@ -1279,11 +1279,15 @@ function recordMapItemFailure(context: WorkflowContext, row: JsonRecord, step: J
   return true;
 }
 
-function recordRemoteAttemptFailure(context: WorkflowContext, row: JsonRecord, step: JsonRecord, states: JsonRecord[], outputs: JsonRecord, error: unknown): boolean {
+function recordAttemptFailure(context: WorkflowContext, row: JsonRecord, step: JsonRecord, states: JsonRecord[], outputs: JsonRecord, error: unknown): boolean {
   const state = states.find(candidate => candidate.step_id === step.id);
-  if (!(error instanceof WorkflowRemoteStepFailure) || !isRemoteWorkflowStep(step) || state?.status !== 'waiting_agent' || state.task_id !== error.taskId) return false;
+  const core = error instanceof WorkflowCoreStepFailure && isCoreWorkflowStep(step) && state?.status === 'waiting_tool';
+  const remote = error instanceof WorkflowRemoteStepFailure && isRemoteWorkflowStep(step) && state?.status === 'waiting_agent';
+  if ((!core && !remote) || !(error instanceof WorkflowCoreStepFailure || error instanceof WorkflowRemoteStepFailure) || !state || state.task_id !== error.taskId) return false;
   const policy = workflowRetryPolicy(step), attempt = Number(state.attempt ?? 1), failedAt = nowIso();
-  const retry = state.mode === 'analysis' && error.safeAnalysisFailure && attempt < policy.max_attempts && policy.retryable_errors.includes(error.failureCode);
+  const safe = error instanceof WorkflowCoreStepFailure ? error.retrySafe && (WORKFLOW_CORE_RETRY_ERRORS as readonly string[]).includes(error.failureCode)
+    : state.mode === 'analysis' && error.safeAnalysisFailure;
+  const retry = safe && attempt < policy.max_attempts && policy.retryable_errors.includes(error.failureCode);
   const retryAt = new Date(Date.now() + policy.backoff_seconds * 1000).toISOString();
   const history = [...asArray(state.attempt_history), { attempt, task_id: state.task_id, status: 'failed', failure_code: error.failureCode,
     started_at: state.attempt_started_at || state.started_at, completed_at: failedAt, ...(retry ? { retry_at: retryAt } : {}) }];
@@ -1294,7 +1298,7 @@ function recordRemoteAttemptFailure(context: WorkflowContext, row: JsonRecord, s
   transaction((db) => {
     db.prepare('UPDATE workflow_runs SET step_state_json=?,outputs_json=?,updated_at=? WHERE tenant_id=? AND id=?')
       .run(JSON.stringify(states.map(saved => saved.step_id === step.id ? next : saved)), JSON.stringify(nextOutputs), failedAt, context.tenantId, String(row.id));
-    appendAudit({ ...context, action: retry ? 'workflow.remote.retry_scheduled' : 'workflow.remote.attempt_failed', resourceType: 'workflow_run', resourceId: String(row.id),
+    appendAudit({ ...context, action: `workflow.${core ? 'tool' : 'remote'}.${retry ? 'retry_scheduled' : 'attempt_failed'}`, resourceType: 'workflow_run', resourceId: String(row.id),
       details: { step_id: step.id, task_id: state.task_id, attempt, failure_code: error.failureCode, ...(retry ? { retry_at: retryAt, next_attempt: attempt + 1 } : {}) } });
   });
   Object.assign(state, next); Object.assign(outputs, nextOutputs);
@@ -1340,7 +1344,7 @@ function executeWorkflowSteps(
       ...state, step_id: stepId, status: 'completed', started_at: state.started_at || completedAt, completed_at: completedAt,
       completed_order: Math.max(0, ...stepState.map((item) => Number(item.completed_order || 0))) + 1,
       output, evidence_references: evidenceReferences,
-      ...(isRemoteWorkflowStep(step) ? { attempt_history: [...asArray(state.attempt_history), { attempt: Number(state.attempt ?? 1), task_id: state.task_id,
+      ...(isRemoteWorkflowStep(step) || isCoreWorkflowStep(step) ? { attempt_history: [...asArray(state.attempt_history), { attempt: Number(state.attempt ?? 1), task_id: state.task_id,
         status: 'completed', started_at: state.attempt_started_at || state.started_at, completed_at: completedAt }] } : {}),
     } : state);
     saveProgress();
@@ -1370,7 +1374,8 @@ function executeWorkflowSteps(
       }
       let remoteOutput: JsonRecord | null = null;
       if (managedRemote && stepState[index]?.status === 'waiting_retry') {
-        prepareRemoteWorkflowRetry(context, runRow, step, stepState[index]);
+        if (isCoreWorkflowStep(step)) prepareCoreWorkflowRetry(context, runRow, step, stepState[index]);
+        else prepareRemoteWorkflowRetry(context, runRow, step, stepState[index]);
         if (Date.now() < Date.parse(String(stepState[index].retry_at))) continue;
       }
       if (managedRemote && stepState[index]?.status === 'waiting_agent') {
@@ -1534,7 +1539,7 @@ function executeWorkflowSteps(
       completeStep(index, step, output);
       rewindParent();
       } catch (error) {
-        if (managedRemote && recordRemoteAttemptFailure(context, runRow, step, stepState, outputs, error)) continue;
+        if (managedRemote && recordAttemptFailure(context, runRow, step, stepState, outputs, error)) continue;
         if (managedRemote && recordWorkflowFailure(context, runRow, step, stepState, outputs, error)) { rewindParent(); continue; }
         if (!recordMapItemFailure(context, runRow, step, stepState, error)) throw error;
         rewindParent();

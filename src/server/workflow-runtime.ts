@@ -48,7 +48,14 @@ export function requireWorkflowTool(principal: Principal, name: string, pinnedHa
   return tool;
 }
 export function pinWorkflowTools(principal: Principal, steps: JsonRecord[]): Record<string, string> {
-  return Object.fromEntries(steps.filter(isCoreWorkflowStep).map(step => [String(step.tool), workflowToolHash(requireWorkflowTool(principal, String(step.tool)))]));
+  return Object.fromEntries(steps.filter(isCoreWorkflowStep).map(step => {
+    const tool = requireWorkflowTool(principal, String(step.tool));
+    assertCoreRetryPolicy(step, tool);
+    return [String(step.tool), workflowToolHash(tool)];
+  }));
+}
+export function assertCoreRetryPolicy(step: JsonRecord, tool: WorkflowTool): void {
+  if (step.retry !== undefined && tool.replay_policy !== 'read') throw new TaskRuntimeError('WORKFLOW_RETRY_UNSAFE', '자동 재시도는 읽기 전용 내장 도구에만 설정할 수 있습니다.', 400);
 }
 export function coreWorkflowDefinitionErrors(steps: JsonRecord[]): string[] {
   const errors: string[] = [];

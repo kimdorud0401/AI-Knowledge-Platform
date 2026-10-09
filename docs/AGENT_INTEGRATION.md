@@ -433,7 +433,7 @@ node scripts/remote-agent-worker.mjs --config worker.json --once
 
 원격 단계 외에 아래 조건·대기·사용자 입력·`map`, 내장 도구와 역할 정책에 연결한 승인 단계를 실행할 수 있다. 범용 연결기 실행과 전체 DSL 검증은 아직 남아 있다. 원격 분석 단계에는 아래 실패 후 처리 정책을 적용할 수 있다. 설치되지 않은 로컬 단계 실행기는 실패로 처리한다.
 
-### 조사·분석 단계 재시도
+### 조사·분석 및 읽기 도구 재시도
 
 `runtime: remote`, `mode: analysis` Agent 단계 또는 분석 모드의 `tool: agent.delegate` 단계에 `retry`를 지정할 수 있다. 반복 내부에도 같은 설정을 사용한다. 별도 `approval_policy`가 있는 단계와 외부 변경·로컬 실행·사용자 입력·대기·반복 자체의 재시도 설정은 거절한다. 기본값은 첫 실행 1회이며, 자동 재시도를 활성화하려면 `max_attempts`를 2 이상으로 정한다.
 
@@ -452,6 +452,16 @@ node scripts/remote-agent-worker.mjs --config worker.json --once
 실패한 시도와 `retry_at`을 DB에 함께 저장한다. 단계는 `waiting_retry`, 실행 전체는 `running`이고 `pending_retries`로 다음 시각과 시도 번호를 조회한다. 예정 시각 이후 서버 스케줄러가 같은 입력·출처·실행기 ID·revision을 사용하는 새 작업을 만든다. `attempt_history`와 작업의 `retry_of`로 앞선 시도를 추적한다. 서버 재시작과 중복 조회는 같은 시도를 중복 제출하거나 대기 시간을 초기화하지 않는다. 이전 시도의 늦은 보고는 다음 시도를 완료시키지 않는다.
 
 재시도 직전 현재 계정, 연결, 자료, 실행기 권한과 원래 바인딩을 다시 확인한다. 권한 변경을 실패 허용 수로 통과시키지 않는다. 전체 Workflow 및 상위 반복의 기한은 재시도로 늘어나지 않는다. 반복 항목은 대기 중에도 항목 동시 처리 수에 포함되며, 재시도를 모두 소진한 뒤에야 반복의 실패 허용 수에 반영된다. 흐름 전체의 원격 작업 동시 실행 수는 실제 Agent 작업을 기다리는 단계에 적용한다. 웹 편집기에서 재시도 조건과 횟수를 설정하고 실행 기록에서 예정 시각·시도 이력을 확인할 수 있다. 재시도 성공과 지식 사실 검증은 별개의 판정이다.
+
+`type: tool`, `runtime: core` 단계도 도구 카탈로그의 `replay_policy: read`인 경우 재시도를 설정할 수 있다. `retryable_errors`의 기본값과 허용 코드는 `MODEL_TIMEOUT`, `MODEL_CONNECTION_FAILED`다. HTTP 오류, 인용 검증 실패, 모델 설정 변경 오류는 자동 재시도하지 않는다. 다음 설정은 모델 연결 실패 또는 시간 초과 후 최대 두 번 다시 시도한다.
+
+```json
+{"id":"answer","type":"tool","runtime":"core","tool":"knowledge.ask","inputs":{"question":"${inputs.question}"},"retry":{"max_attempts":3,"backoff_seconds":30}}
+```
+
+읽기 도구는 실패한 Task의 입력을 그대로 사용하며, 시도마다 새 Task와 `retry_of`를 기록한다. 재시도 대기 중에도 계정·자료 접근·고정된 도구 정의·실패 Task 연결과 기한을 확인한다. 입력과 Task 연결이 일치하지 않거나 현재 권한이 바뀌면 멈춘다. `knowledge.propose_change` 등 지식 변경 도구와 승인 대상 도구에 재시도를 지정하면 준비 상태가 사용 불가로 표시되고 실행 요청이 거절된다. 웹에서 변경 도구로 선택을 바꾸면 재시도 설정을 해제한다. 읽기 재시도는 저장된 결과나 모델 버전을 고정한다는 의미가 아니며, 각 시도는 현재 모델 설정을 사용한다.
+
+`scripts/verify-mcp-clients.py --workflow-check`는 독립 MCP 클라이언트에서 조회 Workflow 생성·준비 상태·실행·중복 제출·REST/MCP 결과 일치를 추가 검사한다. 이 옵션에는 기존 검사 권한 외에 `workflows:write`, `workflows:execute`가 있는 새 일회용 연결이 필요하다. 실제 모델 장애를 운영 서버에 주입하지는 않으며, 일시 장애·권한 변경·재시작 중 재시도는 격리 테스트에서 검증한다.
 
 ### 재시도 이후의 실패 처리
 

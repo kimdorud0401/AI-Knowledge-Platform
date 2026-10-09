@@ -25,6 +25,20 @@ async function field(label:string,value:string) {
 }
 const workflow={...newWorkflow(),id:'wf_test',workflow_id:'wf_test',title:'자료 검토',revision:'current-revision',created_by:'owner',version:'1.0.0'};
 
+it('configures read-tool retry and removes it when selecting a knowledge mutation',async()=>{
+  vi.mocked(api).mockImplementation(async url=>catalog(url));
+  await act(async()=>root.render(React.createElement(WorkflowEditor,{initial:newWorkflow(),editing:false,onSaved:vi.fn(),onClose:vi.fn()})));
+  await field('review 단계 종류','tool');
+  await act(async()=>host.querySelector<HTMLInputElement>('[aria-label="review 자동 재시도"]')!.click());
+  expect(host.querySelector('[aria-label="review Agent가 보고한 실패 재시도"]')).toBeNull();
+  await field('review 전체 시도 횟수','2');await submit(host.querySelector('form')!);
+  const bodies=()=>vi.mocked(api).mock.calls.filter(([,options])=>options?.method==='POST').map(([,options])=>JSON.parse(String(options?.body)));
+  expect(bodies()[0].definition.steps[0].retry).toEqual({max_attempts:2,backoff_seconds:30,retryable_errors:['MODEL_TIMEOUT','MODEL_CONNECTION_FAILED']});
+  await field('review 사용할 도구','knowledge.propose_change');
+  expect(host.querySelector('[aria-label="review 자동 재시도"]')).toBeNull();
+  await submit(host.querySelector('form')!);expect(bodies().at(-1).definition.steps[0].retry).toBeUndefined();
+});
+
 it('saves analysis failure policy overrides and clears them when switching to external changes',async()=>{
   vi.mocked(api).mockImplementation(async(url,options)=>options?.method==='POST'?workflow:catalog(url));
   await act(async()=>root.render(React.createElement(WorkflowEditor,{initial:newWorkflow(),editing:false,onSaved:vi.fn(),onClose:vi.fn()})));

@@ -72,12 +72,12 @@
     "retry": {
       "type": "object",
       "additionalProperties": false,
-      "description": "승인 정책이 없는 원격 analysis 단계의 재시도. 로컬·외부 변경·제어 단계에는 적용할 수 없다.",
+      "description": "원격 analysis 또는 읽기 전용 core 도구의 재시도. 변경·제어·승인 단계에는 적용할 수 없다.",
       "properties": {
         "max_attempts": { "type": "integer", "minimum": 1, "maximum": 10, "default": 1, "description": "최초 실행을 포함한 최대 시도 수" },
         "backoff_seconds": { "type": "integer", "minimum": 0, "maximum": 86400, "default": 30, "description": "각 실패 후 고정 대기 시간. 전체 실행 기한을 연장하지 않는다." },
-        "retryable_errors": { "type": "array", "maxItems": 3, "uniqueItems": true, "default": ["DELEGATION_LEASE_EXPIRED", "DELEGATION_EXPIRED"],
-          "items": { "enum": ["DELEGATION_LEASE_EXPIRED", "DELEGATION_EXPIRED", "AGENT_REPORTED_FAILURE"] } }
+        "retryable_errors": { "type": "array", "maxItems": 3, "uniqueItems": true, "description": "생략 시 원격 분석은 lease·수명 만료, core 도구는 모델 시간 초과·연결 실패만 재시도한다. 단계별 허용 코드를 검사한다.",
+          "items": { "enum": ["DELEGATION_LEASE_EXPIRED", "DELEGATION_EXPIRED", "AGENT_REPORTED_FAILURE", "MODEL_TIMEOUT", "MODEL_CONNECTION_FAILED"] } }
       }
     },
     "compensation": {

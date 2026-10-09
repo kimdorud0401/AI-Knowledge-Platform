@@ -5,6 +5,8 @@ and tasks:execute, limited to a test collection. This creates search Tasks, rota
 the credentials, then deliberately reuses the old refresh token to verify that
 the disposable connection is revoked. Never use a normal working grant.
 No credentials, document bodies, CLI commands, or raw responses are recorded.
+Optional --workflow-check also requires workflows:write and workflows:execute;
+it creates a disposable read-only workflow definition and execution records.
 """
 import argparse
 import json
@@ -25,6 +27,7 @@ def main():
     parser.add_argument('--query', default='history')
     parser.add_argument('--collection', default='col_world_history')
     parser.add_argument('--output', required=True)
+    parser.add_argument('--workflow-check', action='store_true')
     parser.add_argument('--node', default='output/tooling/node-v24.21.0-win-x64/node.exe')
     parser.add_argument('--inspector', default='output/tooling/mcp-clients/node_modules/@modelcontextprotocol/inspector/clients/launcher/build/index.js')
     parser.add_argument('--fastmcp', default='output/tooling/mcp-clients-venv/Scripts/fastmcp.exe')
@@ -172,6 +175,35 @@ def main():
         status, rest_completed = http('/api/v1/tasks/' + task_id + '/result')
         assert status == 200 and completed['result'] == rest_completed['result']
         check('persisted_task_result_parity', {'task_id': task_id, 'status': terminal['status']})
+        if args.workflow_check:
+            workflow = tool('workflow.create', {'request_key': 'client-workflow-' + uuid.uuid4().hex, 'definition': {
+                'workflow_id': 'wf_acceptance_' + uuid.uuid4().hex, 'version': '1.0.0',
+                'title': 'Independent client read workflow acceptance', 'runtime': 'durable',
+                'steps': [{'id': 'search', 'type': 'tool', 'runtime': 'core', 'tool': 'knowledge.search',
+                           'inputs': search_args, 'retry': {'max_attempts': 2, 'backoff_seconds': 1}},
+                          {'id': 'read', 'type': 'tool', 'runtime': 'core', 'tool': 'document.get',
+                           'inputs': {'document_id': '${steps.search.output.data.results[0].documentId}'}}]}})['data']
+            status, readiness = http('/api/v1/workflows/' + workflow['id'] + '/readiness')
+            assert status == 200 and readiness['ready']
+            start_args = {'workflow_id': workflow['id'], 'request_key': 'client-workflow-run-' + uuid.uuid4().hex}
+            started = tool('workflow.start', start_args)['data']
+            run_id = started['id']
+            status, duplicate = http('/api/v1/workflows/' + workflow['id'] + '/execute', {'request_key': start_args['request_key']})
+            assert status == 201 and duplicate['id'] == run_id
+            for _ in range(40):
+                status, completed_run = http('/api/v1/workflow-runs/' + run_id)
+                assert status == 200
+                if completed_run['status'] not in ['running', 'planned', 'verifying']:
+                    break
+                time.sleep(0.5)
+            assert completed_run['status'] == 'completed', 'Read workflow did not complete'
+            mcp_run = tool('workflow.get_status', {'workflow_instance_id': run_id})['data']
+            assert mcp_run['outputs'] == completed_run['outputs']
+            assert len(mcp_run['step_state']) == 2 and all(step['status'] == 'completed' for step in mcp_run['step_state'])
+            assert all(len(step['attempt_history']) == 1 for step in mcp_run['step_state'])
+            assert mcp_run['outputs']['read']['data']['id'] == rows[0]['documentId']
+            check('core_workflow_mcp_rest_parity', {'workflow_id': workflow['id'], 'run_id': run_id,
+                  'completed_steps': 2, 'retry_policy_accepted': True, 'duplicate_start_same_run': True})
         old_token = token
         status, refreshed = http('/auth/agent/token', {'grant_type': 'refresh_token', 'refresh_token': original_refresh})
         assert status == 200

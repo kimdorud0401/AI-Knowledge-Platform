@@ -220,6 +220,12 @@ curl.exe -fsS "$base/api/v1/audit?limit=100" -H $json[0]
 
 ### Knowledge Package Export/Import
 
+온톨로지 속성에 선언한 `string`, `number`, `integer`, `boolean`, `string[]` 형식은 개체 검증과 패키지 가져오기에 적용된다. `required`는 입력 존재 여부, `nullable`은 명시적인 `null` 허용 여부를 각각 결정한다. 형식과 속성의 `schema`·`json_schema`를 모두 만족해야 하며 문자열 숫자를 자동 변환하지 않는다. 기존 클래스의 형식 제한을 추가하거나 변경하면 독립 승인 검토가 필요하다.
+
+`entities.properties_json`은 시작 시 기본값 `{}`로 추가된다. 기존 값의 일괄 변환·수정은 수행하지 않는다. 패키지 내보내기는 `properties`를 포함하고 가져오기는 검증된 값을 보존한다. 잘못된 JSON이나 상위 필드와 속성 값의 충돌은 가져오기 오류로 처리한다. 이 형식 검사는 개체 속성 대상이며 `Statement.object_text`를 숫자나 날짜로 해석하지 않는다.
+
+관리 화면의 **온톨로지 관리 → 지식팩 선택 → 기존 값 진단**으로 현재 읽을 수 있는 자료만 검사한다. 사람 검수자·관리자는 `GET /api/v1/ontology/entity-diagnostics?package_id=...&limit=100`도 사용할 수 있다. 반환된 `cursor`가 있으면 이어 조회한다. `checked`는 해당 페이지에서 검사한 개체 수이며 `items`는 오류 목록이다. 자료·권한·온톨로지가 바뀌어 커서가 무효화되면 처음부터 다시 조회한다. 진단은 읽기 전용이며 오류를 자동 수정하지 않는다. 이전 버전으로 되돌릴 때에는 새 DB에 이전 이미지만 실행하지 말고, 해당 릴리스의 이전 데이터 백업과 소스·Compose·이미지를 함께 복원한다.
+
 Export 결과의 `package_id`, `content_sha256`, manifest와 signature를 함께 보관한다. 동일 저장소의 package는 `package_id`로 import할 수 있고, 환경 간 이동은 export 응답의 `package` 객체를 대상 Tenant에 전달한다. 충돌 시 `skip`을 명시하거나 `overwrite`를 요청하며, 큰 overwrite는 202와 dual-control approval을 반환한다.
 
 ```powershell

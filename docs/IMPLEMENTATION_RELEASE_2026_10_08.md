@@ -36,7 +36,7 @@
 
 ## 확인된 배포 의존성
 
-대상은 `root@46.250.249.9`, `graph.cratos112.com`, `/opt/paikp`다. 기본 인증 실패는 프로젝트 전용 SSH 키를 명시하여 해결했으며 2026-10-09 배포·보존 검증을 완료했다. 최신 운영 이미지는 `knowledge-5978624-20261009-144333`이다. 아래 과거 절의 SSH 실패와 미배포 설명은 당시 상태다. 자격 증명이나 운영 데이터는 이 문서/소스에 저장하지 않는다.
+대상은 `root@46.250.249.9`, `graph.cratos112.com`, `/opt/paikp`다. 기본 인증 실패는 프로젝트 전용 SSH 키를 명시하여 해결했으며 2026-10-10 배포·보존 검증을 완료했다. 최신 운영 이미지는 `knowledge-e96ec7f-20261009-150900`이다. 아래 과거 절의 SSH 실패와 미배포 설명은 당시 상태다. 자격 증명이나 운영 데이터는 이 문서/소스에 저장하지 않는다.
 
 ## 검증 기록
 
@@ -502,3 +502,16 @@
 - **운영 수용 결과:** Inspector CLI와 FastMCP CLI 모두 73개 도구 발견, MCP/REST 검색·페이지·원문·Context Pack·Task 및 2단계 조회 Workflow 일치, 요청 키 중복/충돌, 토큰 갱신·이전 갱신 토큰 재사용 회수를 통과했다. Context Pack은 2,400 중 추정 2,328토큰을 사용했다. 임시 연결 2개는 모두 회수했고 확인용 세션은 삭제했다. 확인용 Workflow·Task·감사 기록은 남긴다. 결과는 `output/mcp-{inspector,fastmcp}-graph-acceptance.json`, `independent-graph-clients-acceptance.log`에 있다.
 - **최종 보존과 근거:** 서비스 healthy, 공개 HTTPS·JS/CSS 해시·SQLite 무결성 및 revision 트리거 21개를 확인했다. 문서 303건·버전 303건·Wiki 302건, 내용·상태·컬렉션·계정 정보가 작업 전과 일치한다. 출처 검수 상태와 기존 관계 건수도 그대로이며 보류 후보 1건, 전환 오류 0건이다. `output/production-graph-retrieval-{before,build,rehearsal,deployment,final-state,relations}.json`, `production-graph-retrieval-verification.log`, 서버 `/opt/paikp/release-knowledge-5978624-20261009-144333.json`에 기록했다. 관계 건수 확인 보조 스크립트의 첫 실행은 로컬에 대상 컨테이너가 없어 실패했고 지정 SSH 서버에서 다시 실행해 확인했다.
 - **남은 범위:** 속성 값 타입 강제, 실제 인스턴스와 클래스 구분, 의존 방향에 따른 영향 분석, 통제된 그래프 품질·규모 평가 및 원래 개발 목표의 나머지 운영 수용 흐름은 계속해야 한다. 이번 합성 회귀와 기존 NFR 검사는 별도의 대규모 그래프 품질 비교를 대체하지 않는다. **전체 개발·배포 목표는 진행 중**이다. 사용자 CI·루트 잠금 파일·별도 온톨로지 계획/README와 원래 `.data`는 보존했다.
+
+### 속성 타입 검증·값 보존·기존 지식 진단 — 2026-10-10
+
+- **수정한 결함:** `value_type`이 실제 개체 검증에 적용되지 않아 숫자 항목에 문자열을 넣어도 통과했고, 패키지 가져오기에서는 사용자 속성이 사라질 수 있었다. 이제 문자열·유한 숫자·안전한 정수·참/거짓·문자열 목록을 정확히 검사한다. 생략과 `null`, 필수 입력을 구분하며 속성의 `schema`와 `json_schema`도 함께 적용한다. 상위 필드와 중첩 속성의 값이 다르거나 직렬화 JSON이 잘못되면 거절한다. 기존 클래스에 형식 제한을 추가하는 변경은 독립 승인 검토를 거친다.
+- **저장과 기존 검증 기록:** `entities.properties_json`을 기본값 `{}`로 추가하고 패키지 내보내기·가져오기 및 개체 조회에 연결했다. 기존 자료를 일괄 변환하지 않는다. 빈 열 추가만으로 과거 구조화 지식의 개체 revision이 달라지지 않도록 했으며, 실제 속성 변경은 검증 기록을 무효화한다. 이 검사는 개체 속성에 적용하며 `Statement.object_text`의 형 변환은 수행하지 않는다.
+- **읽기 전용 진단:** 선택한 팩의 컬렉션과 현재 접근 권한 안에서 기존 개체의 오류를 조회한다. 사람 검수자·관리자 API와 화면에 오류·검사 수·다음 페이지를 표시한다. 페이지당 오류 최대 100건, 후보 검사 최대 500건이며 커서는 계정·권한·팩·온톨로지·자료 revision에 묶는다. 진단은 기존 값이나 오류를 자동 수정하지 않는다. OpenAPI·MCP 설명·운영 안내를 함께 갱신했다.
+- **검사 결과:** 최초 재현은 예상한 결함 4건을 탐지했다. 중간 검사에서 MCP 응답 경로와 HTTP 요청 키 누락을 테스트 fixture에서 수정했다. 소스 `e96ec7ff631f59818c8e51a1d68514009319edba`를 고정한 최종 실행은 **111개 파일·754건 모두 통과**했다(303.87초, 실제 OCR 필수 설정·NFR-029 포함). 제품·평가 TypeScript, Vite 및 Linux 이미지 빌드도 통과했다. 로그는 `output/ontology-types-release-tests.log` 및 `.json`이며 기존 500KB JS 청크 권고는 남아 있다.
+- **실제 화면:** BrowserOS 연결 도구가 없어 내장 브라우저와 격리 DB로 검수했다. 잘못된 웨이퍼 직경 값의 `number` 오류, 진단 페이지 완료, 정수 형식·`null` 허용 선택과 승인 미리보기를 확인했다. 화면 근거는 `output/ontology-types-editor-preview.png`다. 시험용 팩은 DocumentSection 정의를 의도적으로 포함하지 않아 그 형식 오류도 표시했으며 이를 운영 자료 오류로 계산하지 않는다. 정의는 제출하지 않았고 시험 탭과 서버는 종료했다. 원래 `.data`는 사용하지 않았다.
+- **배포와 복구 검증:** 릴리스 `knowledge-e96ec7f-20261009-150900`, 아카이브 SHA-256 `fee68314137f202e37014c29023c749a1e83d005e6c38f8796a21b9a6773e226`, 이미지 ID `sha256:43eb39f5535f5f19737745d6ec6acd483c63bfce3dea6c3e20ac385221866d11`. 네트워크 없는 백업 사본에서 새 속성 열·JSON 유효성·이관·자료 보존과 이전 이미지 복원을 각각 검증했다. **00:18:02 KST** 운영 교체 후 healthy, SQLite 무결성, 문서 303건·버전 303건·Wiki 302건의 내용·상태 및 컬렉션·계정 정보 보존을 확인했다. 최신 백업 `/opt/paikp/data-before-knowledge-e96ec7f-20261009-150900.tar.gz`의 SHA-256은 `19643e4304087002f9bddb0eba2f9f88a77155fa3a5875c9d4f6c786dbb96ccc`다. 이전 소스·Compose·이미지도 보관한다. 제공받은 비밀번호는 사용하거나 기록하지 않았다.
+- **운영 수용 결과:** MCP Inspector CLI와 FastMCP CLI 모두 도구 73개 발견, MCP/REST 검색·페이지·원문·Context Pack·Task·2단계 Workflow, 요청 키 중복/충돌과 토큰 갱신·재사용 회수 검사를 통과했다. Context Pack은 예산 2,400 중 추정 2,328토큰을 사용했다. 임시 Agent 연결 2개는 모두 회수했으며 확인용 로컬 세션도 삭제했다. 공개 HTTPS·JS/CSS 해시와 배포 전 데이터 해시를 다시 확인했다. JS `index-BdN7w-bP.js`의 SHA-256은 `f970709bd9ba0d46103e83b41779feee50593c2c4571470ce89db661762c2e1c`다.
+- **운영 진단:** 활성 팩 5개를 끝까지 페이지 조회해 팩별 29·1,265·1,913·384·25건을 검사했고 형식 오류는 모두 0건이었다. 진단 전후 전체 개체 해시가 일치했다. 미인증 진단 401·조회 한도 초과 400을 확인하고 세계사 속성의 정상 문자열/목록은 통과, 잘못된 숫자/문자열 값은 검증 함수와 MCP 핸들러에서 거절됨을 확인했다. 이는 현재 선언된 형식의 검사이며 속성 누락을 보충하거나 내용의 사실성을 평가한 결과가 아니다. 기존 보류 관계 1건과 전환 오류 0건, 출처 검수 상태 및 기존 관계 건수도 그대로다.
+- **근거:** `output/production-ontology-types-{before,build,rehearsal,deployment,final-state,relations}.json`, `production-ontology-types-verification.log`, `mcp-{inspector,fastmcp}-types-acceptance.json`, `independent-types-clients-acceptance.log`와 서버 `/opt/paikp/release-knowledge-e96ec7f-20261009-150900.json`에 기록했다. 검사 Workflow·Task·감사 기록은 남긴다.
+- **남은 범위:** 실제 인스턴스와 클래스 구분, 의존 방향에 따른 영향 분석, 통제된 그래프 품질·규모 평가, 나머지 운영 수용 흐름과 전체 요구사항의 완료 감사가 남아 있다. 이번 변경으로 전체 개발·배포 목표를 완료 처리하지 않는다. 사용자 CI·루트 잠금 파일·별도 온톨로지 계획/README 변경은 보존했다.

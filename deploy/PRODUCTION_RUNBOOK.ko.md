@@ -1,6 +1,6 @@
 # 운영 배포 방법
 
-최종 확인: 2026-10-07. `https://graph.cratos112.com`에 고대철학 Wiki를 배포할 때 사용한 절차를 정리했다. 아래 명령은 실행 위치를 구분해서 사용한다. 명령이 실패하면 다음 단계로 넘어가지 않고 원인을 확인한다.
+최종 확인: 2026-10-09. `https://graph.cratos112.com`의 배포 절차다. 현재 배포는 `knowledge-57632d7-20261009-122807`이며 소스 커밋은 `57632d7`이다. 전체 테스트 694건, Linux 이미지 빌드, 백업 사본의 새 버전 이관·이전 버전 복원, 실제 교체 후 데이터 해시와 공개 HTTPS MCP·REST 검사를 통과했다. 자세한 결과와 미완료 범위는 [구현·배포 기록](../docs/IMPLEMENTATION_RELEASE_2026_10_08.md)을 참조한다. 아래 명령은 실행 위치를 구분해서 사용하며 실패하면 다음 단계로 넘어가지 않는다.
 
 ## 운영 환경
 
@@ -67,13 +67,14 @@ if ($LASTEXITCODE -ne 0) { throw '배포 묶음 생성 실패' }
 
 ## 2. 전송과 SSH 접속
 
-같은 PowerShell에서 전송한다. 비밀번호가 필요하면 SSH/SCP의 비밀번호 입력창에 입력한다.
+같은 PowerShell에서 프로젝트 전용 SSH 키를 명시하여 전송한다. 개인 키 내용이나 비밀번호를 대화·명령·로그에 기록하지 않는다.
 
 ```powershell
 $releaseInfo = Get-Content -LiteralPath 'output/deployment-latest.json' -Raw | ConvertFrom-Json
-scp -o ConnectTimeout=10 -o PreferredAuthentications=password -o PubkeyAuthentication=no -o StrictHostKeyChecking=yes $releaseInfo.archive "root@46.250.249.9:/opt/paikp/$($releaseInfo.release).tar.gz"
+$deployKeyPath = Join-Path $env:USERPROFILE '.ssh/paikp_prod_deploy'
+scp -i $deployKeyPath -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=yes $releaseInfo.archive "root@46.250.249.9:/opt/paikp/$($releaseInfo.release).tar.gz"
 if ($LASTEXITCODE -ne 0) { throw '전송 실패' }
-ssh -tt -o ConnectTimeout=10 -o PreferredAuthentications=password -o PubkeyAuthentication=no -o StrictHostKeyChecking=yes root@46.250.249.9
+ssh -tt -i $deployKeyPath -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=yes root@46.250.249.9
 ```
 
 이 명령은 이미 확인된 호스트 키를 사용한다. 새로운 장비에서 접속한다면 별도의 신뢰할 수 있는 경로로 서버 지문을 확인하고 `known_hosts`에 등록한다. `oci-a1` 별칭은 이 운영 서버의 배포 대상으로 사용하지 않는다.

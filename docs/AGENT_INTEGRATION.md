@@ -4,7 +4,7 @@
 
 PAIKP를 외부 Agent의 검색 도구 또는 근거 공급 서버로 사용할 수 있다. MCP의 `knowledge.search`는 검색 결과·발췌·근거 ID·원문 URI를 제공하고, `resources/read`로 원문을 조회할 수 있다. MCP를 지원하지 않는 Agent는 REST API를 도구 함수로 감싸서 사용하면 된다.
 
-이번 검토는 로컬 demo 인증과 기본 어댑터를 사용한 검증이다. 특정 상용 Agent 제품 등록, 실제 LLM 호출, 운영 OIDC 공급자 연결까지 수행한 것은 아니다. 포털의 Agent Registry에 항목을 등록하는 것만으로 외부 Agent나 모델에 자동 연결되지는 않는다.
+로컬 demo 인증·기본 어댑터 검사에 이어 2026-10-09에는 운영 local 인증의 한정된 임시 Agent 연결로 공개 HTTPS MCP 초기화·도구 조회·검색·원문 읽기와 REST 검색을 확인했다. 검증용 연결은 모두 회수했다. 특정 상용 Agent 제품 등록, 실제 LLM 호출, 운영 OIDC 공급자 연결까지 수행한 것은 아니다. 포털의 Agent Registry에 항목을 등록하는 것만으로 외부 Agent나 모델에 자동 연결되지는 않는다.
 
 ## 연결 정보
 
@@ -14,13 +14,14 @@ MCP와 REST 호출에는 `Authorization: Bearer <access_token>`을 사용한다.
 
 `knowledge:read`는 검색·질문·근거와 업무 흐름 정의 조회, `documents:write`는 원문 파일 수집과 버전 갱신, `knowledge:propose`는 검증 경로에 지식 변경을 제출할 권한, `tasks:execute`는 작업 실행 권한이다. `workflows:write`는 업무 흐름 작성·수정, `workflows:execute`는 흐름 시작·재개·취소에 사용한다. 원격 실행기에 작업을 전달하는 흐름에는 `tasks:execute`도 필요하다. 기존 연결에 새 권한을 자동으로 추가하지 않는다. 연결에 설정한 범위와 **현재** 소유자 권한을 모두 만족해야 한다. Agent 자격 증명으로 사용자 관리나 기존 직접 게시 API를 호출할 수 없다.
 
-이 로컬 계정 방식은 Bearer 헤더를 설정하고 갱신할 수 있는 원격 클라이언트용이다. OAuth 동적 등록이나 브라우저 동의 흐름은 포함하지 않는다. 기존 OIDC 모드에서는 `/.well-known/oauth-protected-resource/mcp`가 설정된 인증 서버를 안내한다. 이 발견 방식은 [MCP 2025-11-25 인증 명세](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2025-11-25/basic/authorization.mdx)를 따른다. 운영 HTTPS 및 독립 클라이언트 검증은 아직 완료되지 않았다.
+이 로컬 계정 방식은 Bearer 헤더를 설정하고 갱신할 수 있는 원격 클라이언트용이다. OAuth 동적 등록이나 브라우저 동의 흐름은 포함하지 않는다. 기존 OIDC 모드에서는 `/.well-known/oauth-protected-resource/mcp`가 설정된 인증 서버를 안내한다. 이 발견 방식은 [MCP 2025-11-25 인증 명세](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2025-11-25/basic/authorization.mdx)를 따른다. 자체 HTTP 클라이언트의 운영 HTTPS 검사는 통과했으며 독립 MCP 제품 2종의 호환성 검사는 남아 있다. 기본 Python urllib User-Agent는 운영 경로에서 403을 받았고 명시적인 검증용 User-Agent는 통과했으므로 연결 오류 시 HTTP 상태와 클라이언트 식별 헤더도 함께 확인한다.
 
 이번 개발의 실제 검사 상태는 [기능 완성·배포 작업 기록](IMPLEMENTATION_RELEASE_2026_10_08.md)을 참조한다.
 
 | 항목 | 값 |
 |---|---|
 | 기본 MCP 주소 | `http://127.0.0.1:4310/mcp` |
+| 운영 MCP 주소 | `https://graph.cratos112.com/mcp` |
 | 전송 방식 | Stateless Streamable HTTP, POST 요청에 JSON 응답 |
 | 프로토콜 | `2025-11-25` |
 | Accept | `application/json, text/event-stream` |

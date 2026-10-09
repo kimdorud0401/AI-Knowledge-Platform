@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { PassThrough, Writable } from 'node:stream';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { config } from './config.js';
@@ -46,6 +46,28 @@ it('blocks execution in offline mode or when Codex is disabled', async () => {
   config.offline = false; config.codexEnabled = false;
   await expect(generateWithCodex([])).rejects.toMatchObject({ code: 'CODEX_DISABLED' });
   expect(spawn).not.toHaveBeenCalled();
+});
+it('passes a server-owned structured schema without changing sandbox or model restrictions', async () => {
+  const schema = {type: 'object', additionalProperties: false, required: ['verified'], properties: {verified: {type: 'boolean'}}};
+  const original = vi.mocked(spawn).getMockImplementation()!;
+  let observed: unknown;
+  vi.mocked(spawn).mockImplementationOnce(((...args: any[]) => {
+    const argv = args[1]; observed = JSON.parse(readFileSync(argv[argv.indexOf('--output-schema') + 1], 'utf8'));
+    return (original as any)(...args);
+  }) as any);
+  answer = '{"verified":true}';
+  expect(await generateWithCodex([{role: 'user', content: 'synthetic verification'}], {schema})).toBe(answer);
+  expect(observed).toEqual(schema);
+});
+it('cancels an active structured request and cleans up its isolated directory', async () => {
+  hang = true;
+  const controller = new AbortController();
+  const pending = generateWithCodex([{role: 'user', content: 'probe'}], {signal: controller.signal});
+  const assertion = expect(pending).rejects.toMatchObject({code: 'CODEX_CANCELLED'});
+  await vi.waitFor(() => expect(spawn).toHaveBeenCalled());
+  controller.abort(); await assertion;
+  expect(fake.kill).toHaveBeenCalled();
+  expect(existsSync((vi.mocked(spawn).mock.calls[0][2] as any).cwd)).toBe(false);
 });
 it('kills a timed-out process and removes its temporary directory', async () => {
   hang = true; config.codexTimeoutMs = 5;

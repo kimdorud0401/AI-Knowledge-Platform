@@ -53,6 +53,21 @@ export type GraphPath = ReturnType<typeof findPath>;
 
 export interface ModelAdapter {
   answer(query: string, scope: EffectiveScope, options?: SearchAdapterOptions): AnswerResponse | Promise<AnswerResponse>;
+  structured?: StructuredModelAdapter;
+}
+
+/** Server-owned schemas and pinned model revisions; callers must validate the returned JSON. */
+export interface StructuredModelBinding { model_id: string; revision: string }
+export interface StructuredModelRequest {
+  name: string;
+  schema: JsonRecord;
+  messages: Array<{role: 'system' | 'user'; content: string}>;
+  maxTokens: number;
+  signal?: AbortSignal;
+}
+export interface StructuredModelAdapter {
+  binding(scope: EffectiveScope): StructuredModelBinding;
+  generate(scope: EffectiveScope, binding: StructuredModelBinding, request: StructuredModelRequest): Promise<string>;
 }
 
 export interface VectorIndexAdapter {

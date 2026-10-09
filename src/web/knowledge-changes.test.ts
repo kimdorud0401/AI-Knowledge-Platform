@@ -88,6 +88,15 @@ it('explains a held claim and retries with a fresh key while retaining the origi
   expect(sent).toMatchObject({ target_id: 'page-1', base_revision: 'b'.repeat(64), claims: [claim] });
 });
 
+it('distinguishes semantic review evidence from exact matching and explains model uncertainty', async () => {
+  vi.mocked(api).mockResolvedValue({changes: [{...change, verification: {...change.verification, semantic: {
+    prompt_version: 'semantic-fact@1.0.0', model: {model_id: 'review-model'}, rounds: [{kind: 'entailment'}, {kind: 'challenge'}]}}},
+  {...change, id: 'held-semantic', status: 'held', verification: {claims: [{claim_id: 'interval', supported: false, reasons: ['SEMANTIC_NOT_ENTAILED']}]} }], cursor: null, can_manage: true});
+  await act(async () => root.render(React.createElement(KnowledgeChangeHistory)));
+  expect(host.textContent).toContain('원문 대조·의미 검토 통과'); expect(host.textContent).toContain('의미 검토: 2회 완료');
+  expect(host.textContent).toContain('원문만으로 재서술한 주장 전체를 뒷받침할 수 없습니다.');
+});
+
 it('shows full source snapshots and distinguishes a stale historical attestation from the current document', async () => {
   vi.mocked(api).mockResolvedValue({changes: [{...change, target_type: 'source',
     before: {normalized_content: '변경 전 원문 전체'}, after: {...change.after, normalized_content: '변경 후 원문 전체'},

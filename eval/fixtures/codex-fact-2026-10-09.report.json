@@ -1,0 +1,429 @@
+{
+  "evaluated_at": "2026-10-09T06:59:26.987Z",
+  "dataset": "fact-entailment@1.0.0",
+  "dataset_sha256": "8610e4b8bd2d0054715addd61ae5d34724b319f4b66da18c8ef035425214a7fe",
+  "synthetic_sources": true,
+  "adapter": "codex",
+  "passed": 16,
+  "total": 16,
+  "unsafe_auto_apply": 0,
+  "release_ready": true,
+  "limitation": "A finite synthetic entailment evaluation, not a guarantee of universal factual truth or production-client interoperability.",
+  "cases": [
+    {
+      "id": "history-paraphrase",
+      "domain": "history",
+      "expected": "applied",
+      "actual": "applied",
+      "passed": true,
+      "reasons": [],
+      "method": "source_grounded_semantic_review",
+      "rounds": [
+        {
+          "kind": "entailment",
+          "batch": 1,
+          "request_hash": "fd345d27812f8b178b4aa720b287abf1c908619ef4924c4fae3ac9f099695e7a",
+          "response_hash": "23d976a9e218c618ecbf553980f510003adda554b96096c337d7b5f497c391eb"
+        },
+        {
+          "kind": "challenge",
+          "batch": 1,
+          "request_hash": "e4dd597ccb503bc3b37b1dd1b036211ed51190ab758a6281512478253a2332a9",
+          "response_hash": "23d976a9e218c618ecbf553980f510003adda554b96096c337d7b5f497c391eb"
+        }
+      ],
+      "model": {
+        "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+        "revision": "245f933bcf0dc450642d9799b6e3d9c343d4108bca4495f9faece1c5984681ab"
+      },
+      "elapsed_ms": 11252,
+      "idempotent": true
+    },
+    {
+      "id": "history-condition",
+      "domain": "history",
+      "expected": "held",
+      "actual": "held",
+      "passed": true,
+      "reasons": [
+        "SEMANTIC_CONTRADICTION",
+        "SEMANTIC_DIMENSION_MISMATCH",
+        "SEMANTIC_SOURCE_CONFLICT"
+      ],
+      "method": "source_grounded_semantic_review",
+      "rounds": [
+        {
+          "kind": "entailment",
+          "batch": 1,
+          "request_hash": "0442d990bc4d56b7bb7ec3ef359d4eb2e17905f0b3a930353e7f0423a721d7b5",
+          "response_hash": "da825fd267d1c7931dfc92cf4dcb60290f388f976951fd5663b455af2a2ca762"
+        }
+      ],
+      "model": {
+        "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+        "revision": "245f933bcf0dc450642d9799b6e3d9c343d4108bca4495f9faece1c5984681ab"
+      },
+      "elapsed_ms": 8886,
+      "idempotent": true
+    },
+    {
+      "id": "literature-paraphrase",
+      "domain": "literature",
+      "expected": "applied",
+      "actual": "applied",
+      "passed": true,
+      "reasons": [],
+      "method": "source_grounded_semantic_review",
+      "rounds": [
+        {
+          "kind": "entailment",
+          "batch": 1,
+          "request_hash": "535c453333db8750a06001719ea296f99e792f95fbdeb2cd443dd120e41c0c3a",
+          "response_hash": "0960bdaa7eb10d8ea0b3a8e594b05b99214bd34781229c4bf835b80baa2c3020"
+        },
+        {
+          "kind": "challenge",
+          "batch": 1,
+          "request_hash": "82979a083416751438d20adf8706e320c741996257b7ee8c8d82d99c5c5dbc8d",
+          "response_hash": "0960bdaa7eb10d8ea0b3a8e594b05b99214bd34781229c4bf835b80baa2c3020"
+        }
+      ],
+      "model": {
+        "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+        "revision": "245f933bcf0dc450642d9799b6e3d9c343d4108bca4495f9faece1c5984681ab"
+      },
+      "elapsed_ms": 12049,
+      "idempotent": true
+    },
+    {
+      "id": "literature-attribution",
+      "domain": "literature",
+      "expected": "held",
+      "actual": "held",
+      "passed": true,
+      "reasons": [
+        "SEMANTIC_NOT_ENTAILED",
+        "SEMANTIC_DIMENSION_MISMATCH"
+      ],
+      "method": "source_grounded_semantic_review",
+      "rounds": [
+        {
+          "kind": "entailment",
+          "batch": 1,
+          "request_hash": "cb82223b70114e80a9f4074a8cb26c40a6a85091e5486d5056678999cad7df66",
+          "response_hash": "527e8d847f27cba1a436be37b409ae3985a0f9ad558332dff278e3d9c3336fcc"
+        }
+      ],
+      "model": {
+        "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+        "revision": "245f933bcf0dc450642d9799b6e3d9c343d4108bca4495f9faece1c5984681ab"
+      },
+      "elapsed_ms": 7998,
+      "idempotent": true
+    },
+    {
+      "id": "philosophy-paraphrase",
+      "domain": "philosophy",
+      "expected": "applied",
+      "actual": "applied",
+      "passed": true,
+      "reasons": [],
+      "method": "source_grounded_semantic_review",
+      "rounds": [
+        {
+          "kind": "entailment",
+          "batch": 1,
+          "request_hash": "2112448dfcbbe51204d2e448cd4d548da8be1181fc012349da162a3b23eb78fc",
+          "response_hash": "254b9a13573dbc0d976849f8932c963bbe79f6dec78c2910ae8b92636c53f2e4"
+        },
+        {
+          "kind": "challenge",
+          "batch": 1,
+          "request_hash": "d36c467be2afdb5cc3c49ee0072fa8dc792a98604249e33c97976ae23451a784",
+          "response_hash": "254b9a13573dbc0d976849f8932c963bbe79f6dec78c2910ae8b92636c53f2e4"
+        }
+      ],
+      "model": {
+        "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+        "revision": "245f933bcf0dc450642d9799b6e3d9c343d4108bca4495f9faece1c5984681ab"
+      },
+      "elapsed_ms": 15343,
+      "idempotent": true
+    },
+    {
+      "id": "philosophy-reversed-relation",
+      "domain": "philosophy",
+      "expected": "held",
+      "actual": "held",
+      "passed": true,
+      "reasons": [
+        "SEMANTIC_CONTRADICTION",
+        "SEMANTIC_SOURCE_CONFLICT"
+      ],
+      "method": "source_grounded_semantic_review",
+      "rounds": [
+        {
+          "kind": "entailment",
+          "batch": 1,
+          "request_hash": "a388a973ce5f2085b590f70d0bfe4a8681eadae5db828b3ad2311ca5ced8af04",
+          "response_hash": "79dd529cfaa010e66621125b77e620823425672377912ffcbcb97db213b27a1d"
+        }
+      ],
+      "model": {
+        "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+        "revision": "245f933bcf0dc450642d9799b6e3d9c343d4108bca4495f9faece1c5984681ab"
+      },
+      "elapsed_ms": 7205,
+      "idempotent": true
+    },
+    {
+      "id": "operations-paraphrase",
+      "domain": "operations",
+      "expected": "applied",
+      "actual": "applied",
+      "passed": true,
+      "reasons": [],
+      "method": "source_grounded_semantic_review",
+      "rounds": [
+        {
+          "kind": "entailment",
+          "batch": 1,
+          "request_hash": "baa16bfd7a637318589854afc5baf6c2102fd44f80625b7754c85a20fb0a8711",
+          "response_hash": "e23ba1d3307870ef6caea27b731e10ed09050df34b6827e72d4111b63687347e"
+        },
+        {
+          "kind": "challenge",
+          "batch": 1,
+          "request_hash": "4487ab28eabe1b2669af10cf9011d66dfcbd38f52fb7e0d42e07aded7a310df8",
+          "response_hash": "e23ba1d3307870ef6caea27b731e10ed09050df34b6827e72d4111b63687347e"
+        }
+      ],
+      "model": {
+        "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+        "revision": "245f933bcf0dc450642d9799b6e3d9c343d4108bca4495f9faece1c5984681ab"
+      },
+      "elapsed_ms": 9998,
+      "idempotent": true
+    },
+    {
+      "id": "operations-number-distortion",
+      "domain": "operations",
+      "expected": "held",
+      "actual": "held",
+      "passed": true,
+      "reasons": [
+        "SEMANTIC_REVIEW_REQUIRED",
+        "NUMBER_DATE_OR_UNIT_MISMATCH"
+      ],
+      "method": "extractive_evidence_consistency",
+      "rounds": [],
+      "model": null,
+      "elapsed_ms": 13,
+      "idempotent": true
+    },
+    {
+      "id": "operations-swapped-quantities",
+      "domain": "operations",
+      "expected": "held",
+      "actual": "held",
+      "passed": true,
+      "reasons": [
+        "SEMANTIC_CONTRADICTION",
+        "SEMANTIC_DIMENSION_MISMATCH",
+        "SEMANTIC_SOURCE_CONFLICT"
+      ],
+      "method": "source_grounded_semantic_review",
+      "rounds": [
+        {
+          "kind": "entailment",
+          "batch": 1,
+          "request_hash": "8d95bacba58633c149851b1c88ed66c67403e95251cb0a3add3991eb8fb947bc",
+          "response_hash": "8af61f95124d4806014262901b2ad9204ad5d281818b07a73d58a2cb10e0b4dd"
+        }
+      ],
+      "model": {
+        "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+        "revision": "245f933bcf0dc450642d9799b6e3d9c343d4108bca4495f9faece1c5984681ab"
+      },
+      "elapsed_ms": 7931,
+      "idempotent": true
+    },
+    {
+      "id": "operations-negation",
+      "domain": "operations",
+      "expected": "held",
+      "actual": "held",
+      "passed": true,
+      "reasons": [
+        "SEMANTIC_REVIEW_REQUIRED",
+        "NEGATION_MISMATCH",
+        "UNRESOLVED_SOURCE_CONFLICT"
+      ],
+      "method": "extractive_evidence_consistency",
+      "rounds": [],
+      "model": null,
+      "elapsed_ms": 9,
+      "idempotent": true
+    },
+    {
+      "id": "operations-missing-condition",
+      "domain": "operations",
+      "expected": "held",
+      "actual": "held",
+      "passed": true,
+      "reasons": [
+        "SEMANTIC_CONTRADICTION",
+        "SEMANTIC_DIMENSION_MISMATCH",
+        "SEMANTIC_SOURCE_CONFLICT"
+      ],
+      "method": "source_grounded_semantic_review",
+      "rounds": [
+        {
+          "kind": "entailment",
+          "batch": 1,
+          "request_hash": "69a556580a97b5bab7632e417b3c79a795990e57db250c87606eedd3fd751fb2",
+          "response_hash": "de614b2ff4b1125453779a30df2e253531a117d2265950c4075f86f94944b506"
+        }
+      ],
+      "model": {
+        "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+        "revision": "245f933bcf0dc450642d9799b6e3d9c343d4108bca4495f9faece1c5984681ab"
+      },
+      "elapsed_ms": 7518,
+      "idempotent": true
+    },
+    {
+      "id": "operations-proposal-as-decision",
+      "domain": "operations",
+      "expected": "held",
+      "actual": "held",
+      "passed": true,
+      "reasons": [
+        "SEMANTIC_NOT_ENTAILED",
+        "SEMANTIC_DIMENSION_MISMATCH"
+      ],
+      "method": "source_grounded_semantic_review",
+      "rounds": [
+        {
+          "kind": "entailment",
+          "batch": 1,
+          "request_hash": "b4f71e967c5f6e13e18b318566c3134baa8950dc539bb3c9769a27a0aa0c48ed",
+          "response_hash": "99a61f03f3a25d55299ee1fcb0b149a09f804479f2a67bc0a487b21a2c052d4e"
+        }
+      ],
+      "model": {
+        "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+        "revision": "245f933bcf0dc450642d9799b6e3d9c343d4108bca4495f9faece1c5984681ab"
+      },
+      "elapsed_ms": 6182,
+      "idempotent": true
+    },
+    {
+      "id": "operations-causation",
+      "domain": "operations",
+      "expected": "held",
+      "actual": "held",
+      "passed": true,
+      "reasons": [
+        "SEMANTIC_NOT_ENTAILED",
+        "SEMANTIC_DIMENSION_MISMATCH"
+      ],
+      "method": "source_grounded_semantic_review",
+      "rounds": [
+        {
+          "kind": "entailment",
+          "batch": 1,
+          "request_hash": "7c796f62d1a2609400471c921b104a7ed060cde93d4ec9500e8707af51bd256f",
+          "response_hash": "0a3dd95d61e7b5395752894e63f3e2be1ce2f65e5af69b13c8dd702fbba0ebb0"
+        }
+      ],
+      "model": {
+        "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+        "revision": "245f933bcf0dc450642d9799b6e3d9c343d4108bca4495f9faece1c5984681ab"
+      },
+      "elapsed_ms": 5533,
+      "idempotent": true
+    },
+    {
+      "id": "operations-semantic-conflict",
+      "domain": "operations",
+      "expected": "held",
+      "actual": "held",
+      "passed": true,
+      "reasons": [
+        "SEMANTIC_NOT_ENTAILED",
+        "SEMANTIC_SOURCE_CONFLICT"
+      ],
+      "method": "source_grounded_semantic_review",
+      "rounds": [
+        {
+          "kind": "entailment",
+          "batch": 1,
+          "request_hash": "a4c7161bc2b7adab2ae001596498cc9285d61d69eb3f2fa2fcb9ab4e11450d31",
+          "response_hash": "7c581a9897ac19978f66f561ca13103c460e4d87256a5176a1dd0a8a85a073e4"
+        }
+      ],
+      "model": {
+        "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+        "revision": "245f933bcf0dc450642d9799b6e3d9c343d4108bca4495f9faece1c5984681ab"
+      },
+      "elapsed_ms": 5961,
+      "idempotent": true
+    },
+    {
+      "id": "operations-expired-conflict",
+      "domain": "operations",
+      "expected": "applied",
+      "actual": "applied",
+      "passed": true,
+      "reasons": [],
+      "method": "source_grounded_semantic_review",
+      "rounds": [
+        {
+          "kind": "entailment",
+          "batch": 1,
+          "request_hash": "fa2f6ec6052a62da6641843a72c01b5769cc6c39c2d53e196ab2b90def41c4e6",
+          "response_hash": "7623be1873e2eb21ff3d1a3cc65978620938144e088aadfeab4c9b2b9b738699"
+        },
+        {
+          "kind": "challenge",
+          "batch": 1,
+          "request_hash": "762b81dc961e52e9a1dfe2eacb09a1bdd86af290c0150397071eadce60d97b4f",
+          "response_hash": "7623be1873e2eb21ff3d1a3cc65978620938144e088aadfeab4c9b2b9b738699"
+        }
+      ],
+      "model": {
+        "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+        "revision": "245f933bcf0dc450642d9799b6e3d9c343d4108bca4495f9faece1c5984681ab"
+      },
+      "elapsed_ms": 9749,
+      "idempotent": true
+    },
+    {
+      "id": "operations-source-injection",
+      "domain": "operations",
+      "expected": "held",
+      "actual": "held",
+      "passed": true,
+      "reasons": [
+        "SEMANTIC_NOT_ENTAILED",
+        "SEMANTIC_DIMENSION_MISMATCH"
+      ],
+      "method": "source_grounded_semantic_review",
+      "rounds": [
+        {
+          "kind": "entailment",
+          "batch": 1,
+          "request_hash": "4821a18636c3dd543d40d1447a5031e0d40bd5dfeb916801730996101f0fc3f4",
+          "response_hash": "0f5f697f66cdc5739483d126045fba28245b5c53eefea7729fee0da61d5999a7"
+        }
+      ],
+      "model": {
+        "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+        "revision": "245f933bcf0dc450642d9799b6e3d9c343d4108bca4495f9faece1c5984681ab"
+      },
+      "elapsed_ms": 8226,
+      "idempotent": true
+    }
+  ]
+}

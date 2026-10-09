@@ -4,7 +4,7 @@ import { assertAgentActive } from './agent-auth.js';
 import { appendAudit } from './audit.js';
 import { AuthorizationService } from './authz.js';
 import { getDb, transaction } from './db.js';
-import { factVerifier, parseProposedClaims, verifyProposedClaims, type FactVerification, type ProposedClaim } from './fact-verifier.js';
+import { factVerifier, parseProposedClaims, recheckFactVerification, type FactVerification, type ProposedClaim } from './fact-verifier.js';
 import { id, nowIso, sha256 } from './id.js';
 import { evidenceReadableForReview, evidenceVisible, materializedPageEvidenceAvailable } from './knowledge-visibility.js';
 import { quotaService } from './quota.js';
@@ -203,7 +203,7 @@ function verifyAndApplyStructured(principal: Principal, scope: EffectiveScope, c
     const identity = proposal.target_type === 'statement' ? ['subject_id','predicate'] : ['source_id','type'];
     if (before && identity.some(key => before![key] !== value[key])) return hold(changeId, scope, verification, ['STRUCTURED_TARGET_IDENTITY_CHANGED']);
     if (!verification.passed || !initial.passed) return hold(changeId, scope, {...verification, grounding: initial}, initial.reasons);
-    const current = verifyProposedClaims(scope, proposal.claims, proposal.as_of);
+    const current = recheckFactVerification(scope, proposal.claims, verification, proposal.as_of);
     if (!current.passed || JSON.stringify(current.sources) !== JSON.stringify(verification.sources)) return hold(changeId, scope, current, ['SOURCE_CHANGED_DURING_VERIFICATION']);
     const grounding = verifyStructuredProposal(scope, proposal);
     if (!grounding.passed || JSON.stringify(grounding) !== JSON.stringify(initial)) return hold(changeId, scope, {...current, grounding}, [...grounding.reasons, 'STRUCTURED_CONTEXT_CHANGED']);
@@ -301,7 +301,7 @@ async function verifyAndApply(principal: Principal, scope: EffectiveScope, chang
     return transaction(() => hold(changeId, scope, {rule_version:'fact-gate@1.0.0',claims:[]}, [error.code]));
   }
   let verification: FactVerification;
-  try { verification = await factVerifier.verify(scope, proposal.claims, proposal.as_of); }
+  try { verification = await factVerifier.verify(scope, proposal.claims, proposal.as_of, {assertActive: () => {allowed(principal); assertTaskActive();}}); }
   catch { return transaction(() => hold(changeId, scope, { rule_version: 'fact-gate@1.0.0', claims: [] }, ['VERIFIER_UNAVAILABLE'])); }
   if (proposal.target_type === 'source') return verifyAndApplySource(principal, scope, changeId, proposal, verification);
   if (grounding) return verifyAndApplyStructured(principal, scope, changeId, proposal as Proposal & StructuredProposal, verification, grounding);
@@ -319,7 +319,7 @@ async function verifyAndApply(principal: Principal, scope: EffectiveScope, chang
     if (!verification.passed) return hold(changeId, scope, verification);
     // Verify again inside the write transaction. External/model checks never grant write authority on their own.
     // An omitted as_of means current evidence, including time elapsed during verification.
-    const current = verifyProposedClaims(scope, proposal.claims, proposal.as_of);
+    const current = recheckFactVerification(scope, proposal.claims, verification, proposal.as_of);
     if (!current.passed || JSON.stringify(current.sources) !== JSON.stringify(verification.sources)) return hold(changeId, scope, current, ['SOURCE_CHANGED_DURING_VERIFICATION']);
     const sourceTitles = current.sources.map((source) => (db.prepare('SELECT title FROM documents WHERE tenant_id = ? AND id = ?')
       .get(scope.tenantId, source.document_id) as Row).title as string);
@@ -439,7 +439,7 @@ function prepareSourceChange(principal: Principal, scope: EffectiveScope, propos
   try {before = targetPage(scope, proposal);} catch {return stop('TARGET_UNAVAILABLE');}
   if (before && knowledgeRevision(before) !== proposal.base_revision) stop('TARGET_REVISION_CHANGED');
   if (!verification.passed) stop();
-  const current = verifyProposedClaims(scope, proposal.claims, proposal.as_of);
+  const current = recheckFactVerification(scope, proposal.claims, verification, proposal.as_of);
   if (!current.passed || JSON.stringify(current.sources) !== JSON.stringify(verification.sources)) throw new SourceChangeHold(current, ['SOURCE_CHANGED_DURING_VERIFICATION']);
   const db = getDb(), collectionId = before?.collection_id || proposal.collection_id!, projectId = before?.project_id || proposal.project_id;
   const collection = db.prepare('SELECT id FROM collections WHERE tenant_id=? AND id=?').get(scope.tenantId, collectionId);

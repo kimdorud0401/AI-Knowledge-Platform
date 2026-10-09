@@ -4,6 +4,7 @@ import { getDb } from './db.js';
 import { nowIso, sha256 } from './id.js';
 import { provenanceRevision } from './source-provenance.js';
 import { evidenceVisible } from './knowledge-visibility.js';
+import {recheckSemanticVerification, verifySemantics, type FactVerificationOptions, type SemanticContext, type SemanticPassage, type SemanticReceipt} from './semantic-fact-verifier.js';
 
 type Row = Record<string, any>;
 export interface ClaimEvidence {
@@ -19,6 +20,7 @@ export interface FactVerification {
   claims: ClaimCheck[]; sources: Array<{ evidence_id: string; document_id: string; version_id: string; version: number;
     content_hash: string; normalized_hash: string; provenance_revision: string; origin_group: string }>;
   conflict_scan_complete: boolean;
+  semantic?: SemanticReceipt;
 }
 export class FactVerificationError extends Error {
   constructor(public readonly code: string, message: string, public readonly status = 400) { super(message); }
@@ -74,7 +76,7 @@ export function parseProposedClaims(value: unknown): ProposedClaim[] {
  * ambiguous passages are held for semantic review; valid IDs alone never pass.
  * This proves source consistency under the recorded trust policy, not universal truth.
  */
-export function verifyProposedClaims(scope: EffectiveScope, claims: ProposedClaim[], asOfValue?: string): FactVerification {
+function inspectProposedClaims(scope: EffectiveScope, claims: ProposedClaim[], asOfValue?: string): {verification: FactVerification; context: () => SemanticContext} {
   const db = getDb();
   if (asOfValue !== undefined && !Number.isFinite(Date.parse(asOfValue))) throw new FactVerificationError('INVALID_AS_OF', '검증 시점을 확인하세요.');
   const asOf = asOfValue === undefined ? nowIso() : new Date(asOfValue).toISOString();
@@ -89,7 +91,8 @@ export function verifyProposedClaims(scope: EffectiveScope, claims: ProposedClai
     LEFT JOIN source_provenance p ON p.version_id = v.id AND p.tenant_id = v.tenant_id
     WHERE ${acl.clause} ORDER BY e.id LIMIT 5001`).all(...acl.params as any[]) as Row[];
   const complete = corpus.length <= 5000;
-  const visible = corpus.filter((row) => [row.fragment_label, row.evidence_label].every((securityLabel) => AuthorizationService.canRead(scope, { tenantId: scope.tenantId, securityLabel })));
+  const visible = corpus.filter((row) => [row.fragment_label, row.evidence_label].every((securityLabel) => AuthorizationService.canRead(scope, { tenantId: scope.tenantId, securityLabel }))
+    && evidenceVisible(scope, row.evidence_id));
   // Full parsed versions are loaded once for claimed sources only, under a combined bound.
   const originals = new Map<string, string>();
   let parsedCharacters = 0;
@@ -138,11 +141,55 @@ export function verifyProposedClaims(scope: EffectiveScope, claims: ProposedClai
     }
     return { claim_id: claim.id, supported: reasons.size === 0, reasons: [...reasons], evidence_ids: claim.evidence.map((item) => item.evidence_id) };
   });
-  return { rule_version: 'fact-gate@1.0.0', method: 'extractive_evidence_consistency', passed: checks.every((check) => check.supported),
+  const verification: FactVerification = { rule_version: 'fact-gate@1.0.0', method: 'extractive_evidence_consistency', passed: checks.every((check) => check.supported),
     checked_at: nowIso(), as_of: asOf, claims: checks, sources: [...new Map(sources.map((source) => [source.evidence_id, source])).values()], conflict_scan_complete: complete };
+  const context = (): SemanticContext => {
+    const proofIds = new Set(claims.flatMap(claim => claim.evidence.map(anchor => anchor.evidence_id)));
+    const proofRows = visible.filter(row => proofIds.has(row.evidence_id));
+    const proofVersions = [...new Set(proofRows.map(row => row.version_id))].sort();
+    let reason: string | undefined;
+    // Full document context can be sent only if every fragment and evidence label is readable.
+    // A source fragment's visibility must never expose a restricted sibling paragraph.
+    for (const versionId of proofVersions) {
+      const labels = db.prepare(`SELECT f.security_label AS fragment_label,e.security_label AS evidence_label
+        FROM fragments f LEFT JOIN evidence e ON e.tenant_id=f.tenant_id AND e.fragment_id=f.id WHERE f.tenant_id=? AND f.version_id=?`)
+        .all(scope.tenantId, versionId) as Row[];
+      if (labels.some(row => [row.fragment_label, row.evidence_label].some(label => label
+        && !AuthorizationService.canRead(scope, {tenantId: scope.tenantId, securityLabel: label})))) reason = 'SEMANTIC_SOURCE_CONTEXT_INCOMPLETE';
+    }
+    const passage = (row: Row): SemanticPassage => ({id: row.evidence_id, document_id: row.document_id, text: row.content,
+      published_at: row.published_at || null, valid_from: row.valid_from || null, valid_to: row.valid_to || null});
+    const candidates = visible.filter(row => sourceInTime(row, asOf) && row.content_origin !== 'ai_generated'
+      && !JSON.parse(row.derived_from_json || '[]').length && !proofIds.has(row.evidence_id));
+    const documents = proofVersions.map(versionId => {
+      const row = proofRows.find(item => item.version_id === versionId)!;
+      return {id: row.document_id, version: row.version as number, text: originals.get(versionId) || ''};
+    });
+    const evidence = proofRows.map(passage), scan = candidates.map(passage);
+    const fingerprint = sha256(JSON.stringify({scope: [scope.tenantId, scope.principalId, scope.pushdown, scope.aclFingerprint, scope.policyVersions, scope.aclPrincipalId],
+      claims, checks: verification.claims, as_of: asOfValue === undefined ? null : asOf, sources: verification.sources, documents, evidence, corpus: candidates.map(row => ({...row, normalized_content: undefined})),
+      proof_policy: proofRows.map(row => [row.evidence_id, row.fragment_label, row.evidence_label]), reason: reason || null, complete}));
+    return {fingerprint, documents, evidence, corpus: scan, reason};
+  };
+  return {verification, context};
 }
 
-export const factVerifier = { verify: async (scope: EffectiveScope, claims: ProposedClaim[], asOf?: string) => verifyProposedClaims(scope, claims, asOf) };
+export function verifyProposedClaims(scope: EffectiveScope, claims: ProposedClaim[], asOf?: string): FactVerification {
+  return inspectProposedClaims(scope, claims, asOf).verification;
+}
+
+export const factVerifier = {
+  verify: async (scope: EffectiveScope, claims: ProposedClaim[], asOf?: string, options: FactVerificationOptions = {}): Promise<FactVerification> => {
+    const initial = inspectProposedClaims(scope, claims, asOf);
+    return verifySemantics(scope, claims, initial.verification, () => inspectProposedClaims(scope, claims, asOf).context(), options);
+  },
+};
+
+/** Re-run hard checks and bind any semantic verdict to the same inputs and model under the write transaction. */
+export function recheckFactVerification(scope: EffectiveScope, claims: ProposedClaim[], previous: FactVerification, asOf?: string): FactVerification {
+  const current = inspectProposedClaims(scope, claims, asOf);
+  return recheckSemanticVerification(scope, current.verification, previous, current.context);
+}
 
 /** Discovery is not a verdict. The normal verifier rechecks every suggested anchor. */
 export function suggestExactClaims(scope:EffectiveScope,texts:string[]):ProposedClaim[] {

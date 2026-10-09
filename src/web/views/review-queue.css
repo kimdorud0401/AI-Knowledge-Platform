@@ -14,6 +14,12 @@
 .review-card .review-decision { margin: 0; }
 .review-decision > label:last-child { flex: 1; }
 .review-help { color: var(--ink-soft); margin: 0; }
+.review-change { margin-block: 20px; }
+.review-change > details > summary { cursor: pointer; padding-block: 12px; font-size: 13px; font-weight: 600; }
+.review-change .change-detail { padding-top: 12px; }
+.review-recheck { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 18px; }
+.review-recheck h3 { font-size: 14px; margin-top: 0; }
+.review-change .review-resource-actions { align-items: center; font-size: 12px; line-height: 1.7; }
 .subscription-control { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0 18px; }
 .subscription-control small { font-size: 11px; color: var(--ink-soft); }
 .notification-toolbar { flex-wrap: wrap; }

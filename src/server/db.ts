@@ -1340,7 +1340,7 @@ CREATE TABLE IF NOT EXISTS knowledge_gaps (
 CREATE TABLE IF NOT EXISTS review_resolutions (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,
-  item_type TEXT NOT NULL CHECK (item_type IN ('feedback','gap','stale')),
+  item_type TEXT NOT NULL CHECK (item_type IN ('feedback','gap','stale','change')),
   item_id TEXT NOT NULL,
   item_revision TEXT NOT NULL,
   decision TEXT NOT NULL CHECK (decision IN ('open','triaged','resolved')),
@@ -1350,6 +1350,19 @@ CREATE TABLE IF NOT EXISTS review_resolutions (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_review_resolutions_item ON review_resolutions(tenant_id,item_type,item_id,created_at DESC,id DESC);
+
+CREATE TABLE IF NOT EXISTS knowledge_change_rechecks (
+  sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+  tenant_id TEXT NOT NULL,
+  change_id TEXT NOT NULL,
+  task_id TEXT NOT NULL UNIQUE,
+  principal_id TEXT NOT NULL,
+  request_key TEXT,
+  review_revision TEXT,
+  created_at TEXT NOT NULL,
+  UNIQUE (tenant_id,principal_id,request_key)
+);
+CREATE INDEX IF NOT EXISTS idx_change_rechecks_item ON knowledge_change_rechecks(tenant_id,change_id,sequence DESC);
 
 CREATE TABLE IF NOT EXISTS research_spaces (
   id TEXT PRIMARY KEY,
@@ -1723,7 +1736,25 @@ export function migrateWorkflowVersionActors(db: DatabaseSync): void {
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_workflow_author_request ON workflow_versions(tenant_id,COALESCE(actor_id,created_by),request_key) WHERE request_key IS NOT NULL');
 }
 
+export function migrateReviewResolutionKinds(db: DatabaseSync): void {
+  const table = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='review_resolutions'").get() as {sql: string};
+  if (table.sql.includes("'change'")) return;
+  const definition = table.sql.replace(/CREATE TABLE\s+(?:"review_resolutions"|review_resolutions)/i, 'CREATE TABLE review_resolutions_kind_migration')
+    .replace(/CHECK\s*\(\s*item_type\s+IN\s*\([^)]*\)\s*\)/i, "CHECK (item_type IN ('feedback','gap','stale','change'))");
+  const objects = db.prepare("SELECT sql FROM sqlite_master WHERE tbl_name='review_resolutions' AND type IN ('index','trigger') AND sql IS NOT NULL").all() as {sql: string}[];
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    db.exec(definition);
+    db.exec('INSERT INTO review_resolutions_kind_migration SELECT * FROM review_resolutions');
+    db.exec('DROP TABLE review_resolutions');
+    db.exec('ALTER TABLE review_resolutions_kind_migration RENAME TO review_resolutions');
+    for (const object of objects) db.exec(object.sql);
+    db.exec('COMMIT');
+  } catch (error) { db.exec('ROLLBACK'); throw error; }
+}
+
 function applyDefensiveMigrations(db: DatabaseSync): void {
+  migrateReviewResolutionKinds(db);
   const workflowColumns = new Set((db.prepare('PRAGMA table_info(workflows)').all() as {name:string}[]).map(column => column.name));
   for (const name of ['created_by', 'revision', 'updated_at']) {
     if (!workflowColumns.has(name)) db.exec(`ALTER TABLE workflows ADD COLUMN ${name} TEXT`);

@@ -191,9 +191,22 @@ export function retryTask(principal: Principal, scope: EffectiveScope, taskId: s
     if (change?.status === 'held') input.request_key = `task-retry:${sha256(`${row.id}:${requestKey || 'retry'}`).slice(0, 48)}`;
     if (change?.status === 'applied' && row.principal_id !== principal.principalId) throw new TaskRuntimeError('TASK_ALREADY_COMMITTED', '지식 변경은 이미 반영되었습니다. 변경 이력을 확인하세요.', 409);
   }
-  return createTask(principal, scope, { tool: row.tool, args: input, sessionId: row.principal_id === principal.principalId ? row.session_id : null,
-    runId: row.principal_id === principal.principalId ? row.run_id || undefined : undefined,
-    requestKey: requestKey || `retry:${row.id}`, replayPolicy: row.replay_policy, retryOf: row.id });
+  return transaction(db => {
+    const review = db.prepare('SELECT change_id FROM knowledge_change_rechecks WHERE tenant_id=? AND task_id=?').get(scope.tenantId, row.id);
+    if (review) {
+      const repeated = db.prepare('SELECT id FROM tasks WHERE tenant_id=? AND principal_id=? AND request_key=?')
+        .get(scope.tenantId, scope.principalId, requestKey || `retry:${row.id}`);
+      const latest = db.prepare('SELECT task_id FROM knowledge_change_rechecks WHERE tenant_id=? AND change_id=? ORDER BY sequence DESC LIMIT 1')
+        .get(scope.tenantId, review.change_id);
+      if (!repeated && latest?.task_id !== row.id) throw new TaskRuntimeError('TASK_REVIEW_CHANGED', '새 재검증이 있습니다. 검토함에서 최신 결과를 확인하세요.', 409);
+    }
+    const task = createTask(principal, scope, { tool: row.tool, args: input, sessionId: row.principal_id === principal.principalId ? row.session_id : null,
+      runId: row.principal_id === principal.principalId ? row.run_id || undefined : undefined,
+      requestKey: requestKey || `retry:${row.id}`, replayPolicy: row.replay_policy, retryOf: row.id });
+    if (review) db.prepare('INSERT OR IGNORE INTO knowledge_change_rechecks (tenant_id,change_id,task_id,principal_id,created_at) VALUES (?,?,?,?,?)')
+      .run(scope.tenantId, review.change_id, task.task_id, scope.principalId, nowIso());
+    return task;
+  });
 }
 async function execute(row: Row): Promise<void> {
   const token = id('lease');

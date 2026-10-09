@@ -14087,7 +14087,7 @@
     "/review-queue": {
       "get": {
         "operationId": "listReviewQueue",
-        "summary": "Page through permitted feedback, private gaps and stale knowledge",
+        "summary": "Page through permitted feedback, private gaps, stale knowledge and held changes",
         "parameters": [
           {
             "in": "query",
@@ -14097,7 +14097,8 @@
                 "all",
                 "feedback",
                 "gap",
-                "stale"
+                "stale",
+                "change"
               ],
               "default": "all"
             }
@@ -14135,7 +14136,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Current-ACL filtered items and an encrypted, scope-bound cursor",
+            "description": "Current-ACL filtered items and an encrypted scope-bound cursor. Held change rechecks appear under the original review item, with live access-checked evidence rather than cached task output.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14157,6 +14158,121 @@
         }
       }
     },
+    "/review-queue/change/{id}/recheck": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "recheckHeldKnowledgeReview",
+        "summary": "Queue a durable fact-verification attempt for a held knowledge change",
+        "description": "Requires a human curator. The server copies the original immutable proposal and binds a verified knowledge.propose_change task to this review item. It never accepts client-supplied claims or verdicts here. Replaying the same revision and request_key returns the same task even after the review revision changes; changing either item or revision with that key returns 409. A concurrent new recheck is rejected. Poll GET /review-queue/change/{id}; task owners may use the existing task status/cancel/retry APIs. Passing verification applies knowledge and automatically resolves the review while the result remains current. Rollback or invalidation reopens it; failed and held attempts stay reviewable. The original held change and prior attempts remain in change/task history.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "revision",
+                  "request_key"
+                ],
+                "properties": {
+                  "revision": {
+                    "type": "string"
+                  },
+                  "request_key": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:-]{8,128}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Persisted task and current review item; execution continues after disconnection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "task_id",
+                    "item"
+                  ],
+                  "properties": {
+                    "task_id": {
+                      "type": "string"
+                    },
+                    "item": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Human curator required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing held item or current source access denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Changed revision, conflicting key, pending attempt or already-applied current result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Task queue limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/review-queue/{type}/{id}": {
       "parameters": [
         {
@@ -14167,7 +14283,8 @@
             "enum": [
               "feedback",
               "gap",
-              "stale"
+              "stale",
+              "change"
             ]
           }
         },
@@ -14242,7 +14359,7 @@
             }
           },
           "403": {
-            "description": "Invalid request, permissions, cursor or revision conflict",
+            "description": "A human review account is required",
             "content": {
               "application/json": {
                 "schema": {
@@ -14252,7 +14369,7 @@
             }
           },
           "404": {
-            "description": "Invalid request, permissions, cursor or revision conflict",
+            "description": "Missing item or insufficient current access",
             "content": {
               "application/json": {
                 "schema": {
@@ -14262,7 +14379,44 @@
             }
           },
           "409": {
-            "description": "Invalid request, permissions, cursor or revision conflict",
+            "description": "Revision conflict, pending recheck or invalid replacement",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "description": "Human review metadata is independent of knowledge change status. Closing a change records the reason without publishing it or changing the fact verdict. replacement_id is rejected for change items. Pending rechecks and changed revisions return 409."
+      },
+      "get": {
+        "operationId": "getKnowledgeReview",
+        "summary": "Read a review item and the latest linked recheck under current permissions",
+        "responses": {
+          "200": {
+            "description": "Item, revision, review decision and current evidence. Change items include change, recheck, can_recheck and automatically_resolved. Recheck contains task status, an access-checked knowledge result and applied_and_current; task_id/can_cancel are available only to the task owner.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid item type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing item or insufficient current access",
             "content": {
               "application/json": {
                 "schema": {

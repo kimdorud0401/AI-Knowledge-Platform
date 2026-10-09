@@ -73,7 +73,7 @@ REST 롤백 승인은 요청 당시의 현재 버전과 대상 버전에 결합�
 
 ## 관계 그래프 자동 동기화
 
-대상 식별은 개념과 원문의 이름 후보를 구분한다. `Server uses Storage.`의 두 클래스 표현은 `concept`이고, `Server A uses Storage X.`의 명시적 접미 이름은 문서·컬렉션·프로젝트·유형·이름으로 구분되는 `unresolved` 후보다. A/X와 B/Y, 같은 클래스의 서로 다른 이름을 하나로 합치지 않는다. 다른 문서에 같은 이름이 있어도 자동 병합하지 않는다. 같은 문서 재처리는 동일 ID를 사용한다. 이름 후보의 관계는 `ENTITY_IDENTITY_UNRESOLVED`로 보류하며 일반 구조화 지식 제안에서도 확정 사실로 게시하지 않는다.
+대상 식별은 개념과 원문의 이름 후보를 구분한다. `Server uses Storage.`의 두 클래스 표현은 `concept`이고, `Server A uses Storage X.`나 `Primary Server uses Fast Storage.`처럼 앞뒤 수식어를 포함한 이름은 문서·컬렉션·프로젝트·유형·이름으로 구분되는 `unresolved` 후보다. A/X와 B/Y, 같은 클래스의 서로 다른 이름을 하나로 합치지 않는다. 다른 문서에 같은 이름이 있어도 자동 병합하지 않는다. 같은 문서 재처리는 동일 ID를 사용한다. 이름 후보의 관계는 `ENTITY_IDENTITY_UNRESOLVED`로 보류하며 일반 구조화 지식 제안에서도 확정 사실로 게시하지 않는다.
 
 REST·MCP 개체 응답의 `identity_kind`와 그래프 노드의 `identityKind`는 `concept`, `unresolved`, `unspecified`를 반환한다. 그래프의 선택 목록·노드·상세 화면에 구분을 표시한다. `unspecified`는 기존 항목에 식별 의미가 지정되지 않았다는 뜻이며 실제 개체라고 단정하지 않는다. 원천의 안정적 ID를 등록하고 이름 후보를 그 개체에 명시적으로 연결하는 흐름은 아직 후속 구현 대상이다. 현재 이 구분만으로 인스턴스 관리 전체가 완성된 것은 아니다.
 

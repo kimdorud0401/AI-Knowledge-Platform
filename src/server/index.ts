@@ -8,6 +8,7 @@ import { backfillAutomaticKnowledge } from './automatic-knowledge.js';
 import { recoverTaskQueue } from './task-runtime.js';
 import { recoverDelegations } from './agent-delegation.js';
 import { recoverRemoteWorkflows } from './workflows.js';
+import { recoverAutomaticRelationVerifications } from './ontology-auto-verification.js';
 
 recoverInterruptedWork();
 recoverDocumentPackJobs();
@@ -19,6 +20,8 @@ recoverDelegations();
 setInterval(recoverDelegations, 30000).unref();
 recoverRemoteWorkflows();
 setInterval(recoverRemoteWorkflows, 2000).unref();
+recoverAutomaticRelationVerifications();
+setInterval(recoverAutomaticRelationVerifications, 10000).unref();
 
 const app = createApp();
 app.listen(config.port, () => {

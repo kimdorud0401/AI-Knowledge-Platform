@@ -376,7 +376,7 @@ API sk-1234567890abcdefghijklmnop
       .all(scope.tenantId, uploaded.documentId) as JsonRecord[];
     const initial = readRelations();
     expect(initial).toHaveLength(1);
-    expect(initial[0]).toMatchObject({ type: 'STORES_FILES', status: 'approved', source_type: 'AutoStorageGroup', target_type: 'AutoDatabase', quote: sentence });
+    expect(initial[0]).toMatchObject({ type: 'STORES_FILES', status: 'draft', source_type: 'AutoStorageGroup', target_type: 'AutoDatabase', quote: sentence });
 
     const headed = await uploadDocument(scope, Buffer.from(`# Inline heading ## Section label ${sentence}`), {
       title: 'Inline heading',
@@ -385,7 +385,7 @@ API sk-1234567890abcdefghijklmnop
       JOIN evidence e ON e.id = r.evidence_id AND e.tenant_id = r.tenant_id
       WHERE r.tenant_id = ? AND e.document_id = ? AND r.extractor_version LIKE 'ontology-auto@%'`)
       .get(scope.tenantId, headed.documentId) as JsonRecord;
-    expect(headedEvidence.quote).toBe(sentence);
+    expect(headedEvidence).toBeUndefined();
 
     const duplicate = await request(app).post('/api/v1/documents').set(scope.curator)
       .field('collection_id', scope.collectionId).field('title', `duplicate-${scope.token}`)
@@ -435,16 +435,16 @@ API sk-1234567890abcdefghijklmnop
 
     const pausedPack = await request(app).patch(`/api/v1/ontology/packs/${pack.id}`).set(scope.curator)
       .set('idempotency-key', `ontology-ing-${crypto.randomUUID()}`).send({ status: 'paused' }).expect(200);
-    expect(pausedPack.body.relation_sync[0]).toMatchObject({ status: 'completed', relationsDeprecated: 4 });
+    expect(pausedPack.body.relation_sync[0]).toMatchObject({ status: 'completed', relationsDeprecated: 3 });
     const resumedPack = await request(app).patch(`/api/v1/ontology/packs/${pack.id}`).set(scope.curator)
       .set('idempotency-key', `ontology-ing-${crypto.randomUUID()}`).send({ status: 'active' }).expect(200);
-    expect(resumedPack.body.relation_sync[0]).toMatchObject({ status: 'completed', relationsUpdated: 4 });
+    expect(resumedPack.body.relation_sync[0]).toMatchObject({ status: 'completed', relationsUpdated: 3 });
     const secondLiveRelations = getDb().prepare(`SELECT status FROM relations r
       JOIN evidence e ON e.id = r.evidence_id AND e.tenant_id = r.tenant_id
       WHERE r.tenant_id = ? AND e.document_id = ? AND r.extractor_version LIKE 'ontology-auto@%'`)
       .all(scope.tenantId, secondDocument.documentId) as JsonRecord[];
     expect(secondLiveRelations).toHaveLength(3);
-    expect(secondLiveRelations.every((relation) => relation.status === 'approved')).toBe(true);
+    expect(secondLiveRelations.every((relation) => relation.status === 'draft')).toBe(true);
 
     await request(app).delete(`/api/v1/documents/${secondDocument.documentId}`).set(scope.curator)
       .set('idempotency-key', `ing-${crypto.randomUUID()}`).expect(200);

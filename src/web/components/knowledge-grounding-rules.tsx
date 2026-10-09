@@ -4,11 +4,11 @@ import {useResource} from '../use-resource';
 import {ErrorNotice, Loading, SuccessNotice} from './ui';
 import type {Json} from '../types';
 
-export function KnowledgeGroundingRules({canManage}: {canManage:boolean}) {
+export function KnowledgeGroundingRules({canManage,packageId}: {canManage:boolean;packageId?:string}) {
   const loader = useCallback(async (signal:AbortSignal):Promise<Json> => {
-    const [rules, ontology] = await Promise.all([api<Json>('/api/v1/knowledge-grounding-rules',{signal}), api<Json>('/api/v1/ontology',{signal})]);
-    return {...rules, ontology};
-  }, []);
+    const [rules, ontology] = await Promise.all([api<Json>('/api/v1/knowledge-grounding-rules',{signal}), api<Json>(`/api/v1/ontology${packageId ? `?package_id=${encodeURIComponent(packageId)}` : ''}`,{signal})]);
+    return {...rules, rules:(rules.rules || []).filter((rule:Json) => !packageId || !rule.package_id || rule.package_id === packageId), ontology};
+  }, [packageId]);
   const {data, loading, error, reload} = useResource(loader);
   const [type, setType] = useState('statement'), [predicate, setPredicate] = useState(''), [template, setTemplate] = useState(''), [reason, setReason] = useState('');
   const [cardinality, setCardinality] = useState('one'), [busy, setBusy] = useState(false), [failure, setFailure] = useState(''), [notice, setNotice] = useState('');
@@ -20,7 +20,7 @@ export function KnowledgeGroundingRules({canManage}: {canManage:boolean}) {
     try {
       await api(rule ? `/api/v1/knowledge-grounding-rules/${encodeURIComponent(rule.id)}` : '/api/v1/knowledge-grounding-rules', {
         method:rule ? 'PATCH' : 'POST', body:JSON.stringify(rule ? {target_type:rule.target_type,predicate:rule.predicate,template:rule.template,package_id:rule.package_id,
-          cardinality:rule.cardinality,revision:rule.revision,enabled:!rule.enabled,reason} : {target_type:type,predicate,template,cardinality,reason})});
+          cardinality:rule.cardinality,revision:rule.revision,enabled:!rule.enabled,reason} : {target_type:type,predicate,template,cardinality,reason,...(packageId ? {package_id:packageId} : {})})});
       setNotice(rule ? '규칙 상태를 저장했습니다. 해당 규칙으로 검증된 기존 사실은 재검증이 필요합니다.' : '문장 대응 규칙을 저장했습니다. 출처 검증을 통과한 변경에 사용할 수 있습니다.');
       setReason(''); await reload();
     } catch (value) {setFailure(value instanceof Error ? value.message : '규칙을 저장하지 못했습니다.');}

@@ -90,6 +90,7 @@ export function statementVisible(scope: EffectiveScope, row: Row): boolean {
 }
 
 export function relationVisible(scope: EffectiveScope, row: Row): boolean {
+  if (String(row.extractor_version || '').startsWith('ontology-auto@') && !row.verification_json) return false;
   if (row.verification_json && (structuredState(row, 'relation')?.stale || !structuredSnapshotReadable(scope, row, 'relation'))) return false;
   if (!['approved', 'published', 'validated'].includes(String(row.status))) return false;
   if (!AuthorizationService.canRead(scope, { tenantId: String(row.tenant_id), securityLabel: String(row.security_label) })) return false;

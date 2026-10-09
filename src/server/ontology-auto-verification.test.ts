@@ -1,0 +1,232 @@
+import {afterAll, beforeAll, describe, expect, it} from 'vitest';
+import request from 'supertest';
+import {createLocalSession} from './local-auth.js';
+import {createApp} from './app.js';
+import {getDb} from './db.js';
+import {config} from './config.js';
+import {id, nowIso} from './id.js';
+import {AuthorizationService} from './authz.js';
+import {ingestDocument} from './ingest.js';
+import {createOntologyPack, proposeOntologyExtension, updateOntologyPack} from './ontology.js';
+import {getSourceProvenance, reviewSourceProvenance} from './source-provenance.js';
+import {saveGroundingRule} from './structured-knowledge.js';
+import {relationVisible} from './knowledge-visibility.js';
+import {reconcileDocumentOntologyRelations} from './ontology-relations.js';
+import {automaticRelationContextReasons, listAutomaticRelationCandidates, recoverAutomaticRelationVerifications} from './ontology-auto-verification.js';
+import {cancelTask, retryTask} from './task-runtime.js';
+import {rollbackKnowledgeChange} from './knowledge-changes.js';
+import {appendAudit} from './audit.js';
+import type {Principal} from '../shared/types.js';
+
+type Row = Record<string, any>;
+const app = createApp();
+const oldMode = config.authMode;
+beforeAll(() => {config.authMode = 'local';});
+afterAll(() => {config.authMode = oldMode;});
+async function fixture(sentence = 'Server uses Storage.', korean = false) {
+  const db = getDb(), tenantId = id('auto_tenant'), userId = id('reviewer'), collectionId = id('auto_collection'), at = nowIso();
+  db.prepare('INSERT INTO tenants(id,name,created_at,updated_at) VALUES(?,?,?,?)').run(tenantId,tenantId,at,at);
+  db.prepare('INSERT INTO collections(id,tenant_id,name,updated_at) VALUES(?,?,?,?)').run(collectionId,tenantId,collectionId,at);
+  const principal: Principal = {tenantId,principalId:userId,displayName:'검수자',roles:['employee','knowledge-curator','knowledge-admin'],
+    collectionIds:[collectionId],projectIds:[],clearance:'confidential',locale:'ko-KR'};
+  db.prepare(`INSERT INTO local_users(id,tenant_id,username,email,display_name,password_hash,roles_json,collection_ids_json,project_ids_json,clearance,status,created_at,updated_at)
+    VALUES(?,?,?,?,'검수자','test-only',?,?,'[]','confidential','active',?,?)`)
+    .run(userId,tenantId,userId,`${userId}@example.test`,JSON.stringify(principal.roles),JSON.stringify(principal.collectionIds),at,at);
+  const scope = AuthorizationService.resolveScope(principal);
+  const pack = createOntologyPack(tenantId,principal,{name:'검증 관계',collection_id:collectionId,status:'active'},id('trc'));
+  proposeOntologyExtension(tenantId,principal,{scope_type:'package',package_id:pack.id,description:'수집 관계의 명시적 어휘',change_kind:'addition',
+    classes:[{name:'AutoServer',label:korean ? '서버' : 'Server'}, {name:'AutoStorage',label:korean ? '스토리지' : 'Storage'}],
+    relation_types:[{name:'AUTO_USES',label:'uses',aliases:['사용한다'],domain:['AutoServer'],range:['AutoStorage']}]},id('trc'));
+  const rule = saveGroundingRule(principal,scope,{target_type:'relation',predicate:'AUTO_USES',package_id:pack.id,
+    template:korean ? '{subject}는 {object}를 사용한다.' : '{subject} uses {object}.',cardinality:'many',reason:'문장의 주어와 목적어가 사용 관계를 나타냅니다.'});
+  const input = {tenantId,principalId:userId,collectionId,title:'검증 원문',filename:'source.md',mimeType:'text/markdown',
+    actingPrincipal:principal,accessScope:scope,securityLabel:'internal' as const};
+  const source = await ingestDocument({...input,buffer:Buffer.from(sentence)});
+  const candidate = () => db.prepare('SELECT * FROM ontology_relation_candidates WHERE tenant_id=? AND document_id=?').get(tenantId,source.documentId) as Row;
+  const relation = () => db.prepare('SELECT * FROM relations WHERE id=?').get(candidate().relation_id) as Row;
+  const review = (edits:Row = {}) => reviewSourceProvenance(principal,scope,source.documentId,{revision:getSourceProvenance(scope,source.documentId)!.revision,
+    reason:'원문과 직접 관측한 기록을 확인했습니다.',trust_level:'verified',source_class:'primary',content_origin:'human',...edits});
+  return {db,tenantId,principal,scope,source,candidate,relation,review,rule,input,pack};
+}
+async function settle(f: Awaited<ReturnType<typeof fixture>>) {
+  await expect.poll(() => {
+    recoverAutomaticRelationVerifications(100);
+    return f.candidate().state;
+  }, {timeout:8000,interval:100}).not.toBe('verifying');
+  return f.candidate();
+}
+
+describe('automatic ontology relation fact gate', () => {
+  it.each([false,true])('automatically applies a verified positive source with a reviewed grammar (Korean=%s)', async korean => {
+    const f = await fixture(korean ? '서버는 스토리지를 사용한다.' : '# Operating note\n\nServer uses Storage.',korean);
+    expect(f.relation()).toMatchObject({status:'draft',confidence:0});
+    expect(relationVisible(f.scope,f.relation())).toBe(false);
+    recoverAutomaticRelationVerifications(100);
+    expect(f.candidate()).toMatchObject({state:'held',reasons_json:'["SOURCE_UNREVIEWED"]'});
+    f.review();
+    const completed = await settle(f);
+    expect(completed,completed.reasons_json).toMatchObject({state:'applied'});
+    expect(f.relation()).toMatchObject({status:'published',extractor_version:'structured-fact@1.0.0'});
+    expect(relationVisible(f.scope,f.relation())).toBe(true);
+    const before = f.relation(), taskId = f.candidate().task_id;
+    reconcileDocumentOntologyRelations({tenantId:f.tenantId,documentId:f.source.documentId});
+    recoverAutomaticRelationVerifications(100);
+    expect(f.relation()).toEqual(before);
+    expect(f.candidate().task_id).toBe(taskId);
+    expect(f.db.prepare('SELECT count(*) AS n FROM knowledge_changes WHERE tenant_id=?').get(f.tenantId)!.n).toBe(1);
+  });
+
+  it.each([
+    ['If enabled, Server uses Storage.','RELATION_CONDITIONAL'],
+    ['Server never uses Storage.','RELATION_NEGATION'],
+    ['Does Server uses Storage?','RELATION_QUESTION'],
+    ['The operator says Server uses Storage.','RELATION_ATTRIBUTION'],
+    ['Previously Server uses Storage.','RELATION_HISTORICAL'],
+    ['서버는 스토리지를 사용한다는 주장은 사실이 아니다.','RELATION_NEGATION'],
+  ])('keeps the entire context and holds %s', async (sentence,reason) => {
+    const f = await fixture(sentence,sentence.startsWith('서버'));
+    f.review(); recoverAutomaticRelationVerifications(100);
+    expect(f.candidate().sentence).toBe(sentence);
+    expect(JSON.parse(f.candidate().reasons_json)).toContain(reason);
+    expect(f.candidate()).toMatchObject({state:'held',task_id:null});
+    expect(relationVisible(f.scope,f.relation())).toBe(false);
+  });
+
+  it('does not silently republish a user-edited candidate', async () => {
+    const f = await fixture(); f.review();
+    f.db.prepare("UPDATE relations SET label='Human correction' WHERE id=?").run(f.candidate().relation_id);
+    reconcileDocumentOntologyRelations({tenantId:f.tenantId,documentId:f.source.documentId});
+    recoverAutomaticRelationVerifications(100);
+    expect(f.candidate()).toMatchObject({state:'held',reasons_json:'["TARGET_CHANGED"]',task_id:null});
+    expect(f.relation().label).toBe('Human correction');
+  });
+
+  it('holds cancellation, follows an explicit task retry and still commits only once', async () => {
+    const f = await fixture(); f.review(); recoverAutomaticRelationVerifications(100);
+    const initial = f.candidate().task_id;
+    cancelTask(f.principal,f.scope,initial);
+    recoverAutomaticRelationVerifications(100);
+    expect(JSON.parse(f.candidate().reasons_json)).toContain('TASK_CANCELLED');
+    const retry = retryTask(f.principal,f.scope,initial,id('retry'));
+    expect(await settle(f)).toMatchObject({state:'applied',task_id:retry.task_id});
+    expect(f.db.prepare("SELECT count(*) AS n FROM knowledge_changes WHERE tenant_id=? AND status='applied'").get(f.tenantId)!.n).toBe(1);
+  });
+
+  it('hides legacy unverified approval immediately and migrates it to a held candidate', async () => {
+    const f = await fixture('Server never uses Storage.');
+    f.db.prepare("UPDATE relations SET status='approved',confidence=0.92,extractor_version='ontology-auto@1.0.0' WHERE id=?").run(f.candidate().relation_id);
+    const legacy = f.relation();
+    f.db.prepare('DELETE FROM ontology_relation_candidates WHERE tenant_id=?').run(f.tenantId);
+    expect(relationVisible(f.scope,legacy)).toBe(false);
+    recoverAutomaticRelationVerifications(100);
+    expect(f.relation()).toMatchObject({status:'draft',extractor_version:'ontology-auto@2.0.0'});
+    expect(f.candidate().state).toBe('held');
+  });
+
+  it('identifies Korean condition and negation without treating ordinary positive prose as attribution', () => {
+    expect(automaticRelationContextReasons('서버는 스토리지를 사용한다.')).toEqual([]);
+    expect(automaticRelationContextReasons('만약 서버가 스토리지를 사용한다면 정상이다.')).toContain('RELATION_CONDITIONAL');
+  });
+
+  it('removes a stale proof immediately and revalidates automatically after source trust is restored', async () => {
+    const f = await fixture(); f.review();
+    expect(await settle(f)).toMatchObject({state:'applied'});
+    const firstTask = f.candidate().task_id;
+    f.review({trust_level:'disputed'});
+    expect(relationVisible(f.scope,f.relation())).toBe(false);
+    expect(listAutomaticRelationCandidates(f.scope).items[0]).toMatchObject({state:'held',reasons:['SOURCE_TRUST_CHANGED']});
+    recoverAutomaticRelationVerifications(100);
+    expect(f.candidate()).toMatchObject({state:'held',reasons_json:'["SOURCE_UNREVIEWED"]'});
+    f.review();
+    const result = await settle(f);
+    expect(result,result.reasons_json).toMatchObject({state:'applied'});
+    expect(result.task_id).not.toBe(firstTask);
+    expect(relationVisible(f.scope,f.relation())).toBe(true);
+  });
+
+  it('never undoes a deliberate rollback during automatic reconciliation', async () => {
+    const f = await fixture(); f.review(); await settle(f);
+    const change = f.db.prepare("SELECT id FROM knowledge_changes WHERE tenant_id=? AND status='applied'").get(f.tenantId)!;
+    await rollbackKnowledgeChange(f.principal,f.scope,String(change.id));
+    reconcileDocumentOntologyRelations({tenantId:f.tenantId,documentId:f.source.documentId});
+    recoverAutomaticRelationVerifications(100);
+    expect(f.candidate()).toMatchObject({state:'held',reasons_json:'["USER_ROLLBACK"]'});
+    expect(relationVisible(f.scope,f.relation())).toBe(false);
+  });
+
+  it('holds a missing grammar and resumes when the human-reviewed rule becomes available', async () => {
+    const f = await fixture(); f.review();
+    const fields = {target_type:f.rule.target_type,predicate:f.rule.predicate,template:f.rule.template,package_id:f.rule.package_id,cardinality:f.rule.cardinality};
+    const off = saveGroundingRule(f.principal,f.scope,{...fields,revision:f.rule.revision,enabled:false,reason:'문장 대응 규칙을 다시 검토합니다.'},f.rule.id);
+    recoverAutomaticRelationVerifications(100);
+    expect(f.candidate()).toMatchObject({state:'held',reasons_json:'["GROUNDING_RULE_UNAVAILABLE"]',task_id:null});
+    saveGroundingRule(f.principal,f.scope,{...fields,revision:off.revision,enabled:true,reason:'주어와 목적어의 대응을 재확인했습니다.'},off.id);
+    expect(await settle(f)).toMatchObject({state:'applied'});
+  });
+
+  it('paginates candidates without duplicates and rejects replay after the reading scope changes', async () => {
+    const f = await fixture('Server uses Storage.\nServer never uses Storage.\nIf active, Server uses Storage.');
+    const ids:string[] = []; let cursor:string|null|undefined;
+    do {
+      const page = listAutomaticRelationCandidates(f.scope,{limit:1,cursor:cursor || undefined});
+      ids.push(...page.items.map(row => row.relation_id));cursor = page.cursor;
+      expect(ids.length).toBeLessThanOrEqual(3);
+    } while (cursor);
+    expect(new Set(ids).size).toBe(3);
+    const page = listAutomaticRelationCandidates(f.scope,{limit:1});
+    const denied = AuthorizationService.resolveScope({...f.principal,collectionIds:[id('other_collection')]});
+    expect(() => listAutomaticRelationCandidates(denied,{cursor:page.cursor!})).toThrow(/조회 범위/u);
+    expect(listAutomaticRelationCandidates(denied).items).toEqual([]);
+  });
+
+  it('enforces local authentication and validates the candidate REST pagination contract', async () => {
+    const f = await fixture();
+    const cookie = `paikp_session=${createLocalSession(f.principal.principalId).token}`;
+    await request(app).get('/api/v1/ontology/relation-candidates').expect(401);
+    const page = (await request(app).get('/api/v1/ontology/relation-candidates').set('Cookie',cookie).query({limit:1}).expect(200)).body;
+    expect(page.items).toHaveLength(1);expect(page.can_manage).toBe(true);
+    expect(page.items[0]).toMatchObject({document_id:f.source.documentId,state:'pending'});
+    await request(app).get('/api/v1/ontology/relation-candidates').set('Cookie',cookie).query({limit:101}).expect(400);
+    await request(app).get('/api/v1/ontology/relation-candidates').set('Cookie',cookie).query({cursor:'bad'}).expect(400);
+    await request(app).get('/api/v1/ontology/relation-candidates').set('Cookie',cookie).query({unknown:'x'}).expect(400);
+  });
+
+  it('does not create background work after the source reviewer loses their role',async () => {
+    const f = await fixture();f.review();
+    f.db.prepare("UPDATE local_users SET roles_json='[\"employee\"]' WHERE id=?").run(f.principal.principalId);
+    recoverAutomaticRelationVerifications(100);
+    expect(f.candidate()).toMatchObject({state:'held',task_id:null,reasons_json:'["SOURCE_REVIEWER_UNAVAILABLE"]'});
+  });
+
+  it('revalidates an unchanged automatic fact when its paused ontology pack resumes',async () => {
+    const f = await fixture();f.review();await settle(f);
+    const originalTask = f.candidate().task_id;
+    updateOntologyPack(f.tenantId,String(f.pack.id),{status:'paused'},f.principal.principalId,id('trc'));
+    reconcileDocumentOntologyRelations({tenantId:f.tenantId,documentId:f.source.documentId});
+    expect(f.candidate().state).toBe('retired');expect(relationVisible(f.scope,f.relation())).toBe(false);
+    updateOntologyPack(f.tenantId,String(f.pack.id),{status:'active'},f.principal.principalId,id('trc'));
+    reconcileDocumentOntologyRelations({tenantId:f.tenantId,documentId:f.source.documentId});
+    const result = await settle(f);
+    expect(result,result.reasons_json).toMatchObject({state:'applied'});
+    expect(result.task_id).not.toBe(originalTask);expect(relationVisible(f.scope,f.relation())).toBe(true);
+  });
+
+  it('keeps a denial before a paragraph from being omitted by a positive candidate sentence',async () => {
+    const f = await fixture('The following is false:\nServer uses Storage.');f.review();
+    recoverAutomaticRelationVerifications(100);
+    expect(f.candidate().sentence).toBe('Server uses Storage.');
+    expect(f.candidate()).toMatchObject({state:'held',task_id:null});
+    expect(JSON.parse(f.candidate().reasons_json)).toContain('RELATION_NEGATION');
+  });
+
+  it('preserves audited human edits to legacy extracted relations instead of resetting their content',async () => {
+    const f = await fixture(), relationId = f.candidate().relation_id;
+    f.db.prepare("UPDATE relations SET label='Reviewed wording',status='approved',extractor_version='ontology-auto@1.0.0' WHERE id=?").run(relationId);
+    f.db.prepare('DELETE FROM ontology_relation_candidates WHERE tenant_id=?').run(f.tenantId);
+    appendAudit({tenantId:f.tenantId,principalId:f.principal.principalId,action:'relation.edit',resourceType:'relation',resourceId:relationId,correlationId:id('trc'),details:{}});
+    reconcileDocumentOntologyRelations({tenantId:f.tenantId,documentId:f.source.documentId});
+    expect(f.db.prepare('SELECT label,status,extractor_version FROM relations WHERE id=?').get(relationId))
+      .toEqual({label:'Reviewed wording',status:'approved',extractor_version:'manual@1.2'});
+    expect(f.candidate()).toBeUndefined();
+  });
+});

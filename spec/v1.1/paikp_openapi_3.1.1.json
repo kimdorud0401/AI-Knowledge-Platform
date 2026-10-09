@@ -16342,6 +16342,30 @@
         }
       }
     },
+    "/ontology/relation-candidates": {
+      "get": {
+        "operationId": "listAutomaticRelationCandidates",
+        "summary": "Read automatic relation candidates, verification status and hold reasons in the current human scope",
+        "description": "Requires an authenticated human session. Scans at most 500 candidates per page, filtering document, evidence, relation and entity access. Continue an empty page when cursor is non-null. Cursor is opaque, tenant encrypted and bound to the current principal and ACL. No verification or publication is triggered by reading.",
+        "parameters": [
+          {"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":100,"default":20}},
+          {"name":"cursor","in":"query","schema":{"type":"string","maxLength":2048}}
+        ],
+        "responses": {
+          "200": {"description":"Visible candidate page and management capability","content":{"application/json":{"schema":{
+            "type":"object","required":["items","cursor","can_manage"],"properties":{
+              "items":{"type":"array","maxItems":100,"items":{"type":"object","required":["relation_id","document_id","sentence","state","reasons"],"properties":{
+                "relation_id":{"type":"string"},"document_id":{"type":"string"},"document_title":{"type":"string"},"version_id":{"type":"string"},
+                "type":{"type":"string"},"sentence":{"type":"string"},"state":{"type":"string","enum":["pending","verifying","held","applied","retired"]},
+                "reasons":{"type":"array","items":{"type":"string"}},"task_id":{"type":["string","null"]},"updated_at":{"type":"string"},"checked_at":{"type":["string","null"]}
+              }}},"cursor":{"type":["string","null"]},"can_manage":{"type":"boolean"}
+            }
+          }}}},
+          "400":{"description":"Invalid pagination input or changed cursor scope","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/problem"}}}},
+          "401":{"description":"Authentication required"},"403":{"description":"Agent bearer access is not supported for this human review endpoint"}
+        }
+      }
+    },
     "/knowledge-grounding-rules": {
       "get": {
         "operationId": "listKnowledgeGroundingRules",

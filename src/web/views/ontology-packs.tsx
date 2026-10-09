@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { ErrorNotice, Loading, PageHeading, RefreshButton, SuccessNotice } from '../components/ui';
 import { OntologyEditor } from '../components/ontology-editor';
+import { OntologyRelationCandidates } from '../components/ontology-relation-candidates';
 import { deletionDependencies, draftDefinition, draftError, type EditorDraft, type Vocabulary } from '../ontology-editor-model';
 
 type Pack = {
@@ -166,6 +167,7 @@ export function OntologyPacksView() {
     {heading}
     <div className="ontology-packs">
     {error && <ErrorNotice message={error} />}{notice && <SuccessNotice message={notice} />}
+    <OntologyRelationCandidates packageId={selectedId || undefined}/>
     <section className="panel ontology-pack-create">
       <div><h2>새 지식 묶음 만들기</h2><p>문서를 수집하면 문서 모음별 기본 팩이 자동 구성됩니다. 이곳에서 용어와 규칙을 관리하거나 새 업무 팩을 만들 수 있습니다.</p></div>
       <div className="management-actions">

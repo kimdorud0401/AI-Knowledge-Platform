@@ -318,6 +318,30 @@ CREATE TABLE IF NOT EXISTS source_reviews (
   reason TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS ontology_relation_candidates (
+  relation_id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  document_id TEXT NOT NULL,
+  version_id TEXT NOT NULL,
+  extractor_version TEXT NOT NULL,
+  ontology_revision TEXT NOT NULL,
+  sentence TEXT NOT NULL,
+  baseline_revision TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'pending',
+  reasons_json TEXT NOT NULL DEFAULT '[]',
+  fingerprint TEXT,
+  task_id TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  checked_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_auto_relation_candidate_scan ON ontology_relation_candidates(checked_at,relation_id);
+CREATE INDEX IF NOT EXISTS idx_auto_relation_candidate_document ON ontology_relation_candidates(tenant_id,document_id,version_id);
+CREATE INDEX IF NOT EXISTS idx_auto_relation_candidate_page ON ontology_relation_candidates(tenant_id,created_at DESC,relation_id DESC);
+CREATE TABLE IF NOT EXISTS ontology_relation_migration_errors (
+  tenant_id TEXT NOT NULL, document_id TEXT NOT NULL, code TEXT NOT NULL, retry_at TEXT NOT NULL,
+  PRIMARY KEY(tenant_id,document_id)
+);
 CREATE TABLE IF NOT EXISTS knowledge_changes (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,

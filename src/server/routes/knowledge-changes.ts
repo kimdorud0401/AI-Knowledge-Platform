@@ -4,8 +4,18 @@ import { getSourceProvenance, reviewSourceProvenance, SourceProvenanceError } fr
 import { getKnowledgeChange, getKnowledgeChangeTarget, listKnowledgeChanges, rollbackKnowledgeChange, submitKnowledgeChange } from '../knowledge-changes.js';
 import { listGroundingRules, saveGroundingRule } from '../structured-knowledge.js';
 import {getFactVerifierSettings, saveFactVerifierSettings} from '../fact-verifier-settings.js';
+import {listAutomaticRelationCandidates} from '../ontology-auto-verification.js';
 
 export function registerKnowledgeChangeRoutes(app: Express): void {
+  app.get('/api/v1/ontology/relation-candidates', (req,res,next) => {
+    try {
+      if (Object.keys(req.query).some(key => !['limit','cursor'].includes(key)) || Object.values(req.query).some(value => typeof value !== 'string'))
+        throw new SourceProvenanceError('INVALID_ARGUMENT','지원하지 않는 조회 조건입니다.');
+      const {principal,scope} = context(res);
+      res.json({...listAutomaticRelationCandidates(scope,{limit:req.query.limit === undefined ? undefined : Number(req.query.limit),cursor:req.query.cursor as string | undefined}),
+        can_manage:!principal.agent && principal.roles.some(role => ['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role))});
+    } catch (error) {next(error);}
+  });
   app.get('/api/v1/fact-verifier/settings', (req, res, next) => {
     try {
       if (Object.keys(req.query).length) throw new SourceProvenanceError('INVALID_ARGUMENT', '지원하지 않는 조회 조건입니다.');

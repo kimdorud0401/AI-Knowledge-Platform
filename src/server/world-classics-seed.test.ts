@@ -23,7 +23,7 @@ describe('world classics baseline document pack', () => {
   beforeAll(async () => {
     config.seedWorldClassics = true;
     await seedIfEmpty();
-  });
+  }, 60000); // Bulk fixture ingestion can exceed Vitest's 10s hook default on a cold installation.
 
   it('publishes 100 source-backed Wiki pages and lists their completed baseline pack', async () => {
     await seedIfEmpty();

@@ -184,6 +184,8 @@ npm.cmd run verify:agent -- "Atlas 주요 위험"
 - 병합은 **원문 새 버전 저장**이며 사실 검증 성공 판정이 아니다. 새 버전의 출처 신뢰를 올리지 않고, 기존 Wiki와 사용자 편집은 보존하며 오래된 근거를 재검토 상태로 둔다. Agent는 이 사람 관리 API 대신 `knowledge.propose_change`의 주장·근거 검증 경로를 사용한다. Wiki 자체의 병합은 아래의 `knowledge.preview_bundled_update`로 비교한 뒤 같은 지식 변경 검증 경로를 거쳐 자동 게시한다.
 ## 근거 검증을 통한 지식 변경 (현재 구현)
 
+검색의 그래프 경로는 현재 유효한 관계의 직접 근거와 연결 개체의 근거를 별도 후보로 읽으므로 오래된 원문도 발견한다. `plan.retrievalWarnings`의 `GRAPH_RETRIEVAL_LIMIT`는 후보 수집 한도를 뜻한다. 이 경우 응답의 `total`과 페이지 커서는 수집된 후보만 설명하며, 컬렉션·문서·검색어로 범위를 좁혀야 한다. 관계·근거·개체가 바뀌거나 관계 유효기간 경계를 지나면 이전 검색 커서는 `CURSOR_INVALID`로 거절될 수 있다. Context Pack은 그래프 관련 원문도 현재 권한·토큰 예산 안에서 포함하고 생략 여부를 `policy_context.risk_notes`에 기록한다. 관련 원문 수집은 사실 승인이나 답변 확정을 대신하지 않는다.
+
 원격 연결에 `knowledge:propose`를 위임하면 `knowledge.propose_change`와 `knowledge.get_change`를 사용할 수 있다. 대응 REST는 `POST /api/v1/knowledge-changes`, `GET /api/v1/knowledge-changes/{id}`다. 직접 게시 권한을 위임하지 않고 서버의 원문 검사 결과에 따라 자동 반영한다.
 
 1. 검색 후 `document.get_fragment`, `resources/read`의 버전 리소스와 `document.get_source`로 원문 전체 인용·문서 버전·해시·출처 검토를 확인한다. `document.get_source`의 REST는 `GET /api/v1/documents/{id}/source-provenance`다.

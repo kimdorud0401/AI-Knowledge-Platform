@@ -18732,7 +18732,10 @@
             }
           },
           "plan": {
-            "type": "object"
+            "type": "object",
+            "properties": {
+              "retrievalWarnings": {"type":"array","items":{"type":"string","enum":["GRAPH_RETRIEVAL_LIMIT"]},"description":"Graph candidate collection reached its bound. total and cursor describe only collected results; narrow the query or collection for additional evidence."}
+            }
           },
           "stages": {
             "type": "array",
@@ -18810,7 +18813,10 @@
             }
           },
           "plan": {
-            "type": "object"
+            "type": "object",
+            "properties": {
+              "retrievalWarnings": {"type":"array","items":{"type":"string","enum":["GRAPH_RETRIEVAL_LIMIT"]},"description":"Graph candidate collection reached its bound; this answer does not represent all available evidence."}
+            }
           },
           "stages": {
             "type": "array"

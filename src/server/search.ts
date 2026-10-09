@@ -321,33 +321,73 @@ function vectorRanks(query: string, rows: FragmentRow[]): string[] {
     .map((entry) => entry.id);
 }
 
-function graphRanks(plan: QueryPlan, rows: FragmentRow[], scope: EffectiveScope): string[] {
+function graphRows(plan: QueryPlan, scope: EffectiveScope, options: SearchOptions): {rows:FragmentRow[];truncated:boolean} {
+  const db=getDb(), scanLimit=2048, resultLimit=240, roots=plan.entityIds.slice(0,scanLimit);
   const relationTypes = plan.ontologyRelationTypes || [];
-  if (!plan.entityIds.length && !relationTypes.length) return [];
-  const entityClause = plan.entityIds.length
-    ? `(source_id IN (${plan.entityIds.map(() => '?').join(',')}) OR target_id IN (${plan.entityIds.map(() => '?').join(',')}))`
+  if (!roots.length && !relationTypes.length) return {rows:[],truncated:false};
+  const labels=['public','internal','confidential','restricted'].slice(0,['public','internal','confidential','restricted'].indexOf(scope.pushdown.securityLabelMax)+1);
+  const marks=(values:unknown[])=>values.map(()=>'?').join(',');
+  // Apply basic endpoint/evidence ACL before the bounded scan; dynamic attestations
+  // and complete source lineage are still checked through relationVisible below.
+  const entityAcl=(alias:string) => {
+    const projects=scope.pushdown.projectIds, doc=AuthorizationService.documentPushdown(scope,'d');
+    const project=projects.includes('*')?'1=1':`(${alias}.project_id IS NULL OR ${alias}.project_id=''${projects.length?` OR ${alias}.project_id IN (${marks(projects)})`:''})`;
+    const anchor=(expression:string)=>`EXISTS(SELECT 1 FROM evidence e JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id
+      JOIN documents d ON d.tenant_id=e.tenant_id AND d.id=e.document_id WHERE e.tenant_id=${alias}.tenant_id AND e.id=${expression}
+      AND f.version_id IN (SELECT id FROM document_versions WHERE tenant_id=d.tenant_id AND document_id=d.id AND version=d.current_version)
+      AND e.security_label IN (${marks(labels)}) AND f.security_label IN (${marks(labels)}) AND ${doc.clause})`;
+    return {clause:`${alias}.security_label IN (${marks(labels)}) AND ${alias}.status IN (${marks(scope.pushdown.statuses)}) AND ${project}
+      AND (${alias}.type<>'Document' OR EXISTS(SELECT 1 FROM documents d WHERE d.tenant_id=${alias}.tenant_id AND d.id=${alias}.external_id AND ${doc.clause}))
+      AND (${alias}.evidence_id IS NULL OR ${anchor(`${alias}.evidence_id`)})`,
+      params:[...labels,...scope.pushdown.statuses,...(projects.includes('*')?[]:projects),...doc.params,...labels,...labels,...doc.params]};
+  };
+  const sourceAcl=entityAcl('s'),targetAcl=entityAcl('t'),relationDoc=AuthorizationService.documentPushdown(scope,'d');
+  const entityClause = roots.length
+    ? `(r.source_id IN (${marks(roots)}) OR r.target_id IN (${marks(roots)}))`
     : '';
-  const typeClause = relationTypes.length ? `type IN (${relationTypes.map(() => '?').join(',')})` : '';
-  const relations = getDb().prepare(`SELECT * FROM relations WHERE tenant_id = ? AND (${[entityClause, typeClause].filter(Boolean).join(' OR ')})`)
-    .all(scope.tenantId, ...plan.entityIds, ...plan.entityIds, ...relationTypes) as Array<Record<string, unknown>>;
-  const entityIds = new Set(plan.entityIds);
-  for (const relation of relations) {
+  const typeClause = relationTypes.length ? `r.type IN (${marks(relationTypes)})` : '';
+  const relations = db.prepare(`SELECT r.* FROM relations r JOIN entities s ON s.tenant_id=r.tenant_id AND s.id=r.source_id
+    JOIN entities t ON t.tenant_id=r.tenant_id AND t.id=r.target_id
+    WHERE r.tenant_id=? AND (${[entityClause,typeClause].filter(Boolean).join(' OR ')})
+      AND r.status IN ('approved','published','validated') AND r.superseded=0 AND r.security_label IN (${marks(labels)})
+      AND ${sourceAcl.clause} AND ${targetAcl.clause}
+      AND (r.evidence_id IS NULL OR EXISTS(SELECT 1 FROM evidence e JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id
+        JOIN documents d ON d.tenant_id=e.tenant_id AND d.id=e.document_id WHERE e.tenant_id=r.tenant_id AND e.id=r.evidence_id
+        AND e.security_label IN (${marks(labels)}) AND f.security_label IN (${marks(labels)}) AND ${relationDoc.clause}
+        AND f.version_id IN (SELECT id FROM document_versions WHERE tenant_id=d.tenant_id AND document_id=d.id AND version=d.current_version)))
+      ORDER BY r.id LIMIT ?`)
+    .all(scope.tenantId,...roots,...roots,...relationTypes,...labels,...sourceAcl.params as any[],...targetAcl.params as any[],
+      ...labels,...labels,...relationDoc.params as any[],scanLimit+1) as Array<Record<string, unknown>>;
+  const entityIds = new Set(roots), directEvidence=new Set<string>();
+  for (const relation of relations.slice(0,scanLimit)) {
     const validFrom = relation.valid_from ? Date.parse(String(relation.valid_from)) : Number.NEGATIVE_INFINITY;
     const validTo = relation.valid_to ? Date.parse(String(relation.valid_to)) : Number.POSITIVE_INFINITY;
     if (relationVisible(scope, relation) && Number(relation.superseded || 0) === 0
-      && Date.now() >= validFrom && Date.now() <= validTo) {
+      && Date.now() >= validFrom && Date.now() < validTo) {
       entityIds.add(String(relation.source_id));
       entityIds.add(String(relation.target_id));
+      if (relation.evidence_id) directEvidence.add(String(relation.evidence_id));
     }
   }
-  const entities = getDb().prepare(`SELECT evidence_id FROM entities WHERE id IN (${[...entityIds].map(() => '?').join(',')})`)
-    .all(...entityIds) as Array<{ evidence_id: string }>;
-  const evidenceIds = entities.map((entity) => entity.evidence_id).filter(Boolean);
-  if (!evidenceIds.length) return [];
-  const fragmentIds = getDb().prepare(`SELECT fragment_id FROM evidence WHERE id IN (${evidenceIds.map(() => '?').join(',')})`)
-    .all(...evidenceIds) as Array<{ fragment_id: string }>;
-  const visibleIds = new Set(rows.map((row) => row.id));
-  return fragmentIds.map((row) => row.fragment_id).filter((fragmentId) => visibleIds.has(fragmentId));
+  const entities = entityIds.size ? db.prepare(`SELECT * FROM entities WHERE tenant_id=? AND id IN (${marks([...entityIds])}) ORDER BY id`)
+    .all(scope.tenantId,...entityIds) as Array<Record<string,unknown>> : [];
+  const evidenceIds=[...new Set([...directEvidence,...entities.filter(entity=>entityVisible(scope,entity)).map(entity=>entity.evidence_id).filter(Boolean).map(String)])];
+  const rows=new Map<string,FragmentRow>();
+  for(let offset=0;offset<evidenceIds.length;offset+=128) {
+    const ids=evidenceIds.slice(offset,offset+128);
+    const anchors=db.prepare(`SELECT * FROM evidence WHERE tenant_id=? AND id IN (${marks(ids)})`).all(scope.tenantId,...ids) as Array<Record<string,any>>;
+    const anchorsById=new Map(anchors.map(anchor=>[anchor.id,anchor]));
+    const fragments=visibleFragmentRows(scope,options,anchors.length,anchors.map(anchor=>anchor.fragment_id));
+    const byId=new Map(fragments.map(row=>[row.id,row]));
+    for(const evidenceId of ids) {
+      const anchor=anchorsById.get(evidenceId), row=anchor && byId.get(anchor.fragment_id);
+      if(row && !rows.has(row.id) && evidenceVisible(scope,evidenceId)) rows.set(row.id,{...row,evidence_id:evidenceId,evidence_quote:anchor!.quote,
+        evidence_confidence:anchor!.confidence});
+      if(rows.size>resultLimit) break;
+    }
+    if(rows.size>resultLimit) break;
+  }
+  return {rows:[...rows.values()].slice(0,resultLimit),truncated:plan.entityIds.length>scanLimit || relations.length>scanLimit || rows.size>resultLimit};
 }
 
 function snippet(content: string, terms: string[]): string {
@@ -463,8 +503,12 @@ export function searchKnowledge(query: string, scope: EffectiveScope, options: S
     .get(scope.tenantId, scope.tenantId, scope.tenantId, scope.aclPrincipalId || scope.principalId, scope.tenantId, scope.aclPrincipalId || scope.principalId);
   const sourceVisibility = options.noCache ? undefined : verifiedSourceVisibilityRevision(scope);
   const structuredVisibility = options.noCache ? undefined : structuredVisibilityRevision(scope);
+  const graphRevision=getDb().prepare('SELECT revision FROM graph_search_revisions WHERE tenant_id=?').get(scope.tenantId)?.revision || 0;
+  const graphTimeBoundary=getDb().prepare(`SELECT min(boundary) AS value FROM (
+    SELECT valid_from AS boundary FROM relations WHERE tenant_id=? AND valid_from>?
+    UNION ALL SELECT valid_to AS boundary FROM relations WHERE tenant_id=? AND valid_to>?)`).get(scope.tenantId,nowIso(),scope.tenantId,nowIso())?.value;
   const paginationFingerprint = sha256(JSON.stringify({ query: plan.normalizedQuery, locale: plan.locale, filters: plan.filters, wikiCategoryId: options.wikiCategoryId,
-    fingerprint: scope.aclFingerprint, knowledgeVersion, pageVersion, sourceVisibility, structuredVisibility, ontologyVersion: plan.ontologyVersion, connectorAclVersion, packageAccessVersion: packageAccessRevision(scope.tenantId), documentIds: options.documentIds,
+    fingerprint: scope.aclFingerprint, knowledgeVersion, pageVersion, sourceVisibility, structuredVisibility, graphRevision,graphTimeBoundary,ontologyVersion: plan.ontologyVersion, connectorAclVersion, packageAccessVersion: packageAccessRevision(scope.tenantId), documentIds: options.documentIds,
     entityClass: options.entityClass, retrievalKey: options.retrievalKey }));
   let offset = Math.max(0, options.offset || 0);
   if (options.cursor !== undefined) {
@@ -510,13 +554,15 @@ export function searchKnowledge(query: string, scope: EffectiveScope, options: S
   const ngramList = sparseUnknownLatin ? [] : keywordRanks('fragment_fts_ngram', ftsQuery(ngramTokens.slice(0, 14)), scope, options);
   const matchedIds = [...new Set([...keywordList, ...ngramList, ...(options.vectorIds || [])])];
   const matchedRows = visibleFragmentRows(scope, options, Math.max(1, matchedIds.length), matchedIds);
-  const rows = [...new Map([...recentRows, ...matchedRows].map((row) => [row.id, row])).values()];
+  const graph=graphRows(plan,scope,options);
+  if(graph.truncated) plan.retrievalWarnings=['GRAPH_RETRIEVAL_LIMIT'];
+  const rows = [...new Map([...recentRows, ...matchedRows,...graph.rows].map((row) => [row.id, row])).values()];
   const rowById = new Map(rows.map((row) => [row.id, row]));
   const rankedLists = new Map<string, string[]>([
     ['keyword', keywordList],
     ['ngram', ngramList],
     ['vector', options.vectorIds ?? (sparseUnknownLatin ? [] : vectorRanks(plan.expandedTerms.join(' '), recentRows))],
-    ['graph', graphRanks(plan, rows, scope)],
+    ['graph', graph.rows.map(row=>row.id)],
   ]);
   stages.push(timing('retrieval', started));
 
@@ -581,7 +627,7 @@ export function searchKnowledge(query: string, scope: EffectiveScope, options: S
   const all = [...fragmentResults, ...extras].filter(result => !entityIds || entityIds.has(result.id)).filter((result) => !options.type
     || result.type === options.type
     || (options.type === 'entity' && ['entity', 'person', 'project', 'process'].includes(result.type)))
-    .sort((a, b) => b.score - a.score);
+    .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
   const limit = Math.min(Math.max(1, options.limit || 20), 100);
   const results = all.slice(offset, offset + limit);
   stages.push(timing('evidence_pack', started));

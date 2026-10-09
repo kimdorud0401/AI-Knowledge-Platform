@@ -1,0 +1,162 @@
+import {expect,it,vi} from 'vitest';
+import request from 'supertest';
+import {createApp} from './app.js';
+import {getDb,transaction} from './db.js';
+import {id,nowIso} from './id.js';
+import {AuthorizationService} from './authz.js';
+import {ingestDocument} from './ingest.js';
+import {searchKnowledge,visibleFragmentRows} from './search.js';
+import type {Principal} from '../shared/types.js';
+import {buildContextPack} from './context-pack.js';
+
+type Row = Record<string,any>;
+async function fixture() {
+  const tenantId=id('graph_tenant'),collectionId=id('graph_collection'),alias='GJQXZ',db=getDb();
+  const principal:Principal={tenantId,principalId:'reader',displayName:'Reader',roles:['employee','knowledge-curator'],collectionIds:[collectionId],projectIds:[],clearance:'internal',locale:'en-US'};
+  const scope=AuthorizationService.resolveScope(principal), input={tenantId,principalId:'reader',collectionId,filename:'source.md',mimeType:'text/markdown',securityLabel:'internal' as const};
+  const source=await ingestDocument({...input,title:'Evidence record',buffer:Buffer.from('The measured operating interval is seven days.')});
+  const proof=db.prepare('SELECT * FROM evidence WHERE tenant_id=? AND document_id=? ORDER BY id LIMIT 1').get(tenantId,source.documentId) as Row;
+  const root=id('ent'),target=id('ent');
+  for (const entityId of [root,target]) db.prepare(`INSERT INTO entities(id,tenant_id,type,name,aliases_json,status,security_label,evidence_id,created_at,updated_at)
+    VALUES(?,?,'System',?,'[]','published','internal',?,?,?)`).run(entityId,tenantId,entityId===root?'QZXVK':'WQJXZ',entityId===target?proof.id:null,nowIso(),nowIso());
+  db.prepare('INSERT INTO entity_aliases(tenant_id,entity_id,alias,normalized_alias) VALUES(?,?,?,?)').run(tenantId,root,alias,alias.toLowerCase());
+  const edge=id('rel');
+  db.prepare(`INSERT INTO relations(id,tenant_id,source_id,target_id,type,label,confidence,status,extractor_version,security_label,created_at)
+    VALUES(?,?,?,?,'USES','uses',1,'approved','reviewed-test@1','internal',?)`).run(edge,tenantId,root,target,nowIso());
+  return {db,tenantId,collectionId,alias,principal,scope,input,source,proof,root,target,edge};
+}
+function noise(f:Awaited<ReturnType<typeof fixture>>,count:number) {
+  // A full independent document/version/fragment/anchor per newer irrelevant record.
+  const tables=['documents','document_versions','fragments','evidence'];
+  const original=tables.map(table => f.db.prepare(`SELECT * FROM ${table} WHERE tenant_id=? AND ${table==='documents'?'id':'document_id'}=? LIMIT 1`).get(f.tenantId,f.source.documentId) as Row);
+  transaction(db => {
+    for(let n=0;n<count;n++) {
+      const doc=id('noise_doc'),version=id('noise_version'),fragment=id('noise_fragment'),evidence=id('noise_evidence');
+      const at=new Date(Date.now()+n+1000).toISOString();
+      const changes=[{id:doc,title:`Irrelevant ${n}`,content_hash:doc,created_at:at,updated_at:at},
+        {id:version,document_id:doc,content_hash:doc,normalized_content:`Unrelated material ${n}.`,created_at:at},
+        {id:fragment,document_id:doc,version_id:version,content:`Unrelated material ${n}.`,vector_json:'[]',created_at:at},
+        {id:evidence,document_id:doc,fragment_id:fragment,quote:`Unrelated material ${n}.`,created_at:at}];
+      for(let index=0;index<tables.length;index++) {
+        const row={...original[index],...changes[index]};
+        db.prepare(`INSERT INTO ${tables[index]}(${Object.keys(row).join(',')}) VALUES(${Object.keys(row).map(()=>'?').join(',')})`).run(...Object.values(row));
+      }
+    }
+  });
+}
+
+it('retrieves a graph-only source after 245 newer unrelated documents push it outside the recent window',async () => {
+  const f=await fixture();
+  expect(searchKnowledge(f.alias,f.scope,{type:'fragment',noCache:true}).results.some(row=>row.documentId===f.source.documentId&&row.matchedBy.includes('graph'))).toBe(true);
+  noise(f,245);
+  expect(visibleFragmentRows(f.scope,{}).some(row=>row.document_id===f.source.documentId)).toBe(false);
+  const result=searchKnowledge(f.alias,f.scope,{type:'fragment',noCache:true});
+  expect(result.results.some(row=>row.documentId===f.source.documentId&&row.matchedBy.includes('graph'))).toBe(true);
+});
+
+it('retrieves the relation own evidence even when neither endpoint uses that document as its representative evidence',async () => {
+  const f=await fixture();
+  const source=await ingestDocument({...f.input,title:'Relation authority',buffer:Buffer.from('This independent record establishes the observed connection.')});
+  const proof=f.db.prepare('SELECT * FROM evidence WHERE tenant_id=? AND document_id=? LIMIT 1').get(f.tenantId,source.documentId) as Row;
+  f.db.prepare('UPDATE relations SET evidence_id=? WHERE id=?').run(proof.id,f.edge);
+  const result=searchKnowledge(f.alias,f.scope,{type:'fragment',noCache:true});
+  expect(result.results.find(row=>row.documentId===source.documentId)).toMatchObject({matchedBy:expect.arrayContaining(['graph']),evidence:{evidenceId:proof.id}});
+});
+
+it('returns the actual relation anchor rather than a different anchor from the same fragment',async () => {
+  const f=await fixture(), evidenceId=id('relation_anchor');
+  f.db.prepare(`INSERT INTO evidence SELECT ?,tenant_id,document_id,fragment_id,'Exact relation passage',location,confidence,source_authority,security_label,created_at FROM evidence WHERE id=?`)
+    .run(evidenceId,f.proof.id);
+  f.db.prepare('UPDATE relations SET evidence_id=? WHERE id=?').run(evidenceId,f.edge);
+  const result=searchKnowledge(f.alias,f.scope,{type:'fragment'});
+  expect(result.results.find(row=>row.documentId===f.source.documentId)?.evidence).toMatchObject({evidenceId,quote:'Exact relation passage'});
+});
+
+it('does not let thousands of inaccessible relation anchors consume the visible relation window',async () => {
+  const f=await fixture(), hidden=id('hidden_anchor');
+  f.db.prepare(`INSERT INTO evidence SELECT ?,tenant_id,document_id,fragment_id,quote,location,confidence,source_authority,'restricted',created_at FROM evidence WHERE id=?`).run(hidden,f.proof.id);
+  transaction(db=>{
+    for(let n=0;n<2050;n++) db.prepare(`INSERT INTO relations(id,tenant_id,source_id,target_id,type,label,confidence,status,extractor_version,evidence_id,security_label,created_at)
+      VALUES(?,?,?,?,'USES','hidden relation',1,'approved','reviewed-test@1',?,'internal',?)`)
+      .run(`aaa_hidden_${f.tenantId}_${n}`,f.tenantId,f.root,f.target,hidden,nowIso());
+  });
+  const result=searchKnowledge(f.alias,f.scope,{type:'fragment'});
+  expect(result.results.find(row=>row.documentId===f.source.documentId)?.matchedBy).toContain('graph');
+  expect(result.plan.retrievalWarnings).toBeUndefined();
+  expect(result.results.every(row=>row.evidence?.evidenceId!==hidden)).toBe(true);
+});
+
+it('invalidates cached graph results and cursor pages after a relation is withdrawn, without an explicit cache clear',async () => {
+  const f=await fixture();noise(f,3);
+  const extra=f.db.prepare('SELECT id FROM evidence WHERE tenant_id=? AND id<>? ORDER BY id LIMIT 1').get(f.tenantId,f.proof.id)!;
+  f.db.prepare('UPDATE relations SET evidence_id=? WHERE id=?').run(extra.id,f.edge);
+  const first=searchKnowledge(f.alias,f.scope,{type:'fragment',limit:1,vectorIds:[]});
+  expect(first.total).toBe(2);expect(first.cursor).toBeTruthy();
+  const next=searchKnowledge(f.alias,f.scope,{type:'fragment',limit:1,vectorIds:[],cursor:first.cursor});
+  expect(next.results[0].id).not.toBe(first.results[0].id);expect(next.cursor).toBeUndefined();
+  f.db.prepare("UPDATE relations SET status='deprecated' WHERE id=?").run(f.edge);
+  expect(()=>searchKnowledge(f.alias,f.scope,{type:'fragment',limit:1,vectorIds:[],cursor:first.cursor})).toThrow(/커서/u);
+  expect(searchKnowledge(f.alias,f.scope,{type:'fragment',vectorIds:[]}).results).toEqual([]);
+});
+
+it('keeps collection, document, project and security filters on directly loaded graph evidence',async () => {
+  const f=await fixture();noise(f,245);
+  for(const options of [{collectionId:id('other')},{documentIds:[]},{documentIds:[id('other')]},{projectId:id('other')},{securityLabel:'public'}]) {
+    expect(searchKnowledge(f.alias,f.scope,{type:'fragment',vectorIds:[],...options}).results).toEqual([]);
+  }
+  expect(searchKnowledge(f.alias,f.scope,{type:'fragment',documentIds:[f.source.documentId]}).results).toHaveLength(1);
+});
+
+it('withdraws expired graph paths from cached results at the time boundary',async () => {
+  const f=await fixture(), start=Date.now();
+  f.db.prepare('UPDATE relations SET valid_to=? WHERE id=?').run(new Date(start+2000).toISOString(),f.edge);
+  vi.useFakeTimers();vi.setSystemTime(start);
+  try {
+    expect(searchKnowledge(f.alias,f.scope,{type:'fragment',vectorIds:[]}).results).toHaveLength(1);
+    vi.setSystemTime(start+3000);
+    expect(searchKnowledge(f.alias,f.scope,{type:'fragment',vectorIds:[]}).results).toEqual([]);
+  } finally {vi.useRealTimers();}
+});
+
+it('shares directly retrieved graph evidence between REST, MCP and Context Packs',async () => {
+  const f=await fixture();noise(f,245);const app=createApp();
+  const headers={'x-tenant-id':f.tenantId,'x-principal-id':'reader','x-roles':'employee,knowledge-curator','x-collections':f.collectionId,'x-clearance':'internal'};
+  const rest=(await request(app).get('/api/v1/search').set(headers).query({q:f.alias,type:'fragment',collection:f.collectionId}).expect(200)).body;
+  const rpc=(await request(app).post('/mcp').set(headers).send({jsonrpc:'2.0',id:'graph-search',method:'tools/call',params:{name:'knowledge.search',arguments:{query:f.alias,filters:{type:'fragment',collection_id:f.collectionId}}}}).expect(200)).body;
+  expect(rpc.error).toBeUndefined();
+  expect(rpc.result.structuredContent.data.results.map((row:Row)=>row.id)).toEqual(rest.results.map((row:Row)=>row.id));
+  expect(rest.results.find((row:Row)=>row.documentId===f.source.documentId)?.matchedBy).toContain('graph');
+  const pack=buildContextPack(f.scope,{objective:f.alias,query:f.alias,collectionId:f.collectionId,tokenBudget:4000});
+  expect((pack.evidence as Row[]).some(row=>row.evidence_id===f.proof.id)).toBe(true);
+});
+
+it('marks bounded graph retrieval separately from result pagination and keeps the warning in Context Packs',async () => {
+  const f=await fixture();noise(f,245);
+  const anchors=f.db.prepare('SELECT id FROM evidence WHERE tenant_id=? AND id<>? ORDER BY id').all(f.tenantId,f.proof.id) as Row[];
+  transaction(db=>{
+    for(const anchor of anchors) db.prepare(`INSERT INTO relations(id,tenant_id,source_id,target_id,type,label,confidence,status,extractor_version,evidence_id,security_label,created_at)
+      VALUES(?,?,?,?,'USES','reviewed connection',1,'approved','reviewed-test@1',?,'internal',?)`).run(id('rel'),f.tenantId,f.root,f.target,anchor.id,nowIso());
+  });
+  const seen=new Set<string>();let cursor:string|undefined;
+  do {
+    const page=searchKnowledge(f.alias,f.scope,{type:'fragment',vectorIds:[],limit:100,cursor});
+    expect(page.plan.retrievalWarnings).toEqual(['GRAPH_RETRIEVAL_LIMIT']);
+    for(const row of page.results) {expect(seen.has(row.id)).toBe(false);seen.add(row.id);}
+    cursor=page.cursor;
+  } while(cursor);
+  expect(seen.size).toBe(240);
+  const pack=buildContextPack(f.scope,{objective:f.alias,query:f.alias,collectionId:f.collectionId,tokenBudget:4000});
+  expect((pack.policy_context as Row).risk_notes.join(' ')).toContain('그래프 검색 한도');
+});
+
+it('does not use old version evidence or a deleted source even when timestamps and explicit cache clearing are omitted',async () => {
+  const f=await fixture();
+  expect(searchKnowledge(f.alias,f.scope,{type:'fragment',vectorIds:[]}).results).toHaveLength(1);
+  const version=f.db.prepare('SELECT * FROM document_versions WHERE tenant_id=? AND document_id=?').get(f.tenantId,f.source.documentId) as Row;
+  const next={...version,id:id('version'),version:2,normalized_content:'Revised unrelated content.'};
+  f.db.prepare(`INSERT INTO document_versions(${Object.keys(next).join(',')}) VALUES(${Object.keys(next).map(()=>'?').join(',')})`).run(...Object.values(next));
+  f.db.prepare('UPDATE documents SET current_version=2 WHERE id=?').run(f.source.documentId);
+  expect(searchKnowledge(f.alias,f.scope,{type:'fragment',vectorIds:[]}).results).toEqual([]);
+  f.db.prepare("UPDATE documents SET current_version=1,status='deleted' WHERE id=?").run(f.source.documentId);
+  expect(searchKnowledge(f.alias,f.scope,{type:'fragment',vectorIds:[]}).results).toEqual([]);
+});

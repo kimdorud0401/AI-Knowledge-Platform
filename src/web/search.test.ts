@@ -41,6 +41,13 @@ beforeEach(async () => {
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
 
 describe('search interactions', () => {
+  it('explains a graph candidate limit even when result pagination has ended',async () => {
+    const data=response('연결 근거');data.plan.retrievalWarnings=['GRAPH_RETRIEVAL_LIMIT'];
+    featureApi.mockResolvedValue(data);
+    await click('통합 검색');await submit();
+    expect(host.textContent).toContain('그래프 검색 한도에 도달해 일부 근거가 생략');
+    expect([...host.querySelectorAll('button')].some(item=>item.textContent==='결과 더 보기')).toBe(false);
+  });
   it('starts a fresh search and drops the old cursor when the ontology scope changes', async () => {
     await act(async () => root.render(React.createElement(SearchView, { seed: '', onSeedConsumed: () => {}, ontologyPacks: [{ id: 'pack_2', name: '범위 2', version: '1' }] })));
     featureApi.mockResolvedValueOnce(response('기존 결과', { total: 2, truncated: true, cursor: 'old-cursor' }));

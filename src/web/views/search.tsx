@@ -189,6 +189,7 @@ function AnswerPanel({ answer, selectedEvidence, onSelectEvidence, onOpenResourc
 
 function ResultsPanel({ response, onOpenResource }: { response: SearchResponse; onOpenResource: (target: ResourceTarget) => void }) {
   return <section className="results-panel">
+    {response.plan.retrievalWarnings?.includes('GRAPH_RETRIEVAL_LIMIT') && <p role="status">그래프 검색 한도에 도달해 일부 근거가 생략됐습니다. 문서 모음이나 검색어로 범위를 좁혀 다시 조회하세요. 아래 결과 수는 수집된 후보의 수입니다.</p>}
     <div className="results-summary"><div><strong>{response.total}</strong>개의 접근 가능한 결과<small>{response.cache === 'hit' ? '권한 결합 Cache에서 반환됨' : '네 검색 경로를 새로 실행함'}</small></div><span>RRF fusion · ACL post-check</span></div>
     {response.total === 0 ? <Empty title="검색 결과가 없습니다" body="다른 검색어를 입력하거나 유형 필터를 ‘전체’로 바꿔보세요." /> : <div className="result-list" role="list">{response.results.map((item, index) => <SearchResultCard key={`${item.type}-${item.id}`} item={item} rank={index + 1} onOpen={() => onOpenResource({ type: item.documentId ? 'document' : item.type, id: item.documentId || item.id, title: item.title, fragmentId: item.evidence?.fragmentId })} />)}</div>}
   </section>;

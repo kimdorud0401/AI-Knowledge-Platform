@@ -2161,6 +2161,18 @@ function applyDefensiveMigrations(db: DatabaseSync): void {
     BEGIN UPDATE jobs SET lane = 'batch' WHERE id = NEW.id; END`);
   // This index must be created after the defensive ALTER so existing databases can still open.
   db.exec('CREATE INDEX IF NOT EXISTS idx_jobs_lane_status_created ON jobs(lane, status, created_at, id)');
+  // Durable invalidation shared by REST, MCP, other processes and old cursors.
+  db.exec('CREATE TABLE IF NOT EXISTS graph_search_revisions(tenant_id TEXT PRIMARY KEY,revision INTEGER NOT NULL DEFAULT 0)');
+  for (const table of ['relations','entities','entity_aliases','evidence','fragments','documents','document_versions']) {
+    for (const operation of ['INSERT','UPDATE','DELETE']) {
+      const record=operation==='DELETE'?'OLD':'NEW';
+      db.exec(`CREATE TRIGGER IF NOT EXISTS trg_graph_search_${table}_${operation.toLowerCase()} AFTER ${operation} ON ${table}
+        BEGIN INSERT INTO graph_search_revisions(tenant_id,revision) VALUES(${record}.tenant_id,1)
+          ON CONFLICT(tenant_id) DO UPDATE SET revision=revision+1;
+          ${operation==='UPDATE'?`INSERT INTO graph_search_revisions(tenant_id,revision) SELECT OLD.tenant_id,1 WHERE OLD.tenant_id<>NEW.tenant_id
+            ON CONFLICT(tenant_id) DO UPDATE SET revision=revision+1;`:''} END`);
+    }
+  }
   // Connector syncs run in this process and cannot survive a process restart.
   // Any row still marked running when the database is opened is therefore an
   // abandoned lease, regardless of how recently the previous process exited.

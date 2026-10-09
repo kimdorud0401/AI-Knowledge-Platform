@@ -5963,233 +5963,518 @@
    }
   },
   {
-   "name": "graph.analyze_impact",
-   "category": "Entity, Graph & Ontology",
-   "risk_level": "R2",
-   "phase": "MVP",
-   "description": "변경 영향 분석",
-   "required_scopes": [
-    "graph.read"
-   ],
-   "approval_mode": "none",
-   "idempotent": true,
-   "version": "1.0.0",
-   "inputSchema": {
-    "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {
-     "tenant_id": {
-      "type": "string",
-      "description": "선택적 명시값. 실제 Tenant는 Token claim을 우선한다."
-     },
-     "session_id": {
-      "type": "string"
-     },
-     "context_pack_id": {
-      "type": "string"
-     },
-     "project_scope": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     },
-     "locale": {
-      "type": "string",
-      "default": "ko-KR"
-     },
-     "response_format": {
-      "type": "string",
-      "enum": [
-       "structured",
-       "text",
-       "compact"
-      ],
-      "default": "structured"
-     },
-     "max_results": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 200,
-      "default": 20
-     },
-     "include_evidence": {
-      "type": "boolean",
-      "default": true
-     },
-     "target": {
-      "type": "object",
-      "required": [
-       "entity_id"
-      ],
-      "properties": {
-       "entity_id": {
-        "type": "string"
-       }
-      },
-      "additionalProperties": true
-     },
-     "change": {
-      "type": "object",
-      "additionalProperties": true
-     },
-     "relation_depth": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 8,
-      "default": 4
-     },
-     "include": {
-      "type": "array",
-      "items": {
-       "enum": [
-        "documents",
-        "people",
-        "projects",
-        "systems",
-        "processes",
-        "workflows"
-       ]
-      }
-     }
-    },
-    "required": [
-     "target"
-    ]
-   },
-   "outputSchema": {
-    "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "type": "object",
-    "required": [
-     "status",
-     "summary",
-     "data",
-     "invocation_id"
+    "name": "graph.analyze_impact",
+    "category": "Entity, Graph & Ontology",
+    "risk_level": "R2",
+    "phase": "MVP",
+    "description": "mode=related 또는 생략은 양방향 관련 대상 탐색입니다. mode=dependency는 검증된 실제 개체의 DEPENDS_ON을 target→source 방향으로 따라 영향 가능 경로와 단계별 근거를 반환합니다. 실제 장애를 확정하지 않습니다. as_of는 현재 유효한 근거 중 관계의 적용 시점을 거르는 조건이며 과거 DB를 복원하지 않습니다. max_nodes는 시작 개체를 포함합니다.",
+    "required_scopes": [
+      "graph.read"
     ],
-    "properties": {
-     "status": {
-      "enum": [
-       "succeeded",
-       "queued",
-       "running",
-       "approval_required",
-       "failed",
-       "cancelled"
-      ]
-     },
-     "summary": {
-      "type": "string"
-     },
-     "data": {},
-     "evidence": {
-      "type": "array",
-      "items": {
-       "$ref": "#/$defs/evidence"
-      }
-     },
-     "warnings": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     },
-     "links": {
-      "type": "array",
-      "items": {
-       "$ref": "#/$defs/link"
-      }
-     },
-     "policy": {
+    "approval_mode": "none",
+    "idempotent": true,
+    "version": "1.1.0",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
+      "additionalProperties": false,
       "properties": {
-       "decision": {
-        "type": "string"
-       },
-       "evaluation_id": {
-        "type": "string"
-       }
+        "tenant_id": {
+          "type": "string",
+          "description": "선택적 명시값. 실제 Tenant는 Token claim을 우선한다."
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "context_pack_id": {
+          "type": "string"
+        },
+        "project_scope": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "locale": {
+          "type": "string",
+          "default": "ko-KR"
+        },
+        "response_format": {
+          "type": "string",
+          "enum": [
+            "structured",
+            "text",
+            "compact"
+          ],
+          "default": "structured"
+        },
+        "max_results": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 20
+        },
+        "include_evidence": {
+          "type": "boolean",
+          "default": true
+        },
+        "target": {
+          "type": "object",
+          "required": [
+            "entity_id"
+          ],
+          "properties": {
+            "entity_id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "change": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "relation_depth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8,
+          "default": 4
+        },
+        "include": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "documents",
+              "people",
+              "projects",
+              "systems",
+              "processes",
+              "workflows"
+            ]
+          }
+        },
+        "mode": {
+          "enum": [
+            "related",
+            "dependency"
+          ],
+          "default": "related"
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "max_nodes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120,
+          "default": 100
+        }
       },
-      "additionalProperties": true
-     },
-     "invocation_id": {
-      "type": "string"
-     },
-     "task_id": {
-      "type": [
-       "string",
-       "null"
+      "required": [
+        "target"
       ]
-     }
     },
-    "$defs": {
-     "evidence": {
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
       "required": [
-       "evidence_id",
-       "resource_uri"
+        "status",
+        "summary",
+        "data",
+        "invocation_id"
       ],
       "properties": {
-       "evidence_id": {
-        "type": "string"
-       },
-       "document_id": {
-        "type": "string"
-       },
-       "fragment_id": {
-        "type": "string"
-       },
-       "page": {
-        "type": [
-         "integer",
-         "null"
-        ]
-       },
-       "quote": {
-        "type": "string"
-       },
-       "confidence": {
-        "type": "number"
-       },
-       "resource_uri": {
-        "type": "string"
-       }
+        "status": {
+          "enum": [
+            "succeeded",
+            "queued",
+            "running",
+            "approval_required",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "summary": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "required": [
+            "root",
+            "mode",
+            "direction",
+            "relationTypes",
+            "asOf",
+            "impacted",
+            "edges",
+            "truncated",
+            "truncationReasons"
+          ],
+          "properties": {
+            "root": {
+              "type": "object",
+              "required": [
+                "id",
+                "type",
+                "label",
+                "identityKind",
+                "summary",
+                "securityLabel"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "identityKind": {
+                  "enum": [
+                    "concept",
+                    "unresolved",
+                    "unspecified",
+                    "instance"
+                  ]
+                },
+                "summary": {
+                  "type": "string"
+                },
+                "securityLabel": {
+                  "type": "string"
+                }
+              }
+            },
+            "mode": {
+              "enum": [
+                "related",
+                "dependency"
+              ]
+            },
+            "direction": {
+              "enum": [
+                "both",
+                "in"
+              ]
+            },
+            "relationTypes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "asOf": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "impacted": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "type",
+                  "label",
+                  "identityKind",
+                  "summary",
+                  "securityLabel",
+                  "depth",
+                  "path"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "identityKind": {
+                    "enum": [
+                      "concept",
+                      "unresolved",
+                      "unspecified",
+                      "instance"
+                    ]
+                  },
+                  "summary": {
+                    "type": "string"
+                  },
+                  "securityLabel": {
+                    "type": "string"
+                  },
+                  "depth": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "path": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "steps": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "relationId",
+                        "source",
+                        "target",
+                        "type",
+                        "from",
+                        "to",
+                        "direction",
+                        "validFrom",
+                        "validTo",
+                        "observedAt",
+                        "evidence"
+                      ],
+                      "properties": {
+                        "relationId": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "target": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "const": "DEPENDS_ON"
+                        },
+                        "from": {
+                          "type": "string"
+                        },
+                        "to": {
+                          "type": "string"
+                        },
+                        "direction": {
+                          "const": "in"
+                        },
+                        "validFrom": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "validTo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "observedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "evidence": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "evidenceId",
+                              "documentId",
+                              "documentVersion",
+                              "contentHash"
+                            ],
+                            "properties": {
+                              "evidenceId": {
+                                "type": "string"
+                              },
+                              "documentId": {
+                                "type": "string"
+                              },
+                              "documentVersion": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "contentHash": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "edges": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "source",
+                  "target",
+                  "type",
+                  "label",
+                  "confidence",
+                  "status"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "source": {
+                    "type": "string"
+                  },
+                  "target": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "confidence": {
+                    "type": "number"
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "evidenceId": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "truncated": {
+              "type": "boolean"
+            },
+            "truncationReasons": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "node_limit",
+                  "depth_limit",
+                  "relation_scan_limit"
+                ]
+              }
+            },
+            "eligibilityReason": {
+              "const": "REGISTERED_INSTANCE_REQUIRED"
+            }
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/link"
+          }
+        },
+        "policy": {
+          "type": "object",
+          "properties": {
+            "decision": {
+              "type": "string"
+            },
+            "evaluation_id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "invocation_id": {
+          "type": "string"
+        },
+        "task_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       },
-      "additionalProperties": true
-     },
-     "link": {
-      "type": "object",
-      "required": [
-       "rel",
-       "uri"
-      ],
-      "properties": {
-       "rel": {
-        "type": "string"
-       },
-       "uri": {
-        "type": "string"
-       },
-       "title": {
-        "type": "string"
-       }
+      "$defs": {
+        "evidence": {
+          "type": "object",
+          "required": [
+            "evidence_id",
+            "resource_uri"
+          ],
+          "properties": {
+            "evidence_id": {
+              "type": "string"
+            },
+            "document_id": {
+              "type": "string"
+            },
+            "fragment_id": {
+              "type": "string"
+            },
+            "page": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "quote": {
+              "type": "string"
+            },
+            "confidence": {
+              "type": "number"
+            },
+            "resource_uri": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "link": {
+          "type": "object",
+          "required": [
+            "rel",
+            "uri"
+          ],
+          "properties": {
+            "rel": {
+              "type": "string"
+            },
+            "uri": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
       },
       "additionalProperties": false
-     }
     },
-    "additionalProperties": false
-   },
-   "_meta": {
-    "pkp/toolId": "TOOL-029",
-    "pkp/riskLevel": "R2",
-    "pkp/requiredScopes": [
-     "graph.read"
-    ],
-    "pkp/approvalMode": "none",
-    "pkp/idempotent": true,
-    "pkp/auditRequired": true,
-    "pkp/maxExecutionSeconds": 300
-   }
+    "_meta": {
+      "pkp/toolId": "TOOL-029",
+      "pkp/riskLevel": "R2",
+      "pkp/requiredScopes": [
+        "graph.read"
+      ],
+      "pkp/approvalMode": "none",
+      "pkp/idempotent": true,
+      "pkp/auditRequired": true,
+      "pkp/maxExecutionSeconds": 300
+    }
   },
   {
    "name": "graph.explain_relation",

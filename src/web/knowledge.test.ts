@@ -76,6 +76,29 @@ it('distinguishes unresolved mentions from concepts in graph choices, nodes and 
  expect(host.querySelector('.graph-inspector')?.textContent).toContain('대상 구분: 식별 미확정');
 });
 
+it('selects dependency impact, switches to related mode and opens a step source',async()=>{
+ const nodes=[{id:'storage',type:'System',label:'Storage C',identityKind:'instance',securityLabel:'public'},
+  {id:'server',type:'System',label:'Server B',identityKind:'instance',securityLabel:'public'}];
+ vi.mocked(api).mockImplementation(async url=>{
+  if(url==='/api/v1/entities')return {entities:nodes.map(n=>({...n,name:n.label,identity_kind:n.identityKind}))};
+  if(url.startsWith('/api/v1/impact/'))return {root:nodes[0],mode:url.includes('mode=dependency')?'dependency':'related',asOf:'2026-10-10T00:00:00.000Z',truncated:true,truncationReasons:['depth_limit'],impacted:[{...nodes[1],depth:1,path:['storage','server'],steps:url.includes('mode=dependency')?[{relationId:'dep',from:'storage',to:'server',type:'DEPENDS_ON',validFrom:null,validTo:null,evidence:[{evidenceId:'ev-dep',documentVersion:2}]}]:[]}],edges:[]};
+  if(url==='/api/v1/evidence/ev-dep')return {document_id:'doc-dep',fragment_id:'frg-dep',document_title:'운영 기록'};
+  if(url.startsWith('/api/v1/documents/'))return {title:'운영 기록',fragments:[{id:'frg-dep',heading:'의존 관계',content:'Server B depends on Storage C.',location:'1'}]};
+  return {nodes,edges:[]};
+ });
+ await act(async()=>root.render(React.createElement(GraphView)));
+ await act(async()=>host.querySelector<SVGGElement>('g[role="button"]')!.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+ expect(vi.mocked(api).mock.calls.some(([url])=>url==='/api/v1/impact/storage?depth=4&mode=dependency')).toBe(true);
+ expect(host.textContent).toContain('실제 장애 발생을 확정하지 않습니다');expect(host.textContent).toContain('깊이 제한');
+ expect(host.textContent).toContain('Storage C → Server B');
+ await act(async()=>[...host.querySelectorAll('button')].find(b=>b.textContent==='근거 1 · 원문 v2')!.click());
+ expect(host.querySelector('dialog[open]')?.textContent).toContain('Server B depends on Storage C.');
+ const select=host.querySelector<HTMLSelectElement>('[aria-label="영향 분석 모드"]')!;
+ await act(async()=>{select.value='related';select.dispatchEvent(new Event('change',{bubbles:true}));});
+ expect(vi.mocked(api).mock.calls.some(([url])=>url==='/api/v1/impact/storage?depth=4&mode=related')).toBe(true);
+ expect(host.querySelector('dialog[open]')).toBeNull();expect(host.textContent).toContain('모든 접근 가능한 관계를 양방향으로 탐색합니다');
+});
+
 it('renders sourced Markdown without metadata or executable links and navigates related Wiki pages', async () => {
   vi.mocked(api).mockImplementation(async (url) => {
     if (String(url).startsWith('/api/v1/pages')) return { pages: [

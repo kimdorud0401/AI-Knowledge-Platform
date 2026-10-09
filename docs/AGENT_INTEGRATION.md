@@ -766,3 +766,15 @@ MCP 생성은 `{definition, request_key}`, 수정은 `{workflow_id, definition, 
 등록된 ID는 테넌트·컬렉션·프로젝트·namespace·source_id에 고정된다. 다른 근거로 기존 등록을 바꾸려면 `knowledge.get_change_target`에 `target_type: "entity"`를 지정해 읽은 `target_id`와 `revision`을 변경 요청의 `target_id`·`base_revision`으로 보낸다. 같은 요청 키를 재전송하면 같은 결과를 반환한다. 불확실한 응답 뒤에는 요청 본문과 키를 그대로 재전송한다.
 
 REST도 `POST /api/v1/knowledge-changes`와 `GET /api/v1/knowledge-change-targets/entity/{id}`를 사용한다. 사람용 등록 화면의 `GET /api/v1/entity-registration-sources/{documentId}`는 현재 원문과 접근 가능한 이름 후보로 요청 초안을 만들며 저장하지 않는다. 검수 철회·원문 교체·삭제 후에는 `identity_review.current`와 최신 등록 이력을 확인한다.
+
+## 원격 Agent의 의존 영향 분석
+
+`knowledge:read` 연결은 `graph.analyze_impact`에 다음 인수를 보낸다.
+
+```json
+{"target":{"entity_id":"ent_registered_storage"},"mode":"dependency","relation_depth":4,"max_nodes":100}
+```
+
+`DEPENDS_ON`은 의존하는 대상 → 의존받는 대상으로 저장된다. 위 호출은 역방향으로 현재 검증된 실제 개체만 탐색한다. `data.impacted[].steps`의 관계·방향·적용 시점과 `evidence`의 문서 버전·해시를 인용하며 실제 장애가 확정되었다고 표현하지 않는다. `truncated`가 true면 `truncationReasons`와 함께 부분 결과임을 알려야 한다. `eligibilityReason: "REGISTERED_INSTANCE_REQUIRED"`이면 먼저 원천 ID를 등록하거나 일반 연관 조회인 `mode: "related"`를 사용한다. mode 생략도 related다.
+
+선택적인 `as_of`는 ISO 날짜·시각 문자열이며 현재 증명에 대한 관계 적용 시점 필터다. 폐기·철회된 근거나 당시 권한을 복원하지 않는다. REST는 `GET /api/v1/impact/{id}?mode=dependency&depth=4&max_nodes=100`을 사용한다. 깊이는 1~8, 시작점을 포함한 노드는 1~120이며 검사할 관계가 5,000개를 넘으면 부분 결과를 반환한다. 접근할 수 없는 중간 개체를 건너뛰어 경로를 만들지 않는다.

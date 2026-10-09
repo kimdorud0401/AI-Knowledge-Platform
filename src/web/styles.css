@@ -391,6 +391,14 @@
   .impact-list > div { display: grid; grid-template-columns: 23px 1fr; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .impact-list > div > span { width: 21px; height: 21px; display: grid; place-items: center; border-radius: 50%; color: var(--cobalt); background: var(--surface-blue); font: 8px var(--mono); }
   .impact-list b, .impact-list small { display: block; }.impact-list b { font-size: 10px; }.impact-list small { color: var(--ink-faint); font-size: 8px; }
+  .graph-inspector > label { display: grid; gap: 7px; margin-bottom: 18px; font-size: 12px; }
+  .graph-inspector select { width: 100%; padding: 9px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); background: var(--surface); }
+  .impact-list > div > div { min-width: 0; overflow-wrap: anywhere; }
+  .impact-list details { margin-top: 9px; font-size: 12px; }
+  .impact-list summary { cursor: pointer; }
+  .impact-list details p { margin: 10px 0 5px; }
+  .impact-list details small { font-size: 11px; line-height: 1.6; }
+  .impact-list details button { margin-top: 7px; }
 
   .content-tabs { display: flex; gap: 5px; margin-bottom: 17px; border-bottom: 1px solid var(--line); }
   .content-tabs button { display: flex; align-items: center; gap: 7px; padding: 9px 12px; border-bottom: 2px solid transparent; background: transparent; color: var(--ink-faint); font-size: 11px; }

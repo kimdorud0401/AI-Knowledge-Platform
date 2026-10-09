@@ -11,6 +11,7 @@ import type {
   EffectiveScope,
   GraphEdge,
   GraphNode,
+  ImpactOptions,
   Principal,
   SearchResponse,
 } from '../shared/types.js';
@@ -80,7 +81,7 @@ export interface VectorIndexAdapter {
 
 export interface GraphStoreAdapter {
   getGraph(scope: EffectiveScope, options?: GraphAdapterOptions): GraphView;
-  analyzeImpact(scope: EffectiveScope, rootId: string, depth?: number): ImpactAnalysis;
+  analyzeImpact(scope: EffectiveScope, rootId: string, depth?: number,options?:ImpactOptions): ImpactAnalysis;
   findPath(scope: EffectiveScope, sourceId: string, targetId: string, maxDepth?: number): GraphPath;
 }
 
@@ -240,8 +241,8 @@ export const builtinGraphStoreAdapter: GraphStoreAdapter = {
   getGraph(scope, options = {}) {
     return getGraph(scope, options);
   },
-  analyzeImpact(scope, rootId, depth) {
-    return analyzeImpact(scope, rootId, depth);
+  analyzeImpact(scope, rootId, depth,options) {
+    return analyzeImpact(scope, rootId, depth,options);
   },
   findPath(scope, sourceId, targetId, maxDepth) {
     return findPath(scope, sourceId, targetId, maxDepth);

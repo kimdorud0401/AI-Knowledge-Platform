@@ -2704,9 +2704,15 @@ export function createApp() {
   });
 
   app.get('/api/v1/impact/:id', (req, res) => {
-    const impact = adapterRegistry.resolve('graphStore').analyzeImpact(context(res).scope, req.params.id, Number(req.query.depth || 4));
-    if (!impact) { const notFound = indistinguishableNotFound(); res.status(notFound.status).json(notFound.body); return; }
-    res.json(impact);
+    if(Object.keys(req.query).some(key=>!['depth','mode','max_nodes','as_of'].includes(key))||Object.values(req.query).some(value=>typeof value!=='string')) {
+      res.status(400).json(problem(400,'INVALID_ARGUMENT','Invalid impact options','조회 조건을 확인하세요.',context(res).correlationId));return;
+    }
+    try {
+      const impact = adapterRegistry.resolve('graphStore').analyzeImpact(context(res).scope, req.params.id, Number(req.query.depth ?? 4),{
+        mode:req.query.mode as 'related'|'dependency'|undefined,asOf:req.query.as_of as string|undefined,maxNodes:req.query.max_nodes===undefined?undefined:Number(req.query.max_nodes)});
+      if (!impact) { const notFound = indistinguishableNotFound(); res.status(notFound.status).json(notFound.body); return; }
+      res.json(impact);
+    }catch(error){if(!(error instanceof RangeError))throw error;res.status(400).json(problem(400,'INVALID_ARGUMENT','Invalid impact options',error.message,context(res).correlationId));}
   });
 
   app.get('/api/v1/evidence/:id', (req, res) => {

@@ -157,3 +157,18 @@ export interface GraphEdge {
   status: 'candidate' | 'approved';
   evidenceId?: string;
 }
+
+export type ImpactMode = 'related' | 'dependency';
+export interface ImpactOptions {mode?: ImpactMode; asOf?: string; maxNodes?: number}
+export interface ImpactStep {
+  relationId: string; source: string; target: string; type: string;
+  from: string; to: string; direction: 'in';
+  validFrom: string | null; validTo: string | null; observedAt: string | null;
+  evidence: Array<{evidenceId:string;documentId:string;documentVersion:number;contentHash:string}>;
+}
+export interface ImpactResult {
+  root: GraphNode; mode: ImpactMode; direction: 'both' | 'in'; relationTypes: string[]; asOf: string;
+  impacted: Array<GraphNode & {depth:number;path:string[];steps?:ImpactStep[]}>;
+  edges: GraphEdge[]; truncated: boolean; truncationReasons: string[];
+  eligibilityReason?: 'REGISTERED_INSTANCE_REQUIRED';
+}

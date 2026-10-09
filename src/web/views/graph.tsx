@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { GraphEdge, GraphNode } from '../../shared/types';
+import type { GraphEdge, GraphNode,ImpactMode } from '../../shared/types';
 import { api } from '../api';
 import { GitFork, Network, Search, ShieldCheck, X } from '../components/icons';
 import { Badge, Empty, ErrorNotice, Loading, PageHeading, RefreshButton } from '../components/ui';
 import { typeLabels } from '../labels';
 import type { Json } from '../types';
 import {entityIdentityLabels,entityIdentityLabel} from '../../shared/entity-identity';
+import {ResourceDrawer,type ResourceTarget} from '../resource-drawer';
 
 export function GraphView({ initialRootId = '' }: { initialRootId?: string } = {}) {
   const [graph, setGraph] = useState<{ nodes: GraphNode[]; edges: GraphEdge[]; truncated?: boolean } | null>(null);
@@ -17,6 +18,8 @@ export function GraphView({ initialRootId = '' }: { initialRootId?: string } = {
   const [pathBusy, setPathBusy] = useState(false);
   const [selected, setSelected] = useState<GraphNode | null>(null);
   const [impact, setImpact] = useState<Json | null>(null);
+  const [impactMode,setImpactMode]=useState<ImpactMode>('dependency');
+  const [source,setSource]=useState<ResourceTarget|null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const request = useRef(0);
@@ -40,7 +43,7 @@ export function GraphView({ initialRootId = '' }: { initialRootId?: string } = {
       }
       setGraph(graphData); setEntities(entityData.entities); setError('');
       const snapshot = JSON.stringify(graphData);
-      if (graphSnapshot.current !== snapshot) { ++impactRequest.current; setSelected(null); setImpact(null); }
+      if (graphSnapshot.current !== snapshot) { ++impactRequest.current; setSelected(null); setImpact(null); setSource(null); }
       graphSnapshot.current = snapshot;
     } catch (value) {
       if (current === request.current && !abort.signal.aborted) setError(value instanceof Error ? value.message : '그래프를 불러오지 못했습니다.');
@@ -58,9 +61,9 @@ export function GraphView({ initialRootId = '' }: { initialRootId?: string } = {
     };
   }, [load]);
   const positions = useMemo(() => layoutGraph(graph?.nodes || [], graph?.edges || [], root), [graph, root]);
-  const inspectImpact = async (node: GraphNode) => {
-    const current = ++impactRequest.current; setSelected(node); setImpact(null);
-    try { const result = await api<Json>(`/api/v1/impact/${node.id}?depth=4`); if (current === impactRequest.current) setImpact(result); }
+  const inspectImpact = async (node: GraphNode,mode:ImpactMode=impactMode) => {
+    const current = ++impactRequest.current; setSelected(node); setImpact(null);setSource(null);
+    try { const result = await api<Json>(`/api/v1/impact/${encodeURIComponent(node.id)}?depth=4&mode=${mode}`); if (current === impactRequest.current) setImpact(result); }
     catch (value) { if (current === impactRequest.current) { setError(value instanceof Error ? value.message : '영향 경로를 불러오지 못했습니다.'); setSelected(null); } }
   };
   return <div className="page graph-page">
@@ -79,8 +82,19 @@ export function GraphView({ initialRootId = '' }: { initialRootId?: string } = {
     {!graph ? !error && <Loading label="접근 가능한 연결을 불러오고 있습니다" /> : !graph.nodes.length ? <Empty icon={Network} title="표시할 연결 지식이 없습니다" body="문서를 수집하거나 접근 가능한 다른 시작 항목을 선택하세요." /> : <section className="graph-workspace"><div className="graph-canvas"><div className="graph-grid" />
       <svg viewBox="0 0 1000 620" role="group" aria-label="대화형 지식 그래프">{graph.edges.map((edge) => { const source = positions.get(edge.source); const target = positions.get(edge.target); if (!source || !target) return null; const mx = (source.x + target.x) / 2; const my = (source.y + target.y) / 2; return <g key={edge.id} aria-hidden="true"><line x1={source.x} y1={source.y} x2={target.x} y2={target.y} className="graph-edge" /><rect x={mx - 38} y={my - 10} width="76" height="20" rx="10" className="edge-label-bg" /><text x={mx} y={my + 4} className="edge-label">{edge.label}</text></g>; })}{graph.nodes.map((node) => { const point = positions.get(node.id)!; const isRoot = node.id === root; return <g key={node.id} className={`graph-node graph-type-${node.type.toLocaleLowerCase()} ${isRoot ? 'root' : ''} ${selected?.id === node.id ? 'selected' : ''}`} aria-label={`${node.label}, ${typeLabels[node.type] || node.type} 노드 자세히 보기`} onClick={() => inspectImpact(node)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); void inspectImpact(node); } }} role="button" tabIndex={0}><circle cx={point.x} cy={point.y} r={isRoot ? 43 : 32} /><circle cx={point.x} cy={point.y} r={isRoot ? 47 : 36} className="node-ring" /><text x={point.x} y={point.y + 4}>{node.label.length > 12 ? `${node.label.slice(0, 11)}…` : node.label}</text><text x={point.x} y={point.y + (isRoot ? 68 : 56)} className="node-type-label">{typeLabels[node.type] || node.type} · {entityIdentityLabel(node.identityKind)}</text></g>; })}</svg>
       <div className="graph-count"><Network size={15} /> {graph.nodes.length} nodes · {graph.edges.length} relations</div></div>
-      <aside className="graph-inspector">{selected ? <><div className="inspector-top"><Badge tone="violet">{typeLabels[selected.type] || selected.type}</Badge><button type="button" aria-label="그래프 상세 닫기" onClick={() => { ++impactRequest.current; setSelected(null); setImpact(null); }}><X size={16} /></button></div><h2>{selected.label}</h2><p>대상 구분: {entityIdentityLabels[selected.identityKind || 'unspecified']}</p><p>{selected.summary}</p><div className="relation-stat"><span><GitFork size={17} /> 연결</span><b>{graph.edges.filter((edge) => edge.source === selected.id || edge.target === selected.id).length}</b></div><div className="relation-stat"><span><ShieldCheck size={17} /> 상태</span><b>ACL 검증됨</b></div><h3>영향 경로</h3>{impact?.truncated && <p role="status">노드 제한으로 영향 일부만 표시합니다. 두 항목의 연결은 경로 찾기로 확인하세요.</p>}{(impact?.impacted.length || 0) > 8 && <p>{impact?.impacted.length}개 중 가까운 8개 표시</p>}{!impact ? <Loading label="영향을 계산하고 있습니다" /> : impact.impacted.length ? <div className="impact-list" role="list">{impact.impacted.slice(0, 8).map((item: Json) => <div role="listitem" key={item.id}><span>{item.depth}</span><div><b>{item.label}</b><small>{typeLabels[item.type] || item.type} · {item.path.length - 1} hop</small></div></div>)}</div> : <p className="muted">접근 가능한 하위 영향 대상이 없습니다.</p>}</> : <Empty icon={Network} title="노드를 선택하세요" body="노드의 근거와 최대 4단계 영향 경로를 확인할 수 있습니다." />}</aside>
+      <aside className="graph-inspector"><label>분석 모드 <select aria-label="영향 분석 모드" value={impactMode} onChange={event=>{const mode=event.target.value as ImpactMode;setImpactMode(mode);if(selected)void inspectImpact(selected,mode);}}><option value="dependency">의존 영향</option><option value="related">관련 대상</option></select></label>
+        {selected ? <><div className="inspector-top"><Badge tone="violet">{typeLabels[selected.type] || selected.type}</Badge><button type="button" aria-label="그래프 상세 닫기" onClick={() => { ++impactRequest.current; setSelected(null); setImpact(null);setSource(null); }}><X size={16} /></button></div><h2>{selected.label}</h2><p>대상 구분: {entityIdentityLabels[selected.identityKind || 'unspecified']}</p><p>{selected.summary}</p><div className="relation-stat"><span><GitFork size={17} /> 연결</span><b>{graph.edges.filter((edge) => edge.source === selected.id || edge.target === selected.id).length}</b></div><div className="relation-stat"><span><ShieldCheck size={17} /> 상태</span><b>ACL 검증됨</b></div>
+        <h3>{impactMode==='dependency'?'영향 가능성이 있는 의존 경로':'관련 대상'}</h3><p>{impactMode==='dependency'?'이 대상을 의존하는 쪽으로 검증된 DEPENDS_ON만 따라갑니다. 실제 장애 발생을 확정하지 않습니다.':'모든 접근 가능한 관계를 양방향으로 탐색합니다.'}</p>
+        {impact?.asOf&&<p>기준 시점: {impact.asOf}</p>}
+        {impact?.truncated&&<p role="status">{(impact.truncationReasons||['node_limit']).map((reason:string)=>({depth_limit:'깊이',node_limit:'노드 수',relation_scan_limit:'관계 검사량'}[reason]||'탐색')).join('·')} 제한으로 일부 경로만 표시합니다.</p>}
+        {(impact?.impacted.length||0)>8&&<p>{impact?.impacted.length}개 중 가까운 8개 표시</p>}
+        {!impact?<Loading label="영향을 계산하고 있습니다"/>:impact.eligibilityReason==='REGISTERED_INSTANCE_REQUIRED'?<p>의존 영향 분석에는 근거로 등록된 실제 개체가 필요합니다. 이 항목의 연결은 관련 대상 모드에서 확인하세요.</p>:impact.impacted.length?<div className="impact-list" role="list">{impact.impacted.slice(0,8).map((item:Json)=><div role="listitem" key={item.id}><span>{item.depth}</span><div><b>{item.label}</b><small>{typeLabels[item.type]||item.type} · {item.path.length-1} hop</small>
+          {item.steps?.length>0&&<details><summary>단계별 관계와 근거</summary>{item.steps.map((step:Json)=><div key={step.relationId}><p>{[step.from,step.to].map(id=>[impact.root,...impact.impacted].find((node:Json)=>node.id===id)?.label||id).join(' → ')} · {step.type} 역방향</p><small>적용 기간: {step.validFrom||'시작 제한 없음'} ~ {step.validTo||'종료 제한 없음'}</small>
+           {step.evidence.map((evidence:Json,index:number)=><button type="button" className="outline-button" key={evidence.evidenceId} onClick={async()=>{const current=impactRequest.current;try{const value=await api<Json>('/api/v1/evidence/'+encodeURIComponent(evidence.evidenceId));if(current===impactRequest.current)setSource({type:'document',id:value.document_id,fragmentId:value.fragment_id,title:value.document_title});}catch(value){if(current===impactRequest.current)setError((value as Error).message);}}}>근거 {index+1} · 원문 v{evidence.documentVersion}</button>)}
+          </div>)}</details>}
+        </div></div>)}</div>:<p className="muted">{impactMode==='dependency'?'현재 권한과 시점에서 확인되는 의존 영향 대상이 없습니다.':'접근 가능한 관련 대상이 없습니다.'}</p>}</>:<Empty icon={Network} title="노드를 선택하세요" body="노드의 근거와 최대 4단계 의존 경로 또는 관련 대상을 확인할 수 있습니다."/>}</aside>
     </section>}
+    {source&&<ResourceDrawer target={source} onClose={()=>setSource(null)}/>}
   </div>;
 }
 

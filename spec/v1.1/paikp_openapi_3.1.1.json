@@ -9103,11 +9103,8 @@
           "Graph"
         ],
         "operationId": "analyzeImpact",
-        "summary": "변경 영향 경로",
+        "summary": "관련 대상 및 의존 영향 경로",
         "parameters": [
-          {
-            "$ref": "#/components/parameters/entityId"
-          },
           {
             "name": "id",
             "in": "path",
@@ -9120,13 +9117,322 @@
             "name": "depth",
             "in": "query",
             "schema": {
-              "type": "string"
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8,
+              "default": 4
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "related",
+                "dependency"
+              ],
+              "default": "related"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "max_nodes",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 120,
+              "default": 100
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Impact paths"
+            "description": "접근 가능한 관련 대상 또는 검증된 의존 영향 경로",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "root",
+                    "mode",
+                    "direction",
+                    "relationTypes",
+                    "asOf",
+                    "impacted",
+                    "edges",
+                    "truncated",
+                    "truncationReasons"
+                  ],
+                  "properties": {
+                    "root": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "type",
+                        "label",
+                        "identityKind",
+                        "summary",
+                        "securityLabel"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "identityKind": {
+                          "enum": [
+                            "concept",
+                            "unresolved",
+                            "unspecified",
+                            "instance"
+                          ]
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "securityLabel": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "mode": {
+                      "enum": [
+                        "related",
+                        "dependency"
+                      ]
+                    },
+                    "direction": {
+                      "enum": [
+                        "both",
+                        "in"
+                      ]
+                    },
+                    "relationTypes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "asOf": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "impacted": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "type",
+                          "label",
+                          "identityKind",
+                          "summary",
+                          "securityLabel",
+                          "depth",
+                          "path"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "identityKind": {
+                            "enum": [
+                              "concept",
+                              "unresolved",
+                              "unspecified",
+                              "instance"
+                            ]
+                          },
+                          "summary": {
+                            "type": "string"
+                          },
+                          "securityLabel": {
+                            "type": "string"
+                          },
+                          "depth": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "path": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "steps": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "relationId",
+                                "source",
+                                "target",
+                                "type",
+                                "from",
+                                "to",
+                                "direction",
+                                "validFrom",
+                                "validTo",
+                                "observedAt",
+                                "evidence"
+                              ],
+                              "properties": {
+                                "relationId": {
+                                  "type": "string"
+                                },
+                                "source": {
+                                  "type": "string"
+                                },
+                                "target": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "const": "DEPENDS_ON"
+                                },
+                                "from": {
+                                  "type": "string"
+                                },
+                                "to": {
+                                  "type": "string"
+                                },
+                                "direction": {
+                                  "const": "in"
+                                },
+                                "validFrom": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "validTo": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "observedAt": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "evidence": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "evidenceId",
+                                      "documentId",
+                                      "documentVersion",
+                                      "contentHash"
+                                    ],
+                                    "properties": {
+                                      "evidenceId": {
+                                        "type": "string"
+                                      },
+                                      "documentId": {
+                                        "type": "string"
+                                      },
+                                      "documentVersion": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                      },
+                                      "contentHash": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "edges": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "source",
+                          "target",
+                          "type",
+                          "label",
+                          "confidence",
+                          "status"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "target": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "confidence": {
+                            "type": "number"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "evidenceId": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "truncated": {
+                      "type": "boolean"
+                    },
+                    "truncationReasons": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "node_limit",
+                          "depth_limit",
+                          "relation_scan_limit"
+                        ]
+                      }
+                    },
+                    "eligibilityReason": {
+                      "const": "REGISTERED_INSTANCE_REQUIRED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/problemResponse"
           },
           "404": {
             "$ref": "#/components/responses/problemResponse"
@@ -9160,7 +9466,8 @@
             }
           }
         },
-        "x-source-route": "src/server/app.ts"
+        "x-source-route": "src/server/app.ts",
+        "description": "mode=related 또는 생략은 양방향 관련 대상 탐색입니다. mode=dependency는 검증된 실제 개체의 DEPENDS_ON을 target→source 방향으로 따라 영향 가능 경로와 단계별 근거를 반환합니다. 실제 장애를 확정하지 않습니다. as_of는 현재 유효한 근거 중 관계의 적용 시점을 거르는 조건이며 과거 DB를 복원하지 않습니다. max_nodes는 시작 개체를 포함합니다."
       }
     },
     "/evidence/{id}": {

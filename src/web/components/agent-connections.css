@@ -19,4 +19,8 @@
 .connection-list article p { font-size: 12px; color: var(--ink-soft); }
 .connection-list article small { font-size: 11px; color: var(--ink-muted); }
 .connection-notice { color: #167257; }
+.executor-settings textarea { width: 100%; min-width: 0; resize: vertical; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--surface); color: var(--ink); font: inherit; line-height: 1.6; }
+.executor-settings p { font-size: 13px; color: var(--ink-soft); line-height: 1.7; }
+.executor-settings code, .executor-settings pre { overflow-wrap: anywhere; white-space: pre-wrap; }
+.executor-settings .connection-form + .connection-form { border-top: 1px solid var(--line); padding-top: 20px; }
 @media (max-width: 620px) { .agent-connections { padding: 18px; }.connection-fields { grid-template-columns: 1fr; }.connection-list article { align-items: flex-start; flex-direction: column; } }

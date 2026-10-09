@@ -646,6 +646,7 @@ export function sweepConversationRetention(input: {
     transaction((db) => {
       db.prepare('DELETE FROM session_messages WHERE tenant_id = ? AND session_id = ?').run(input.tenantId, row.id);
       db.prepare('DELETE FROM context_packs WHERE tenant_id = ? AND session_id = ?').run(input.tenantId, row.id);
+      db.prepare('DELETE FROM agent_delegations WHERE task_id IN (SELECT id FROM tasks WHERE tenant_id=? AND session_id=?)').run(input.tenantId, row.id);
       db.prepare('DELETE FROM tasks WHERE tenant_id = ? AND session_id = ?').run(input.tenantId, row.id);
       db.prepare('DELETE FROM tool_calls WHERE tenant_id = ? AND session_id = ?').run(input.tenantId, row.id);
       db.prepare('DELETE FROM agent_runs WHERE tenant_id = ? AND session_id = ?').run(input.tenantId, row.id);

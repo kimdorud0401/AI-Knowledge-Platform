@@ -4,6 +4,13 @@ export interface TaskReport { title: string; summary: string; sections: { headin
 export function buildTaskReport(task: Row): TaskReport {
   const output = task.result || {}, data = output.data || {};
   const report: TaskReport = { title: '작업 결과', summary: String(output.summary || output.detail || output.message || ''), sections: [], evidence: [], warnings: output.warnings || [] };
+  if (data.kind === 'remote_agent_result') {
+    report.title = task.status === 'succeeded' ? '원격 Agent 작업 결과' : '원격 Agent가 보고한 실패';
+    report.sections = (data.artifacts || []).map((artifact: Row) => ({ heading: String(artifact.name), text: String(artifact.content) }));
+    report.sections.push(...(data.receipts || []).map((receipt: Row) => ({ heading: `${receipt.system} · ${receipt.operation}`, text: String(receipt.reference) })));
+    report.evidence = (output.evidence || []).map((source: Row) => ({ id: String(source.evidence_id), title: '원문 근거', quote: String(source.quote || ''), uri: String(source.resource_uri || '') }));
+    return report;
+  }
   if (task.status === 'failed' || task.status === 'cancelled') {
     report.title = task.status === 'cancelled' ? '취소된 작업' : '실패한 작업';
     if (output.code) report.sections.push({ heading: '오류 코드', text: String(output.code) });

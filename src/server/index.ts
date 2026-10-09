@@ -6,6 +6,7 @@ import { recoverDocumentPackJobs } from './document-packs.js';
 import { ensureProjectModel } from './project-model.js';
 import { backfillAutomaticKnowledge } from './automatic-knowledge.js';
 import { recoverTaskQueue } from './task-runtime.js';
+import { recoverDelegations } from './agent-delegation.js';
 
 recoverInterruptedWork();
 recoverDocumentPackJobs();
@@ -13,6 +14,8 @@ await seedIfEmpty();
 backfillAutomaticKnowledge();
 if (config.adapterNames.model === 'codex') ensureProjectModel(config.defaultTenant);
 recoverTaskQueue();
+recoverDelegations();
+setInterval(recoverDelegations, 30000).unref();
 
 const app = createApp();
 app.listen(config.port, () => {

@@ -1367,6 +1367,35 @@ CREATE TABLE IF NOT EXISTS tasks (
   updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS agent_executors (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  owner_id TEXT NOT NULL,
+  connection_id TEXT NOT NULL UNIQUE,
+  profile TEXT NOT NULL,
+  modes_json TEXT NOT NULL,
+  enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+  revision TEXT NOT NULL,
+  last_seen_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_executor_owner ON agent_executors(tenant_id, owner_id, profile);
+CREATE TABLE IF NOT EXISTS agent_delegations (
+  task_id TEXT PRIMARY KEY REFERENCES tasks(id) ON DELETE CASCADE,
+  executor_id TEXT NOT NULL,
+  executor_revision TEXT NOT NULL,
+  mode TEXT NOT NULL CHECK (mode IN ('analysis', 'external_action')),
+  worker_acl TEXT NOT NULL,
+  deadline_at TEXT NOT NULL,
+  claim_hash TEXT,
+  lease_expires_at TEXT,
+  completion_hash TEXT,
+  completed_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_delegation_claim ON agent_delegations(executor_id, claim_hash) WHERE claim_hash IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_delegation_executor ON agent_delegations(executor_id, task_id);
+
 CREATE TABLE IF NOT EXISTS tool_calls (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,

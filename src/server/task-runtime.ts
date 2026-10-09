@@ -16,6 +16,8 @@ export type TaskReplayPolicy = 'read' | 'verified' | 'manual';
 let driver: Driver | undefined;
 let active = 0, scheduled = false;
 const running = new Map<string, Promise<void>>();
+let refreshDelegations: (tenantId: string, taskId?: string) => void = () => {};
+export function bindDelegationRefresh(refresh: typeof refreshDelegations): void { refreshDelegations = refresh; }
 const problem = (code: string, detail: string, status = 500) => ({ type: `https://errors.paikp.local/${code.toLowerCase().replaceAll('_','-')}`, title: 'Task execution failed', status, code, detail });
 export function bindTaskDriver(value: Driver): void { driver = value; }
 function audit(row: Row, action: string, details: Row = {}) {
@@ -42,6 +44,17 @@ export function referencedResourcesVisible(scope: EffectiveScope, value: unknown
   if (Array.isArray(value)) return value.every((child) => referencedResourcesVisible(scope, child, depth + 1));
   if (!value || typeof value !== 'object') return true;
   const row = value as Row;
+  for (const key of ['document_ids','documentIds']) {
+    if (row[key] !== undefined && (!Array.isArray(row[key]) || row[key].some((value: unknown) => typeof value !== 'string' || !documentVisible(scope, value)))) return false;
+  }
+  if (row.delegation_access) {
+    const access = row.delegation_access;
+    const labels = ['public','internal','confidential','restricted'];
+    if (!Array.isArray(access.collection_ids) || !Array.isArray(access.project_ids)
+      || access.collection_ids.some((value: string) => !scope.pushdown.collectionIds.includes(value))
+      || access.project_ids.some((value: string) => !scope.pushdown.projectIds.includes('*') && !scope.pushdown.projectIds.includes(value))
+      || !labels.includes(access.clearance) || labels.indexOf(access.clearance) > labels.indexOf(scope.pushdown.securityLabelMax)) return false;
+  }
   if (typeof row.id === 'string') {
     const document = getDb().prepare('SELECT id FROM documents WHERE tenant_id=? AND id=?').get(scope.tenantId, row.id);
     if (document && !documentVisible(scope, row.id)) return false;
@@ -83,6 +96,7 @@ function ownerCanRead(principal: Principal, row: Row): boolean {
   try { return JSON.parse(row.principal_snapshot_json).principal.agent?.ownerId === principal.principalId; } catch { return false; }
 }
 export function getTaskRecord(principal: Principal, scope: EffectiveScope, taskId: string, sessionId?: string | null): Row {
+  refreshDelegations(scope.tenantId, taskId);
   const row = getDb().prepare('SELECT * FROM tasks WHERE tenant_id=? AND id=?').get(scope.tenantId, taskId) as Row | undefined;
   if (!row || !ownerCanRead(principal, row)) throw new TaskRuntimeError('RESOURCE_NOT_FOUND', '작업을 찾을 수 없습니다.', 404);
   if (row.principal_id === principal.principalId && row.session_id && sessionId !== undefined && sessionId !== row.session_id) throw new TaskRuntimeError('TASK_SESSION_MISMATCH', '작업과 요청 Session이 일치하지 않습니다.', 409);
@@ -95,7 +109,7 @@ export function taskView(row: Row): Row {
     label: String(args.question || args.query || args.title || args.objective || row.tool).slice(0, 180),
     attempts: row.attempts, stage: row.stage, replay_policy: row.replay_policy, retry_of: row.retry_of,
     created_at: row.created_at, updated_at: row.updated_at,
-    can_cancel: row.status === 'queued' || row.status === 'running' && row.replay_policy !== 'manual',
+    can_cancel: row.status === 'queued' || row.status === 'running' && (row.replay_policy !== 'manual' || row.tool === 'agent.delegate'),
     can_retry: ['failed','cancelled'].includes(row.status) && row.replay_policy !== 'manual' };
 }
 export function taskResult(principal: Principal, scope: EffectiveScope, taskId: string, sessionId?: string | null): Row {
@@ -106,6 +120,7 @@ export function taskResult(principal: Principal, scope: EffectiveScope, taskId: 
   return { ...taskView(row), result: output };
 }
 export function listTasks(principal: Principal, scope: EffectiveScope, options: { cursor?: string; limit?: number; status?: string } = {}): Row {
+  refreshDelegations(scope.tenantId);
   const limit = options.limit ?? 20;
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100 || options.status && !['queued','running','succeeded','failed','cancelled'].includes(options.status)) throw new TaskRuntimeError('INVALID_ARGUMENT', '작업 조회 조건을 확인하세요.');
   const fingerprint = sha256(JSON.stringify([scope.aclFingerprint, options.status || '']));
@@ -153,14 +168,15 @@ export function cancelTask(principal: Principal, scope: EffectiveScope, taskId: 
   return transaction((db) => {
     const row = getTaskRecord(principal, scope, taskId, sessionId);
     if (!['queued','running'].includes(row.status)) throw new TaskRuntimeError('TASK_STATE_INVALID', '대기 또는 실행 중인 작업만 취소할 수 있습니다.', 409);
-    if (row.status === 'running' && row.replay_policy === 'manual') throw new TaskRuntimeError('TASK_COMMIT_IN_PROGRESS', '이미 변경 작업이 시작되었습니다. 실행 결과를 먼저 확인하세요.', 409);
+    if (row.status === 'running' && row.replay_policy === 'manual' && row.tool !== 'agent.delegate') throw new TaskRuntimeError('TASK_COMMIT_IN_PROGRESS', '이미 변경 작업이 시작되었습니다. 실행 결과를 먼저 확인하세요.', 409);
     if (row.replay_policy === 'verified') {
       const key = JSON.parse(row.args_json).request_key;
       const applied = db.prepare("SELECT 1 FROM knowledge_changes WHERE tenant_id=? AND requested_by=? AND request_key=? AND status='applied'").get(scope.tenantId, row.principal_id, key);
       if (applied) throw new TaskRuntimeError('TASK_ALREADY_COMMITTED', '지식 변경이 이미 반영되었습니다. 변경 이력에서 복구하세요.', 409);
     }
     db.prepare("UPDATE tasks SET status='cancelled',stage='cancelled',result_json=?,updated_at=? WHERE id=?")
-      .run(JSON.stringify(problem('TASK_CANCELLED', '작업이 취소되었습니다.', 409)), nowIso(), taskId);
+      .run(JSON.stringify(problem('TASK_CANCELLED', row.tool === 'agent.delegate' && row.status === 'running'
+        ? '위임을 취소했습니다. Agent의 후속 결과는 받지 않습니다. 이미 실행한 외부 변경은 실행기에서 확인하세요.' : '작업이 취소되었습니다.', 409)), nowIso(), taskId);
     audit(row, 'task.cancel'); return taskView(db.prepare('SELECT * FROM tasks WHERE id=?').get(taskId) as Row);
   });
 }
@@ -213,7 +229,7 @@ export function wakeTaskQueue(): void {
   setImmediate(() => {
     scheduled = false;
     while (active < 4) {
-      const row = getDb().prepare("SELECT * FROM tasks WHERE status='queued' AND principal_snapshot_json IS NOT NULL ORDER BY created_at,id LIMIT 1").get() as Row | undefined;
+      const row = getDb().prepare("SELECT * FROM tasks WHERE status='queued' AND tool!='agent.delegate' AND principal_snapshot_json IS NOT NULL ORDER BY created_at,id LIMIT 1").get() as Row | undefined;
       if (!row) break;
       active++;
       const promise = execute(row).finally(() => { active--; running.delete(row.id); wakeTaskQueue(); });
@@ -225,7 +241,7 @@ export function wakeTaskQueue(): void {
 /** Startup only. Preserve every attempt and never replay an uncertain external mutation. */
 export function recoverTaskQueue(): void {
   transaction((db) => {
-    const rows = db.prepare("SELECT * FROM tasks WHERE status IN ('queued','running') AND principal_snapshot_json IS NOT NULL").all() as Row[];
+    const rows = db.prepare("SELECT * FROM tasks WHERE status IN ('queued','running') AND tool!='agent.delegate' AND principal_snapshot_json IS NOT NULL").all() as Row[];
     for (const row of rows) {
       try {
         if (config.authMode === 'oidc' || row.attempts >= 3 || row.status === 'running' && row.replay_policy === 'manual') throw new TaskRuntimeError('PROCESS_INTERRUPTED', '실행 결과와 현재 인증을 확인한 뒤 재시도하세요.');

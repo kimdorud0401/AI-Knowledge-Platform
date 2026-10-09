@@ -206,4 +206,18 @@
 - 후속 변경은 전용 서버 18개를 포함한 **10개 파일 84개 관련 검사**로 검증했다(`output/structured-history-final-tests.log`). 제품·평가 타입 검사와 빌드도 다시 통과했다(`output/structured-history-final-build.log`). 새 화면은 DOM 동작 검사를 통과했으며 실브라우저 검수를 대신하지 않는다. 기존 `.github/workflows/ci.yml`, 루트 `package-lock.json` 변경은 이 작업에 포함하지 않았다.
 - 범용 의미 검증 전체가 완료된 것은 아니다. 현재 경로는 검토된 문장 형식과 완전한 원문 일치 범위이며 자유로운 재서술·모든 의미 모순·수식/조건 추론은 보류한다. 기본 자료 병합/검증 자동 게시, 연결기 권한 이관, 외부 실행기, 원격 HTTPS 클라이언트/실브라우저 검증과 운영 배포도 남아 있다. 등록 SSH 키 인증 실패로 배포 연결을 확보하지 못한 상태를 유지한다.
 
-화면 증거는 저장소에서 제외되는 `output/document-versions-v3-desktop.png`, `output/document-versions-mobile.png`, `output/agent-connection-issued.png`, `output/agent-connection-revoked.png`에 저장했다.
+### 원격 Agent 작업 위임과 실제 프로세스 실행 (2026-10-09)
+
+- 미연결 오류로 끝나던 `agent.delegate`에 소유자가 등록한 원격 실행기의 작업 수신 경로를 연결했다. 로컬 계정의 Agent 연결, 실행기 프로필·모드·revision, 현재 권한을 결합한다. 다른 소유자나 더 넓은 자료 범위의 실행기로 위임하지 않는다. 실행기 준비 상태 조회와 HTTP/MCP 계약을 추가했고 관리자·curator 런타임 도구는 76개다. 기준선 84개 목록은 유지한다.
+- `analysis`는 조사·결과물 작성, `external_action`은 실행기별 명시적 허용과 기존 작업별 승인으로 분리한다. 외부 변경 승인에는 실행기 ID와 설정 revision도 포함한다. Agent는 실행기를 등록하거나 승인 결정을 내리지 못한다. 같은 요청 키 재제출은 승인 사용 후에도 기존 작업을 반환한다.
+- 작업 수신 키의 해시와 60초 실행 수신 권한, 15초 진행 보고, 기본 1시간/최대 24시간 수명을 저장한다. 서버 재시작 후 유효한 작업은 유지하되 취소·권한 회수·실행기 설정 변경·만료 후의 결과는 거절한다. 결과가 불확실한 작업을 자동 재배정하거나 `task.retry`로 실행하지 않는다. 취소는 이미 발생한 외부 변경을 되돌렸다는 뜻이 아니다.
+- `scripts/remote-agent-worker.mjs`는 사용자가 설정한 실행 파일에 작업 JSON을 표준 입력으로 전달하고 결과 JSON을 수집한다. 명령과 인자는 작업 입력으로 선택하지 않는다. 회전한 자격 증명과 실행 전 상태를 파일에 저장하고, 실행 중 중단된 기록이 있으면 명령을 다시 실행하지 않는다. 완료 응답을 못 받은 경우 저장된 결과만 재전송한다. 어댑터는 별도로 설치·설정한 신뢰된 프로그램이며 외부 도구 권한을 스스로 제한해야 한다.
+- 원격 결과는 `agent_reported`로 기록하며 텍스트·Markdown·JSON 결과물, 참조 근거, 외부 작업 영수증과 화면/다운로드를 연결한다. 결과 수신으로 지식을 게시하지 않는다. 실제 작업 중 제출한 `knowledge.propose_change`가 기존 근거 검증을 통과해 자동 반영되는 회귀도 포함했다. 원격 서비스별 외부 변경의 독립 검증은 아직 구현한 것으로 간주하지 않는다.
+- 서버 12개·화면 4개 신규 검사에 중복 제출/응답 유실, 토큰 갱신, 다른 연결의 위조, 취소와 늦은 결과, 권한/설정 변경, 수신 만료, 승인 결합, 현재 근거 ACL, 불변 결과, 실제 HTTP 서버와 독립된 Node 작업기 프로세스의 실행·재시작을 포함했다. 초기 관련 **5개 파일 31개 통과**(`output/agent-delegation-integration.log`).
+- 전체 첫 실행은 457개 통과, 접근성 이름 검사 1개 실패, NFR-029 측정 잡음 1개 보류였다(`output/remote-delegation-full-tests.log`, `.json`). 체크박스 이름을 명시하고 접근성·화면·NFR-029 **8개 검사 모두 통과**했다(`output/remote-delegation-followup.log`).
+- BrowserOS neo 도구와 연결된 CUA 브라우저가 없어 Playwright CLI의 독립 Edge 브라우저로 검수했다. 별도 검수용 DB에서 로그인→실행기 등록→작업 제출→독립 작업기 실행→결과 조회→Markdown 다운로드→실행기 비활성화를 실행했다. 브라우저에서 발견한 HTML pattern의 `v` 정규식 오류도 수정하고, 최종 새로고침 후 콘솔 오류 0건과 390px 폭의 가로 넘침 없음, 데스크톱/모바일 결과 표시를 확인했다. 검수용 서버와 브라우저는 종료했다.
+- 최종 전체 **81개 파일 459개 검사 모두 통과**했다(`output/remote-delegation-final-tests.log`, `.json`, 생략 없음). 실제 한국어/영어 이미지와 스캔 PDF OCR 및 NFR-029를 포함한다. 제품/평가 타입 검사와 Vite 빌드도 통과했다(`output/remote-delegation-build.log`, 화면 수정 후 `output/remote-delegation-final-vite.log`).
+- 2026-10-09 재확인에서 운영 `root@46.250.249.9` SSH는 `Permission denied (publickey,password)`로 거절되었다. 로컬 Docker `desktop-linux` 엔진 파이프도 없어 컨테이너 빌드는 검증하지 못했다. 운영 데이터·서비스는 변경하지 않았으며 운영 배포 및 서로 독립적인 실제 Agent 제품의 원격 HTTPS 검증은 미완료다.
+- Workflow DSL 비동기 단계 연결, 일반 의미 검증, 기본 자료 사용자 변경 병합/검증 자동 게시, 연결기 권한 이관과 구성 요소 전체 설정 등 기존 전체 완료 조건은 유지한다. `.github/workflows/ci.yml`과 루트 `package-lock.json`의 기존 변경은 이 작업에 포함하지 않는다.
+
+화면 증거는 저장소에서 제외되는 `output/document-versions-v3-desktop.png`, `output/document-versions-mobile.png`, `output/agent-connection-issued.png`, `output/agent-connection-revoked.png`와 `output/playwright/delegation-result-panel.png`, `output/playwright/delegation-result-mobile.png`, `output/playwright/delegation-executor-mobile.png`에 저장했다.

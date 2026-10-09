@@ -1,4 +1,5 @@
 import { assertTenantActive } from './tenant-access.js';
+import { existingDelegation, listExecutors, prepareDelegation, refreshDelegations, submitDelegation } from './agent-delegation.js';
 import { AgentAuthError, agentToolAllowed, assertAgentActive } from './agent-auth.js';
 import { getKnowledgeChange, getKnowledgeChangeTarget, KnowledgeChangeError, submitKnowledgeChange } from './knowledge-changes.js';
 import { FactVerificationError } from './fact-verifier.js';
@@ -159,7 +160,19 @@ const knowledgeChangeTools: ToolDefinition[] = [
   { ...gatewayTool('document.get_source', '원문 버전의 출처·생성 주체·해시·신뢰 검토 기록을 조회합니다.', 'R1', { document_id: { type: 'string' }, version: { type: 'integer', minimum: 1 }, session_id: sessionProperty }, ['document_id']),
     phase: 'MVP', category: 'Document & Evidence', required_scopes: ['document.read'] },
 ];
-const registeredTools = [...catalog.tools, ...gatewayTools, ...knowledgeChangeTools];
+// The baseline catalog remains an inventory; this runtime contract binds a real, owner-registered executor.
+const delegationTool = { ...catalog.tools.find((tool) => tool.name === 'agent.delegate')!, version: '1.1.0',
+  description: '등록한 원격 실행기에 영속 작업을 위임합니다. analysis는 읽기·결과물 작성, external_action은 실행 승인이 필요합니다. 결과를 지식으로 게시하려면 별도 근거 검증을 통과해야 합니다.',
+  inputSchema: { $schema: 'https://json-schema.org/draft/2020-12/schema', type: 'object', additionalProperties: false,
+    properties: { target_profile: { type: 'string', minLength: 1, maxLength: 80 }, objective: { type: 'string', minLength: 1, maxLength: 16000 },
+      executor_id: { type: 'string', minLength: 1 }, executor_revision: { type: 'string', minLength: 1 },
+      mode: { enum: ['analysis','external_action'], default: 'external_action' }, inputs: { type: 'object' }, constraints: { type: 'object' },
+      expected_outputs: { type: 'array', maxItems: 20, items: { type: 'string', maxLength: 1000 } }, context_pack_id: { type: 'string' },
+      timeout_seconds: { type: 'integer', minimum: 60, maximum: 86400 }, request_key: { type: 'string', minLength: 8, maxLength: 128 }, session_id: sessionProperty },
+    required: ['target_profile','objective','request_key'] } };
+const executorTool = { ...gatewayTool('agent.list_executors', '같은 소유자에게 등록된 원격 실행기와 허용 모드·현재 연결 상태를 조회합니다.', 'R1', { session_id: sessionProperty }),
+  phase: 'MVP', required_scopes: ['agent.read'] };
+const registeredTools = [...catalog.tools.filter((tool) => tool.name !== 'agent.delegate'), delegationTool, executorTool, ...gatewayTools, ...knowledgeChangeTools];
 const ajv = new Ajv2020({ strict: false, validateFormats: false, allErrors: true, validateSchema: false });
 const validators = new Map<string, ReturnType<typeof ajv.compile>>();
 for (const tool of registeredTools) {
@@ -298,6 +311,7 @@ function visibleCoreTools(principal: Principal, sessionId?: string | null): Tool
     if (!agentToolAllowed(principal, tool)) return false;
     if (['knowledge.propose_change', 'knowledge.get_change_target'].includes(tool.name) && !principal.roles.some((role) => ['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role))) return false;
     if (riskRank[tool.risk_level] > maxRisk) return false;
+    if (tool.name === 'agent.delegate') return orchestrationAllowed;
     if (gatewayToolNames.has(tool.name)) return orchestrationAllowed;
     if (profile === 'knowledge-orchestrator') {
       if (hermesGrowthTools.has(tool.name) || tool.name === 'workflow.plan') return true;
@@ -522,17 +536,9 @@ function assertRunAcceptsWork(scope: EffectiveScope, runId: string, sessionId: s
   }
 }
 
-function scheduleDelegationTask(taskId: string, delegation: JsonRecord, scope: EffectiveScope): void {
-  // There is no registered delegation runner. Persist a truthful terminal result.
-  const output = { status: 'failed', code: 'AGENT_RUNTIME_UNAVAILABLE', message: 'No delegation executor is configured.' };
-  getDb().prepare(`UPDATE tasks SET status = 'failed', stage = 'failed', progress = 100, result_json = ?, updated_at = ? WHERE tenant_id = ? AND id = ? AND status = 'queued'`)
-    .run(JSON.stringify(output), nowIso(), scope.tenantId, taskId);
-  appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'task.complete', resourceType: 'task', resourceId: taskId,
-    decision: 'error', correlationId: taskId, details: { tool: 'agent.delegate', status: 'failed', code: output.code, runId: delegation.run_id || null } });
-}
-
 function runStatusData(scope: EffectiveScope, runId: string, sessionId?: string | null): JsonRecord {
   const run = agentRun(scope, runId, sessionId);
+  refreshDelegations(scope.tenantId);
   const toolCalls = (getDb().prepare(`SELECT id, tool_name, status, policy_decision, result_json, created_at, updated_at
     FROM tool_calls WHERE tenant_id = ? AND run_id = ? ORDER BY created_at, id`).all(scope.tenantId, runId) as JsonRecord[])
     .map((call) => ({ ...call, invocation_id: call.id, result: referencedResourcesVisible(scope, storedJson(call.result_json)) ? storedJson(call.result_json) : null, result_json: undefined }));
@@ -926,7 +932,7 @@ async function executeTool(
       const toolName = String(args.tool || args.tool_name || '').trim();
       if (!toolName) throw new ToolError('INVALID_ARGUMENT', 'tool 또는 tool_name이 필요합니다.');
       const submittedTool = visibleTools(principal, metadata.sessionId).find((entry) => entry.name === toolName);
-      if (gatewayToolNames.has(submittedTool?.core_tool || submittedTool?.name || toolName)) {
+      if (gatewayToolNames.has(submittedTool?.core_tool || submittedTool?.name || toolName) || (submittedTool?.core_tool || toolName) === 'agent.delegate') {
         throw new ToolError('TASK_TARGET_INVALID', 'Gateway orchestration Tool은 비동기 Task 대상으로 제출할 수 없습니다.', 400, 'Invalid task target');
       }
       const nestedArgs = args.args ?? args.arguments ?? {};
@@ -1086,39 +1092,15 @@ async function executeTool(
       const task = getTaskRecord(principal, scope, String(args.task_id || args.workflow_instance_id || ''), metadata.sessionId);
       return result('요청한 작업의 저장된 실행 상태입니다.', taskView(task), invocationId);
     }
+    case 'agent.list_executors': return result('사용 가능한 원격 실행기입니다.', listExecutors(principal), invocationId);
     case 'agent.delegate': {
-      const taskId = id('tsk');
-      const createdAt = nowIso();
-      const delegation = {
-        delegation_id: taskId,
-        task_id: taskId,
-        target_profile: args.target_profile,
-        objective: args.objective,
-        expected_outputs: args.expected_outputs || [],
-        run_id: metadata.runId || null,
-        created_at: createdAt,
-      };
-      db.prepare(`INSERT INTO tasks
-        (id, tenant_id, principal_id, session_id, run_id, tool, args_json, status, progress, result_json, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, 'agent.delegate', ?, 'queued', 0, NULL, ?, ?)`)
-        .run(taskId, scope.tenantId, scope.principalId, metadata.sessionId, metadata.runId || null, JSON.stringify(args), createdAt, createdAt);
-      appendAudit({
-        tenantId: scope.tenantId,
-        principalId: scope.principalId,
-        action: 'task.submit',
-        resourceType: 'task',
-        resourceId: taskId,
-        correlationId: invocationId,
-        details: { tool: 'agent.delegate', runId: metadata.runId || null, targetProfile: args.target_profile },
-      });
-      scheduleDelegationTask(taskId, delegation, scope);
-      return result('Agent 위임 실행기가 연결되지 않아 작업을 실행하지 못했습니다.', {
-        ...delegation, status: 'failed', progress: 100, code: 'AGENT_RUNTIME_UNAVAILABLE',
-      }, invocationId, { status: 'failed', taskId });
+      const task = submitDelegation(principal, scope, args, metadata.sessionId, metadata.runId);
+      return result('원격 Agent 작업을 등록했습니다.', task, invocationId, { status: String(task.status), taskId: String(task.task_id) });
     }
     case 'agent.get_capabilities':
       return result('현재 Profile에 노출된 Tool과 제한입니다.', {
         profile: metadata.profile,
+        executors: listExecutors(principal),
         tools: visibleTools(principal, metadata.sessionId).map((tool) => ({ name: tool.name, risk: tool.risk_level, version: tool.version })),
         limits: { concurrent_tool_calls: 4, context_packs_per_session: 10, session_minutes: 60 },
       }, invocationId);
@@ -1200,9 +1182,11 @@ export async function callTool(name: string, args: JsonRecord, principal: Princi
     : argumentMetadata.run_id != null ? String(argumentMetadata.run_id) : undefined;
   const targetsExistingRun = coreToolName === 'run.status' || coreToolName === 'run.complete';
   const associatedRunId = targetsExistingRun ? undefined : extractedRunId;
-  const requiresApproval = riskRank[tool.risk_level] >= 3 && coreToolName !== 'ontology.apply_change';
+  const mergedArgs = mergePresetArguments(args, tool.preset_arguments || {});
+  const requiresApproval = riskRank[tool.risk_level] >= 3 && coreToolName !== 'ontology.apply_change'
+    && !(coreToolName === 'agent.delegate' && mergedArgs.mode === 'analysis');
   const approvalId = requiresApproval && args.approval_id ? String(args.approval_id) : undefined;
-  const executionArgs = mergePresetArguments(args, tool.preset_arguments || {});
+  const executionArgs = mergedArgs;
   delete executionArgs.metadata;
   delete executionArgs._meta;
   if (!targetsExistingRun) delete executionArgs.run_id;
@@ -1216,6 +1200,14 @@ export async function callTool(name: string, args: JsonRecord, principal: Princi
     : executionArgs;
   if (validator && !validator(validationArgs)) {
     throw new ToolError('INVALID_ARGUMENT', validator.errors?.map((error: ErrorObject) => `${error.instancePath || '/'} ${error.message}`).join('; ') || '입력 Schema를 확인하세요.');
+  }
+  if (coreToolName === 'agent.delegate') {
+    try {
+      prepareDelegation(principal, scope, executionArgs);
+      const existing = existingDelegation(principal, scope, executionArgs, sessionId, associatedRunId);
+      if (existing) return result('이미 등록한 원격 Agent 작업입니다.', existing, id('inv'), { status: String(existing.status), taskId: String(existing.task_id) });
+    }
+    catch (error) { if (error instanceof TaskRuntimeError || error instanceof AgentAuthError) throw new ToolError(error.code, error.message, error.status); throw error; }
   }
   const operations = logicalOperations(coreToolName, scope.tenantId, executionArgs);
   const modelIds = operations.flatMap((operation) => operation.modelId ? [operation.modelId] : []);

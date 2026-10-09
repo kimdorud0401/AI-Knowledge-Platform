@@ -15806,6 +15806,849 @@
           }
         }
       }
+    },
+    "/agent-executors": {
+      "get": {
+        "operationId": "listRemoteAgentExecutors",
+        "summary": "Discover this owner’s executors and recent readiness (local account mode only)",
+        "responses": {
+          "200": {
+            "description": "Owner-scoped registry; ready means a claim or heartbeat was received in the last 90 seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "supported": {
+                      "type": "boolean"
+                    },
+                    "executors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AgentExecutor"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "registerRemoteAgentExecutor",
+        "summary": "Register an owned Agent connection as a pull worker (human, curator, same origin)",
+        "security": [
+          {
+            "localSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "connection_id": {
+                    "type": "string"
+                  },
+                  "profile": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]*$",
+                    "maxLength": 80
+                  },
+                  "modes": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 2,
+                    "items": {
+                      "enum": [
+                        "analysis",
+                        "external_action"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "connection_id",
+                  "profile"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registered executor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentExecutor"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent-executors/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "patch": {
+        "operationId": "updateRemoteAgentExecutor",
+        "summary": "Enable or disable an owned executor using its current revision (human session only)",
+        "security": [
+          {
+            "localSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "revision": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "revision"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated executor; pending and running jobs with the old revision are stopped.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentExecutor"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent-delegations": {
+      "post": {
+        "operationId": "submitRemoteAgentDelegation",
+        "summary": "Delegate through the same policy, approval and task contract as agent.delegate",
+        "description": "A repeated request key reads the existing task, including after the execution approval is consumed. A changed payload conflicts. The worker scope must be contained within the requester scope. Knowledge publication always requires the separate fact gate.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentDelegateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Execution approval required; no job dispatched",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object"
+                    },
+                    "invocation_id": {
+                      "type": "string"
+                    },
+                    "task_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Persisted delegation receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object"
+                    },
+                    "invocation_id": {
+                      "type": "string"
+                    },
+                    "task_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent-executors/{id}/claim": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "claimRemoteAgentDelegation",
+        "summary": "Claim one waiting job, or replay a previous claim receipt",
+        "security": [
+          {
+            "agentBearer": []
+          }
+        ],
+        "description": "Requires the access token of the executor’s exact registered connection and tasks:execute. Other connections and human sessions cannot act as this worker. Cancelled, expired and revoked work cannot commit a result. Completion does not publish knowledge or independently verify external side effects.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DelegationClaimRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Task assignment, terminal receipt, or task:null when idle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent-executors/{id}/heartbeat": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "heartbeatRemoteAgentDelegation",
+        "summary": "Renew a running claim for 60 seconds within the job deadline",
+        "security": [
+          {
+            "agentBearer": []
+          }
+        ],
+        "description": "Requires the access token of the executor’s exact registered connection and tasks:execute. Other connections and human sessions cannot act as this worker. Cancelled, expired and revoked work cannot commit a result. Completion does not publish knowledge or independently verify external side effects.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DelegationHeartbeatRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Claim/result acknowledgement",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent-executors/{id}/complete": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "completeRemoteAgentDelegation",
+        "summary": "Submit immutable, idempotent Agent-reported artifacts and evidence",
+        "security": [
+          {
+            "agentBearer": []
+          }
+        ],
+        "description": "Requires the access token of the executor’s exact registered connection and tasks:execute. Other connections and human sessions cannot act as this worker. Cancelled, expired and revoked work cannot commit a result. Completion does not publish knowledge or independently verify external side effects.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DelegationCompleteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Claim/result acknowledgement",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Invalid input, credential, scope, worker state or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -17255,6 +18098,293 @@
             "type": "boolean"
           }
         }
+      },
+      "AgentExecutor": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "connection_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          },
+          "modes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "items": {
+              "enum": [
+                "analysis",
+                "external_action"
+              ]
+            }
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "ready",
+              "offline",
+              "disabled",
+              "unavailable"
+            ]
+          },
+          "last_seen_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lease_seconds": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "connection_id",
+          "name",
+          "profile",
+          "modes",
+          "enabled",
+          "revision",
+          "state",
+          "last_seen_at",
+          "lease_seconds",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "AgentDelegateInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "target_profile": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "objective": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16000
+          },
+          "executor_id": {
+            "type": "string"
+          },
+          "executor_revision": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "analysis",
+              "external_action"
+            ],
+            "default": "external_action",
+            "description": "analysis is read-only artifact preparation. external_action requires an enabled mode, exact executor id/revision and a separately approved execution."
+          },
+          "request_key": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          },
+          "inputs": {
+            "type": "object"
+          },
+          "constraints": {
+            "type": "object"
+          },
+          "expected_outputs": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 1000
+            }
+          },
+          "context_pack_id": {
+            "type": "string"
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 86400,
+            "default": 3600
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "run_id": {
+            "type": "string"
+          },
+          "approval_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_profile",
+          "objective",
+          "request_key"
+        ]
+      },
+      "RemoteAgentResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "outcome": {
+            "enum": [
+              "succeeded",
+              "failed"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16000
+          },
+          "artifacts": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "media_type": {
+                  "enum": [
+                    "text/plain",
+                    "text/markdown",
+                    "application/json"
+                  ]
+                },
+                "content": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500000
+                }
+              },
+              "required": [
+                "name",
+                "media_type",
+                "content"
+              ]
+            }
+          },
+          "evidence_ids": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string"
+            }
+          },
+          "receipts": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "system": {
+                  "type": "string"
+                },
+                "operation": {
+                  "type": "string"
+                },
+                "reference": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "system",
+                "operation",
+                "reference"
+              ]
+            }
+          }
+        },
+        "required": [
+          "outcome",
+          "summary"
+        ]
+      },
+      "DelegationClaimRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "claim_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{32,128}$",
+            "description": "Fresh random request key generated by the worker; reuse exactly for network retries of this claim. Stored only as a hash."
+          }
+        },
+        "required": [
+          "claim_key"
+        ]
+      },
+      "DelegationHeartbeatRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "claim_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{32,128}$",
+            "description": "Fresh random request key generated by the worker; reuse exactly for network retries of this claim. Stored only as a hash."
+          },
+          "task_id": {
+            "type": "string"
+          },
+          "progress": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 99
+          }
+        },
+        "required": [
+          "claim_key",
+          "task_id"
+        ]
+      },
+      "DelegationCompleteRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "claim_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{32,128}$",
+            "description": "Fresh random request key generated by the worker; reuse exactly for network retries of this claim. Stored only as a hash."
+          },
+          "task_id": {
+            "type": "string"
+          },
+          "result": {
+            "$ref": "#/components/schemas/RemoteAgentResult"
+          }
+        },
+        "required": [
+          "claim_key",
+          "task_id",
+          "result"
+        ]
       }
     }
   }

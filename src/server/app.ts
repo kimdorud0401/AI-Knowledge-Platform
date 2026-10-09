@@ -6,6 +6,7 @@ import { registerPortalAuth } from './portal-auth.js';
 import { context, featureFlagScope, problem, type RequestContext } from './http/context.js';
 import { registerMcpRoutes } from './routes/mcp.js';
 import { registerAgentConnectionRoutes, registerAgentPublicRoutes } from './routes/agent-auth.js';
+import { registerAgentDelegationRoutes } from './routes/agent-delegation.js';
 import { registerKnowledgeChangeRoutes } from './routes/knowledge-changes.js';
 import { registerTaskRoutes } from './routes/tasks.js';
 import { registerReviewQueueRoutes } from './routes/review-queue.js';
@@ -541,6 +542,7 @@ export function createApp() {
     next();
   });
   registerAgentConnectionRoutes(app);
+  registerAgentDelegationRoutes(app);
   registerKnowledgeChangeRoutes(app);
   registerTaskRoutes(app);
   registerReviewQueueRoutes(app);

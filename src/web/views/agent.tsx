@@ -6,6 +6,7 @@ import type { Json } from '../types';
 
 import { useResource } from '../use-resource';
 import { AgentConnections } from '../components/agent-connections';
+import { AgentExecutors } from '../components/agent-executors';
 import { KnowledgeChangeHistory } from '../components/knowledge-change-history';
 
 const loadCatalog = async (signal: AbortSignal) => {
@@ -43,6 +44,7 @@ export function AgentView({ ontologyPacks = [] }: { ontologyPacks?: OntologyPack
   return <div className="page agent-page"><PageHeading eyebrow="MCP 2025-11-25" title="Agent Gateway" description="에이전트가 사용할 검색 도구를 확인하고 작업 목표에 맞는 근거 묶음을 만듭니다." actions={<RefreshButton onClick={reload} loading={catalogLoading} disabled={loading} />} />
     {error && <ErrorNotice message={error} />}{catalogError && <ErrorNotice message={catalogError} onRetry={reload} />}{catalogLoading && <Loading label="에이전트와 도구 목록을 불러오고 있습니다" />}
     <AgentConnections />
+    <AgentExecutors />
     <KnowledgeChangeHistory />
     <section className="gateway-map"><div><span><UserRound size={20} /></span><b>Principal</b><small>OIDC · Scope</small></div><ChevronRight /><div><span><Braces size={20} /></span><b>MCP Gateway</b><small>Schema · Session</small></div><ChevronRight /><div><span><ShieldCheck size={20} /></span><b>Policy</b><small>Risk · Approval</small></div><ChevronRight /><div><span><Database size={20} /></span><b>Knowledge Engine</b><small>Evidence · Graph</small></div></section>
     <section className="registry-strip"><div><small>등록 Agent</small><b>{agents.length}</b><span>{agents[0]?.profile || '—'}</span></div><div><small>Local models</small><b>{models.length}</b><span>{models.map((model: Json) => model.kind).join(' · ')}</span></div><div><small>Model health</small><b>{models.filter((model: Json) => model.health === 'healthy').length}/{models.length}</b><span>모델 연결 상태</span></div><div><small>Session policy</small><b>4 / 10</b><span>동시 Tool / Pack</span></div></section>

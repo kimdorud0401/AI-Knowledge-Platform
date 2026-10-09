@@ -191,3 +191,86 @@ npm.cmd run verify:agent -- "Atlas 주요 위험"
 서버 재시작 시 조회 작업은 현재 권한을 다시 확인한 뒤 재개한다. 검증 지식 변경은 같은 제안 키로 중복 반영을 방지한다. 이미 시작한 일반 변경 작업은 결과가 불확실하므로 자동 재실행하지 않고 `PROCESS_INTERRUPTED`를 기록한다. OIDC 작업은 재시작 후 새 인증으로 다시 제출한다. 회수·만료된 Agent 자격 증명이나 바뀐 권한으로 작업을 계속하지 않는다. 저장 결과 조회 시 원문 접근 권한을 다시 검사한다.
 
 조회 작업은 진행 중 취소할 수 있다. 검증 작업은 반영 직전 취소 상태를 확인하며 이미 반영된 변경은 변경 이력에서 복구한다. 일반 변경 작업은 실행 시작 후 취소·자동 재시도를 제공하지 않는다. `stage=awaiting_approval`은 도구가 승인 요청을 만들었다는 의미다. 외부 작업이 실행됐다는 뜻이 아니다. 연결되지 않은 Agent 위임 실행기는 `AGENT_RUNTIME_UNAVAILABLE` 실패로 표시한다.
+
+## 원격 Agent 실행기와 작업 위임
+
+플랫폼에 접속하는 Agent 자격 증명과 플랫폼의 작업을 받아 처리하는 실행기는 별도로 등록한다. 현재 실행기 등록은 `local` 인증 계정에 제공한다. Agent Gateway에서 `tasks:execute`가 있는 연결을 발급하고 ‘실행기 설정’을 열어 해당 연결과 프로필을 등록한다. `POST /api/v1/agent-executors`도 같은 기능이며, 로그인한 소유자의 지식 관리 권한과 같은 출처의 요청이 필요하다. Agent가 자기 자신을 실행기로 등록하거나 다른 계정의 연결을 가져올 수 없다.
+
+`GET /api/v1/agent-executors` 또는 MCP `agent.list_executors`로 ID, 프로필, `revision`, 허용 모드와 접속 상태를 조회한다. `ready`는 최근 90초 안에 작업 수신 요청이나 진행 보고가 있었다는 뜻이며 `offline` 실행기에도 대기 작업을 등록할 수 있다. 같은 프로필의 실행기가 여러 개면 `executor_id`가 필요하다. 요청자보다 자료 컬렉션·프로젝트·보안 등급이 넓은 실행기로는 위임할 수 없다. 연결 범위를 좁혀 별도 실행기를 등록한다.
+
+`agent.delegate` 또는 `POST /api/v1/agent-delegations`의 입력:
+
+```json
+{
+  "target_profile": "research",
+  "executor_id": "<등록 결과의 id>",
+  "executor_revision": "<등록 결과의 revision>",
+  "mode": "analysis",
+  "objective": "두 원문을 비교하고 근거가 연결된 조사 결과를 작성한다.",
+  "inputs": {"document_id": "<읽을 수 있는 문서 ID>"},
+  "expected_outputs": ["비교 보고서"],
+  "timeout_seconds": 3600,
+  "request_key": "remote-research-0001"
+}
+```
+
+`analysis`는 조사와 결과물 작성을 위한 모드다. `external_action`은 실행기 등록 시 명시적으로 허용해야 하고 요청마다 기존 실행 승인 절차를 거친다. 외부 변경 요청에는 정확한 `executor_id`와 `executor_revision`이 필요하다. 승인자는 요청자와 다른 사람이어야 하며, 개인 계정에서는 Agent가 요청하고 소유자가 웹에서 승인할 수 있다. Agent는 승인 결정을 내리지 못한다. 승인 ID를 원래 입력에 넣어 다시 호출하면 작업을 등록한다. `mode`를 생략하면 외부 변경으로 판단하므로 읽기 작업은 `analysis`를 명시한다.
+
+작업 내용·실행기·권한은 저장 시와 수신/진행/완료 시 다시 검사한다. 같은 `request_key`와 입력의 재요청은 기존 작업을 반환하며, 실행 승인이 이미 사용된 후에도 중복 작업을 만들지 않는다. 키가 같은데 내용이 달라지면 409다. `agent.delegate` 자체가 영속 작업이므로 `task.submit` 안에 중첩하지 않는다. 상태·결과·내보내기·취소는 기존 작업 API와 화면에서 확인한다. `session_id`, 실행 메타데이터의 `run_id`, 현재 유효한 `context_pack_id`도 지원한다.
+
+### 원격 작업 수신 프로그램
+
+원격 컴퓨터에서 [remote-agent-worker.mjs](../scripts/remote-agent-worker.mjs)를 실행한다. Node.js 24와 실제 작업을 처리할 Agent 어댑터가 필요하다. 어댑터는 사용자가 설정한 실행 파일이며, 작업 요청 안의 문자열로 실행 파일을 바꾸지 않는다. 모드에 따른 외부 도구 권한과 작업 환경의 제한은 이 신뢰된 어댑터에서도 적용해야 한다. 이 프로그램 자체가 외부 Agent 프로그램의 샌드박스는 아니다.
+
+설정 예시 `worker.json`:
+
+```json
+{
+  "server_url": "https://knowledge.example",
+  "executor_id": "<등록 결과의 실행기 ID>",
+  "credentials_file": "private/agent-credentials.json",
+  "state_file": "private/worker-state.json",
+  "command": ["node", "my-agent-adapter.mjs"]
+}
+```
+
+`credentials_file`에는 발급된 `access_token`, `refresh_token`, `access_expires_at`을 JSON으로 저장한다. 이 파일과 상태/결과 파일은 작업기 계정만 읽을 수 있는 디렉터리에 둔다. 접근 토큰은 프로그램이 갱신하고 새 토큰 두 개를 원자적으로 저장한다. 어댑터는 환경변수 `PAIKP_AGENT_CREDENTIALS_FILE`이 가리키는 파일에서 현재 접근 토큰을 읽을 수 있다. **갱신 토큰은 작업 수신 프로그램만 사용한다.** 두 프로세스가 동시에 갱신하면 토큰 재사용 탐지로 연결이 회수될 수 있다. `PAIKP_AGENT_SERVER_URL`에는 플랫폼 주소가 전달된다.
+
+```sh
+node scripts/remote-agent-worker.mjs --config worker.json
+# 대기 작업 하나만 처리하거나, 대기 작업이 없으면 종료
+node scripts/remote-agent-worker.mjs --config worker.json --once
+```
+
+작업은 표준 입력으로 JSON 한 건을 전달한다. 어댑터는 실제 작업을 끝낸 뒤 표준 출력에 결과 JSON 한 건을 반환한다. 진단용 표준 오류는 결과와 로그에 전달하지 않는다. 지원 결과 예시:
+
+```json
+{
+  "outcome": "succeeded",
+  "summary": "지정한 원문 비교를 완료했습니다.",
+  "artifacts": [{"name": "비교 결과", "media_type": "text/markdown", "content": "실제 작업으로 생성한 보고서 본문"}],
+  "evidence_ids": ["<실제로 사용한 근거 ID>"],
+  "receipts": []
+}
+```
+
+결과물은 텍스트·Markdown·JSON을 지원하며 전체 결과는 1,000,000자 이하다. 수신 프로그램의 표준 출력 한도는 1,000,000바이트여서 다국어 결과는 더 작게 나눠야 한다. 외부 실행 영수증은 `receipts: [{system, operation, reference}]`로 남긴다. 서버는 실행기의 보고와 근거 접근 권한을 기록한다. `verification=agent_reported`는 외부 서비스의 변경을 독립 검증했다는 뜻이 아니다. 화면·다운로드에도 이 구분을 유지한다.
+
+지식 변경은 Agent가 `knowledge.propose_change` 또는 지식 변경 REST API에 주장과 근거를 별도로 제출한다. 이 경로의 숫자·대상·출처·시점·문장 대응 검사를 통과해야 자동 반영된다. 작업 결과를 성공으로 제출하는 것만으로 원문·Wiki·사실·관계를 게시하지 않는다.
+
+### 다른 실행기를 위한 REST 계약과 복구
+
+| 경로 | 입력 | 처리 |
+|---|---|---|
+| `POST /api/v1/agent-executors/{id}/claim` | `claim_key` | 대기 작업 하나 또는 `task: null` 반환. 동일 키 재호출은 같은 작업의 수신 확인을 반환 |
+| `POST /api/v1/agent-executors/{id}/heartbeat` | `task_id`, `claim_key`, 선택적 `progress`(5~99) | 진행 보고와 60초 수신 권한 갱신. 15초마다 호출 |
+| `POST /api/v1/agent-executors/{id}/complete` | `task_id`, `claim_key`, `result` | 불변 결과 저장. 동일 결과 재제출은 수신 확인, 다른 결과는 409 |
+| `PATCH /api/v1/agent-executors/{id}` | `enabled`, `revision` | 소유자의 웹 세션으로 활성/비활성 변경. 이전 설정의 대기/실행 작업은 실패 처리 |
+
+작업 수신·진행·완료에는 해당 실행기에 등록된 연결의 Bearer 토큰과 `tasks:execute`가 필요하다. `claim_key`는 클라이언트가 만든 32~128자의 난수로 서버에는 해시만 저장한다. 한 실행기는 동시에 작업 하나를 받는다. 응답을 못 받은 claim/complete는 같은 키·내용으로 다시 요청한다. 작업 수명은 기본 1시간, 최대 24시간이다.
+
+플랫폼 재시작 후 살아 있는 수신 권한은 유지한다. 권한·근거가 바뀌거나 대기 수명/진행 보고가 만료되면 실패 처리하며 자동 재배정하지 않는다. 진행 중 취소는 후속 보고를 거절하고 작업기가 다음 진행 보고에서 실행을 멈추게 한다. 이미 완료한 외부 변경은 취소만으로 되돌리지 않는다. `task.retry` 대신 외부 실행 이력을 확인한 뒤 새 키로 새 작업을 제출한다.
+
+수신 프로그램은 실행 직전에 상태 파일에 `executing`을 저장한다. 재시작 때 이 상태가 남아 있으면 같은 프로그램을 다시 실행하지 않고 중단 결과를 보고한다. 저장된 완료 결과는 재전송할 수 있다. 프로세스가 비정상 종료해 `.lock` 파일이 남았다면, 이전 프로세스가 종료됐음을 확인한 다음 그 `.lock` 파일만 제거한다. 중복 실행 방지를 위해 상태 파일은 보존한다. 마지막 결과와 서버 수신 확인은 `<state_file>.last-result`에 남는다. 네트워크 오류나 자격 증명 갱신 결과가 불확실하면 프로그램은 종료하며 자동 재실행하지 않는다.
+
+이 구현은 범용 프로세스 어댑터와 플랫폼 사이의 위임 경로다. Workflow DSL의 비동기 단계 연결, 각 Agent 제품의 설치·권한·외부 서비스별 결과 검증, 운영 HTTPS의 실제 제품별 호환성 확인은 별도 완료 조건으로 남아 있다.

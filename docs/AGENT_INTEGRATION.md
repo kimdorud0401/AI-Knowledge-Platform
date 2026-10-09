@@ -4,7 +4,7 @@
 
 PAIKP를 외부 Agent의 검색 도구 또는 근거 공급 서버로 사용할 수 있다. MCP의 `knowledge.search`는 검색 결과·발췌·근거 ID·원문 URI를 제공하고, `resources/read`로 원문을 조회할 수 있다. MCP를 지원하지 않는 Agent는 REST API를 도구 함수로 감싸서 사용하면 된다.
 
-2026-10-09 운영 local 인증의 한정된 임시 Agent 연결에서 MCP Inspector CLI 2.10.1과 FastMCP CLI 4.1.0을 각각 실행했다. 공개 HTTPS 도구 조회·검색·원문 읽기, MCP/REST 페이지 교환, Context Pack 예산, 검색 Task 실행·중복 방지·결과 조회, 토큰 갱신·재사용 탐지·회수를 통과했다. 검증용 연결은 모두 회수했다. 특정 상용 Agent의 계정 등록, 실제 LLM 호출, 운영 OIDC 공급자 연결까지 수행한 것은 아니다. 포털의 Agent Registry에 항목을 등록하는 것만으로 외부 Agent나 모델에 자동 연결되지는 않는다.
+2026-10-10 최종 배포의 운영 local 인증에 한정된 임시 Agent 연결에서 MCP Inspector CLI 2.10.1과 FastMCP CLI 4.1.0을 각각 실행했다. 공개 HTTPS 도구 조회·검색·원문 읽기, MCP/REST 페이지 교환, Context Pack 예산, 검색 Task 실행·중복 방지·결과 조회, 토큰 갱신·재사용 탐지·회수를 통과했다. 정기 관계 재검사를 넘기는 12초 대기 후에도 MCP/REST 커서 교환을 통과했다. 검증용 연결은 모두 회수했다. 특정 상용 Agent의 계정 등록, 실제 LLM 호출, 운영 OIDC 공급자 연결까지 수행한 것은 아니다. 포털의 Agent Registry에 항목을 등록하는 것만으로 외부 Agent나 모델에 자동 연결되지는 않는다.
 
 ## 연결 정보
 

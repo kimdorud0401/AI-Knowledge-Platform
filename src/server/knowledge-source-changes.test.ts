@@ -4,7 +4,7 @@ import {config} from './config.js';
 import {getDb} from './db.js';
 import {id, nowIso} from './id.js';
 import {AuthorizationService} from './authz.js';
-import {createAgentConnection} from './agent-auth.js';
+import {authenticateAgentToken, createAgentConnection} from './agent-auth.js';
 import {createApp} from './app.js';
 import {ingestDocument, deleteDocumentCascade} from './ingest.js';
 import {getSourceProvenance, reviewSourceProvenance} from './source-provenance.js';
@@ -178,13 +178,43 @@ it('expires current knowledge but keeps an explicitly dated source within its or
     const current = await submitKnowledgeChange(f.principal, f.scope, f.proposal());
     const historical = await submitKnowledgeChange(f.principal, f.scope, f.proposal({as_of: new Date(at).toISOString()}));
     expect(current.status).toBe('applied'); expect(historical.status).toBe('applied');
+    const search = () => searchKnowledge(f.title, f.scope, {collectionId: f.destination, type: 'fragment', limit: 1});
+    expect(search().total).toBe(2); expect(search().cache).toBe('hit');
     vi.setSystemTime(at + 60_001);
     expect(getKnowledgeChange(f.principal, f.scope, current.id).source_review).toMatchObject({stale: true, reason: 'SOURCE_TIME_CHANGED', is_current: true});
     expect(documentVisible(f.scope, current.target_id)).toBe(false);
     expect(documentVisible(f.scope, historical.target_id)).toBe(true);
     expect(listDocumentPage(f.scope, {collectionId: f.destination}).documents.map(row => row.document_id)).toEqual([historical.target_id]);
+    expect(search().total).toBe(1); expect(search().results[0].documentId).toBe(historical.target_id);
     const expired = await submitKnowledgeChange(f.principal, f.scope, f.proposal());
     expect(expired.status).toBe('held'); expect(expired.verification.claims[0].reasons).toContain('SOURCE_TIME_MISMATCH');
+  } finally {vi.useRealTimers();}
+});
+
+it('invalidates cached historical claims after proof expiry even when their document has a newer manual version', async () => {
+  const f = await fixture(), at = Date.now();
+  vi.useFakeTimers({toFake: ['Date']}); vi.setSystemTime(at);
+  try {
+    f.review({valid_from: new Date(at - 60_000).toISOString(), valid_to: new Date(at + 60_000).toISOString()});
+    const generated = await submitKnowledgeChange(f.principal, f.scope, f.proposal());
+    const evidenceId = getDb().prepare('SELECT id FROM evidence WHERE document_id=?').get(generated.target_id)!.id;
+    vi.setSystemTime(at + 1);
+    await ingestDocument({...f.input, collectionId: f.destination, documentId: generated.target_id, expectedVersion: 1,
+      buffer: Buffer.from(`사용자가 별도로 작성한 새 메모 ${f.principal.principalId}`)});
+    const entityId = id('historical_claim'), liveEntityId = id('current_claim'), name = `과거 확인 사항 ${entityId}`;
+    const liveEvidenceId = getDb().prepare('SELECT id FROM evidence WHERE document_id=?').get(f.source.documentId)!.id;
+    for (const [entity, proof] of [[entityId, evidenceId], [liveEntityId, liveEvidenceId]]) getDb().prepare(`INSERT INTO entities(id,tenant_id,type,name,status,security_label,evidence_id,created_at,updated_at)
+      VALUES (?,'acme','Rule',?,'published','internal',?,?,?)`).run(entity, name, proof, nowIso(), nowIso());
+    const initial = searchKnowledge(name, f.scope, {type: 'entity'});
+    expect(initial.total).toBe(2);
+    const offset = initial.results.findIndex(row => row.id === liveEntityId);
+    expect(offset).toBeGreaterThanOrEqual(0);
+    const search = () => searchKnowledge(name, f.scope, {type: 'entity', limit: 1, offset});
+    expect(search().results[0].id).toBe(liveEntityId); expect(search().cache).toBe('hit');
+    vi.setSystemTime(at + 60_001);
+    expect(documentVisible(f.scope, generated.target_id)).toBe(true);
+    expect(search().total).toBe(1);
+    expect(search().results.map(row => row.id)).not.toContain(entityId);
   } finally {vi.useRealTimers();}
 });
 
@@ -292,7 +322,12 @@ it('propagates connector proof permission revocation and holds edits of connecto
     .run(documentId, f.principal.principalId, f.principal.principalId, connectorId, nowIso(), nowIso());
   manage(f.source.documentId); grant(f.source.documentId);
   expect(documentVisible(f.scope, change.target_id)).toBe(true);
+  const credentials = createAgentConnection(f.principal, {name: '연결기 근거 조회', scopes: ['knowledge:read']});
+  const remoteScope = AuthorizationService.resolveScope(authenticateAgentToken(credentials.access_token));
+  const search = () => searchKnowledge(f.title, remoteScope, {collectionId: f.destination, type: 'fragment'});
+  expect(search().total).toBe(1); expect(search().cache).toBe('hit');
   db.prepare('DELETE FROM resource_acl WHERE connector_id=?').run(connectorId);
+  expect(search().total).toBe(0); expect(search().results).toEqual([]);
   expect(documentVisible(f.scope, change.target_id)).toBe(false);
   expect(listDocumentPage(f.scope, {collectionId: f.destination}).total).toBe(0);
   expect(() => getKnowledgeChange(f.principal, f.scope, change.id)).toThrow('찾을 수 없습니다');

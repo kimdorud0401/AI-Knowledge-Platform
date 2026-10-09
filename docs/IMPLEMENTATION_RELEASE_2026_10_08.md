@@ -181,4 +181,13 @@
 - 원본 파일 바이트는 이 메타데이터 패키지에 포함하지 않는다. 실제 원본까지 서버를 옮기려면 Object Store를 포함한 백업·복원을 사용한다. 덮어쓰기 승인에는 출처·계보·이관 이력·컬렉션 온톨로지 상태도 결합했다.
 - 서명 및 내부 계보 변조, 계보/검토 이관, 현재 환경 재검증, 반복 이관, 삭제 근거 ACL, 원문 ACL 충돌, 저장 실패 전체 복구, 이전 형식 거절, 승인 후 이력 변경과 화면 구분을 포함한 **5개 파일 32개 검사 통과**(`output/package-provenance-final-tests.log`). 제품·평가 타입 검사와 제품 빌드도 통과했다(`output/package-provenance-build.log`). 전체 회귀와 운영 환경 검증은 후속 결과를 별도로 기록한다.
 
+### 근거 변경 후 검색 캐시와 결과 건수
+
+- 이미 검색한 자동 생성 원문은 근거 만료나 원격 Agent 소유자의 연결기 권한 회수 뒤에도 캐시에서 반환되는 오류를 재현했다. 현재·과거 검증 버전의 현재 접근 가능 상태를 검색 캐시 식별자에 포함해 결과와 페이지 밖 건수도 다시 계산한다. 연결기 ACL 캐시도 위임받은 Agent 식별자 대신 실제 권한 소유자를 기준으로 결합한다.
+- 다른 내용으로 교체된 원문의 과거 근거를 참조하는 주장이 만료되는 경우도 검사했다. 페이지에 표시한 항목은 유효하지만 페이지 밖 주장이 만료될 때 전체 결과 건수가 감소해야 한다. 명시한 과거 기준일에 유효한 기록은 유지한다.
+- 현재 자료보다 오래된 문서를 패키지로 가져왔을 때 이전의 빈 검색 결과가 계속 반환되는 오류도 재현했다. 가져오기 트랜잭션 성공 후 검색 캐시를 비운다.
+- 수정 전 실패 기록은 `output/source-lineage-cache-regression.log`, `output/package-search-cache-regression.log`다. 첫 기록의 과거 버전 사례는 고정 시계로 동일 시각 수집 이벤트가 충돌한 검사 자료 문제도 있어, 수동 갱신 전 시계를 1ms 진행시켰다. 최종 관련 **4개 파일 40개 검사**, 제품·평가 타입 검사 및 제품 빌드 통과(`output/source-cache-complete-tests.log`, `output/source-portability-build.log`).
+- 원문 자동 변경·패키지 이관·캐시 보완을 합친 전체 실행에서 **78개 파일 422개 검사 모두 통과**했다(`output/source-portability-full-tests.log`, `.json`). OCR 필수 모드의 실제 이미지/스캔 PDF 검사와 NFR-029 성능 검사도 생략되지 않았다. 이어 1.0 패키지가 버전 목록만 비워 원문 재내보내기 요구를 우회하지 못하도록 검사 범위를 보완했고, 패키지 관련 11개 검사와 제품 타입 검사를 다시 통과했다(`output/package-legacy-guard-tests.log`).
+- 운영 서버 배포, 실제 원격 HTTPS 클라이언트 검증과 새 화면의 실브라우저 검수는 아직 완료하지 않았다. 연결기 계정 매핑, Statement·관계 제안, 기본 자료 병합/검증 자동 게시, 일반 외부 실행기 등 남은 완료 조건도 유지한다.
+
 화면 증거는 저장소에서 제외되는 `output/document-versions-v3-desktop.png`, `output/document-versions-mobile.png`, `output/agent-connection-issued.png`, `output/agent-connection-revoked.png`에 저장했다.

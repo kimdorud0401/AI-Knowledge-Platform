@@ -70,13 +70,13 @@ export function verifiedSourceVersionReadable(scope: EffectiveScope, versionId: 
 }
 
 /** SQL filtering keeps counts and pagination within the intersection of destination and all proof-source ACLs. */
-export function verifiedSourcePushdown(scope: EffectiveScope, alias: string) {
+export function verifiedSourcePushdown(scope: EffectiveScope, alias: string, versionExpression?: string) {
   const source = AuthorizationService.documentPushdown(scope, 'lineage_source', false);
   const labels = ['public', 'internal', 'confidential', 'restricted'].slice(0, ['public', 'internal', 'confidential', 'restricted'].indexOf(scope.pushdown.securityLabelMax) + 1);
   const placeholders = labels.map(() => '?').join(','), at = nowIso();
   return {clause: `NOT EXISTS (SELECT 1 FROM verified_source_versions lineage_state
     JOIN document_versions lineage_version ON lineage_version.tenant_id=lineage_state.tenant_id AND lineage_version.id=lineage_state.version_id
-    WHERE lineage_state.tenant_id=${alias}.tenant_id AND lineage_state.document_id=${alias}.id AND lineage_version.version=${alias}.current_version
+    WHERE lineage_state.tenant_id=${alias}.tenant_id AND lineage_state.document_id=${alias}.id AND ${versionExpression ? `lineage_state.version_id=${versionExpression}` : `lineage_version.version=${alias}.current_version`}
     AND (lineage_state.stale=1 OR NOT EXISTS (SELECT 1 FROM verified_source_links empty_links WHERE empty_links.tenant_id=lineage_state.tenant_id AND empty_links.version_id=lineage_state.version_id)
       OR EXISTS (SELECT 1 FROM verified_source_links lineage_link
         LEFT JOIN documents lineage_source ON lineage_source.tenant_id=lineage_link.tenant_id AND lineage_source.id=lineage_link.source_document_id
@@ -91,6 +91,18 @@ export function verifiedSourcePushdown(scope: EffectiveScope, alias: string) {
           OR proof_origin.content_origin<>'human' OR proof_origin.trust_level<>'verified' OR json_array_length(proof_origin.derived_from_json)>0
           OR proof_origin.published_at>COALESCE(lineage_state.as_of,?) OR proof_origin.valid_from>COALESCE(lineage_state.as_of,?) OR proof_origin.valid_to<=COALESCE(lineage_state.as_of,?)))))`,
     params: [...source.params, ...labels, ...labels, at, at, at]};
+}
+
+/** Cache identity includes every currently readable attestation, including historical versions.
+ * Time boundaries and proof ACL changes can affect results and off-page counts without editing the output document. */
+export function verifiedSourceVisibilityRevision(scope: EffectiveScope): string {
+  const document = AuthorizationService.documentPushdown(scope, 'snapshot_document', false);
+  const lineage = verifiedSourcePushdown(scope, 'snapshot_document', 'snapshot_state.version_id');
+  const rows = getDb().prepare(`SELECT snapshot_state.version_id FROM verified_source_versions snapshot_state
+    JOIN documents snapshot_document ON snapshot_document.tenant_id=snapshot_state.tenant_id AND snapshot_document.id=snapshot_state.document_id
+    WHERE snapshot_state.tenant_id=? AND ${document.clause} AND ${lineage.clause} ORDER BY snapshot_state.version_id`)
+    .all(...[scope.tenantId, ...document.params, ...lineage.params] as Array<string | number>);
+  return sha256(JSON.stringify(rows));
 }
 
 /** Called inside the source mutation transaction; stale outputs stay in history but cannot serve as current knowledge. */

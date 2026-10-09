@@ -14,6 +14,7 @@ import {provenanceTransferTables} from './package-provenance.js';
 import {canonicalJson} from './supplychain.js';
 import {signTenantArtifact} from './crypto.js';
 import {configuredTenantKeyResolver} from './enterprise.js';
+import {searchKnowledge} from './search.js';
 import type {Principal} from '../shared/types.js';
 
 type Row = Record<string, any>;
@@ -179,6 +180,10 @@ it('verifies old signed packages but requires re-export before importing origina
   expect(verifyKnowledgePackage(legacy).valid).toBe(true);
   const target = destination(f);
   expect(() => target.importPackage(legacy)).toThrow(expect.objectContaining({code: 'PACKAGE_PROVENANCE_UPGRADE_REQUIRED'}));
+  const partial = structuredClone(legacy), versionCount = partial.sections.knowledge.provenance.document_versions.length;
+  partial.sections.knowledge.provenance.document_versions = []; resign(partial, -versionCount);
+  expect(verifyKnowledgePackage(partial).valid).toBe(true);
+  expect(() => target.importPackage(partial)).toThrow(expect.objectContaining({code: 'PACKAGE_PROVENANCE_UPGRADE_REQUIRED'}));
   expect(getDb().prepare('SELECT count(*) AS n FROM documents WHERE tenant_id=?').get(target.principal.tenantId)!.n).toBe(0);
 });
 
@@ -205,4 +210,20 @@ it('binds an overwrite approval to current source import history as well as docu
     .send({decision: 'approved', reason: 'Preview was captured before this source import history changed.'}).expect(409);
   expect(response.body.code).toBe('KNOWLEDGE_PACKAGE_APPROVAL_BINDING_MISMATCH');
   expect(getDb().prepare('SELECT status FROM knowledge_package_migrations WHERE id=?').get(pending.migration_id as string)!.status).toBe('pending_approval');
+});
+
+it('refreshes a cached empty search after importing older source records into an existing collection', async () => {
+  const f = await fixture();
+  getDb().prepare('DELETE FROM materialized_pages WHERE tenant_id=? AND id=?').run(f.tenantId, f.page.target_id);
+  const exported = f.exportPackage(f.sourceCollection);
+  const title = exported.sections.knowledge.provenance.documents[0].title;
+  removeSourceCopy(f.tenantId);
+  const target = destination(f);
+  await ingestDocument({tenantId: target.principal.tenantId, principalId: target.principal.principalId, actingPrincipal: target.principal, accessScope: target.scope,
+    collectionId: f.sourceCollection, title: '새로 작성한 기록', filename: 'recent.md', mimeType: 'text/markdown', securityLabel: 'internal',
+    buffer: Buffer.from('# 새로 작성한 기록\n\n최근 관리 업무 메모입니다.')});
+  const search = () => searchKnowledge(title, target.scope, {type: 'fragment', documentIds: [f.source.documentId], collectionId: f.sourceCollection});
+  expect(search().total).toBe(0); expect(search().cache).toBe('hit');
+  expect(target.importPackage(exported).status).toBe('imported');
+  expect(search().total).toBe(1); expect(search().results[0].documentId).toBe(f.source.documentId);
 });

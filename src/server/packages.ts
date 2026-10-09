@@ -14,6 +14,7 @@ import {
   OntologyError,
 } from './ontology.js';
 import { canonicalJson } from './supplychain.js';
+import { invalidateSearchCache } from './search.js';
 import { PackageError } from './package-error.js';
 export { PackageError } from './package-error.js';
 import { collectPackageProvenance, validatePackageProvenance, importPackageProvenance, provenanceTransferTables } from './package-provenance.js';
@@ -713,7 +714,8 @@ function assertImportablePackage(input: unknown): { document: KnowledgePackageDo
     );
   }
   if (verification.document.manifest.schema_version === '1.0.0'
-    && recordArray(plainJsonRecord(sectionRecord(verification.document, 'knowledge').provenance).document_versions).length) {
+    && ['documents', 'document_versions', 'fragments', 'evidence'].some(key => recordArray(
+      plainJsonRecord(sectionRecord(verification.document!, 'knowledge').provenance)[key]).length)) {
     throw new PackageError(409, 'PACKAGE_PROVENANCE_UPGRADE_REQUIRED', 'This older package omits source authorship and proof ancestry. Re-export its sources with package format 1.1.0 before importing.');
   }
   const serialized = canonicalJson(verification.document);
@@ -1231,6 +1233,7 @@ function applyPackageDocument(input: {
     }
     return applied;
   });
+  invalidateSearchCache();
   appendAudit({
     tenantId: input.tenantId,
     principalId: input.principalId,

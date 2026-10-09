@@ -13,11 +13,14 @@ export function documentVisible(scope: EffectiveScope, documentId: string): bool
 }
 function documentVisibleUncached(scope: EffectiveScope, documentId: string): boolean {
   const row = prepareRead('SELECT * FROM documents WHERE tenant_id = ? AND id = ?').get(scope.tenantId, documentId) as Row | undefined;
+  return documentRowVisible(scope,row);
+}
+function documentRowVisible(scope:EffectiveScope,row:Row|undefined):boolean {
   return Boolean(row && AuthorizationService.canRead(scope, {
     tenantId: String(row.tenant_id), collectionId: String(row.collection_id),
     projectId: row.project_id ? String(row.project_id) : null,
     securityLabel: String(row.security_label), status: String(row.status),
-    resourceId: documentId, resourceType: 'document',
+    resourceId: String(row.id), resourceType: 'document',
   }));
 }
 
@@ -28,8 +31,33 @@ function evidenceVisibleUncached(scope: EffectiveScope, evidenceId: string): boo
   const row = prepareRead(`SELECT e.document_id, e.security_label, f.security_label AS fragment_label, f.version_id FROM evidence e
     JOIN fragments f ON f.tenant_id = e.tenant_id AND f.id = e.fragment_id WHERE e.tenant_id = ? AND e.id = ?`)
     .get(scope.tenantId, evidenceId) as Row | undefined;
+  return evidenceRowVisible(scope,row);
+}
+function evidenceRowVisible(scope:EffectiveScope,row:Row|undefined):boolean {
   return Boolean(row && documentVisible(scope, String(row.document_id)) && verifiedSourceVersionReadable(scope, String(row.version_id)) && [row.security_label, row.fragment_label]
     .every((label) => AuthorizationService.canRead(scope, { tenantId: scope.tenantId, securityLabel: String(label) })));
+}
+
+/** Populate the same request-scoped verdicts using bounded bulk reads. */
+export function prefetchEvidenceVisibility(scope:EffectiveScope,evidenceIds:string[]):void {
+  const ids=[...new Set(evidenceIds)];
+  if(!ids.length)return;
+  memoKnowledgeRead(scope.tenantId,'prefetch-evidence-visibility',[scope,ids],()=>{
+    const rows:Row[]=[];
+    for(let offset=0;offset<ids.length;offset+=128) {
+      const batch=ids.slice(offset,offset+128);
+      rows.push(...prepareRead(`SELECT e.id,e.document_id,e.security_label,f.security_label AS fragment_label,f.version_id FROM evidence e
+        JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id WHERE e.tenant_id=? AND e.id IN (${batch.map(()=>'?').join(',')})`)
+        .all(scope.tenantId,...batch));
+    }
+    const documents=[...new Set(rows.map(row=>String(row.document_id)))];
+    for(let offset=0;offset<documents.length;offset+=128) {
+      const batch=documents.slice(offset,offset+128);
+      for(const row of prepareRead(`SELECT * FROM documents WHERE tenant_id=? AND id IN (${batch.map(()=>'?').join(',')})`).all(scope.tenantId,...batch))
+        memoKnowledgeRead(scope.tenantId,'document-visible',[scope,String(row.id)],()=>documentRowVisible(scope,row));
+    }
+    for(const row of rows)memoKnowledgeRead(scope.tenantId,'evidence-visible',[scope,String(row.id)],()=>evidenceRowVisible(scope,row));
+  });
 }
 
 function pageEvidenceIds(row: Row): string[] {

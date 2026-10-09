@@ -6,7 +6,7 @@ import { buildVector, cosine, ftsQuery, morphAnalyzer, ngramAnalyzer, normalizeT
 import { id, nowIso, sha256 } from './id.js';
 import { activeOntologyPackForCollection, expandQueryWithOntology, ensureOntologyBaseline } from './ontology.js';
 import { documentVisible, evidenceVisible, entityVisible, materializedPageVisible, relationVisible } from './knowledge-visibility.js';
-import { structuredVisibilityRevision } from './structured-knowledge.js';
+import { structuredVisibilityRevision, prefetchRelationVisibility } from './structured-knowledge.js';
 import { verifiedSourceVisibilityRevision } from './source-lineage.js';
 import { KnowledgeSelectionError } from './knowledge-selection.js';
 import { searchEvaluationMode } from './search-evaluation.js';
@@ -405,6 +405,7 @@ function graphRows(plan: QueryPlan, scope: EffectiveScope, options: SearchOption
       .all(scope.tenantId,...frontier,...frontier,...relationTypes,...scanned,...labels,...sourceAcl.params as any[],...targetAcl.params as any[],
         ...labels,...labels,...relationDoc.params as any[],remaining+1) as Array<Record<string, unknown>>;
     if(relations.length>remaining)truncated=true;
+    prefetchRelationVisibility(scope,relations.slice(0,remaining));
     const next=new Set<string>();
     for (const relation of relations.slice(0,remaining)) {
       scanned.add(String(relation.id));

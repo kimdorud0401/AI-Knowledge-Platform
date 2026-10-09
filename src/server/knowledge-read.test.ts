@@ -6,10 +6,32 @@ import {config} from './config.js';
 import {ingestDocument} from './ingest.js';
 import {id} from './id.js';
 import {AuthorizationService} from './authz.js';
-import {evidenceVisible,relationVisible,entityVisible} from './knowledge-visibility.js';
+import {evidenceVisible,relationVisible,entityVisible,prefetchEvidenceVisibility} from './knowledge-visibility.js';
+import {prefetchRelationVisibility} from './structured-knowledge.js';
 import {createFixture} from '../../eval/ontology-fixture.js';
 
 afterEach(()=>vi.useRealTimers());
+it('retries bulk evidence reads when document access changes between loading and checking rows',async()=>{
+  const tenantId=id('bulk_read'),collectionId=id('collection');
+  const scope=AuthorizationService.resolveScope({tenantId,principalId:'reader',displayName:'Reader',roles:['employee'],collectionIds:[collectionId],projectIds:[],clearance:'internal',locale:'en'});
+  const source=await ingestDocument({tenantId,principalId:'reader',collectionId,title:'Bulk access fixture',filename:'source.md',mimeType:'text/markdown',securityLabel:'internal',buffer:Buffer.from('A source whose access changes during bulk retrieval.')});
+  const evidence=String(getDb().prepare('SELECT id FROM evidence WHERE document_id=? LIMIT 1').get(source.documentId)!.id);
+  const external=new DatabaseSync(config.databasePath),statement=prepareRead('SELECT * FROM documents WHERE tenant_id=? AND id IN (?)'),read=statement.all.bind(statement);
+  let calls=0;
+  const spy=vi.spyOn(statement,'all').mockImplementation((...args)=>{
+    const rows=read(...args);
+    if(++calls===1)external.prepare("UPDATE documents SET security_label='restricted' WHERE id=?").run(source.documentId);
+    return rows;
+  });
+  try {
+    withKnowledgeRead(tenantId,()=>{
+      prefetchEvidenceVisibility(scope,[...Array.from({length:129},(_,n)=>'missing-'+n),evidence,evidence]);
+      expect(evidenceVisible(scope,evidence)).toBe(false);
+    });
+    expect(calls).toBe(2);
+  }finally{spy.mockRestore();external.close();}
+});
+
 it('rechecks repeated document authorization after scope, connector grants and tenant status change',async()=>{
   const f=createFixture('authorization-read'),doc=await f.upload('A document with changing connector access.','Access fixture');
   const resource={tenantId:f.tenantId,collectionId:f.collections.main,securityLabel:'public',resourceType:'document',resourceId:doc.documentId};
@@ -100,6 +122,7 @@ it('keeps verified relation scope, endpoints, status and rule revocation effecti
     const relation=f.db.prepare("SELECT * FROM relations WHERE tenant_id=? AND status='published'").get(f.tenantId)!;
     const rule=JSON.parse(String(relation.verification_json)).rule.id;
     withKnowledgeRead(f.tenantId,()=>{
+      prefetchRelationVisibility(f.scope,[relation,relation]);
       expect(relationVisible(f.scope,relation)).toBe(true);
       expect(relationVisible(f.scope,{...relation,status:'deprecated'})).toBe(false);
       expect(relationVisible(f.scope,{...relation,target_id:null})).toBe(false);

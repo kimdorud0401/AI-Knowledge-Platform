@@ -5,7 +5,7 @@ import { canonicalJson } from './supplychain.js';
 import { AuthorizationService } from './authz.js';
 import { appendAudit } from './audit.js';
 import { getEffectiveOntology, validateOntologyPayload } from './ontology.js';
-import { entityVisible, evidenceReadableForReview, evidenceVisible } from './knowledge-visibility.js';
+import { entityVisible, evidenceReadableForReview, evidenceVisible, prefetchEvidenceVisibility } from './knowledge-visibility.js';
 import {entityIdentityKind} from '../shared/entity-identity.js';
 import {registeredEntityCurrent,identityEvidenceBound} from './entity-identities.js';
 import {ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION} from './ontology-auto-state.js';
@@ -210,14 +210,30 @@ export function structuredSnapshotReadable(scope: EffectiveScope, row: Row, type
   return (type === 'statement' ? [row.subject_id] : [row.source_id,row.target_id]).filter(Boolean).every(entityId =>
     memoKnowledgeRead(scope.tenantId,'structured-endpoint-readable',[scope,entityId,forReview],()=>{
       const entity = prepareRead('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId, entityId) as Row | undefined;
-      if (entity?.type === 'Document') {
-        const document = prepareRead('SELECT * FROM documents WHERE tenant_id=? AND id=?').get(scope.tenantId, entity.external_id) as Row | undefined;
-        if (!document || !AuthorizationService.canRead(scope, {tenantId: scope.tenantId, collectionId: document.collection_id, projectId: document.project_id,
-          securityLabel: document.security_label, resourceType: 'document', resourceId: document.id}, 0, forReview)) return false;
-      }
-      return Boolean(entity && (forReview ? AuthorizationService.canRead(scope, {tenantId: scope.tenantId, projectId: entity.project_id, securityLabel: entity.security_label})
-        && (!entity.evidence_id || evidenceReadableForReview(scope, entity.evidence_id)) : entityVisible(scope, entity)));
+      return endpointReadable(scope,entity,forReview);
     }));
+}
+function endpointReadable(scope:EffectiveScope,entity:Row|undefined,forReview:boolean):boolean {
+  if (entity?.type === 'Document') {
+    const document = prepareRead('SELECT * FROM documents WHERE tenant_id=? AND id=?').get(scope.tenantId, entity.external_id) as Row | undefined;
+    if (!document || !AuthorizationService.canRead(scope, {tenantId: scope.tenantId, collectionId: document.collection_id, projectId: document.project_id,
+      securityLabel: document.security_label, resourceType: 'document', resourceId: document.id}, 0, forReview)) return false;
+  }
+  return Boolean(entity && (forReview ? AuthorizationService.canRead(scope, {tenantId: scope.tenantId, projectId: entity.project_id, securityLabel: entity.security_label})
+    && (!entity.evidence_id || evidenceReadableForReview(scope, entity.evidence_id)) : entityVisible(scope, entity)));
+}
+export function prefetchRelationVisibility(scope:EffectiveScope,relations:Row[]):void {
+  if(relations.length<2)return;
+  const references=relations.map(row=>[row.source_id,row.target_id,row.evidence_id]);
+  memoKnowledgeRead(scope.tenantId,'prefetch-relation-visibility',[scope,references],()=>{
+    const ids=[...new Set<string>(references.flatMap(([source,target])=>[source,target]).filter(Boolean))],entities:Row[]=[];
+    for(let offset=0;offset<ids.length;offset+=128) {
+      const batch=ids.slice(offset,offset+128);
+      entities.push(...prepareRead(`SELECT * FROM entities WHERE tenant_id=? AND id IN (${batch.map(()=>'?').join(',')})`).all(scope.tenantId,...batch));
+    }
+    prefetchEvidenceVisibility(scope,[...references.map(([, ,evidence])=>evidence),...entities.map(entity=>entity.evidence_id)].filter(Boolean));
+    for(const entity of entities)memoKnowledgeRead(scope.tenantId,'structured-endpoint-readable',[scope,entity.id,false],()=>endpointReadable(scope,entity,false));
+  });
 }
 export function structuredState(row: Row, type: StructuredType): {stale: boolean; reason: string | null} | null {
   return memoKnowledgeProof(String(row.tenant_id),'structured-state',[row,type],()=>structuredStateUncached(row,type));

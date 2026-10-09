@@ -57,7 +57,9 @@ export function memoKnowledgeRead<T>(tenantId:string,namespace:string,inputs:unk
   // A nested pure computation shares the outer checkpoint. A concurrent write
   // or source expiry invalidates the entire computation before its result can
   // escape, then retries against fresh data. Continuous changes fail closed.
-  if(state.depth)return readEntry(state,key,read);
+  // Owned read-only snapshots validate the whole result on exit, including expiry
+  // and external commits, so individual entries need no duplicate checkpoints.
+  if(state.snapshot||state.depth)return readEntry(state,key,read);
   for(let attempt=0;attempt<3;attempt++) {
     refresh(state);const generation=state.generation;
     state.depth++;

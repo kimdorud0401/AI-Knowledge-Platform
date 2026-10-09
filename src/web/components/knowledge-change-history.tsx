@@ -4,6 +4,7 @@ import { useResource } from '../use-resource';
 import { Badge, Empty, ErrorNotice, Loading, RefreshButton, SuccessNotice } from './ui';
 import type { Json } from '../types';
 import './knowledge-changes.css';
+import './fact-verifier-settings.css';
 import { KnowledgeGroundingRules } from './knowledge-grounding-rules';
 
 const statusNames: Record<string, string> = { verifying: '검증 중', held: '보류', applied: '자동 반영', rejected: '거절', rolled_back: '복구됨' };
@@ -115,6 +116,15 @@ export function KnowledgeChangeHistory() {
           return <li key={claim.id}><b>{claim.text}</b><span>{check?.supported ? change.verification.semantic ? '원문 대조·의미 검토 통과' : '원문 일치 검사 통과' : '검토 필요'}</span>
             {check?.reasons?.length > 0 && <ul>{check.reasons.map((reason: string) => <li key={reason}>{explain(reason)}</li>)}</ul>}
             <details><summary>근거 {claim.evidence.length}개 확인</summary>{claim.evidence.map((anchor: Json, index: number) => <blockquote key={`${anchor.evidence_id}-${index}`}><p>{anchor.quote}</p><footer>원문 v{anchor.document_version} · {anchor.evidence_id}<br /><small>해시 {anchor.content_hash}</small></footer></blockquote>)}</details>
+            {check?.conflict_comparisons?.length > 0 && <details><summary>충돌 근거 비교</summary>
+              <p>검증 당시 상충 후보로 판단한 자료입니다. 적용 시점·조건·출처를 확인한 뒤 최신 근거로 다시 검증하세요.</p>
+              <div className="fact-conflict-grid"><div><h3>제안과 인용 근거</h3><p>{claim.text}</p>{claim.evidence.map((anchor: Json, index: number) => <blockquote key={index}><p>{anchor.quote}</p><small>원문 v{anchor.document_version}</small></blockquote>)}</div>
+                <div><h3>상충 후보 자료</h3>{check.conflict_comparisons.map((conflict: Json, index: number) => conflict.state === 'unavailable'
+                  ? <p key={index}>현재 권한 또는 보존 상태로 확인할 수 없는 자료가 있습니다.</p>
+                  : <blockquote key={index}><b>{conflict.title}</b><p>{({current: '검증 당시 원문과 동일', superseded: '이후 새 버전이 등록된 과거 원문', deleted: '삭제 상태의 과거 원문', changed: '원문이 달라져 당시 인용문을 표시할 수 없음', provenance_changed: '이후 출처 검토 정보가 변경됨'} as Record<string, string>)[conflict.state]}</p>
+                    {conflict.text && <p>{conflict.text}</p>}<footer>검증 당시 v{conflict.document_version} · 현재 v{conflict.current_version}<br /><small>해시 {conflict.content_hash}</small></footer></blockquote>)}</div></div>
+              {check.conflicts_truncated && <p>충돌 근거는 최대 32개를 표시합니다. 추가 상충 후보가 있어 반영을 보류했습니다.</p>}
+            </details>}
           </li>;
         })}</ol>
         {change.after && <div className="change-diff" aria-label="지식 변경 전후"><div><h3>반영 전</h3><pre>{snapshotText(change.before)}</pre></div><div><h3>반영 후</h3><pre>{snapshotText(change.after)}</pre></div></div>}

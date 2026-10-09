@@ -6,6 +6,7 @@ import { api } from './api';
 import { SourceProvenance } from './components/source-provenance';
 import { KnowledgeChangeHistory } from './components/knowledge-change-history';
 import { KnowledgeGroundingRules } from './components/knowledge-grounding-rules';
+import {FactVerifierSettings} from './components/fact-verifier-settings';
 
 vi.mock('./api', async (original) => ({ ...await original<typeof import('./api')>(), api: vi.fn() }));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -95,6 +96,48 @@ it('distinguishes semantic review evidence from exact matching and explains mode
   await act(async () => root.render(React.createElement(KnowledgeChangeHistory)));
   expect(host.textContent).toContain('원문 대조·의미 검토 통과'); expect(host.textContent).toContain('의미 검토: 2회 완료');
   expect(host.textContent).toContain('원문만으로 재서술한 주장 전체를 뒷받침할 수 없습니다.');
+});
+
+it('compares pinned conflict passages and labels changed or inaccessible sources without inventing original text', async () => {
+  vi.mocked(api).mockResolvedValue({changes: [{...change, status: 'held', verification: {claims: [{claim_id: 'interval', supported: false,
+    reasons: ['SEMANTIC_SOURCE_CONFLICT'], conflict_comparisons: [
+      {state: 'current', title: '별도 지침', text: '정기 점검은 매달 한 번 시행한다.', document_version: 1, current_version: 1, content_hash: 'b'.repeat(64)},
+      {state: 'superseded', title: '이전 지침', text: '과거 적용 문구', document_version: 1, current_version: 2, content_hash: 'c'.repeat(64)},
+      {state: 'changed', title: '수정 지침', document_version: 2, current_version: 3, content_hash: 'd'.repeat(64)}, {state: 'unavailable'},
+    ]}]}}], cursor: null, can_manage: true});
+  await act(async () => root.render(React.createElement(KnowledgeChangeHistory)));
+  const comparison = host.querySelector('.fact-conflict-grid')!;
+  expect(comparison.textContent).toContain('점검 간격은 7일이다.');
+  expect(comparison.textContent).toContain('정기 점검은 매달 한 번 시행한다.');
+  expect(comparison.textContent).toContain('이후 새 버전이 등록된 과거 원문');
+  expect(comparison.textContent).toContain('당시 인용문을 표시할 수 없음');
+  expect(comparison.textContent).toContain('현재 권한 또는 보존 상태로 확인할 수 없는 자료');
+});
+
+it('saves an independent verifier with the viewed revision and a reason, and keeps failed edits available', async () => {
+  const initial = {settings: {mode: 'follow_answer', model_id: null, revision: 3}, can_manage: true, readiness: 'extractive_only',
+    models: [{id: 'verifier-model', name: '검증 모델', health: 'healthy', status: 'active'}]};
+  vi.mocked(api).mockImplementation(async (_url, options) => {if (options?.method === 'PATCH') throw new Error('최신 설정을 다시 불러오세요.'); return initial;});
+  await act(async () => root.render(React.createElement(FactVerifierSettings)));
+  expect(api).not.toHaveBeenCalled();
+  await act(async () => button('검증 모델 설정').click());
+  await field('검증 모델 선택 방식', 'model');
+  expect(button('사실 검증 설정 저장').disabled).toBe(true);
+  await field('사실 검증 모델', 'verifier-model'); await field('사실 검증 설정 변경 이유', '사실 검증 모델을 별도로 사용합니다.');
+  await act(async () => button('사실 검증 설정 저장').click());
+  const call = vi.mocked(api).mock.calls.find(([, options]) => options?.method === 'PATCH')!;
+  expect(call[0]).toBe('/api/v1/fact-verifier/settings');
+  expect(JSON.parse(String(call[1]?.body))).toEqual({revision: 3, mode: 'model', model_id: 'verifier-model', reason: '사실 검증 모델을 별도로 사용합니다.'});
+  expect(host.textContent).toContain('최신 설정을 다시 불러오세요.');
+  expect((host.querySelector('[aria-label="사실 검증 모델"]') as HTMLSelectElement).value).toBe('verifier-model');
+});
+
+it('shows verifier status to a reader without exposing a settings form', async () => {
+  vi.mocked(api).mockResolvedValue({settings: {mode: 'model', model_id: 'verifier-model', revision: 4}, can_manage: false, readiness: 'unavailable', models: [], message: '검증 모델을 사용할 수 없습니다.'});
+  await act(async () => root.render(React.createElement(FactVerifierSettings)));
+  await act(async () => button('검증 모델 설정').click());
+  expect(host.textContent).toContain('검증 모델을 사용할 수 없습니다.');
+  expect(host.querySelector('form')).toBeNull();
 });
 
 it('shows full source snapshots and distinguishes a stale historical attestation from the current document', async () => {

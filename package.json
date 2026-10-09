@@ -20,6 +20,7 @@
     "eval": "tsx eval/cli.ts",
     "eval:review": "tsx eval/review-cli.ts",
     "eval:facts": "tsx eval/fact-cli.ts",
+    "eval:facts:independent": "tsx eval/independent-fact-smoke.ts",
     "ocr:install": "npm ci --prefix addons/ocr --ignore-scripts && node scripts/setup-ocr.mjs",
     "verify:ocr": "node scripts/verify-ocr.mjs",
     "benchmark": "node scripts/performance-spike.mjs --rows=100000 --concurrency=25",

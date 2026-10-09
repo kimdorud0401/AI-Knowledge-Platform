@@ -9,9 +9,10 @@ import {getDb} from './db.js';
 import {factVerifier, parseProposedClaims, recheckFactVerification, verifyProposedClaims} from './fact-verifier.js';
 import {id, nowIso} from './id.js';
 import {ingestDocument} from './ingest.js';
-import {rollbackKnowledgeChange, submitKnowledgeChange} from './knowledge-changes.js';
+import {getKnowledgeChange, listKnowledgeChanges, rollbackKnowledgeChange, submitKnowledgeChange} from './knowledge-changes.js';
 import {getSourceProvenance, reviewSourceProvenance} from './source-provenance.js';
 import type {Principal} from '../shared/types.js';
+import {referencedResourcesVisible} from './task-runtime.js';
 
 const app = createApp(), previousMode = config.authMode;
 beforeAll(() => {config.authMode = 'local';});
@@ -150,6 +151,67 @@ describe('source-grounded semantic publication', () => {
     const result = await submitKnowledgeChange(f.principal, f.scope, f.proposal());
     expect(result.status).toBe('held'); expect(result.verification.claims[0].reasons).toContain('SEMANTIC_SOURCE_CONFLICT');
     expect(reviewer.requests).toHaveLength(1);
+    const check = result.verification.claims[0];
+    expect(check.conflicts).toBeUndefined();
+    expect(check.conflict_comparisons).toEqual([expect.objectContaining({state: 'current', document_id: conflicting.documentId,
+      document_version: 1, content_hash: conflicting.contentHash, text: expect.stringContaining('매달 한 번')})]);
+    const stored = JSON.parse(String(getDb().prepare('SELECT verification_json FROM knowledge_changes WHERE id=?').get(result.id)!.verification_json));
+    expect(stored.claims[0].conflicts[0]).toMatchObject({version_id: conflicting.versionId, document_id: conflicting.documentId});
+    expect(stored.claims[0].conflicts[0].text).toBeUndefined();
+    expect(referencedResourcesVisible(f.scope, result)).toBe(true);
+    getDb().prepare('UPDATE documents SET current_version=2 WHERE id=?').run(conflicting.documentId);
+    expect(getKnowledgeChange(f.principal, f.scope, result.id).verification.claims[0].conflict_comparisons[0]).toMatchObject({state: 'superseded', text: expect.stringContaining('매달 한 번')});
+    getDb().prepare("UPDATE fragments SET content='변경된 지침 내용' WHERE version_id=?").run(conflicting.versionId);
+    const changed = getKnowledgeChange(f.principal, f.scope, result.id).verification.claims[0].conflict_comparisons[0];
+    expect(changed.state).toBe('changed'); expect(changed.text).toBeUndefined();
+    getDb().prepare('UPDATE documents SET collection_id=? WHERE id=?').run(id('private_collection'), conflicting.documentId);
+    const hidden = getKnowledgeChange(f.principal, f.scope, result.id);
+    expect(hidden.verification.claims[0].conflict_comparisons).toEqual([{state: 'unavailable'}]);
+    expect(JSON.stringify(hidden)).not.toContain(conflicting.documentId);
+    expect(JSON.stringify(listKnowledgeChanges(f.principal, f.scope))).not.toContain(conflicting.documentId);
+    expect(referencedResourcesVisible(f.scope, result)).toBe(false);
+  });
+
+  it('keeps an independent reviewer after answer selection changes, but invalidates a changed verifier policy before commit', async () => {
+    const f = await fixture(), reviewer = model();
+    const modelId = id('pinned_verifier');
+    getDb().prepare(`INSERT INTO model_registry(id,tenant_id,name,kind,endpoint,capabilities_json,data_policy,health,status,updated_at)
+      VALUES(?,'acme',?,'llm','http://127.0.0.1:9999/v1','{}','local','healthy','active',?)`).run(modelId, modelId, nowIso());
+    const structured: StructuredModelAdapter = {binding: (_scope, selected) => ({model_id: selected!, revision: 'independent-v1'}),
+      generate: vi.fn(async (_scope, _binding, input) => JSON.stringify(supported(input)))};
+    restores.push(adapterRegistry.register('model', 'http', {...builtinModelAdapter, structured}, {replace: true}));
+    getDb().prepare("INSERT INTO fact_verifier_settings(tenant_id,mode,model_id,revision,updated_by,updated_at) VALUES('acme','model',?,1,'fixture',?)").run(modelId, nowIso());
+    restores.push(() => {getDb().prepare("DELETE FROM fact_verifier_settings WHERE tenant_id='acme'").run();});
+    const result = await factVerifier.verify(f.scope, f.claims);
+    expect(result.passed).toBe(true); expect(reviewer.requests).toHaveLength(0);
+    expect(result.semantic).toMatchObject({adapter: 'http', model: {model_id: modelId}, selection: {mode: 'model', revision: 1}});
+    restores.push(adapterRegistry.select('model', 'builtin'));
+    expect(recheckFactVerification(f.scope, f.claims, result).passed).toBe(true);
+    getDb().prepare("UPDATE fact_verifier_settings SET revision=2 WHERE tenant_id='acme'").run();
+    expect(recheckFactVerification(f.scope, f.claims, result).claims[0].reasons).toContain('SEMANTIC_CONTEXT_CHANGED');
+    vi.mocked(structured.generate).mockImplementationOnce(async (_scope, _binding, input) => {
+      getDb().prepare("UPDATE fact_verifier_settings SET revision=3 WHERE tenant_id='acme'").run();
+      return JSON.stringify(supported(input));
+    });
+    expect((await factVerifier.verify(f.scope, f.claims)).claims[0].reasons).toContain('SEMANTIC_CONTEXT_CHANGED');
+    getDb().prepare("UPDATE model_registry SET status='disabled' WHERE id=?").run(modelId);
+    const unavailable = await factVerifier.verify(f.scope, f.claims);
+    expect(unavailable.passed).toBe(false); expect(unavailable.claims[0].reasons).toContain('SEMANTIC_VERIFIER_UNAVAILABLE');
+    expect(structured.generate).toHaveBeenCalledTimes(3);
+  });
+
+  it('retains hard checks with semantic review disabled and binds extractive passes to the same verifier setting', async () => {
+    const f = await fixture(), reviewer = model();
+    getDb().prepare("INSERT INTO fact_verifier_settings(tenant_id,mode,model_id,revision,updated_by,updated_at) VALUES('acme','disabled',NULL,1,'fixture',?)").run(nowIso());
+    restores.push(() => {getDb().prepare("DELETE FROM fact_verifier_settings WHERE tenant_id='acme'").run();});
+    expect((await factVerifier.verify(f.scope, f.claims)).passed).toBe(false);
+    const exact = [{...f.claims[0], text: '정기 점검 간격은 7일이다.'}];
+    const result = await factVerifier.verify(f.scope, exact);
+    expect(result.passed).toBe(true); expect(result.verifier_policy).toMatchObject({mode: 'disabled', revision: 1});
+    expect((await factVerifier.verify(f.scope, [{...exact[0], text: '정기 점검 간격은 70일이다.'}])).passed).toBe(false);
+    expect(reviewer.requests).toHaveLength(0);
+    getDb().prepare("UPDATE fact_verifier_settings SET mode='follow_answer',revision=2 WHERE tenant_id='acme'").run();
+    expect(recheckFactVerification(f.scope, exact, result).claims[0].reasons).toContain('SEMANTIC_CONTEXT_CHANGED');
   });
 
   it('does not send inaccessible documents or generated sources to the model', async () => {

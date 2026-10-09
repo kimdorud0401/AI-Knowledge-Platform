@@ -3,8 +3,18 @@ import { context } from '../http/context.js';
 import { getSourceProvenance, reviewSourceProvenance, SourceProvenanceError } from '../source-provenance.js';
 import { getKnowledgeChange, getKnowledgeChangeTarget, listKnowledgeChanges, rollbackKnowledgeChange, submitKnowledgeChange } from '../knowledge-changes.js';
 import { listGroundingRules, saveGroundingRule } from '../structured-knowledge.js';
+import {getFactVerifierSettings, saveFactVerifierSettings} from '../fact-verifier-settings.js';
 
 export function registerKnowledgeChangeRoutes(app: Express): void {
+  app.get('/api/v1/fact-verifier/settings', (req, res, next) => {
+    try {
+      if (Object.keys(req.query).length) throw new SourceProvenanceError('INVALID_ARGUMENT', '지원하지 않는 조회 조건입니다.');
+      const {principal, scope} = context(res); res.json(getFactVerifierSettings(principal, scope));
+    } catch (error) {next(error);}
+  });
+  app.patch('/api/v1/fact-verifier/settings', (req, res, next) => {
+    try {const {principal, scope} = context(res); res.json(saveFactVerifierSettings(principal, scope, req.body));} catch (error) {next(error);}
+  });
   app.get('/api/v1/knowledge-grounding-rules', (req, res, next) => {
     try {
       if (Object.keys(req.query).length) throw new SourceProvenanceError('INVALID_ARGUMENT', '지원하지 않는 조회 조건입니다.');

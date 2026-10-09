@@ -21,6 +21,7 @@ import { parseStructuredProposal, structuredType, structuredSnapshotReadable, st
   structuredEvidenceIds, verifyStructuredProposal, type StructuredProposal, type StructuredVerification } from './structured-knowledge.js';
 import { bundledWikiChangeReadable, parseBundledWikiReference, prepareBundledWikiChange, recordBundledWikiChange, recordBundledWikiReview, rollbackBundledWikiChange, type BundledWikiReference } from './bundled-wiki-merge.js';
 import { BundledPackReviewError } from './bundled-pack-review.js';
+import {factConflictComparisons} from './fact-conflicts.js';
 
 type Row = Record<string, any>;
 type Proposal = { target_type: 'wiki' | 'faq' | 'source' | 'statement' | 'relation'; target_id?: string; base_revision?: string; title?: string; collection_id?: string; project_id?: string; claims: ProposedClaim[]; as_of?: string; request_key: string; bundled_update?: BundledWikiReference }
@@ -100,7 +101,7 @@ function parseProposal(input: Row): Proposal {
     ...(bundled ? {bundled_update: bundled} : {}),
     ...(input.as_of ? { as_of: new Date(input.as_of).toISOString() } : {}), request_key: input.request_key };
 }
-function serialize(row: Row): Row {
+function serialize(row: Row, scope: EffectiveScope): Row {
   const after = row.after_json ? JSON.parse(row.after_json) : null;
   const sourceState = row.target_type === 'source' && after ? verifiedSourceState(row.tenant_id, after.version_id) : null;
   const sourceIsCurrent = sourceState && Boolean(getDb().prepare('SELECT 1 FROM documents WHERE tenant_id=? AND id=? AND current_version=? AND status<>\'deleted\'')
@@ -112,8 +113,16 @@ function serialize(row: Row): Row {
     structuredReview = {...structuredState(after, row.target_type), is_current: Boolean(current && current.verification_json === after.verification_json
       && current.status !== 'deleted' && current.knowledge_status !== 'rejected' && structuredState(current, row.target_type)?.reason !== 'STRUCTURED_PAYLOAD_CHANGED')};
   }
+  const verification = JSON.parse(row.verification_json);
+  if (verification.claims) verification.claims = verification.claims.map((check: Row) => {
+    const {conflicts, conflicts_truncated, ...safe} = check;
+    if (!Array.isArray(conflicts) || !conflicts.length) return safe;
+    const comparisons = factConflictComparisons(scope, conflicts);
+    return {...safe, conflict_comparisons: comparisons,
+      ...(conflicts_truncated && !comparisons.some(item => item.state === 'unavailable') ? {conflicts_truncated: true} : {})};
+  });
   return { id: row.id, target_type: row.target_type, target_id: row.target_id, requested_by: row.requested_by, connection_id: row.connection_id,
-    status: row.status, task_id: row.task_id, proposal: JSON.parse(row.proposal_json), verification: JSON.parse(row.verification_json),
+    status: row.status, task_id: row.task_id, proposal: JSON.parse(row.proposal_json), verification,
     before: row.before_json ? JSON.parse(row.before_json) : null, after,
     ...(sourceState ? {source_review: {...sourceState, is_current: sourceIsCurrent}} : {}),
     ...(structuredReview ? {structured_review: structuredReview} : {}),
@@ -148,7 +157,7 @@ function readable(principal: Principal, scope: EffectiveScope, row: Row): boolea
 export function getKnowledgeChange(principal: Principal, scope: EffectiveScope, changeId: string): Row {
   const row = getDb().prepare('SELECT * FROM knowledge_changes WHERE tenant_id = ? AND id = ?').get(scope.tenantId, changeId) as Row | undefined;
   if (!row || !readable(principal, scope, row)) throw new KnowledgeChangeError('RESOURCE_NOT_FOUND', '지식 변경을 찾을 수 없습니다.', 404);
-  return serialize(row);
+  return serialize(row, scope);
 }
 export function listKnowledgeChanges(principal: Principal, scope: EffectiveScope, options: { limit?: number; cursor?: string; status?: string } = {}) {
   const limit = options.limit ?? 20;
@@ -177,7 +186,7 @@ export function listKnowledgeChanges(principal: Principal, scope: EffectiveScope
     if (!rows.length) { exhausted = true; break; }
     for (const row of rows) {
       scanned++; position = { at: row.created_at, id: row.id };
-      if (readable(principal, scope, row)) changes.push(serialize(row));
+      if (readable(principal, scope, row)) changes.push(serialize(row, scope));
       if (changes.length === limit) break;
     }
     if (changes.length < limit && rows.length < 200) { exhausted = true; break; }
@@ -189,8 +198,9 @@ function hold(changeId: string, scope: EffectiveScope, verification: FactVerific
   getDb().prepare("UPDATE knowledge_changes SET status = 'held', verification_json = ?, updated_at = ? WHERE id = ? AND tenant_id = ?")
     .run(JSON.stringify({ ...verification, passed: false, hold_reasons: reasons }), nowIso(), changeId, scope.tenantId);
   appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'knowledge.change.hold', resourceType: 'knowledge_change',
-    resourceId: changeId, correlationId: changeId, details: { rule_version: verification.rule_version, reasons, claims: verification.claims } });
-  return serialize(getDb().prepare('SELECT * FROM knowledge_changes WHERE id = ?').get(changeId) as Row);
+    resourceId: changeId, correlationId: changeId, details: { rule_version: verification.rule_version, reasons,
+      claims: verification.claims?.map(({conflicts: _conflicts, conflicts_truncated: _truncated, ...check}: Row) => check) } });
+  return serialize(getDb().prepare('SELECT * FROM knowledge_changes WHERE id = ?').get(changeId) as Row, scope);
 }
 function verifyAndApplyStructured(principal: Principal, scope: EffectiveScope, changeId: string, proposal: Proposal & StructuredProposal,
   verification: FactVerification, initial: StructuredVerification): Row {
@@ -241,7 +251,7 @@ function verifyAndApplyStructured(principal: Principal, scope: EffectiveScope, c
       correlationId: changeId, details: {target_type: proposal.target_type, target_id: targetId, rule_version: 'structured-fact@1.0.0', grounding_rule: grounding.rule!.id,
         grounding_revision: grounding.rule!.revision, evidence_ids: evidenceIds, connection_id: principal.agent?.connectionId || null}});
     invalidateSearchCache();
-    return serialize(db.prepare('SELECT * FROM knowledge_changes WHERE id=?').get(changeId) as Row);
+    return serialize(db.prepare('SELECT * FROM knowledge_changes WHERE id=?').get(changeId) as Row, scope);
   });
 }
 function rollbackStructuredChange(principal: Principal, scope: EffectiveScope, changeId: string): Row {
@@ -270,7 +280,7 @@ function rollbackStructuredChange(principal: Principal, scope: EffectiveScope, c
     appendAudit({tenantId: scope.tenantId, principalId: scope.principalId, action: 'knowledge.change.rollback', resourceType: 'knowledge_change', resourceId: changeId, correlationId: changeId,
       details: {target_type: type, target_id: current.id, evidence_ids: structuredEvidenceIds(current)}});
     invalidateSearchCache();
-    return serialize(db.prepare('SELECT * FROM knowledge_changes WHERE id=?').get(changeId) as Row);
+    return serialize(db.prepare('SELECT * FROM knowledge_changes WHERE id=?').get(changeId) as Row, scope);
   });
 }
 function pageSnapshot(scope: EffectiveScope, page: Row): void {
@@ -355,7 +365,7 @@ async function verifyAndApply(principal: Principal, scope: EffectiveScope, chang
       correlationId: changeId, details: { target_id: pageId, rule_version: current.rule_version, evidence_ids: evidenceIds, connection_id: principal.agent?.connectionId || null } });
     syncKnowledgePacksForEvidence(scope.tenantId, evidenceIds);
     invalidateSearchCache();
-    return serialize(db.prepare('SELECT * FROM knowledge_changes WHERE id=?').get(changeId) as Row);
+    return serialize(db.prepare('SELECT * FROM knowledge_changes WHERE id=?').get(changeId) as Row, scope);
   });
 }
 export async function submitKnowledgeChange(principal: Principal, scope: EffectiveScope, input: Row): Promise<Row> {
@@ -407,7 +417,7 @@ export async function rollbackKnowledgeChange(principal: Principal, scope: Effec
     db.prepare("UPDATE knowledge_changes SET status='rolled_back',updated_at=? WHERE id=?").run(nowIso(), changeId);
     appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'knowledge.change.rollback', resourceType: 'knowledge_change', resourceId: changeId, correlationId: changeId });
     syncKnowledgePacksForEvidence(scope.tenantId, JSON.parse(current.evidence_ids_json)); invalidateSearchCache();
-    return serialize(db.prepare('SELECT * FROM knowledge_changes WHERE id=?').get(changeId) as Row);
+    return serialize(db.prepare('SELECT * FROM knowledge_changes WHERE id=?').get(changeId) as Row, scope);
   });
 }
 
@@ -532,7 +542,7 @@ async function rollbackSourceChange(principal: Principal, scope: EffectiveScope,
           derivedFrom: origin ? JSON.parse(origin.derived_from_json) : []}, commit: {check, record: result => record(result.versionId)} });
     }
     invalidateSearchCache();
-    return serialize(getDb().prepare('SELECT * FROM knowledge_changes WHERE id=?').get(changeId) as Row);
+    return serialize(getDb().prepare('SELECT * FROM knowledge_changes WHERE id=?').get(changeId) as Row, scope);
   };
   const promise = run().finally(() => sourceRollbacks.delete(changeId)); sourceRollbacks.set(changeId, promise);
   await promise; return response();

@@ -6,6 +6,7 @@ import type { Json } from '../types';
 
 import { useResource } from '../use-resource';
 import { PackageTransfer } from '../components/package-transfer';
+import { FactVerifierSettings } from '../components/fact-verifier-settings';
 
 const loadOperations = async (signal: AbortSignal) => {
   const [health, overview, audit, backups, telemetry] = await Promise.all(['/api/v1/health', '/api/v1/overview', '/api/v1/audit?limit=30', '/api/v1/backups', '/api/v1/telemetry'].map((path) => api<Json>(path, { signal })));
@@ -34,6 +35,7 @@ export function OperationsView() {
   const healthy = health.status === 'healthy' && health.audit_chain.valid && audit.chain.valid;
   return <div className="page operations-page">{heading}
     <PackageTransfer />
+    <FactVerifierSettings />
     {(error || loadError) && <ErrorNotice message={error || loadError} onRetry={() => { setError(''); void reload(); }} />}
     {notice && <SuccessNotice message={notice} />}
     {health.ocr && <section className="panel ocr-readiness-panel" aria-label="문자 인식 준비 상태"><div className="panel-head"><div><span className="eyebrow">OCR</span><h2>이미지·스캔 문자 인식</h2></div><Badge tone={health.ocr.images_available ? 'green' : 'amber'}>{health.ocr.images_available ? '이미지 처리 가능' : '설정 필요'}</Badge></div>

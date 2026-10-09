@@ -1,0 +1,13 @@
+.fact-verifier-settings { margin-block: 18px; }
+.fact-verifier-settings .panel-head { flex-wrap: wrap; gap: 12px; padding: 22px 22px 16px; }
+.fact-verifier-form { padding: 0 22px 22px; overflow-wrap: anywhere; }
+.fact-verifier-form p, .fact-verifier-settings .panel-head p { font-size: 13px; line-height: 1.7; }
+.fact-verifier-form form { display: grid; gap: 12px; max-width: 740px; }
+.fact-verifier-form label { display: grid; gap: 6px; font-weight: 600; }
+.fact-verifier-form select, .fact-verifier-form textarea { width: 100%; min-width: 0; padding: 10px; font: inherit; color: inherit; background: var(--surface, #fff); border: 1px solid var(--line, #dce3e2); border-radius: 8px; }
+.fact-verifier-form textarea { min-height: 80px; resize: vertical; }
+.fact-verifier-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.fact-conflict-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+.fact-conflict-grid > div { min-width: 0; padding: 12px; border: 1px solid var(--line, #dce3e2); border-radius: 8px; overflow-wrap: anywhere; }
+.fact-conflict-grid blockquote { margin: 12px 0; }
+@media (max-width: 700px) { .fact-conflict-grid { grid-template-columns: minmax(0, 1fr); } .fact-verifier-form { padding: 0 16px 16px; } .fact-verifier-settings .panel-head { padding: 16px 16px 12px; } }

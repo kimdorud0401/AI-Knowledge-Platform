@@ -1,0 +1,102 @@
+{
+  "evaluated_at": "2026-10-09T08:39:20.853Z",
+  "synthetic_sources": true,
+  "answer_adapter": "builtin",
+  "verifier_model_id": "mdl_4bd4406f4b5d0d0bbc95",
+  "usage": [
+    {
+      "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+      "calls": 3
+    }
+  ],
+  "results": [
+    {
+      "case": "faithful-paraphrase",
+      "expected": "applied",
+      "actual": "applied",
+      "reasons": [],
+      "semantic": {
+        "prompt_version": "semantic-fact@1.0.0",
+        "input_hash": "0b81b3a9a97660be45586c3754e4321ef4c94b0562e5141a51c4ae4b320625f6",
+        "adapter": "codex",
+        "model": {
+          "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+          "revision": "d18edd763f4bf974129f269900c3111636e425a6bf93cc631d757e511a152bc0"
+        },
+        "selection": {
+          "mode": "model",
+          "revision": 1
+        },
+        "batches": 1,
+        "rounds": [
+          {
+            "kind": "entailment",
+            "batch": 1,
+            "request_hash": "10cdabb08dc2da7d0a12ed634271c0f15f9f73f872bb9e3fe6ada67b4c29ecfc",
+            "response_hash": "f6e118a1486de62bbe96a853a8d4956db1eb6bb95322748065cdbba558995a7a"
+          },
+          {
+            "kind": "challenge",
+            "batch": 1,
+            "request_hash": "d17ef323f5ae9fcad824811d09c166605338a75c035bf696ff8a7679ad8f8437",
+            "response_hash": "f6e118a1486de62bbe96a853a8d4956db1eb6bb95322748065cdbba558995a7a"
+          }
+        ]
+      },
+      "comparisons": []
+    },
+    {
+      "case": "current-conflict",
+      "expected": "held",
+      "actual": "held",
+      "reasons": [
+        "SEMANTIC_NOT_ENTAILED",
+        "SEMANTIC_SOURCE_CONFLICT"
+      ],
+      "semantic": {
+        "prompt_version": "semantic-fact@1.0.0",
+        "input_hash": "1c1abfd806b9bf469de559beeafc1093af6e9749a7a0d2518944847357095299",
+        "adapter": "codex",
+        "model": {
+          "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+          "revision": "d18edd763f4bf974129f269900c3111636e425a6bf93cc631d757e511a152bc0"
+        },
+        "selection": {
+          "mode": "model",
+          "revision": 1
+        },
+        "batches": 1,
+        "rounds": [
+          {
+            "kind": "entailment",
+            "batch": 1,
+            "request_hash": "626754d9f5543fcde605adc3d618edb92cdf3a4bc13cea9cf351c9f71843917a",
+            "response_hash": "7d61872c2a4bb997312a6e10dce3b2589b2c3abaf620100f8d02e821cc937058"
+          }
+        ]
+      },
+      "comparisons": [
+        {
+          "state": "current",
+          "evidence_id": "evd_665ab33d05b9a6c2c20f",
+          "document_id": "doc_fcddfcdeb0fd4e1a8c2c",
+          "title": "합성 현장 지침 real_fact_collection_6f498eadd67f48f7b368",
+          "document_version": 1,
+          "content_hash": "a3539a233969e0a951065e4e0a757a8c17962e9da0ea56bdfa0c5e2f5ad37fbd",
+          "current_version": 1,
+          "text": "# 합성 현장 지침 real_fact_collection_6f498eadd67f48f7b368 정기 점검은 매달 한 번 시행한다."
+        },
+        {
+          "state": "current",
+          "evidence_id": "evd_eb061a87cf5c4e6fb74e",
+          "document_id": "doc_fcddfcdeb0fd4e1a8c2c",
+          "title": "합성 현장 지침 real_fact_collection_6f498eadd67f48f7b368",
+          "document_version": 1,
+          "content_hash": "a3539a233969e0a951065e4e0a757a8c17962e9da0ea56bdfa0c5e2f5ad37fbd",
+          "current_version": 1,
+          "text": "# 합성 현장 지침 real_fact_collection_6f498eadd67f48f7b368 정기 점검은 매달 한 번 시행한다."
+        }
+      ]
+    }
+  ]
+}

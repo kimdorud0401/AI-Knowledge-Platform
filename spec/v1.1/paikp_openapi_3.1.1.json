@@ -16008,6 +16008,43 @@
         }
       }
     },
+    "/fact-verifier/settings": {
+      "get": {
+        "operationId": "getFactVerifierSettings",
+        "summary": "Read tenant fact verifier selection and configuration readiness",
+        "responses": {
+          "200": {
+            "description": "Configuration readiness does not assert provider connectivity or semantic accuracy. Model choices are returned only to human administrators.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/FactVerifierSettingsResponse"}}}
+          }
+        }
+      },
+      "patch": {
+        "operationId": "saveFactVerifierSettings",
+        "summary": "Select an independent fact verifier without changing the answer model",
+        "description": "Human administrator only. Requires the current revision and an audit reason. Model selection validates current tenant, active language model, credentials and egress policy without sending a provider request. Configuration changes invalidate in-flight verdicts. Disabled means extractive verification remains active.",
+        "security": [{"oidc": []}, {"localSession": []}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {
+            "type": "object", "additionalProperties": false, "required": ["revision", "mode", "reason"],
+            "properties": {
+              "revision": {"type": "integer", "minimum": 0},
+              "mode": {"enum": ["follow_answer", "model", "disabled"]},
+              "model_id": {"type": ["string", "null"], "maxLength": 150, "description": "Required and nonempty in model mode; absent or null otherwise."},
+              "reason": {"type": "string", "minLength": 5, "maxLength": 2000}
+            }
+          }}}
+        },
+        "responses": {
+          "200": {"description": "Saved and audited", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/FactVerifierSettingsResponse"}}}},
+          "400": {"description": "Invalid setting", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/problem"}}}},
+          "403": {"description": "Human administrator or provider policy required", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/problem"}}}},
+          "409": {"description": "Setting revision changed", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/problem"}}}},
+          "503": {"description": "Chosen verifier unavailable", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/problem"}}}}
+        }
+      }
+    },
     "/knowledge-grounding-rules": {
       "get": {
         "operationId": "listKnowledgeGroundingRules",
@@ -18887,6 +18924,39 @@
         ],
         "description": "Only complete extractive claims that pass server evidence consistency, source trust, independence, time, conflict and current ACL checks apply automatically. Source outputs are AI-derived records, never independent proof. Connector-managed sources cannot be overwritten. Source writes and proof lineage are one transaction; current source state is rechecked immediately before commit. Statements and relations additionally require exactly one claim, an existing unambiguous entity binding and a reviewed sentence-to-tuple rule. Rules, ontology, entities, current facts and all proofs are rechecked at commit. Historical as_of facts are visible only at that instant. Other paraphrases remain held."
       },
+      "FactVerifierSettingsResponse": {
+        "type": "object", "required": ["settings", "can_manage", "readiness", "effective_model_id", "models"],
+        "properties": {
+          "settings": {
+            "type": "object", "required": ["mode", "model_id", "revision", "updated_at"],
+            "properties": {
+              "mode": {"enum": ["follow_answer", "model", "disabled"]},
+              "model_id": {"type": ["string", "null"]},
+              "revision": {"type": "integer", "minimum": 0},
+              "updated_at": {"type": ["string", "null"], "format": "date-time"},
+              "updated_by": {"type": ["string", "null"]}
+            }
+          },
+          "can_manage": {"type": "boolean"},
+          "readiness": {"enum": ["ready", "disabled", "extractive_only", "unavailable"]},
+          "message": {"type": ["string", "null"]},
+          "effective_model_id": {"type": ["string", "null"]},
+          "models": {"type": "array", "items": {
+            "type": "object", "required": ["id", "name", "health", "status"],
+            "properties": {"id": {"type": "string"}, "name": {"type": "string"}, "health": {"type": "string"}, "status": {"type": "string"}}
+          }}
+        }
+      },
+      "FactConflictComparison": {
+        "type": "object", "required": ["state"],
+        "description": "Resolved under current ACL. Unavailable references collapse into one state-only object without IDs, titles, hashes or counts. Original text is omitted when the pinned fragment no longer matches.",
+        "properties": {
+          "state": {"enum": ["current", "superseded", "deleted", "changed", "provenance_changed", "unavailable"]},
+          "evidence_id": {"type": "string"}, "document_id": {"type": "string"}, "title": {"type": "string"},
+          "document_version": {"type": "integer"}, "current_version": {"type": "integer"},
+          "content_hash": {"type": "string"}, "text": {"type": "string"}
+        }
+      },
       "KnowledgeChange": {
         "type": "object",
         "required": [
@@ -18939,7 +19009,13 @@
           },
           "verification": {
             "type": "object",
-            "description": "Rule version, source hashes, claim-specific reasons, conflict scan completeness and commit recheck."
+            "description": "Rule version, source hashes, claim-specific reasons, conflict scan completeness and commit recheck. Claims may contain conflict_comparisons (up to 32 pinned references per claim), resolved with current ACL and version checks. Historical rows may have no comparisons. Private conflict reference records are never serialized. semantic.selection records the verifier mode and setting revision.",
+            "properties": {
+              "claims": {"type": "array", "items": {"type": "object", "properties": {
+                "conflict_comparisons": {"type": "array", "items": {"$ref": "#/components/schemas/FactConflictComparison"}},
+                "conflicts_truncated": {"type": "boolean", "description": "Only returned when every retained conflict remains readable."}
+              }}}
+            }
           },
           "before": {
             "type": [

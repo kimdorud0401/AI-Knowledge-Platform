@@ -78,3 +78,20 @@ it('retains the Codex answer deadline when the HTTP provider has a shorter timeo
   try {expect((await httpModelAdapter.answer('synthetic', f.scope)).answerStatus).toBe('insufficient');}
   finally {restore();}
 });
+
+it('uses an explicitly pinned verifier while a newer answer model is active, and refuses cross-tenant or embedding IDs', async () => {
+  const f = fixture(), second = fixture();
+  const answerId = id('new_answer');
+  getDb().prepare(`INSERT INTO model_registry(id,tenant_id,name,kind,endpoint,capabilities_json,data_policy,health,status,updated_at)
+    VALUES(?,?,?,'llm','http://127.0.0.1:9999/v1','{"model":"answer-only"}','local','healthy','active','2099-01-01')`).run(answerId, f.tenantId, answerId);
+  expect(providerStructuredModel.binding(f.scope).model_id).toBe(answerId);
+  const binding = providerStructuredModel.binding(f.scope, f.modelId);
+  vi.stubGlobal('fetch', vi.fn(async (_url, init: RequestInit) => {
+    expect(JSON.parse(String(init.body)).model).toBe('review-fixture');
+    return Response.json({choices: [{message: {content: '{"ok":true}'}}]});
+  }));
+  expect(await providerStructuredModel.generate(f.scope, binding, f.input)).toBe('{"ok":true}');
+  expect(() => providerStructuredModel.binding(f.scope, second.modelId)).toThrow(/모델을 등록/);
+  getDb().prepare("UPDATE model_registry SET kind='embedding' WHERE id=?").run(f.modelId);
+  await expect(providerStructuredModel.generate(f.scope, binding, f.input)).rejects.toMatchObject({code: 'MODEL_UNAVAILABLE'});
+});

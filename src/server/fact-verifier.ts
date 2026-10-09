@@ -4,6 +4,7 @@ import { getDb } from './db.js';
 import { nowIso, sha256 } from './id.js';
 import { provenanceRevision } from './source-provenance.js';
 import { evidenceVisible } from './knowledge-visibility.js';
+import {factConflictReference, type FactConflictReference} from './fact-conflicts.js';
 import {recheckSemanticVerification, verifySemantics, type FactVerificationOptions, type SemanticContext, type SemanticPassage, type SemanticReceipt} from './semantic-fact-verifier.js';
 
 type Row = Record<string, any>;
@@ -14,13 +15,14 @@ export interface ClaimEvidence {
   quote: string;
 }
 export interface ProposedClaim { id: string; text: string; evidence: ClaimEvidence[] }
-export interface ClaimCheck { claim_id: string; supported: boolean; reasons: string[]; evidence_ids: string[] }
+export interface ClaimCheck { claim_id: string; supported: boolean; reasons: string[]; evidence_ids: string[]; conflicts?: FactConflictReference[]; conflicts_truncated?: boolean }
 export interface FactVerification {
   rule_version: string; passed: boolean; method: string; checked_at: string; as_of: string;
   claims: ClaimCheck[]; sources: Array<{ evidence_id: string; document_id: string; version_id: string; version: number;
     content_hash: string; normalized_hash: string; provenance_revision: string; origin_group: string }>;
   conflict_scan_complete: boolean;
   semantic?: SemanticReceipt;
+  verifier_policy?: {mode: string; revision: number; adapter: string; model_id: string | null};
 }
 export class FactVerificationError extends Error {
   constructor(public readonly code: string, message: string, public readonly status = 400) { super(message); }
@@ -135,11 +137,16 @@ function inspectProposedClaims(scope: EffectiveScope, claims: ProposedClaim[], a
     const distinctContent = new Set(supportedSources.map((row) => row.content_hash));
     if (!supportedSources.some((row) => row.source_class === 'primary') && (independent.size < 2 || distinctContent.size < 2)) reasons.add('INDEPENDENT_SOURCE_REQUIRED');
     const shape = skeleton(claim.text);
+    const conflicts: FactConflictReference[] = []; let conflictsTruncated = false;
     for (const row of visible) {
       if (!sourceInTime(row, asOf) || row.content_origin === 'ai_generated' || row.derived_from_json && JSON.parse(row.derived_from_json).length) continue;
-      if (sourceSentences(row).some((text) => skeleton(text) === shape && text !== claimKey)) { reasons.add('UNRESOLVED_SOURCE_CONFLICT'); break; }
+      if (sourceSentences(row).some((text) => skeleton(text) === shape && text !== claimKey)) {
+        reasons.add('UNRESOLVED_SOURCE_CONFLICT');
+        if (conflicts.length < 32) conflicts.push(factConflictReference(scope.tenantId, row)); else conflictsTruncated = true;
+      }
     }
-    return { claim_id: claim.id, supported: reasons.size === 0, reasons: [...reasons], evidence_ids: claim.evidence.map((item) => item.evidence_id) };
+    return { claim_id: claim.id, supported: reasons.size === 0, reasons: [...reasons], evidence_ids: claim.evidence.map((item) => item.evidence_id),
+      ...(conflicts.length ? {conflicts, conflicts_truncated: conflictsTruncated} : {}) };
   });
   const verification: FactVerification = { rule_version: 'fact-gate@1.0.0', method: 'extractive_evidence_consistency', passed: checks.every((check) => check.supported),
     checked_at: nowIso(), as_of: asOf, claims: checks, sources: [...new Map(sources.map((source) => [source.evidence_id, source])).values()], conflict_scan_complete: complete };
@@ -157,7 +164,7 @@ function inspectProposedClaims(scope: EffectiveScope, claims: ProposedClaim[], a
       if (labels.some(row => [row.fragment_label, row.evidence_label].some(label => label
         && !AuthorizationService.canRead(scope, {tenantId: scope.tenantId, securityLabel: label})))) reason = 'SEMANTIC_SOURCE_CONTEXT_INCOMPLETE';
     }
-    const passage = (row: Row): SemanticPassage => ({id: row.evidence_id, document_id: row.document_id, text: row.content,
+    const passage = (row: Row): SemanticPassage => ({id: row.evidence_id, document_id: row.document_id, text: row.content, source: factConflictReference(scope.tenantId, row),
       published_at: row.published_at || null, valid_from: row.valid_from || null, valid_to: row.valid_to || null});
     const candidates = visible.filter(row => sourceInTime(row, asOf) && row.content_origin !== 'ai_generated'
       && !JSON.parse(row.derived_from_json || '[]').length && !proofIds.has(row.evidence_id));
@@ -168,6 +175,7 @@ function inspectProposedClaims(scope: EffectiveScope, claims: ProposedClaim[], a
     const evidence = proofRows.map(passage), scan = candidates.map(passage);
     const fingerprint = sha256(JSON.stringify({scope: [scope.tenantId, scope.principalId, scope.pushdown, scope.aclFingerprint, scope.policyVersions, scope.aclPrincipalId],
       claims, checks: verification.claims, as_of: asOfValue === undefined ? null : asOf, sources: verification.sources, documents, evidence, corpus: candidates.map(row => ({...row, normalized_content: undefined})),
+      corpus_bindings: scan.map(passage => passage.source),
       proof_policy: proofRows.map(row => [row.evidence_id, row.fragment_label, row.evidence_label]), reason: reason || null, complete}));
     return {fingerprint, documents, evidence, corpus: scan, reason};
   };

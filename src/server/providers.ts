@@ -18,9 +18,9 @@ type Model = { id: string; name: string; endpoint: string; credential_ref?: stri
 export class ProviderError extends Error {
   constructor(public code: string, message: string, public status = 502) { super(message); }
 }
-function modelFor(scope: EffectiveScope, kind: 'llm' | 'embedding'): Model {
-  const row = getDb().prepare("SELECT * FROM model_registry WHERE tenant_id = ? AND id = ? AND status = 'active' AND health <> 'unhealthy'")
-    .get(scope.tenantId, resolveActiveModelId(scope.tenantId, kind)) as Model | undefined;
+function modelFor(scope: EffectiveScope, kind: 'llm' | 'embedding', modelId?: string): Model {
+  const row = getDb().prepare("SELECT * FROM model_registry WHERE tenant_id = ? AND id = ? AND kind = ? AND status = 'active' AND health <> 'unhealthy'")
+    .get(scope.tenantId, modelId ?? resolveActiveModelId(scope.tenantId, kind), kind) as Model | undefined;
   if (!row) throw new ProviderError('MODEL_UNAVAILABLE', `${kind} 모델을 등록하고 활성화하세요.`, 503);
   assertModelCredentialsUsable(scope.tenantId, [row.id]);
   return row;
@@ -85,17 +85,17 @@ function remoteName(model: Model): string {
   return String((JSON.parse(model.capabilities_json) || {}).model || model.name);
 }
 
-function structuredBinding(scope: EffectiveScope): StructuredModelBinding {
+function structuredBinding(scope: EffectiveScope, modelId?: string): StructuredModelBinding {
   assertTenantActive(scope.tenantId);
-  const model = modelFor(scope, 'llm');
+  const model = modelFor(scope, 'llm', modelId);
   providerEndpoint(model, 'chat/completions');
   return {model_id: model.id, revision: sha256(JSON.stringify([model, config.offline, config.providerOrigins, config.codexEnabled, config.codexExecutable]))};
 }
 export const providerStructuredModel: StructuredModelAdapter = {
   binding: structuredBinding,
   async generate(scope, binding, input) {
-    if (JSON.stringify(structuredBinding(scope)) !== JSON.stringify(binding)) throw new ProviderError('MODEL_REVISION_CHANGED', '검증 중 모델 설정이 변경되었습니다.', 409);
-    const model = modelFor(scope, 'llm');
+    if (JSON.stringify(structuredBinding(scope, binding.model_id)) !== JSON.stringify(binding)) throw new ProviderError('MODEL_REVISION_CHANGED', '검증 중 모델 설정이 변경되었습니다.', 409);
+    const model = modelFor(scope, 'llm', binding.model_id);
     quotaService.enforceBudgets({tenantId: scope.tenantId, modelId: model.id});
     quotaService.checkAndIncrement({tenantId: scope.tenantId, principalId: scope.principalId, tool: 'knowledge.fact_verification', modelId: model.id});
     const body = {model: remoteName(model), temperature: 0, max_tokens: input.maxTokens,
@@ -105,7 +105,7 @@ export const providerStructuredModel: StructuredModelAdapter = {
       tool: 'knowledge.fact_verification', text: JSON.stringify(body), calls: 1});
     const timeout = AbortSignal.timeout(model.endpoint === 'codex://local' ? config.codexTimeoutMs : config.providerTimeoutMs);
     const response = await request(model, scope, 'chat/completions', body, input.signal ? AbortSignal.any([timeout, input.signal]) : timeout);
-    if (JSON.stringify(structuredBinding(scope)) !== JSON.stringify(binding)) throw new ProviderError('MODEL_REVISION_CHANGED', '검증 중 모델 설정이 변경되었습니다.', 409);
+    if (JSON.stringify(structuredBinding(scope, binding.model_id)) !== JSON.stringify(binding)) throw new ProviderError('MODEL_REVISION_CHANGED', '검증 중 모델 설정이 변경되었습니다.', 409);
     const choice = response.choices?.[0], content = choice?.message?.content;
     if (choice?.message?.refusal || choice?.finish_reason && choice.finish_reason !== 'stop' || typeof content !== 'string' || !content.trim()) {
       throw new ProviderError('MODEL_RESPONSE_INVALID', '완전한 검증 응답을 받지 못했습니다.');
@@ -219,9 +219,9 @@ export const httpModelAdapter: ModelAdapter = {
 
 export const codexModelAdapter: ModelAdapter = {
   structured: {
-    binding(scope) {
-      if (modelFor(scope, 'llm').endpoint !== 'codex://local') throw new ProviderError('CODEX_MODEL_NOT_SELECTED', '활성 Codex 모델을 확인하세요.', 409);
-      return providerStructuredModel.binding(scope);
+    binding(scope, modelId) {
+      if (modelFor(scope, 'llm', modelId).endpoint !== 'codex://local') throw new ProviderError('CODEX_MODEL_NOT_SELECTED', '활성 Codex 모델을 확인하세요.', 409);
+      return providerStructuredModel.binding(scope, modelId);
     },
     generate: providerStructuredModel.generate,
   },

@@ -66,7 +66,7 @@ export interface StructuredModelRequest {
   signal?: AbortSignal;
 }
 export interface StructuredModelAdapter {
-  binding(scope: EffectiveScope): StructuredModelBinding;
+  binding(scope: EffectiveScope, modelId?: string): StructuredModelBinding;
   generate(scope: EffectiveScope, binding: StructuredModelBinding, request: StructuredModelRequest): Promise<string>;
 }
 

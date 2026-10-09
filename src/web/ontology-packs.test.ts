@@ -8,6 +8,42 @@ import { draftDefinition, draftError, newDraft } from './ontology-editor-model';
 
 vi.mock('./api', async (original) => ({ ...await original<typeof import('./api')>(), api: vi.fn() }));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+it('keeps property types, null policy and explicit schemas when editing a definition',()=>{
+ const original={name:'diameter',label:'직경',domain:['Wafer'],value_type:'number',nullable:true,schema:{minimum:1}};
+ const draft={...newDraft('properties',original),reason:'타입 점검'};
+ expect(draft.valueType).toBe('number');expect(draft.nullable).toBe(true);
+ expect(draftDefinition({...draft,valueType:'integer',nullable:false})).toMatchObject({value_type:'integer',schema:{minimum:1}});
+ expect(draftDefinition({...draft,valueType:'integer',nullable:false}).nullable).toBeUndefined();
+ expect(draftError({...draft,valueType:'unsupported'},{properties:[original]})).toContain('형식');
+});
+
+it('renders property type selection and preserves null and required as separate options',async()=>{
+ const {OntologyEditor}=await import('./components/ontology-editor');
+ let draft={...newDraft('properties'),label:'직경',sources:['Wafer'],reason:'수치형 관리'};
+ const render=()=>root.render(React.createElement(OntologyEditor,{state:{},effective:{classes:['Wafer']},draft,onDraft:next=>{draft=next!;render();},onSubmit:async()=>{},disabled:false,packName:'측정',active:true}));
+ await act(async()=>render());
+ const select=host.querySelector<HTMLSelectElement>('[aria-label="설명 항목 값 형식"]')!;
+ await act(async()=>{select.value='integer';select.dispatchEvent(new Event('change',{bubbles:true}));});
+ await act(async()=>host.querySelector<HTMLInputElement>('[aria-label="null 값 허용"]')!.click());
+ expect(draft.valueType).toBe('integer');expect(draft.nullable).toBe(true);expect(draft.required).toBe(false);
+ await act(async()=>button('변경 내용 확인').click());
+ expect(host.querySelector('[role="status"]')?.textContent).toContain('integer');
+});
+
+it('shows bounded legacy diagnosis pages without offering automatic data conversion',async()=>{
+ const {OntologyEntityDiagnostics}=await import('./components/ontology-entity-diagnostics');
+ vi.mocked(api).mockResolvedValueOnce({items:[{entity_id:'old',name:'기존 웨이퍼',type:'Wafer',errors:['diameter must have type number.']}],checked:2,cursor:'next',ontology_version:'1'})
+  .mockResolvedValueOnce({items:[],checked:3,cursor:null,ontology_version:'1'});
+ await act(async()=>root.render(React.createElement(OntologyEntityDiagnostics,{packageId:'A'})));
+ await act(async()=>button('기존 값 진단').click());
+ expect(host.textContent).toContain('diameter must have type number');
+ expect(host.querySelector('[role="status"]')?.textContent).toContain('아직 검사하지 않은');
+ await act(async()=>button('다음 항목 진단').click());
+ expect(vi.mocked(api).mock.calls[1][0]).toContain('cursor=next');
+ expect(host.querySelector('[role="status"]')?.textContent).toContain('5개');
+ expect(host.textContent).toContain('자동 변환하거나 삭제하지 않습니다');
+});
 let root: Root; let host: HTMLDivElement;
 const packs = ['A', 'B'].map((id) => ({ id, name: `팩 ${id}`, description: '', collection_id: null, version: '0.0.0', status: 'active' }));
 const details = { extensions: [], versions: [], current_version: '0.0.0', state: {} };

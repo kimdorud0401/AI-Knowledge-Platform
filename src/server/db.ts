@@ -1829,6 +1829,8 @@ export function migrateReviewResolutionKinds(db: DatabaseSync): void {
 }
 
 function applyDefensiveMigrations(db: DatabaseSync): void {
+  const entityPropertyColumns=new Set((db.prepare('PRAGMA table_info(entities)').all() as Array<{name:string}>).map(row=>row.name));
+  if(!entityPropertyColumns.has('properties_json')) db.exec("ALTER TABLE entities ADD COLUMN properties_json TEXT NOT NULL DEFAULT '{}'");
   migrateReviewResolutionKinds(db);
   const workflowColumns = new Set((db.prepare('PRAGMA table_info(workflows)').all() as {name:string}[]).map(column => column.name));
   for (const name of ['created_by', 'revision', 'updated_at']) {

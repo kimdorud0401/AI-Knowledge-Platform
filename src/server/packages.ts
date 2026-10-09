@@ -9,7 +9,7 @@ import { getDb, transaction } from './db.js';
 import { configuredTenantKeyResolver } from './enterprise.js';
 import { id, nowIso, sha256 } from './id.js';
 import {
-  activeOntologyPackForCollection, applyOntologyPackImport, assertOntologyEntity, assertOntologyRelation, assertOntologyState, assertOntologyStatement,
+  activeOntologyPackForCollection, applyOntologyPackImport, ontologyEntityForStorage, assertOntologyRelation, assertOntologyState, assertOntologyStatement,
   getEffectiveOntology, listOntologyExtensions,
   OntologyError,
 } from './ontology.js';
@@ -283,7 +283,7 @@ function parsedPage(row: StoredRow): JsonRecord {
 }
 
 function parsedEntity(row: StoredRow): JsonRecord {
-  return { ...row, aliases: parseJson(row.aliases_json, []) };
+  return { ...row, aliases: parseJson(row.aliases_json, []),properties:parseJson(row.properties_json,{}) };
 }
 
 function parsedStatement(row: StoredRow): JsonRecord {
@@ -1150,13 +1150,12 @@ function applyPackageDocument(input: {
       || Boolean(row.verification_json && getDb().prepare('SELECT 1 FROM deleted_evidence_access WHERE tenant_id=? AND evidence_id=?').get(input.tenantId, String(evidenceId)));
     const entityRows = recordArray(knowledge.entities).filter((row) => (
       !row.evidence_id || tenantOwnsId('evidence', input.tenantId, row.evidence_id)
-    ));
-    for (const row of entityRows) {
-      try { assertOntologyEntity(input.tenantId, row, ontologyForKnowledgeRow(input.tenantId, row, ontologyPackageId)); } catch (error) {
+    )).map(row=>{
+      try { return ontologyEntityForStorage(input.tenantId, row, ontologyForKnowledgeRow(input.tenantId, row, ontologyPackageId)) as StoredRow; } catch (error) {
         if (error instanceof OntologyError) throw new PackageError(422, 'PACKAGE_ONTOLOGY_INVALID', `Entity ${String(row.id || '')}: ${error.message}`);
         throw error;
       }
-    }
+    });
     applied.entities = insertRows('entities', entityRows, {
       tenantId: input.tenantId, strategy: input.strategy, overwriteById: true,
     });

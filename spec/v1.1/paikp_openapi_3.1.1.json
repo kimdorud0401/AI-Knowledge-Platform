@@ -39,6 +39,119 @@
     }
   ],
   "paths": {
+    "/ontology/entity-diagnostics": {
+      "get": {
+        "operationId": "diagnoseOntologyEntities",
+        "summary": "Read-only diagnostics of existing entity properties",
+        "description": "Human curator/admin only. Uses current entity/source ACL and selected pack collection. Without a package uses common ontology only. Scans at most 500 candidate rows per page; checked is the visible count on this page, not a global count. A cursor may accompany an empty findings page. Cursors are bound to actor, ACL, ontology and entity revision. Never changes stored values.",
+        "parameters": [
+          {
+            "name": "package_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 2048
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Visible entity diagnosis page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "checked",
+                    "ontology_version",
+                    "read_only",
+                    "cursor"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "entity_id",
+                          "name",
+                          "type",
+                          "errors"
+                        ],
+                        "properties": {
+                          "entity_id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "errors": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "checked": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "ontology_version": {
+                      "type": "string"
+                    },
+                    "read_only": {
+                      "const": true
+                    },
+                    "cursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or stale cursor"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Human curator/admin required"
+          },
+          "404": {
+            "description": "Pack unavailable"
+          }
+        },
+        "x-source-route": "src/server/routes/knowledge-changes.ts"
+      }
+    },
     "/workflow-role-policies": {
       "get": {
         "operationId": "listWorkflowRolePolicies",
@@ -8369,7 +8482,46 @@
                 "properties": {
                   "scope_type": {},
                   "package_id": {},
-                  "approval_id": {}
+                  "approval_id": {},
+                  "properties": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "value_type": {
+                              "type": "string",
+                              "enum": [
+                                "string",
+                                "number",
+                                "integer",
+                                "boolean",
+                                "string[]"
+                              ]
+                            },
+                            "required": {
+                              "type": "boolean"
+                            },
+                            "nullable": {
+                              "type": "boolean"
+                            },
+                            "schema": {
+                              "type": "object"
+                            },
+                            "json_schema": {
+                              "type": "object"
+                            }
+                          },
+                          "additionalProperties": true
+                        }
+                      ]
+                    },
+                    "description": "Entity value_type is enforced without coercion. Both schema and json_schema constrain the property value. null requires nullable=true and must also satisfy the schemas."
+                  }
                 },
                 "additionalProperties": true
               }

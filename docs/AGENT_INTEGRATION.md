@@ -8,6 +8,8 @@ PAIKP를 외부 Agent의 검색 도구 또는 근거 공급 서버로 사용할 
 
 ## 연결 정보
 
+`ontology.validate`는 Entity의 `value_type` 선언과 속성별 JSON Schema를 함께 검사한다. `payload.entity.properties` 또는 최상위에 값을 보내며 두 위치의 값이 다르면 거절한다. `number`에 숫자 문자열을 보내도 변환하지 않는다. `string`, `number`, 안전한 `integer`, `boolean`, `string[]`를 지원하고 null은 별도 허용 선언이 필요하다. 검증 성공은 값 형식의 일치이며 사실 검증·게시 승인을 대신하지 않는다. 기존 개체 일괄 진단은 사람 검수자의 온톨로지 관리 화면에서 수행한다.
+
 로컬 계정 인증에서는 **Agent Gateway → 원격 Agent 연결**에서 이름, 자료 범위, 허용 작업, 만료 기간을 지정하고 연결을 발급한다. 접근 토큰과 갱신 토큰은 발급 직후에만 표시한다. 두 값은 클라이언트의 비밀 저장소에 보관하고 저장소에 커밋하지 않는다.
 
 MCP와 REST 호출에는 `Authorization: Bearer <access_token>`을 사용한다. 접근 토큰은 1시간 뒤 만료된다. `POST /auth/agent/token`에 `{"grant_type":"refresh_token","refresh_token":"<refresh_token>"}` JSON을 보내면 두 토큰이 함께 교체된다. 사용한 갱신 토큰을 재사용하면 연결 전체를 회수한다. 응답을 잃어버린 경우 웹 화면에서 기존 연결을 회수하고 새 연결을 발급한다. 연결 수명(최대 90일)이 끝나도 새 연결을 발급해야 한다.

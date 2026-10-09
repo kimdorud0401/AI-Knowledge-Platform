@@ -3,7 +3,8 @@ import request from 'supertest';
 import {createApp} from './app.js';
 import {getDb} from './db.js';
 import {config} from './config.js';
-import {id, nowIso} from './id.js';
+import {id, nowIso,sha256} from './id.js';
+import {canonicalJson} from './supplychain.js';
 import {AuthorizationService} from './authz.js';
 import {createLocalSession} from './local-auth.js';
 import {authenticateAgentToken, createAgentConnection} from './agent-auth.js';
@@ -66,6 +67,20 @@ async function fixture(tenantId = 'acme') {
 const stored = (type: string, targetId: string) => getDb().prepare(`SELECT * FROM ${type === 'relation' ? 'relations' : 'statements'} WHERE id=?`).get(targetId) as Row;
 
 describe('grounded structured knowledge', () => {
+  it('preserves pre-properties entity bindings while invalidating genuinely changed properties',async()=>{
+    const f=await fixture(),change=await submitKnowledgeChange(f.principal,f.scope,f.propose());
+    expect(change.status).toBe('applied');
+    const row=stored('relation',String(change.target_id)),proof=JSON.parse(row.verification_json);
+    for(const binding of proof.bindings) {
+      const entity=getDb().prepare('SELECT * FROM entities WHERE id=?').get(binding.id) as Row;
+      delete entity.properties_json;
+      binding.revision=sha256(canonicalJson(entity));
+    }
+    getDb().prepare('UPDATE relations SET verification_json=? WHERE id=?').run(JSON.stringify(proof),row.id);
+    expect(relationVisible(f.scope,stored('relation',row.id))).toBe(true);
+    getDb().prepare('UPDATE entities SET properties_json=? WHERE id=?').run('{"capacity":300}',f.entityIds[0]);
+    expect(relationVisible(f.scope,stored('relation',row.id))).toBe(false);
+  });
   it('shares remote REST/MCP rules, automatically publishes a supported relation, and retries without duplicates', async () => {
     const f = await fixture(), remote = f.agent(), auth = `Bearer ${remote.access_token}`, proposal = f.propose();
     const rules = (await request(app).get('/api/v1/knowledge-grounding-rules').set('Authorization',auth).expect(200)).body;

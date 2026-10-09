@@ -6668,7 +6668,8 @@
      },
      "payload": {
       "type": "object",
-      "additionalProperties": true
+      "additionalProperties": true,
+      "description": "Entity properties enforce string, number, safe integer, boolean and string[] value_type. Values may be top-level or nested in properties; conflicts are rejected. Missing optional fields are allowed. Null requires nullable=true. Explicit property JSON Schemas are conjunctive and do not coerce values."
      }
     },
     "required": []

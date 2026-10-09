@@ -5,8 +5,20 @@ import { getKnowledgeChange, getKnowledgeChangeTarget, listKnowledgeChanges, rol
 import { listGroundingRules, saveGroundingRule } from '../structured-knowledge.js';
 import {getFactVerifierSettings, saveFactVerifierSettings} from '../fact-verifier-settings.js';
 import {listAutomaticRelationCandidates} from '../ontology-auto-verification.js';
+import {diagnoseOntologyEntities} from '../ontology-diagnostics.js';
+import {OntologyError} from '../ontology.js';
 
 export function registerKnowledgeChangeRoutes(app: Express): void {
+  app.get('/api/v1/ontology/entity-diagnostics',(req,res,next)=>{
+    try {
+      const {principal,scope}=context(res);
+      if(principal.agent || !principal.roles.some(role=>['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role)))
+        throw new OntologyError(403,'CURATOR_REQUIRED','기존 지식 진단에는 검수자 권한이 필요합니다.');
+      if(Object.keys(req.query).some(key=>!['package_id','limit','cursor'].includes(key)) || Object.values(req.query).some(value=>typeof value!=='string'))
+        throw new OntologyError(400,'INVALID_ARGUMENT','지원하지 않는 진단 조회 조건입니다.');
+      res.json(diagnoseOntologyEntities(scope,{packageId:req.query.package_id as string|undefined,limit:req.query.limit===undefined?undefined:Number(req.query.limit),cursor:req.query.cursor as string|undefined}));
+    } catch(error) {next(error);}
+  });
   app.get('/api/v1/ontology/relation-candidates', (req,res,next) => {
     try {
       if (Object.keys(req.query).some(key => !['limit','cursor'].includes(key)) || Object.values(req.query).some(value => typeof value !== 'string'))

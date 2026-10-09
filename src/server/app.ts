@@ -2552,7 +2552,7 @@ export function createApp() {
     const rows = getDb().prepare('SELECT * FROM entities WHERE tenant_id = ? ORDER BY type, name').all(scope.tenantId) as JsonRecord[];
     const entities = rows.filter((row) => resourceVisible(scope, row))
       .filter((row) => !req.query.type || row.type === req.query.type)
-      .map((row) => ({ ...row, aliases: JSON.parse(String(row.aliases_json)) }));
+      .map((row) => ({ ...row, aliases: JSON.parse(String(row.aliases_json)), properties: JSON.parse(String(row.properties_json || '{}')) }));
     res.json({ total: entities.length, entities });
   });
 

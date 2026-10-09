@@ -135,7 +135,13 @@ function payload(row: Row, type: StructuredType): Row {
 function bindings(proposal: StructuredProposal): string[] {
   return proposal.target_type === 'statement' ? [proposal.statement!.subject_id] : [proposal.relation!.source_id, proposal.relation!.target_id];
 }
-const entityRevision = (row: Row) => digest(row);
+const entityRevision = (row: Row) => {
+  // The additive properties column must not revoke legacy proofs for unchanged
+  // entities. Nonempty properties remain part of the binding revision.
+  const value={...row};
+  if(value.properties_json==='{}') delete value.properties_json;
+  return digest(value);
+};
 export interface StructuredVerification {
   passed: boolean; reasons: string[]; rule?: GroundingRule; ontology_revision?: string; bindings: Array<{id: string; revision: string}>; rendered?: string;
 }

@@ -10,7 +10,8 @@ import { seedIfEmpty } from './seed.js';
 
 // State-machine tests use an explicit test executor. Production has no manual,
 // connector, or agent runner; audit-remediation.test.ts covers that fail-closed boundary.
-vi.mock('./workflow-runtime.js', () => ({
+vi.mock('./workflow-runtime.js', async importOriginal => ({
+  ...await importOriginal<typeof import('./workflow-runtime.js')>(),
   executeRegisteredStep: (_context: unknown, step: Record<string, any>, inputs: Record<string, any>) =>
     inputs.fixture_result ?? step.output ?? step.outputs ?? { status: 'completed' },
 }));

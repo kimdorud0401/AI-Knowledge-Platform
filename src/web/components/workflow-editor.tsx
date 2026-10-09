@@ -27,6 +27,7 @@ export const newWorkflow = ():Json => ({workflow_id:`wf_${crypto.randomUUID().re
   steps:[{id:'review',type:'manual',title:'진행할 내용 확인',assignee_role:'requester',inputs:{question:'${inputs.question}'},
     form_schema:{type:'object',properties:{answer:{type:'string',title:'확인 내용'}},required:['answer']},depends_on:[]}]});
 function stepDefaults(type:string,id:string):Json {
+  if(type==='tool') return {id,type,runtime:'core',tool:'knowledge.search',inputs:{query:'${inputs.question}',max_results:5}};
   if(type==='agent') return {id,type,runtime:'remote',profile:'general',mode:'analysis',objective:'',inputs:{request:'${inputs}'}};
   if(type==='manual') return {id,type,assignee_role:'requester',form_schema:{type:'object',properties:{answer:{type:'string',title:'입력 내용'}},required:['answer']}};
   if(type==='condition') return {id,type,checks:[{left:'${inputs.proceed}',op:'eq',right:true}],then:[],else:[]};
@@ -58,7 +59,21 @@ function SchemaEditor({value,onChange,label}:{value:Json;onChange:(schema:Json)=
   </fieldset>;
 }
 
-function MapEditor({step,label,onChange,executors,onError,depth=0}:{step:Json;label:string;onChange:(step:Json)=>void;executors:Json[];onError:(label:string,error:string)=>void;depth?:number}) {
+function CoreToolEditor({step,label,tools,onChange,onError}:{step:Json;label:string;tools:Json[];onChange:(value:Json)=>void;onError:(label:string,error:string)=>void}) {
+  const selected=tools.find(tool=>tool.name===step.tool);
+  return <fieldset><legend>내장 도구 실행</legend>
+    <label>사용할 도구<select aria-label={`${label} 사용할 도구`} value={step.tool || ''} required onChange={event=>onChange({tool:event.target.value,runtime:'core'})}>
+      <option value="">도구 선택</option>{!selected&&step.tool&&<option value={step.tool}>{step.tool} · 사용 권한 확인 필요</option>}
+      {tools.map(tool=><option key={tool.name} value={tool.name}>{tool.name}</option>)}
+    </select></label>
+    {selected&&<><p>{selected.description}</p><p className="wf-hint">{selected.approval_required?'실행 전 승인을 기다립니다.':selected.replay_policy==='verified'?'출처·사실 검증을 통과한 변경만 자동 반영합니다.':'현재 계정의 권한 범위로 실행합니다.'}</p>
+      <details><summary>도구 입력 형식 보기</summary><pre>{JSON.stringify(selected.input_schema,null,2)}</pre></details></>}
+    <JsonField label={`${label} 도구 입력`} value={step.inputs || {}} onChange={value=>{if(!value||typeof value!=='object'||Array.isArray(value))throw new Error();onChange({inputs:value});}} onError={error=>onError(`${label} 도구 입력`,error)}/>
+    <p className="wf-hint">앞 단계 결과를 입력으로 연결할 수 있습니다. 예: {'${steps.search.output.data}'}. 재시작 시 조회 작업을 이어서 처리하며, 결과를 확인할 수 없는 변경 작업은 멈춥니다.</p>
+  </fieldset>;
+}
+
+function MapEditor({step,label,onChange,executors,tools,onError,depth=0}:{step:Json;label:string;onChange:(step:Json)=>void;executors:Json[];tools:Json[];onError:(label:string,error:string)=>void;depth?:number}) {
   const child=step.step || stepDefaults('agent','process_item'),patch=(value:Json)=>onChange({...step,...value});
   const patchChild=(value:Json)=>patch({step:{...child,...value}});
   return <fieldset className="wf-map-editor"><legend>항목별 반복 설정</legend>
@@ -69,9 +84,10 @@ function MapEditor({step,label,onChange,executors,onError,depth=0}:{step:Json;la
     <p className="wf-hint">실패한 항목은 결과에 남습니다. 권한 변경이나 외부 변경 결과를 확인할 수 없는 경우에는 전체 실행을 중단합니다.</p>
     <label>각 항목에서 할 일<select aria-label={`${label} 항목 단계 종류`} value={child.type} onChange={event=>{
       const type=event.target.value;
-      patch({step:{...stepDefaults(type,child.id),...(type==='map'?{items:'${item}'}:{inputs:{item:'${item}',index:'${item_index}'}})}});onError(`${label} 항목 정의`,'');
-    }}>{['agent','manual','wait',...(depth<7?['map']:[])].map(type=><option key={type} value={type}>{workflowStepNames[type]}</option>)}
-      {!['agent','manual','wait','map'].includes(child.type)&&<option value={child.type}>{workflowStepNames[child.type] || child.type} · 고급 정의</option>}</select></label>
+      patch({step:{...stepDefaults(type,child.id),...(type==='map'?{items:'${item}'}:type==='tool'?{inputs:{query:'${item}',max_results:5},compensation:'manual'}:{inputs:{item:'${item}',index:'${item_index}'}})}});onError(`${label} 항목 정의`,'');
+    }}>{['agent','tool','manual','wait',...(depth<7?['map']:[])].map(type=><option key={type} value={type}>{workflowStepNames[type]}</option>)}
+      {!['agent','tool','manual','wait','map'].includes(child.type)&&<option value={child.type}>{workflowStepNames[child.type] || child.type} · 고급 정의</option>}</select></label>
+    {child.type==='tool'&&child.runtime==='core'&&<CoreToolEditor step={child} label={`${label} 항목`} tools={tools} onChange={patchChild} onError={onError}/>}
     {child.type==='agent'&&<><label>실행기<select aria-label={`${label} 항목 실행기`} value={child.executor_id || ''} onChange={event=>{const executor=executors.find(item=>item.id===event.target.value);patchChild({executor_id:executor?.id,executor_revision:executor?.revision,profile:executor?.profile || child.profile});}}>
       <option value="">프로필로 선택</option>{executors.map(executor=><option key={executor.id} value={executor.id}>{executor.name || executor.profile} · {executor.state==='ready'?'연결됨':'연결 확인 필요'}</option>)}</select></label>
       <div className="wf-two"><label>실행기 프로필<input aria-label={`${label} 항목 프로필`} value={child.profile || ''} required onChange={event=>patchChild({profile:event.target.value})}/></label>
@@ -81,7 +97,7 @@ function MapEditor({step,label,onChange,executors,onError,depth=0}:{step:Json;la
     </>}
     {child.type==='manual'&&<SchemaEditor label={`${label} 항목 입력 폼`} value={child.form_schema || {type:'object'}} onChange={value=>patchChild({form_schema:value})}/>}
     {child.type==='wait'&&child.until?.duration_seconds!==undefined&&<label>항목별 대기 시간 (초)<input aria-label={`${label} 항목 대기 시간`} type="number" min={0} max={31536000} required value={child.until.duration_seconds} onChange={event=>patchChild({until:{duration_seconds:Number(event.target.value)}})}/></label>}
-    {child.type==='map'&&depth<8&&<MapEditor step={child} label={`${label} 하위 반복`} onChange={value=>patch({step:value})} executors={executors} onError={onError} depth={depth+1}/>}
+    {child.type==='map'&&depth<8&&<MapEditor step={child} label={`${label} 하위 반복`} onChange={value=>patch({step:value})} executors={executors} tools={tools} onError={onError} depth={depth+1}/>}
     <details><summary>항목에 전달할 입력·조건 편집</summary><p className="wf-hint">현재 항목은 {'${item}'}, 순번은 {'${item_index}'}로 전달합니다. 조건과 이벤트 대기도 설정할 수 있습니다.</p>
       <JsonField label={`${label} 항목 정의`} value={child} onChange={value=>{if(!value||typeof value.id!=='string'||typeof value.type!=='string')throw new Error();patch({step:value});}} onError={error=>onError(`${label} 항목 정의`,error)}/>
     </details>
@@ -90,8 +106,11 @@ function MapEditor({step,label,onChange,executors,onError,depth=0}:{step:Json;la
 
 export function WorkflowEditor({initial,editing,onSaved,onClose}:{initial:Json;editing:boolean;onSaved:(value:Json)=>void;onClose:()=>void}) {
   const [draft,setDraft]=useState<Json>(initial),[errors,setErrors]=useState<Record<string,string>>({}),[executors,setExecutors]=useState<Json[]>([]),[advanced,setAdvanced]=useState(false);
+  const [tools,setTools]=useState<Json[]>([]),[toolError,setToolError]=useState('');
   const mutation=useWorkflowMutation();
   useEffect(()=>{const controller=new AbortController();api<Json>('/api/v1/agent-executors',{signal:controller.signal}).then(value=>{if(!controller.signal.aborted)setExecutors(value.executors || []);}).catch(()=>{});return()=>controller.abort();},[]);
+  useEffect(()=>{const controller=new AbortController();api<Json>('/api/v1/workflow-tools',{signal:controller.signal}).then(value=>{if(!controller.signal.aborted)setTools(value.tools || []);})
+    .catch(error=>{if(!controller.signal.aborted)setToolError(error instanceof Error?error.message:'도구 목록을 불러오지 못했습니다.');});return()=>controller.abort();},[]);
   const patch=(change:Json)=>setDraft(old=>({...old,...change}));
   const steps:Json[]=draft.steps || [];
   const patchStep=(index:number,change:Json)=>patch({steps:steps.map((step,i)=>i===index?{...step,...change}:step)});
@@ -99,6 +118,7 @@ export function WorkflowEditor({initial,editing,onSaved,onClose}:{initial:Json;e
   return <section className="panel wf-editor" aria-label="업무 흐름 편집기">
     <div className="wf-toolbar"><h2>{editing?'새 버전 편집':'업무 흐름 만들기'}</h2><button type="button" className="text-button" disabled={mutation.busy} onClick={onClose}>편집 닫기 · 변경 버리기</button></div>
     <p className="wf-hint">의존 단계가 끝나면 다음 단계가 시작됩니다. 기존 실행은 시작 당시의 버전을 사용합니다.</p>
+    {toolError&&<ErrorNotice message={toolError}/>}
     <form onSubmit={async event=>{
       event.preventDefault(); if(Object.values(errors).some(Boolean))return;
       const body=editing?{definition:draft,revision:initial.revision}:{definition:draft};
@@ -108,7 +128,7 @@ export function WorkflowEditor({initial,editing,onSaved,onClose}:{initial:Json;e
       <div className="wf-two"><label>흐름 이름<input aria-label="흐름 이름" value={draft.title || ''} required onChange={event=>patch({title:event.target.value})}/></label>
         <label>버전<input aria-label="흐름 버전" value={draft.version || ''} pattern="[0-9]+\.[0-9]+\.[0-9]+" required onChange={event=>patch({version:event.target.value})}/></label></div>
       <label>설명<textarea aria-label="흐름 설명" value={draft.description || ''} rows={2} onChange={event=>patch({description:event.target.value})}/></label>
-      <label>전체 원격 작업 동시 실행 수<input aria-label="전체 원격 동시 실행 수" type="number" min={1} max={16} required value={draft.max_concurrency ?? 1} onChange={event=>patch({max_concurrency:Number(event.target.value)})}/></label>
+      <label>전체 Agent·도구 동시 실행 수<input aria-label="전체 원격 동시 실행 수" type="number" min={1} max={16} required value={draft.max_concurrency ?? 1} onChange={event=>patch({max_concurrency:Number(event.target.value)})}/></label>
       <SchemaEditor label="시작할 때 받는 입력" value={draft.inputs_schema || {type:'object'}} onChange={value=>patch({inputs_schema:value})}/>
       <div className="wf-step-list">{steps.map((step,index)=><fieldset className="wf-step-editor" key={step.id}>
         <legend><code>{step.id}</code> · {workflowStepNames[step.type] || step.type}</legend>
@@ -117,11 +137,12 @@ export function WorkflowEditor({initial,editing,onSaved,onClose}:{initial:Json;e
             const next:Json={steps:steps.map((item,i)=>i===index?{...stepDefaults(event.target.value,step.id),title:step.title,depends_on:step.depends_on}:item)};
             if(event.target.value==='map'&&!draft.inputs_schema?.properties?.items)next.inputs_schema={...(draft.inputs_schema || {type:'object'}),properties:{...draft.inputs_schema?.properties,items:{type:'array',title:'처리할 항목'}},required:[...new Set([...(draft.inputs_schema?.required || []),'items'])]};
             patch(next);setErrors(old=>Object.fromEntries(Object.entries(old).filter(([label])=>!label.startsWith(`${step.id} `))));
-          }}>{Object.entries(workflowStepNames).map(([key,name])=><option key={key} value={key} disabled={!['agent','manual','condition','wait','map'].includes(key)}>{name}</option>)}</select></label></div>
+          }}>{Object.entries(workflowStepNames).map(([key,name])=><option key={key} value={key} disabled={!['agent','tool','manual','condition','wait','map'].includes(key)}>{name}</option>)}</select></label></div>
         <fieldset className="wf-dependencies"><legend>먼저 끝나야 하는 단계</legend>{steps.filter(item=>item.id!==step.id).map(item=><label className="wf-check" key={item.id}><input type="checkbox" aria-label={`${step.id} 선행 단계 ${item.title || item.id}`} checked={(step.depends_on || []).includes(item.id)} onChange={event=>patchStep(index,{depends_on:event.target.checked?[...(step.depends_on || []),item.id]:(step.depends_on || []).filter((id:string)=>id!==item.id)})}/>{item.title || item.id}</label>)}
           <label>합류 조건<select aria-label={`${step.id} 합류 조건`} value={step.join || 'all'} onChange={event=>patchStep(index,{join:event.target.value})}><option value="all">모든 의존 단계 완료</option><option value="any">모두 종료되고 하나 이상 완료</option></select></label>
         </fieldset>
-        {step.type==='map'&&<MapEditor step={step} label={step.id} onChange={value=>patchStep(index,value)} executors={executors} onError={(label,error)=>setErrors(old=>({...old,[label]:error}))}/>}
+        {step.type==='map'&&<MapEditor step={step} label={step.id} onChange={value=>patchStep(index,value)} executors={executors} tools={tools} onError={(label,error)=>setErrors(old=>({...old,[label]:error}))}/>}
+        {step.type==='tool'&&step.runtime==='core'&&<CoreToolEditor step={step} label={step.id} tools={tools} onChange={value=>patchStep(index,value)} onError={(label,error)=>setErrors(old=>({...old,[label]:error}))}/>}
         {step.type==='agent' && <><label>실행기<select aria-label={`${step.id} 실행기`} value={step.executor_id || ''} onChange={event=>{const executor=executors.find(item=>item.id===event.target.value);patchStep(index,{executor_id:executor?.id,executor_revision:executor?.revision,profile:executor?.profile || step.profile});}}>
           <option value="">프로필로 선택</option>{executors.map(executor=><option key={executor.id} value={executor.id}>{executor.name || executor.profile} · {executor.state==='ready'?'연결됨':executor.state==='offline'?'연결 대기':'사용 불가'}</option>)}</select></label>
           <div className="wf-two"><label>실행기 프로필<input aria-label={`${step.id} 프로필`} value={step.profile || ''} required onChange={event=>patchStep(index,{profile:event.target.value})}/></label>

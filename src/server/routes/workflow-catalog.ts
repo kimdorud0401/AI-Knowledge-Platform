@@ -2,7 +2,7 @@ import type { Express, Request, Response } from 'express';
 import { config } from '../config.js';
 import { context } from '../http/context.js';
 import { TaskRuntimeError } from '../task-control.js';
-import { listWorkflows, listWorkflowInputs, listWorkflowRuns, workflowReadiness, workflowVersions } from '../workflow-catalog.js';
+import { listWorkflows, listWorkflowInputs, listWorkflowRuns, workflowReadiness, workflowVersions, workflowToolCatalog } from '../workflow-catalog.js';
 import { cancelWorkflowRun, updateWorkflowDefinition, validateWorkflowDefinition } from '../workflows.js';
 
 const actor = (res: Response) => {
@@ -20,6 +20,7 @@ export function registerWorkflowCatalogRoutes(app: Express) {
     try { res.json(handler(req,res)); } catch (error) { next(error); }
   });
   get('/api/v1/workflows',(req,res)=>listWorkflows(actor(res),req.query));
+  get('/api/v1/workflow-tools',(_req,res)=>workflowToolCatalog(actor(res)));
   get('/api/v1/workflow-runs',(req,res)=>listWorkflowRuns(actor(res),req.query));
   get('/api/v1/workflow-inputs',(req,res)=>listWorkflowInputs(actor(res),req.query));
   get('/api/v1/workflows/:id/versions',(req,res)=>workflowVersions(actor(res),String(req.params.id)));

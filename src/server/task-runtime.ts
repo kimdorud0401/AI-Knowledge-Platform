@@ -1,4 +1,4 @@
-import { assertAgentActive } from './agent-auth.js';
+import { assertAgentActive, assertAgentConnectionActive } from './agent-auth.js';
 import { appendAudit } from './audit.js';
 import { AuthorizationService } from './authz.js';
 import { config } from './config.js';
@@ -20,6 +20,21 @@ let refreshDelegations: (tenantId: string, taskId?: string) => void = () => {};
 export function bindDelegationRefresh(refresh: typeof refreshDelegations): void { refreshDelegations = refresh; }
 const problem = (code: string, detail: string, status = 500) => ({ type: `https://errors.paikp.local/${code.toLowerCase().replaceAll('_','-')}`, title: 'Task execution failed', status, code, detail });
 export function bindTaskDriver(value: Driver): void { driver = value; }
+let workflowGuard: ((row: Row) => void) | undefined;
+export function bindWorkflowTaskGuard(guard: (row: Row) => void): void { workflowGuard = guard; }
+function assertTaskContext(row: Row): void {
+  if (!getDb().prepare('SELECT 1 FROM workflow_tool_tasks WHERE tenant_id=? AND task_id=?').get(row.tenant_id, row.id)) return;
+  if (!workflowGuard) throw new TaskRuntimeError('WORKFLOW_RUNTIME_UNAVAILABLE', 'Workflow 실행 검증기가 준비되지 않았습니다.', 503);
+  workflowGuard(row);
+}
+/** Preserve the source lineage even if a tool's text result no longer carries source IDs. */
+function taskContextVisible(scope: EffectiveScope, row: Row): boolean {
+  const link = getDb().prepare('SELECT run_id FROM workflow_tool_tasks WHERE tenant_id=? AND task_id=?').get(row.tenant_id, row.id);
+  if (!link) return true;
+  const run = getDb().prepare('SELECT * FROM workflow_runs WHERE tenant_id=? AND id=?').get(row.tenant_id, link.run_id) as Row | undefined;
+  return !!run && ['execution_snapshot_json','inputs_json','outputs_json','step_state_json','evidence_refs_json','recovery_json']
+    .every(field => referencedResourcesVisible(scope, JSON.parse(run[field] || '{}')));
+}
 function audit(row: Row, action: string, details: Row = {}) {
   appendAudit({ tenantId: row.tenant_id, principalId: row.principal_id, action, resourceType: 'task', resourceId: row.id, correlationId: row.id,
     details: { tool: row.tool, attempt: row.attempts, run_id: row.run_id, ...details } });
@@ -29,7 +44,11 @@ function identity(row: Row): { principal: Principal; scope: EffectiveScope } {
   const saved = JSON.parse(row.principal_snapshot_json);
   if (!saved.principal || saved.auth_mode !== config.authMode) throw new TaskRuntimeError('TASK_AUTH_CHANGED', '인증 구성이 변경되었습니다. 작업을 다시 제출하세요.', 403);
   let principal = saved.principal as Principal;
-  if (principal.agent) assertAgentActive(principal);
+  if (principal.agent) {
+    if (getDb().prepare('SELECT 1 FROM workflow_tool_tasks WHERE tenant_id=? AND task_id=?').get(row.tenant_id, row.id)) {
+      assertTaskContext(row); assertAgentConnectionActive(principal);
+    } else assertAgentActive(principal);
+  }
   else if (config.authMode === 'local') {
     const current = getActiveLocalAccount(row.tenant_id, row.principal_id);
     if (!current) throw new TaskRuntimeError('TASK_AUTH_CHANGED', '작업 계정을 사용할 수 없습니다.', 403);
@@ -100,17 +119,19 @@ export function getTaskRecord(principal: Principal, scope: EffectiveScope, taskI
   const row = getDb().prepare('SELECT * FROM tasks WHERE tenant_id=? AND id=?').get(scope.tenantId, taskId) as Row | undefined;
   if (!row || !ownerCanRead(principal, row)) throw new TaskRuntimeError('RESOURCE_NOT_FOUND', '작업을 찾을 수 없습니다.', 404);
   if (row.principal_id === principal.principalId && row.session_id && sessionId !== undefined && sessionId !== row.session_id) throw new TaskRuntimeError('TASK_SESSION_MISMATCH', '작업과 요청 Session이 일치하지 않습니다.', 409);
-  if (!referencedResourcesVisible(scope, JSON.parse(row.args_json))) throw new TaskRuntimeError('RESOURCE_NOT_FOUND', '작업 근거에 접근할 수 없습니다.', 404);
+  if (!taskContextVisible(scope, row) || !referencedResourcesVisible(scope, JSON.parse(row.args_json))) throw new TaskRuntimeError('RESOURCE_NOT_FOUND', '작업 근거에 접근할 수 없습니다.', 404);
   return row;
 }
 export function taskView(row: Row): Row {
   const args = JSON.parse(row.args_json || '{}');
+  const workflow = getDb().prepare('SELECT run_id,step_id FROM workflow_tool_tasks WHERE tenant_id=? AND task_id=?').get(row.tenant_id, row.id);
   return { task_id: row.id, tool: row.tool, status: row.status, progress: row.progress, run_id: row.run_id, session_id: row.session_id,
     label: String(args.question || args.query || args.title || args.objective || row.tool).slice(0, 180),
     attempts: row.attempts, stage: row.stage, replay_policy: row.replay_policy, retry_of: row.retry_of,
     created_at: row.created_at, updated_at: row.updated_at,
     can_cancel: row.status === 'queued' || row.status === 'running' && (row.replay_policy !== 'manual' || row.tool === 'agent.delegate'),
-    can_retry: ['failed','cancelled'].includes(row.status) && row.replay_policy !== 'manual' };
+    can_retry: !workflow && ['failed','cancelled'].includes(row.status) && row.replay_policy !== 'manual',
+    ...(workflow ? { workflow_run_id: workflow.run_id, workflow_step_id: workflow.step_id } : {}) };
 }
 export function taskResult(principal: Principal, scope: EffectiveScope, taskId: string, sessionId?: string | null): Row {
   const row = getTaskRecord(principal, scope, taskId, sessionId);
@@ -137,7 +158,7 @@ export function listTasks(principal: Principal, scope: EffectiveScope, options: 
   }
   const rows = getDb().prepare(`SELECT * FROM tasks WHERE ${clauses.join(' AND ')} ORDER BY created_at DESC,id DESC LIMIT ?`).all(...params, limit + 1) as Row[];
   const page = rows.slice(0, limit), last = page.at(-1);
-  return { tasks: page.filter((row) => referencedResourcesVisible(scope, JSON.parse(row.args_json))).map(taskView),
+  return { tasks: page.filter((row) => taskContextVisible(scope, row) && referencedResourcesVisible(scope, JSON.parse(row.args_json))).map(taskView),
     cursor: rows.length > limit && last ? Buffer.from(JSON.stringify({ fingerprint, at: last.created_at, id: last.id })).toString('base64url') : null, limit };
 }
 export function createTask(principal: Principal, scope: EffectiveScope, input: { tool: string; args: Row; sessionId: string | null; runId?: string; requestKey?: string; replayPolicy: TaskReplayPolicy; retryOf?: string }): Row {
@@ -182,6 +203,9 @@ export function cancelTask(principal: Principal, scope: EffectiveScope, taskId: 
 }
 export function retryTask(principal: Principal, scope: EffectiveScope, taskId: string, requestKey?: string, sessionId?: string | null): Row {
   const row = getTaskRecord(principal, scope, taskId, sessionId);
+  if (getDb().prepare('SELECT 1 FROM workflow_tool_tasks WHERE tenant_id=? AND task_id=?').get(scope.tenantId, row.id)) {
+    throw new TaskRuntimeError('TASK_WORKFLOW_MANAGED', '이 작업은 Workflow에서 관리합니다. 실행 결과를 확인한 뒤 새 Workflow 실행으로 제출하세요.', 409);
+  }
   if (!['failed','cancelled'].includes(row.status)) throw new TaskRuntimeError('TASK_STATE_INVALID', '실패하거나 취소한 작업만 재시도할 수 있습니다.', 409);
   if (row.replay_policy === 'manual') throw new TaskRuntimeError('TASK_MANUAL_REVIEW_REQUIRED', '변경 결과를 확인한 뒤 새 작업으로 제출하세요.', 409);
   const input = JSON.parse(row.args_json);
@@ -216,7 +240,7 @@ async function execute(row: Row): Promise<void> {
   row.attempts++;
   try {
     await new Promise<void>((resolve) => setTimeout(resolve, 100));
-    await withTaskExecution({ taskId: row.id, tenantId: row.tenant_id, token }, async () => {
+    await withTaskExecution({ taskId: row.id, tenantId: row.tenant_id, token, assertContext: () => assertTaskContext(row) }, async () => {
       assertTaskActive(); const { principal, scope } = identity(row);
       getDb().prepare("UPDATE tasks SET stage='executing',progress=10,updated_at=? WHERE id=?").run(nowIso(), row.id);
       const args = { ...JSON.parse(row.args_json), ...(row.session_id ? { session_id: row.session_id } : {}), ...(row.run_id ? { metadata: { run_id: row.run_id } } : {}) };

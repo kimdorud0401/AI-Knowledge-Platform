@@ -15,7 +15,7 @@ const headers = { 'x-principal-id': 'philosophy-reviewer', 'x-clearance': 'publi
   'x-collections': ANCIENT_PHILOSOPHY_COLLECTION_ID, 'x-projects': '', 'x-roles': 'knowledge-curator' };
 const app = createApp();
 describe('ancient philosophy reference Wiki', () => {
-  beforeAll(async () => { await seedAncientPhilosophy(); });
+  beforeAll(async () => { await seedAncientPhilosophy(); }, 60000); // Bulk source ingestion can exceed the default 10s hook limit.
 
   it('publishes 50 sourced and linked Wiki pages with their shared automatic knowledge pack', async () => {
     const db = getDb();

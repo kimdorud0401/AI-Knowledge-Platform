@@ -1463,6 +1463,17 @@ CREATE TABLE IF NOT EXISTS tasks (
   updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS workflow_tool_tasks (
+  task_id TEXT PRIMARY KEY REFERENCES tasks(id) ON DELETE CASCADE,
+  tenant_id TEXT NOT NULL,
+  run_id TEXT NOT NULL REFERENCES workflow_runs(id) ON DELETE CASCADE,
+  step_id TEXT NOT NULL,
+  binding_hash TEXT NOT NULL,
+  arguments_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_workflow_tool_tasks_run ON workflow_tool_tasks(tenant_id, run_id, step_id);
+
 CREATE TABLE IF NOT EXISTS agent_executors (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,

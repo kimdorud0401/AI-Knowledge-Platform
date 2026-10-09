@@ -10,6 +10,7 @@ import { listGroundingRules, StructuredKnowledgeError } from './structured-knowl
 import { getSourceProvenance, SourceProvenanceError } from './source-provenance.js';
 import { bindTaskDriver, cancelTask, createTask, getTaskRecord, referencedResourcesVisible, retryTask, taskResult, taskView } from './task-runtime.js';
 import { assertTaskActive, currentTaskId, TaskRuntimeError } from './task-control.js';
+import { bindWorkflowTools } from './workflow-runtime.js';
 import { documentVisible, entityVisible, evidenceVisible, materializedPageVisible, relationVisible, statementVisible } from './knowledge-visibility.js';
 import { verifiedSourceVersionReadable } from './source-lineage.js';
 import { result } from './mcp/result.js';
@@ -896,6 +897,7 @@ async function executeTool(
       }
       const answer = await adapterRegistry.resolve('model').answer(String(args.topic || args.query || args.title || args.objective || ''), scope,
         { ...selection, documentIds: sourceIds, locale: String(args.locale || principal.locale) });
+      assertTaskActive();
       assertAnswerSelection(answer, scope, selection.collectionId, sourceIds);
       if (!answer.evidence.length || !answer.sentences.length) {
         throw new ToolError('PAGE_EVIDENCE_REQUIRED', '게시 가능한 초안을 만들 근거가 부족합니다. 관련 문서를 추가하거나 주제를 구체화하세요.', 422);
@@ -1507,6 +1509,28 @@ export async function handleMcp(body: JsonRecord, principal: Principal, scope: E
 
 bindBuiltinAgentRuntime(handleMcp);
 bindTaskDriver(callTool);
+// Only implemented, governed handlers are advertised as durable Workflow tools.
+// Orchestration, arbitrary server adapters and approval management stay outside this registry.
+// Page publication applies during its separate approval decision, so it is not a
+// Workflow Task target. Verified knowledge publication uses knowledge.propose_change.
+const workflowCoreNames = new Set([
+  'knowledge.search','knowledge.ask','knowledge.get_context','knowledge.compare','knowledge.summarize','knowledge.find_similar',
+  'knowledge.get_recent_changes','knowledge.resolve_reference','knowledge.propose_change','knowledge.get_change',
+  'knowledge.get_grounding_rules','knowledge.get_change_target','knowledge.preview_bundled_update',
+  'document.list','document.get','document.get_content','document.get_fragment','document.get_versions','document.compare_versions','document.find_related','document.get_source',
+  'evidence.trace','evidence.verify','evidence.list_claims','entity.search','entity.get','entity.resolve','entity.list_relations',
+  'graph.traverse','graph.find_path','graph.get_neighborhood','graph.analyze_impact','graph.explain_relation',
+  'ontology.get_schema','ontology.validate','ontology.propose_change','ontology.simulate_change','ontology.rollback',
+  'wiki.search','wiki.get','wiki.generate_draft','faq.search','faq.generate_draft',
+  'person.search','person.get_context','project.search','project.get_context','project.get_risks','process.search','process.get',
+  'agent.build_context_pack','agent.compact_context_pack','memory.read','memory.checkpoint','memory.create_handoff','policy.evaluate','connector.list','system.health',
+]);
+bindWorkflowTools(principal => visibleTools(principal).filter(tool => workflowCoreNames.has(tool.core_tool || tool.name)
+  && !['session_id','run_id','metadata','_meta','approval_id','request_key'].some(key => Object.hasOwn(tool.preset_arguments || {}, key))).map(tool => ({ ...tool,
+  replay_policy: (tool.core_tool || tool.name) === 'knowledge.propose_change' ? 'verified' as const
+    : ['R0','R1','R2'].includes(tool.risk_level) && tool.required_scopes.length > 0
+      && tool.required_scopes.every(scope => scope.endsWith('.read') || scope === 'policy.evaluate') ? 'read' as const : 'manual' as const,
+})));
 
 export function readResource(scope: EffectiveScope, uri: string): JsonRecord | null {
   const versionMatch = uri.match(/^pkp:\/\/document\/([^/]+)\/version\/([1-9]\d*)$/);

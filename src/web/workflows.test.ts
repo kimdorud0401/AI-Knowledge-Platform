@@ -23,6 +23,8 @@ async function field(label:string,value:string) {
 const workflow={...newWorkflow(),id:'wf_test',workflow_id:'wf_test',title:'자료 검토',revision:'current-revision',created_by:'owner',version:'1.0.0'};
 const summary={id:'wf_test',title:'자료 검토',version:'1.0.0',step_count:1,created_by:'owner'};
 function catalog(url:string):any {
+  if(url==='/api/v1/workflow-tools')return {tools:[{name:'knowledge.search',description:'자료 검색',input_schema:{type:'object',properties:{query:{type:'string'}},required:['query']},replay_policy:'read',approval_required:false},
+    {name:'knowledge.propose_change',description:'근거 기반 지식 갱신',input_schema:{type:'object'},replay_policy:'verified',approval_required:false}]};
   if(url.startsWith('/api/v1/workflows?'))return {items:[summary],capabilities:{author:true,execute:true},next_cursor:null};
   if(url.endsWith('/readiness'))return {ready:true,steps:[{step_id:'review',ready:true}]};
   if(url.endsWith('/versions'))return {versions:[{version:'1.0.0'}]};
@@ -30,6 +32,36 @@ function catalog(url:string):any {
   if(url==='/api/v1/agent-executors')return {executors:[]};
   return {items:[],next_cursor:null};
 }
+
+it('chooses a governed core tool, preserves dependency bindings and explains the fact gate',async()=>{
+  const saved=vi.fn();
+  vi.mocked(api).mockImplementation(async(url,options)=>options?.method==='POST'?workflow:catalog(url));
+  await act(async()=>root.render(React.createElement(WorkflowEditor,{initial:newWorkflow(),editing:false,onSaved:saved,onClose:vi.fn()})));
+  await field('review 단계 종류','tool');
+  expect(host.textContent).toContain('내장 도구 실행'); expect(host.textContent).toContain('도구 입력 형식 보기');
+  await field('review 사용할 도구','knowledge.propose_change');
+  expect(host.textContent).toContain('출처·사실 검증을 통과한 변경만 자동 반영');
+  await field('review 도구 입력',JSON.stringify({target_type:'wiki',claims:'${inputs.claims}'}));
+  await submit(host.querySelector('form')!);
+  const body=JSON.parse(String(vi.mocked(api).mock.calls.find(([,options])=>options?.method==='POST')![1]!.body));
+  expect(body.definition.steps[0]).toMatchObject({type:'tool',runtime:'core',tool:'knowledge.propose_change',inputs:{target_type:'wiki',claims:'${inputs.claims}'}});
+  expect(saved).toHaveBeenCalledTimes(1);
+});
+
+it('shows a held fact change separately from a completed tool call',async()=>{
+  vi.mocked(api).mockImplementation(async url=>{
+    if(url.startsWith('/api/v1/workflow-runs?'))return {items:[{id:'held_run',workflow_title:'검증 흐름',workflow_version:'1.0.0',status:'completed',created_at:'2026-10-09'}]};
+    if(url==='/api/v1/workflow-runs/held_run')return {id:'held_run',workflow_title:'검증 흐름',workflow_version:'1.0.0',status:'completed',created_at:'2026-10-09',runtime_steps:[{id:'change',type:'tool'}],
+      step_state:[{step_id:'change',status:'completed',core_tool:'knowledge.propose_change',output:{data:{status:'held'}}}],outputs:{change:{data:{status:'held'}}}};
+    return catalog(url);
+  });
+  await act(async()=>root.render(React.createElement(WorkflowsView)));
+  await click('실행 기록');
+  const item=[...host.querySelectorAll('button')].find(node=>node.textContent?.startsWith('검증 흐름'))!;
+  await act(async()=>item.click());
+  expect(host.textContent).toContain('지식 변경 보류: 결과에서 검증 사유를 확인하세요.');
+  expect(host.textContent).not.toContain('사실 검증 후 반영됨');
+});
 
 it('preserves a versioned draft and its request key after an uncertain save without stripping advanced fields',async()=>{
   let tries=0;const saved=vi.fn();

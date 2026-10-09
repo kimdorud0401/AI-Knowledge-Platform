@@ -39,6 +39,49 @@
     }
   ],
   "paths": {
+    "/workflow-tools": {
+      "get": {
+        "operationId": "get_workflow_core_tools",
+        "summary": "현재 권한으로 실행 가능한 Workflow 내장 도구와 입력 형식",
+        "x-source-route": "src/server/routes/workflow-catalog.ts",
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "agentBearer": []
+          }
+        ],
+        "x-agent-scopes-any-of": [
+          "knowledge:read",
+          "workflows:write",
+          "workflows:execute"
+        ],
+        "responses": {
+          "200": {
+            "description": "MCP workflow.list_tools와 동일한 도구 목록. 준비 상태는 실행 시 재검증한다.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowToolCatalog"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "인증 또는 권한 오류",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me": {
       "get": {
         "tags": [
@@ -18328,6 +18371,60 @@
       }
     },
     "schemas": {
+      "WorkflowToolCatalog": {
+        "type": "object",
+        "required": [
+          "tools"
+        ],
+        "properties": {
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "core_tool",
+                "risk_level",
+                "input_schema",
+                "replay_policy",
+                "binding_hash",
+                "approval_required"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "core_tool": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "risk_level": {
+                  "type": "string"
+                },
+                "input_schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "replay_policy": {
+                  "enum": [
+                    "read",
+                    "verified",
+                    "manual"
+                  ]
+                },
+                "binding_hash": {
+                  "type": "string"
+                },
+                "approval_required": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
       "securityLabel": {
         "type": "string",
         "enum": [
@@ -20155,7 +20252,8 @@
                     "skipped",
                     "failed",
                     "compensated",
-                    "cancelled"
+                    "cancelled",
+                    "waiting_tool"
                   ]
                 },
                 "task_id": {
@@ -20269,6 +20367,14 @@
               "string",
               "null"
             ]
+          },
+          "pending_tools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "내장 도구 Task를 기다리는 단계. task_id는 일반 Task 조회로 연결하며 tasks.run_id의 Agent Run과 구분한다."
           }
         },
         "description": "A durable run pins its definition and owner. waiting_agent, waiting_retry, waiting_map, waiting_input, waiting_event and approval_required are step states while the run stays running. Analysis retries preserve the original input and executor binding, with current authority checked before every attempt. skipped branches are explicit. Completion confirms execution and output checks; reported output is not fact-verified knowledge."

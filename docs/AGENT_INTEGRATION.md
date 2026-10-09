@@ -598,6 +598,32 @@ MCP 생성은 `{definition, request_key}`, 수정은 `{workflow_id, definition, 
 
 반복의 완료와 실패 허용은 지식의 사실성을 보증하지 않는다. 조사 결과를 지식으로 반영하는 요청은 동일한 근거·사실 검증 경로를 통과해야 한다. 전체 DSL의 임의 재시도·역할 정책·실행기 레지스트리 기능을 모두 지원한다는 뜻은 아니다.
 
+## Workflow에서 내장 도구 실행
+
+`workflow.list_tools` 또는 `GET /api/v1/workflow-tools`는 현재 계정·Agent 연결에서 사용할 수 있는 내장 도구, 입력 스키마, 승인 여부와 재개 정책을 반환한다. 웹의 업무 흐름 편집기에서 **단계 종류 → 도구**를 선택해 같은 목록과 입력 형식을 확인한다. 일반 도구 실행을 명시적으로 선택하려면 `type:"tool", runtime:"core"`를 사용한다. 기존 서버 실행기 정의는 자동으로 전환하지 않는다.
+
+```json
+{
+  "workflow_id": "wf_document_research",
+  "version": "1.0.0",
+  "title": "원문에서 후속 검색",
+  "runtime": "durable",
+  "risk": "R1",
+  "inputs_schema": {"type":"object","required":["document_id"],"properties":{"document_id":{"type":"string"}}},
+  "steps": [
+    {"id":"source","type":"tool","runtime":"core","tool":"document.get","inputs":{"document_id":"${inputs.document_id}"}},
+    {"id":"search","type":"tool","runtime":"core","tool":"knowledge.search","inputs":{"query":"${steps.source.output.data.title}","max_results":5},"depends_on":["source"]}
+  ]
+}
+```
+
+- 실행 시작 때 도구 이름·스키마·위험 수준·권한·별칭 설정을 고정한다. 같은 실행의 도구 설정이 바뀌거나 도구가 비활성화되면 중단한다. 호출은 기존 MCP의 입력 검증, 권한, 예산, 출처·사실 검증을 통과한다. 원격 연결에는 `workflows:execute`와 각 도구의 실제 권한이 필요하다. `workflows:execute`만으로 자료 읽기나 지식 변경 권한을 얻지 않는다.
+- `waiting_tool`과 `pending_tools`에 Task ID를 보관한다. Task·Workflow 연결·입력은 함께 저장하며 완료 결과를 확인한 뒤 다음 단계로 진행한다. 이 Task의 `run_id`는 Agent Run으로 사용하지 않고, 일반 Task 응답의 `workflow_run_id`, `workflow_step_id`로 연결을 표시한다. 원격 Agent 단계와 내장 도구 단계가 전체 `max_concurrency`를 공유하며 반복의 항목 제한도 적용한다.
+- 조회(`read`)와 검증을 거치는 지식 변경(`verified`)은 프로세스 재시작 후 같은 Task와 요청 키로 최대 3번까지 복구 시도할 수 있다. 이미 실행된 일반 변경(`manual`)의 결과를 확인하지 못한 경우 실패로 남기고 자동 반복하지 않는다. Workflow에 연결된 Task를 단독으로 재시도하는 요청은 거절한다. 완료한 변경의 복구는 변경 이력에서 수행한다.
+- 도구가 승인을 요청하면 Workflow도 `approval_required`에서 기다린다. 승인은 원래 요청자·도구·입력에 묶이고 자기 승인은 불가능하다. 승인 후 같은 입력으로 별도의 Task를 만들며 도구의 승인 검사를 다시 적용한다. 승인 거절·만료, 전체/단계 기한, 연결 회수, 계정 권한 또는 근거 접근 범위 변경은 후속 실행을 중단한다. 접수된 Agent Workflow는 접근 토큰 교체 후에도 유효한 연결 권한으로 계속한다. 일반 API 요청과 독립 Task의 토큰 검증을 완화하지 않는다.
+- `knowledge.propose_change`는 기존 사실 검증기를 그대로 사용한다. 요청 키는 서버가 실행·단계별로 고정한다. 호출의 완료와 변경의 반영은 다르므로 `steps.<id>.output.data.status`의 `applied`/`held`를 확인한다. 검증 실패·상충은 검토함에 남으며 승인으로 사실 판정을 우회할 수 없다. `session_id`, `run_id`, `metadata`, `_meta`, `approval_id`를 도구 입력에 직접 넣을 수 없다.
+- 준비되지 않은 서버 실행기, 중첩 Task/Workflow 실행, 승인 관리, 승인 결정 자체가 게시하는 `wiki.publish`/`faq.publish`, 별도 온톨로지 적용 승인 경로는 목록에 포함하지 않는다. Wiki 자동 반영은 `knowledge.propose_change`를 사용한다. 내장 도구의 자동 보상과 DSL `retry` 정책은 아직 지원하지 않는다. 반복의 변경 도구에는 `compensation:"manual"`을 명시하며 작업 키는 서버가 항목마다 구분한다.
+
 ## 배포 Wiki와 사용자 편집의 병합·자동 게시
 
 원격 Agent는 `knowledge:propose` 권한과 현재 지식 관리 역할로 `knowledge.preview_bundled_update`를 호출한다. `pack_key`, `entry_key`, 선택적 `resolutions`를 전달하면 마지막으로 수용한 배포 Wiki·현재 Wiki·새 배포 Wiki를 비교한다. REST는 `POST /api/v1/bundled-packs/{key}/entries/{entryKey}/wiki-merge/preview`이며 본문은 `{ "resolutions": {} }`다. 미리보기는 게시하지 않으며 `fact_verified:false`를 반환한다.

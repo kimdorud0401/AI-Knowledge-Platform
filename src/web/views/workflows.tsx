@@ -6,7 +6,7 @@ import { WorkflowFields, workflowFormData, WorkflowInput, useWorkflowMutation } 
 import type { Json } from '../types';
 import './workflows.css';
 
-const labels:Record<string,string>={planned:'계획됨',pending:'예정',running:'실행 중',verifying:'결과 확인 중',completed:'완료',failed:'실패',compensated:'복구됨',cancelled:'취소됨',skipped:'조건에 따라 제외',waiting_map:'항목 처리 중',waiting_retry:'재시도 대기',waiting_agent:'Agent 실행 대기',waiting_input:'사용자 입력 대기',waiting_event:'시간·이벤트 대기',approval_required:'승인 대기'};
+const labels:Record<string,string>={planned:'계획됨',pending:'예정',running:'실행 중',verifying:'결과 확인 중',completed:'완료',failed:'실패',compensated:'복구됨',cancelled:'취소됨',skipped:'조건에 따라 제외',waiting_map:'항목 처리 중',waiting_retry:'재시도 대기',waiting_agent:'Agent 실행 대기',waiting_tool:'도구 실행 대기',waiting_input:'사용자 입력 대기',waiting_event:'시간·이벤트 대기',approval_required:'승인 대기'};
 const active=(status:string)=>['planned','running','verifying'].includes(status);
 function useWorkflowQuery(path:string,poll:'none'|'list'|'run'='none') {
   const [data,setData]=useState<Json | null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[tick,setTick]=useState(0);
@@ -39,6 +39,7 @@ function Steps({definition,states=[]}:{definition:Json;states?:Json[]}) {
     {step.type==='condition'&&<p className="wf-hint">참 → {(step.then || []).join(', ')}{step.else?.length?` / 거짓 → ${step.else.join(', ')}`:''}</p>}
     {progress&&<div className="wf-map-progress"><progress aria-label={`${step.title || step.id} 항목 처리 진행률`} max={Math.max(1,progress.total)} value={progress.completed+progress.skipped+progress.failed}/><p>전체 {progress.total}개 · 완료 {progress.completed} · 제외 {progress.skipped} · 실패 {progress.failed}</p></div>}
     {state?.error&&<p className="error-text">{String(state.error)}</p>}
+    {state?.core_tool&&<p className="wf-hint">{state.core_tool}{state.output?.data?.status==='held'?' · 지식 변경 보류: 결과에서 검증 사유를 확인하세요.':state.output?.data?.status==='applied'?' · 사실 검증 후 반영됨':''}</p>}
     {state?.status==='waiting_event'&&<p>{state.wait_kind==='timer'?`대기 종료: ${new Date(state.due_at).toLocaleString('ko-KR')}`:`이벤트: ${state.event_type || ''} · 연결 값: ${state.correlation || ''}`}</p>}
     {step.retry?.max_attempts>1&&!state&&<p className="wf-hint">실패 시 최대 {step.retry.max_attempts}회 시도 · 대기 간격 {step.retry.backoff_seconds ?? 30}초</p>}
     {state?.status==='waiting_retry'&&<p>재시도 예정: <time dateTime={state.retry_at}>{new Date(state.retry_at).toLocaleString('ko-KR')}</time> · {state.next_attempt}/{step.retry?.max_attempts || state.next_attempt}회차</p>}

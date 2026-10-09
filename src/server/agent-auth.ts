@@ -7,6 +7,7 @@ import { getDb, transaction } from './db.js';
 import { id, nowIso, sha256 } from './id.js';
 import { getActiveLocalAccount } from './local-auth.js';
 import { assertTenantActive } from './tenant-access.js';
+import { assertTaskActive, currentTaskId } from './task-control.js';
 
 export const AGENT_SCOPES = ['knowledge:read', 'documents:write', 'knowledge:propose', 'tasks:execute', 'workflows:write', 'workflows:execute'] as const;
 const labels: SecurityLabel[] = ['public', 'internal', 'confidential', 'restricted'];
@@ -158,6 +159,15 @@ export function authenticateAgentToken(token: string): Principal {
 /** Recheck queued or model-backed operations; revoked or narrowed grants cannot survive as an old snapshot. */
 export function assertAgentActive(principal: Principal): void {
   if (!principal.agent) return;
+  // Only an executing, server-linked Workflow Task may use its durable connection
+  // grant. Ordinary requests and standalone Tasks still require their credential.
+  const taskId = currentTaskId();
+  if (taskId && getDb().prepare(`SELECT 1 FROM workflow_tool_tasks l JOIN tasks t ON t.id=l.task_id
+    WHERE t.id=? AND t.tenant_id=? AND t.principal_id=? AND l.tenant_id=t.tenant_id`).get(taskId, principal.tenantId, principal.principalId)) {
+    assertTaskActive();
+    assertAgentConnectionActive(principal);
+    return;
+  }
   const credential = getDb().prepare('SELECT * FROM agent_credentials WHERE id = ? AND connection_id = ?')
     .get(principal.agent.credentialId, principal.agent.connectionId) as Row | undefined;
   if (!credential || credential.rotated_at || credential.access_expires_at <= nowIso()) throw deny();
@@ -198,6 +208,7 @@ export function agentToolAllowed(principal: Principal, tool: { name: string; req
 export function assertAgentHttpAccess(principal: Principal, method: string, path: string): void {
   if (!principal.agent || path === '/mcp') return;
   const scopes = principal.agent.scopes;
+  if (method === 'GET' && path === '/api/v1/workflow-tools' && scopes.some(scope => ['knowledge:read','workflows:write','workflows:execute'].includes(scope))) return;
   if (scopes.includes('knowledge:read') && (method === 'GET' && /^\/api\/v1\/workflows(?:\/[^/]+(?:\/(?:versions(?:\/[^/]+)?|readiness))?)?$/u.test(path)
     || method === 'POST' && (path === '/api/v1/workflows/validate' || /^\/api\/v1\/workflows\/[^/]+\/(?:plan|simulate)$/u.test(path)))) return;
   if (scopes.includes('workflows:write') && (method === 'POST' && path === '/api/v1/workflows'

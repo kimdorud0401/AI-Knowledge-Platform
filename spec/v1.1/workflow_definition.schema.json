@@ -8,8 +8,8 @@
   "required": ["workflow_id", "version", "title", "risk", "inputs_schema", "steps"],
   "properties": {
     "workflow_id": { "type": "string", "pattern": "^wf_[a-z0-9_]+$" },
-    "runtime": { "const": "durable", "description": "DB에 분기·입력·대기 상태를 저장한다. 원격 Agent 단계가 있으면 생략해도 이 모드를 사용한다." },
-    "max_concurrency": { "type": "integer", "minimum": 1, "maximum": 16, "default": 1, "description": "동시에 대기할 수 있는 원격 단계 수. 실행기 하나는 작업 하나만 처리한다." },
+    "runtime": { "const": "durable", "description": "DB에 분기·입력·대기 상태를 저장한다. 원격 Agent 또는 core 도구 단계가 있으면 생략해도 이 모드를 사용한다." },
+    "max_concurrency": { "type": "integer", "minimum": 1, "maximum": 16, "default": 1, "description": "동시에 대기할 수 있는 원격 Agent·core 도구 단계 합계. 실행기 하나는 원격 작업 하나만 처리한다." },
     "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
     "title": { "type": "string" },
     "description": { "type": "string" },
@@ -125,8 +125,12 @@
           "oneOf": [
             {
               "properties": { "type": { "const": "tool" } },
-              "required": ["tool", "arguments"],
-              "$comment": "tool: Core Tool 이름. Registry 대조는 정적 검증 V7."
+              "required": ["tool"],
+              "anyOf": [
+                { "required": ["runtime", "inputs"], "properties": { "runtime": { "const": "core" } } },
+                { "required": ["arguments"], "not": { "required": ["runtime"], "properties": { "runtime": { "const": "core" } } } }
+              ],
+              "$comment": "runtime:core는 workflow.list_tools에 나온 도구를 inputs로 호출한다. 실행 시작 때 바인딩을 고정한다. 일반 arguments 실행기는 별도 설치가 필요하다."
             },
             {
               "properties": { "type": { "const": "agent" } },
@@ -177,7 +181,7 @@
         "tool": { "type": "string" },
         "arguments": { "$ref": "#/$defs/arguments" },
         "profile": { "type": "string" },
-        "runtime": { "const": "remote", "description": "등록된 원격 Agent 실행기를 사용하는 단계" },
+        "runtime": { "enum": ["remote", "core"], "description": "remote는 원격 Agent, core는 권한·승인·사실 검증 경로를 사용하는 등록된 내장 tool 단계" },
         "mode": { "enum": ["analysis", "external_action"] },
         "executor_id": { "type": "string" },
         "executor_revision": { "type": "string" },

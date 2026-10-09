@@ -4,12 +4,23 @@ import { listExecutors } from './agent-delegation.js';
 import { getWorkflowInput } from './workflow-controls.js';
 import { canAuthorWorkflow, canExecuteWorkflow, workflowDefinitionVisible, workflowPrincipal } from './workflow-access.js';
 import { assertAgentWorkflowDefinition, assertWorkflowReadable, isDurableWorkflow, isRemoteWorkflowStep, workflowSnapshot } from './workflow-remote.js';
-import { hasStepExecutor } from './workflow-runtime.js';
+import { hasStepExecutor, isCoreWorkflowStep, listWorkflowTools, requireWorkflowTool, workflowToolHash } from './workflow-runtime.js';
 import { workflowInspectionSteps } from './workflow-map.js';
 import { getWorkflowDefinition, WorkflowError, type WorkflowContext } from './workflows.js';
 
 type Row = Record<string, any>;
 type Query = { limit?: unknown; cursor?: unknown; q?: unknown; workflow_id?: unknown; status?: unknown };
+export function workflowToolCatalog(context: WorkflowContext) {
+  return { tools: listWorkflowTools(workflowPrincipal(context)).map(tool => {
+    const schema = structuredClone(tool.inputSchema) as Row;
+    const hidden = ['session_id','run_id','metadata','_meta','approval_id', ...((tool.core_tool || tool.name) === 'knowledge.propose_change' ? ['request_key'] : [])];
+    for (const key of hidden) if (schema.properties) delete schema.properties[key];
+    if (Array.isArray(schema.required)) schema.required = schema.required.filter((key: string) => !hidden.includes(key));
+    return { name: tool.name, description: tool.description, core_tool: tool.core_tool || tool.name, risk_level: tool.risk_level,
+      input_schema: schema, replay_policy: tool.replay_policy, binding_hash: workflowToolHash(tool),
+      approval_required: !['R0','R1','R2'].includes(tool.risk_level) && (tool.core_tool || tool.name) !== 'knowledge.propose_change' };
+  }) };
+}
 // Keyset pagination scans ACL-filtered rows before forming a page. Hidden rows
 // never contribute titles, counts, or cursors in the response.
 function page(query: Query, fetch: (date:string,id:string) => Row[], visible: (row:Row)=>boolean, present:(row:Row)=>Row) {
@@ -75,6 +86,10 @@ export function workflowReadiness(context: WorkflowContext, id: string) {
     catch (error) { runtimeReason = error instanceof Error ? error.message : '연결에서 지원하지 않는 단계입니다.'; }
   }
   const steps = workflowInspectionSteps(definition.steps as Row[]).map((step: Row) => {
+    if (isCoreWorkflowStep(step)) {
+      try { requireWorkflowTool(principal, step.tool); return { step_id: step.id, ready: true, reason: '현재 권한으로 내장 도구 사용 가능' }; }
+      catch (error) { return { step_id: step.id, ready: false, reason: error instanceof Error ? error.message : '내장 도구를 사용할 수 없습니다.' }; }
+    }
     if (isRemoteWorkflowStep(step)) {
       const args = step.type === 'tool' ? step.inputs : step;
       const matches = executors.filter(executor => executor.enabled && executor.profile === (args.profile || args.agent || args.target_profile)

@@ -1,6 +1,6 @@
 import type { EffectiveScope, Principal } from '../shared/types.js';
 import { result } from './mcp/result.js';
-import { listWorkflows, listWorkflowRuns, workflowReadiness, workflowVersions } from './workflow-catalog.js';
+import { listWorkflows, listWorkflowRuns, workflowReadiness, workflowVersions, workflowToolCatalog } from './workflow-catalog.js';
 import { submitWorkflowSignal } from './workflow-controls.js';
 import { assertAgentWorkflowDefinition } from './workflow-remote.js';
 import { cancelWorkflowRun, createWorkflowDefinition, getWorkflowDefinition, getWorkflowRun, resumeWorkflowRun,
@@ -23,6 +23,7 @@ function tool(name: string, description: string, properties: JsonRecord, require
 }
 export const workflowMcpTools = [
   tool('workflow.list', '현재 자료 권한으로 읽을 수 있는 내 업무 흐름과 공통 템플릿을 페이지별로 조회합니다.', { ...page, q: { type: 'string', maxLength: 200 } }),
+  tool('workflow.list_tools', 'Workflow의 core 단계로 실행할 수 있는 내장 도구·입력 형식·승인 및 재개 정책을 현재 권한으로 조회합니다.', {}),
   tool('workflow.get', '업무 흐름의 현재 정의·revision 또는 지정한 불변 버전을 조회합니다.', { workflow_id: identifier, version: identifier }, ['workflow_id']),
   tool('workflow.list_versions', '업무 흐름의 변경 버전·revision·작성자를 조회합니다.', { workflow_id: identifier }, ['workflow_id']),
   tool('workflow.readiness', '업무 흐름의 단계와 등록된 원격 실행기의 준비 상태를 조회합니다.', { workflow_id: identifier }, ['workflow_id']),
@@ -31,7 +32,7 @@ export const workflowMcpTools = [
     { definition: { type: 'object' }, request_key: requestKey }, ['definition','request_key']),
   tool('workflow.update', '기준 revision이 일치할 때 더 높은 버전을 저장합니다. 기존 정의와 실행은 보존합니다.',
     { workflow_id: identifier, definition: { type: 'object' }, revision: identifier, request_key: requestKey }, ['workflow_id','definition','revision','request_key']),
-  tool('workflow.start', '원격 실행기·조건·대기·사용자 입력으로 구성한 영속 업무 흐름을 시작합니다. 외부 변경은 해당 단계의 사람 승인을 기다립니다. 로컬 실행기와 배포는 별도 경로를 사용합니다.',
+  tool('workflow.start', '원격 실행기·내장 도구·조건·대기·사용자 입력으로 구성한 영속 업무 흐름을 시작합니다. 승인 대상 도구는 사람 승인을, 지식 변경은 사실 검증을 거칩니다. 로컬 실행기와 배포는 별도 경로를 사용합니다.',
     { workflow_id: identifier, inputs: { type: 'object' }, definition_revision: identifier, plan_id: identifier,
       evidence_references: { type: 'array' }, request_key: requestKey }, ['workflow_id','request_key']),
   tool('workflow.get_status', '업무 흐름의 저장된 진행 상태·고정 정의·실제 결과를 현재 자료 범위에서 조회합니다.', { workflow_instance_id: identifier }, ['workflow_instance_id']),
@@ -56,6 +57,7 @@ export function executeWorkflowMcpTool(name: string, args: JsonRecord, principal
       data = args.version ? workflowVersions(context,workflowId,String(args.version)) : getWorkflowDefinition(scope.tenantId,workflowId,context);
       if (!data) throw new WorkflowError(404,'WORKFLOW_NOT_FOUND','Workflow를 찾을 수 없습니다.');
       break;
+    case 'workflow.list_tools': data = workflowToolCatalog(context); break;
     case 'workflow.list_versions': data = workflowVersions(context,workflowId); break;
     case 'workflow.readiness': data = workflowReadiness(context,workflowId); break;
     case 'workflow.validate': data = validateWorkflowDefinition(args.definition as JsonRecord); break;

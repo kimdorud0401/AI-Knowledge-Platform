@@ -15,6 +15,7 @@ import { canExecuteWorkflow, workflowOwnerId } from './workflow-access.js';
 import { workflowItemBinding, workflowTemplateSteps } from './workflow-map.js';
 import { WORKFLOW_RETRY_ERRORS, WorkflowRemoteStepFailure, workflowRetryPolicy } from './workflow-retry.js';
 import type { JsonRecord, WorkflowContext } from './workflows.js';
+import { isCoreWorkflowStep, pinWorkflowTools } from './workflow-runtime.js';
 
 type Row = Record<string, any>;
 const canonical = (value: any): string => Array.isArray(value) ? `[${value.map(canonical).join(',')}]`
@@ -23,7 +24,7 @@ const fail = (code: string, message: string, status = 409): never => { throw new
 export const isRemoteWorkflowStep = (step: JsonRecord): boolean => step.type === 'agent' && step.runtime === 'remote'
   || step.type === 'tool' && step.tool === 'agent.delegate';
 export const isDurableWorkflow = (definition: JsonRecord): boolean => definition.runtime === 'durable'
-  || (definition.steps as JsonRecord[]).some(step => step.type === 'map' || isRemoteWorkflowStep(step));
+  || (definition.steps as JsonRecord[]).some(step => step.type === 'map' || isRemoteWorkflowStep(step) || isCoreWorkflowStep(step));
 export const workflowSnapshot = (row: Row): Row => JSON.parse(row.execution_snapshot_json || '{}');
 
 function localIdentity(tenantId: string, ownerId: string, connectionId?: string): { principal: Principal; scope: EffectiveScope } {
@@ -44,9 +45,9 @@ function localIdentity(tenantId: string, ownerId: string, connectionId?: string)
 /** Public Agent orchestration never acquires the server's local file/credential/adapter authority. */
 export function assertAgentWorkflowDefinition(definition: JsonRecord): void {
   if (!isDurableWorkflow(definition) || workflowTemplateSteps(definition.steps as Row[]).some(step =>
-    !(isRemoteWorkflowStep(step) || ['manual','wait','condition','map'].includes(String(step.type)))
+    !(isRemoteWorkflowStep(step) || isCoreWorkflowStep(step) || ['manual','wait','condition','map'].includes(String(step.type)))
     || step.compensation != null && step.compensation !== 'manual')) {
-    fail('WORKFLOW_AGENT_RUNTIME_UNSUPPORTED', 'Agent 실행은 원격 실행기·반복·조건·대기·사용자 입력 단계로 구성하세요. 로컬 실행기와 자동 보상 단계는 지원하지 않습니다.', 400);
+    fail('WORKFLOW_AGENT_RUNTIME_UNSUPPORTED', 'Agent 실행은 원격 실행기·내장 도구·반복·조건·대기·사용자 입력 단계로 구성하세요. 로컬 실행기와 자동 보상 단계는 지원하지 않습니다.', 400);
   }
 }
 
@@ -63,7 +64,8 @@ export function createWorkflowSnapshot(context: WorkflowContext, definition: Jso
   const identity = managed ? localIdentity(context.tenantId, ownerId, agent?.connectionId) : null;
   return { definition, principal_id: ownerId, requester_id: context.principalId, connection_id: agent?.connectionId || null,
     auth_mode: config.authMode, managed_remote: managed,
-    ...(identity ? { acl_fingerprint: identity.scope.aclFingerprint } : {}) };
+    ...(identity ? { acl_fingerprint: identity.scope.aclFingerprint,
+      core_tools: pinWorkflowTools(identity.principal, workflowTemplateSteps(definition.steps as Row[])) } : {}) };
 }
 
 /** The requester and every concrete input/result reference are checked on each read. */
@@ -219,7 +221,7 @@ export function startRemoteWorkflowStep(context: WorkflowContext, row: Row, step
       || approved && savedState?.approval_id !== approved.approvalId) fail('WORKFLOW_RUN_STATE_INVALID', 'Workflow 단계 상태가 변경되었습니다.');
     const { principal, scope } = remoteWorkflowIdentity(context, row);
     const maxConcurrency = Number(workflowSnapshot(row).definition.max_concurrency ?? 1);
-    if (approved && (JSON.parse(row.step_state_json) as Row[]).filter((state) => state.status === 'waiting_agent').length >= maxConcurrency) return;
+    if (approved && (JSON.parse(row.step_state_json) as Row[]).filter((state) => ['waiting_agent','waiting_tool'].includes(state.status)).length >= maxConcurrency) return;
     const retry = savedState?.next_attempt ? prepareRemoteWorkflowRetry(context, row, step, savedState) : null;
     const attempt = Number(savedState?.next_attempt ?? savedState?.attempt ?? 1);
     const prepared = prepareDelegation(principal, scope, approved?.args || retry?.args || {

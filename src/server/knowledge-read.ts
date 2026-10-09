@@ -40,6 +40,13 @@ function refresh(state:ReadContext):void {
   state.checkedAt=now;
 }
 
+function readEntry<T>(state:ReadContext,key:string,read:()=>T):T {
+  if(state.entries.has(key))return copy(state.entries.get(key)) as T;
+  const result=read();
+  if(state.entries.size<8192)state.entries.set(key,copy(result));
+  return result;
+}
+
 /** Reuse a pure read only while the DB, scope/inputs and source time window agree. */
 export function memoKnowledgeRead<T>(tenantId:string,namespace:string,inputs:unknown,read:()=>T):T {
   const state=context;
@@ -47,21 +54,15 @@ export function memoKnowledgeRead<T>(tenantId:string,namespace:string,inputs:unk
   // a write transaction, including nested savepoints owned by other services.
   if(!state||state.tenantId!==tenantId||state.db.isTransaction&&!state.snapshot)return read();
   const key=namespace+'\0'+JSON.stringify(inputs);
-  const compute=()=>{
-    if(state.entries.has(key))return copy(state.entries.get(key)) as T;
-    const result=read();
-    if(state.entries.size<8192)state.entries.set(key,copy(result));
-    return result;
-  };
   // A nested pure computation shares the outer checkpoint. A concurrent write
   // or source expiry invalidates the entire computation before its result can
   // escape, then retries against fresh data. Continuous changes fail closed.
-  if(state.depth)return compute();
+  if(state.depth)return readEntry(state,key,read);
   for(let attempt=0;attempt<3;attempt++) {
     refresh(state);const generation=state.generation;
     state.depth++;
     let result:T;
-    try{result=compute();}finally{state.depth--;}
+    try{result=readEntry(state,key,read);}finally{state.depth--;}
     refresh(state);
     if(state.generation===generation)return result;
   }
@@ -70,7 +71,9 @@ export function memoKnowledgeRead<T>(tenantId:string,namespace:string,inputs:unk
 
 /** Scope-independent attestation validity only; caller must separately enforce current ACLs. */
 export function memoKnowledgeProof<T>(tenantId:string,namespace:string,inputs:unknown,read:()=>T):T {
-  return memoKnowledgeRead(tenantId,namespace,inputs,()=>{
+  if(!context||context.tenantId!==tenantId||context.db.isTransaction&&!context.snapshot)return read();
+  const inputHash=sha256(JSON.stringify(inputs));
+  return memoKnowledgeRead(tenantId,'proof:'+namespace,inputHash,()=>{
     const state=context;
     if(!state?.snapshot||state.tenantId!==tenantId)return read();
     state.proofRevision??=JSON.stringify([
@@ -78,7 +81,7 @@ export function memoKnowledgeProof<T>(tenantId:string,namespace:string,inputs:un
       state.db.prepare('PRAGMA schema_version').get()!.schema_version]);
     let cache=proofCaches.get(state.db);
     if(!cache){cache={records:new Map(),bytes:0};proofCaches.set(state.db,cache);}
-    const key=JSON.stringify([tenantId,namespace,sha256(JSON.stringify(inputs))]),saved=cache.records.get(key),now=Date.now();
+    const key=JSON.stringify([tenantId,namespace,inputHash]),saved=cache.records.get(key),now=Date.now();
     if(saved&&saved.revision===state.proofRevision&&saved.realm===state.realm&&now>=saved.createdAt&&now<saved.expiresAt) {
       cache.records.delete(key);cache.records.set(key,saved);return copy(saved.value) as T;
     }

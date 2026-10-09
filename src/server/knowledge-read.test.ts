@@ -193,6 +193,13 @@ it('keeps verified relation scope, endpoints, status and rule revocation effecti
     f.review(source.documentId);await f.register(['Server A','Server B'],[{documentId:source.documentId,text}]);await f.settle();
     const relation=f.db.prepare("SELECT * FROM relations WHERE tenant_id=? AND status='published'").get(f.tenantId)!;
     const rule=JSON.parse(String(relation.verification_json)).rule.id;
+    for(let repeat=0;repeat<2;repeat++)withKnowledgeSnapshot(f.tenantId,()=>{
+      expect(relationVisible(f.scope,relation)).toBe(true);
+      expect(relationVisible(f.scope,{...relation,label:'different assertion'})).toBe(false);
+      expect(relationVisible(f.scope,{...relation,verification_json:'{}'})).toBe(false);
+      expect(relationVisible(f.scope,{...relation,source_id:relation.target_id})).toBe(false);
+      expect(relationVisible(f.scope,relation)).toBe(true);
+    },()=>{});
     withKnowledgeRead(f.tenantId,()=>{
       prefetchRelationVisibility(f.scope,[relation,relation]);
       expect(relationVisible(f.scope,relation)).toBe(true);

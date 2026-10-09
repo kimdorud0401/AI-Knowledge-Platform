@@ -36,7 +36,7 @@
 
 ## 확인된 배포 의존성
 
-대상은 `root@46.250.249.9`, `graph.cratos112.com`, `/opt/paikp`다. 기본 인증 실패는 프로젝트 전용 SSH 키를 명시하여 해결했으며 2026-10-09 배포·보존 검증을 완료했다. 최신 운영 이미지는 `knowledge-8e03fec-20261009-133218`이다. 아래 과거 절의 SSH 실패와 미배포 설명은 당시 상태다. 자격 증명이나 운영 데이터는 이 문서/소스에 저장하지 않는다.
+대상은 `root@46.250.249.9`, `graph.cratos112.com`, `/opt/paikp`다. 기본 인증 실패는 프로젝트 전용 SSH 키를 명시하여 해결했으며 2026-10-09 배포·보존 검증을 완료했다. 최신 운영 이미지는 `knowledge-5978624-20261009-144333`이다. 아래 과거 절의 SSH 실패와 미배포 설명은 당시 상태다. 자격 증명이나 운영 데이터는 이 문서/소스에 저장하지 않는다.
 
 ## 검증 기록
 
@@ -490,3 +490,15 @@
 - **운영 검사 근거:** `output/production-ontology-fact-{before,build,rehearsal,deployment,final-state}.json`, `production-ontology-fact-verification.log`, 서버 `/opt/paikp/release-knowledge-521ca5a-20261009-141315.json`. 후보 조회 200, 미인증 401, 잘못된 조회 개수 400 및 JS/CSS 해시를 확인했다. 확인용 로컬 세션은 메모리에서만 사용하고 삭제했다. JS `index-Du2IbVQj.js` SHA-256 `d0f3eb7d113179b93d00e9c2da6501a7ca61e62757b0421a977277edf27154b1`, CSS `index-D4DmsEjc.css` SHA-256 `5f29547050ded31b3e34d3ec088685504e96753eea964ba057a2d8e5ad5511d1`.
 - **독립 클라이언트 재확인:** 새 운영 이미지에서 Inspector CLI와 FastMCP CLI의 도구 73개 발견, MCP/REST 검색·페이지·원문·Context Pack·Task 및 2단계 Workflow 결과 일치, 요청 키 중복 방지, 토큰 교체·이전 갱신 토큰 재사용 회수를 모두 다시 통과했다. 기록은 `output/mcp-{inspector,fastmcp}-ontology-acceptance.json`, `independent-ontology-clients-acceptance.log`다. 일회용 연결 2개는 모두 회수됐고 확인용 Workflow·감사 기록은 남긴다. 23:20 KST 재확인에서도 운영 healthy·SQLite 무결성·공개 자산 해시·문서/Wiki 해시가 동일했다. 원문 출처 303건의 검수 상태는 변경하지 않았다. 메타데이터·명시적 링크·기존 세계사 편집 관계의 건수도 보존됐고 이전 자동 승인 관계는 폐기 이력으로 남겼다. 운영의 사실 자동 게시 긍정 경로를 임의 원문으로 시험하지 않았으며 긍정·재검증 경로는 격리 테스트 결과다.
 - **범위와 남은 작업:** 자동 실행은 현재 활성 로컬 출처 검수자의 권한을 사용한다. OIDC/데모의 백그라운드 실행 신원은 지원하지 않아 보류한다. 문장 추출은 클래스·별칭 기반이며 인스턴스 구분, 그래프만으로 발견하는 근거 검색, 속성 기본 타입의 일관된 강제, 영향 분석의 방향성 및 실제 외부 모델의 의미 품질은 별도 보완 대상이다. 검수된 자료와의 일관성을 확인하는 것이 절대적인 사실 보증을 뜻하지 않는다. **전체 개발·배포 목표는 진행 중**이며 사용자 CI·잠금 파일·별도 온톨로지 계획/README·원래 `.data`를 보존했다.
+
+### 그래프 근거 독립 검색과 캐시 갱신 — 2026-10-09
+
+- **수정한 결함:** 그래프 검색이 이미 최신 240개·키워드·벡터 후보에 들어온 조각만 가산해 오래된 그래프 전용 근거를 놓쳤고 관계 자체의 근거를 읽지 않았다. 이제 관계의 직접 근거와 연결 개체의 대표 근거에서 현재 버전 조각을 독립적으로 수집한다. Tenant·자료 범위·보안·연결기 ACL 및 구조화 검증 기록을 다시 검사한다. 기본 접근 불가 관계를 SQL 단계에서 제외하며 별도 동적 검증도 유지한다.
+- **한도와 인용:** 시작 개체 2,048개, 기본 ACL을 통과한 관계 2,048개, 그래프 조각 240개를 상한으로 둔다. 잘림은 `GRAPH_RETRIEVAL_LIMIT`로 REST·MCP·검색 화면·Context Pack에 표시하며 결과 페이지 수와 구분한다. 그래프 전용 조각은 실제 관계 근거를 우선한다. 텍스트로도 찾은 조각은 원래 텍스트 근거를 유지해 짧은 관계 인용문이 질문 대상을 지우지 않게 했다. 답변의 주제·관련성 검사를 완화하지 않았다.
+- **갱신과 Context Pack:** 문서·버전·조각·근거·개체·별칭·관계 변경을 DB revision 트리거로 추적한다. 관계 유효기간 경계도 검색 캐시와 커서에 반영한다. Context Pack은 답변에서 선택되지 않은 현재 그래프 근거도 예산 안에서 관련 자료로 수록하고 검색 한도·페이지 생략을 알린다. 자료 수록을 사실 승인이나 답변 확정으로 취급하지 않으며 구조화 진술의 현재 검증 상태도 확인한다.
+- **실패와 수정 기록:** 최초 전체 실행은 110개 파일 중 2개, 740건 중 2건 실패였다. 그래프 합성 자료의 객체 해시 불일치로 백업 검사가 실패했고, 좁은 그래프 인용문이 텍스트 근거를 덮어써 OPS-01 답변이 누락됐다. 원본 객체와 해시가 일치하는 fixture 및 텍스트 근거 보존을 수정한 뒤 관련 3개 파일 30건을 통과했다. 실패 실행은 `output/graph-retrieval-full-tests.log`, 수정 검사는 `graph-retrieval-repaired-check.log`에 보존했다.
+- **최종 검사:** 소스 `5978624b57eb7a627cee6cc7e9fde55cde72734a`에서 **110개 파일·741건 모두 통과**했다(268.97초, 건너뜀 없음, 실제 OCR 필수 설정·NFR-029 포함). 그래프 신규 11건과 화면 경고 1건을 포함한다. 로그는 `output/graph-retrieval-release-tests.log` 및 `.json`이다. 제품·평가 TypeScript, Vite, Linux 이미지 빌드도 통과했다. 평가 TypeScript의 첫 보조 명령은 경로 오타로 실패한 뒤 실제 `tsconfig.eval.json`으로 통과했다. UI는 jsdom 검증이며 새 시각 브라우저 검수는 하지 않았다. 기존 500KB JS 청크 권고는 남아 있다.
+- **배포와 복구 검증:** 릴리스 `knowledge-5978624-20261009-144333`, 아카이브 SHA-256 `45f61b20d4628767f0bdd7ea3d2b3efa7ca9ec08ecff28e2e3faf3cf1a544bd0`, 이미지 ID `sha256:a0898ec47c0b6e72a91de21069cbef0a95cabb30296c5aa0dd5e9d2868f26ca6`. 전체 백업 사본에서 네트워크 없이 새 버전과 이전 이미지를 각각 기동하고 보존을 확인한 뒤 **23:48:47 KST** 배포했다. 이전 이미지를 새 DB에 강제로 적용한 검사가 아니라 이전 백업을 복원하는 검사다. 최신 백업 `/opt/paikp/data-before-knowledge-5978624-20261009-144333.tar.gz`, SHA-256 `ba5f72ef0f4a18f3e51f549bb22cbde9f64eebb5e9098c9c80eba906f3d45f48`이며 이전 소스·Compose·이미지를 함께 남겼다.
+- **운영 수용 결과:** Inspector CLI와 FastMCP CLI 모두 73개 도구 발견, MCP/REST 검색·페이지·원문·Context Pack·Task 및 2단계 조회 Workflow 일치, 요청 키 중복/충돌, 토큰 갱신·이전 갱신 토큰 재사용 회수를 통과했다. Context Pack은 2,400 중 추정 2,328토큰을 사용했다. 임시 연결 2개는 모두 회수했고 확인용 세션은 삭제했다. 확인용 Workflow·Task·감사 기록은 남긴다. 결과는 `output/mcp-{inspector,fastmcp}-graph-acceptance.json`, `independent-graph-clients-acceptance.log`에 있다.
+- **최종 보존과 근거:** 서비스 healthy, 공개 HTTPS·JS/CSS 해시·SQLite 무결성 및 revision 트리거 21개를 확인했다. 문서 303건·버전 303건·Wiki 302건, 내용·상태·컬렉션·계정 정보가 작업 전과 일치한다. 출처 검수 상태와 기존 관계 건수도 그대로이며 보류 후보 1건, 전환 오류 0건이다. `output/production-graph-retrieval-{before,build,rehearsal,deployment,final-state,relations}.json`, `production-graph-retrieval-verification.log`, 서버 `/opt/paikp/release-knowledge-5978624-20261009-144333.json`에 기록했다. 관계 건수 확인 보조 스크립트의 첫 실행은 로컬에 대상 컨테이너가 없어 실패했고 지정 SSH 서버에서 다시 실행해 확인했다.
+- **남은 범위:** 속성 값 타입 강제, 실제 인스턴스와 클래스 구분, 의존 방향에 따른 영향 분석, 통제된 그래프 품질·규모 평가 및 원래 개발 목표의 나머지 운영 수용 흐름은 계속해야 한다. 이번 합성 회귀와 기존 NFR 검사는 별도의 대규모 그래프 품질 비교를 대체하지 않는다. **전체 개발·배포 목표는 진행 중**이다. 사용자 CI·루트 잠금 파일·별도 온톨로지 계획/README와 원래 `.data`는 보존했다.

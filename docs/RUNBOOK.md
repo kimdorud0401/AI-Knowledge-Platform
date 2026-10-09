@@ -29,6 +29,8 @@ python3 -c 'import getpass,json; print(json.dumps({"email":"admin@graph.cratos11
 
 ## Health와 진단
 
+그래프 검색의 `plan.retrievalWarnings: ["GRAPH_RETRIEVAL_LIMIT"]`는 후보 수집 한도에 도달했다는 뜻이다. 조회 범위를 컬렉션·문서 등으로 좁힌다. 페이지 커서로 수집 한도 밖의 전체 그래프를 읽을 수 있는 것은 아니다. 문서·근거·개체·관계가 바뀌거나 관계 유효기간 경계를 지나면 이전 검색 커서는 무효가 되므로 새 검색을 시작한다. DB 이관은 `graph_search_revisions`와 관련 테이블 7개의 INSERT/UPDATE/DELETE 트리거 21개를 만든다. 이 테이블과 트리거를 제외해 DB를 부분 복원하지 않는다. 검증한 운영 릴리스·원본 백업·이전 이미지 정보는 [개발·배포 기록](IMPLEMENTATION_RELEASE_2026_10_08.md)에 남긴다.
+
 `GET /api/v1/health`에서 노드 상태, 데이터 개수, DB 크기와 Audit hash-chain 검증 결과를 확인한다. 검색 응답의 `stages`는 다음 P95 예산을 가진다.
 
 | Stage | 예산 |

@@ -2187,7 +2187,16 @@ function applyDefensiveMigrations(db: DatabaseSync): void {
     'source_provenance','ontology_versions','ontology_packs','knowledge_grounding_rules','ontology_relation_candidates']) {
     for (const operation of ['INSERT','UPDATE','DELETE']) {
       const record=operation==='DELETE'?'OLD':'NEW';
-      db.exec(`CREATE TRIGGER IF NOT EXISTS trg_graph_search_${table}_${operation.toLowerCase()} AFTER ${operation} ON ${table}
+      const trigger=`trg_graph_search_${table}_${operation.toLowerCase()}`;
+      // Periodic candidate checks update checked_at without changing any search or proof input.
+      const condition=table==='ontology_relation_candidates'&&operation==='UPDATE'
+        ? 'WHEN '+['relation_id','tenant_id','document_id','version_id','extractor_version','ontology_revision','sentence',
+          'baseline_revision','state','reasons_json','fingerprint','task_id','created_at','updated_at']
+          .map(column=>`OLD.${column} IS NOT NEW.${column}`).join(' OR '):'';
+      if(condition&&!String(db.prepare("SELECT sql FROM sqlite_master WHERE type='trigger' AND name=?").get(trigger)?.sql||'').includes(condition)) {
+        db.exec(`DROP TRIGGER IF EXISTS ${trigger}`);
+      }
+      db.exec(`CREATE TRIGGER IF NOT EXISTS ${trigger} AFTER ${operation} ON ${table} ${condition}
         BEGIN INSERT INTO graph_search_revisions(tenant_id,revision) VALUES(${record}.tenant_id,1)
           ON CONFLICT(tenant_id) DO UPDATE SET revision=revision+1;
           ${operation==='UPDATE'?`INSERT INTO graph_search_revisions(tenant_id,revision) SELECT OLD.tenant_id,1 WHERE OLD.tenant_id<>NEW.tenant_id

@@ -12,6 +12,20 @@ import {createFixture} from '../../eval/ontology-fixture.js';
 import {resolveRegisteredMentions} from './entity-identities.js';
 
 afterEach(()=>vi.useRealTimers());
+it('upgrades the legacy candidate trigger once while retaining all graph revision triggers',()=>{
+  const trigger='trg_graph_search_ontology_relation_candidates_update';
+  const sql=String(getDb().prepare("SELECT sql FROM sqlite_master WHERE name=?").get(trigger)!.sql);
+  getDb().exec(`DROP TRIGGER ${trigger}`);
+  getDb().exec(sql.replace(/ WHEN [\s\S]*?\s+BEGIN/,' BEGIN'));
+  closeDb();
+  const migrated=String(getDb().prepare("SELECT sql FROM sqlite_master WHERE name=?").get(trigger)!.sql);
+  expect(migrated).toContain('WHEN OLD.relation_id IS NOT NEW.relation_id');
+  expect(migrated).not.toContain('OLD.checked_at');
+  expect(getDb().prepare("SELECT count(*) AS n FROM sqlite_master WHERE type='trigger' AND name LIKE 'trg_graph_search_%'").get()!.n).toBe(42);
+  closeDb();
+  expect(getDb().prepare("SELECT sql FROM sqlite_master WHERE name=?").get(trigger)!.sql).toBe(migrated);
+});
+
 it('bounds retained proof payloads and evicts least recently used entries',()=>{
   const tenantId=id('proof_bytes'),calls=new Map<string,number>();
   const read=(key:string,size:number)=>withKnowledgeSnapshot(tenantId,()=>memoKnowledgeProof(tenantId,'payload-size',key,()=>{

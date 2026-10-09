@@ -16,6 +16,7 @@ import {automaticRelationContextReasons, listAutomaticRelationCandidates, recove
 import {cancelTask, retryTask} from './task-runtime.js';
 import {rollbackKnowledgeChange} from './knowledge-changes.js';
 import {appendAudit} from './audit.js';
+import {searchKnowledge} from './search.js';
 import type {Principal} from '../shared/types.js';
 
 type Row = Record<string, any>;
@@ -57,6 +58,23 @@ async function settle(f: Awaited<ReturnType<typeof fixture>>) {
 }
 
 describe('automatic ontology relation fact gate', () => {
+  it('keeps search cursors across unchanged candidate checks but invalidates changed proof inputs',async()=>{
+    const f=await fixture('Server never uses Storage.');
+    await ingestDocument({...f.input,title:'Other server',filename:'other.md',buffer:Buffer.from('Server maintenance remains scheduled.')});
+    recoverAutomaticRelationVerifications(100);
+    expect(f.candidate().state).toBe('held');
+    const revision=()=>f.db.prepare('SELECT revision FROM graph_search_revisions WHERE tenant_id=?').get(f.tenantId)!.revision;
+    const before=revision(),options={type:'fragment' as const,limit:1};
+    const first=searchKnowledge('Server',f.scope,options);
+    expect(first.cursor).toBeTruthy();
+    recoverAutomaticRelationVerifications(100);
+    expect(revision()).toBe(before);
+    expect(searchKnowledge('Server',f.scope,{...options,cursor:first.cursor}).results.length).toBeGreaterThan(0);
+    f.db.prepare("UPDATE ontology_relation_candidates SET extractor_version='ontology-auto@0' WHERE relation_id=?").run(f.candidate().relation_id);
+    expect(revision()).not.toBe(before);
+    expect(()=>searchKnowledge('Server',f.scope,{...options,cursor:first.cursor})).toThrow('커서');
+  });
+
   it('hides old verified automatic bindings until identity reconciliation and preserves a valid generic proof',async()=>{
     const f=await fixture();f.review();expect(await settle(f)).toMatchObject({state:'applied'});
     const relationId=f.relation().id,taskId=f.candidate().task_id;

@@ -1,0 +1,616 @@
+{
+  "deployment": {
+    "release": "knowledge-a2da66a-20261010-context",
+    "archive_sha256": "8902f69d2655fac89b4428ae62f4e9d06270b4afeaf9a2830e57d44b27891712",
+    "git_commit": "a2da66a3fe350390c917e0d55d1d69ef4c7a6270",
+    "previous_image": "paikp:knowledge-499e912-20261010-ontology",
+    "previous_image_id": "sha256:71209e8b46ecda0dafc3d26276ac4e19d89c60cf3002a6695891b16d032357a3",
+    "image": "paikp:knowledge-a2da66a-20261010-context",
+    "status": "deployed",
+    "build_exit_code": 0,
+    "image_id": "sha256:3320eecbe410892f8a30eb9851b32dbbcf9b79296d40e99807afda841876c05b",
+    "source_backup": "/opt/paikp/app-before-knowledge-a2da66a-20261010-context",
+    "compose_backup": "/opt/paikp/compose-before-knowledge-a2da66a-20261010-context.yaml",
+    "data_backup": "/opt/paikp/data-before-knowledge-a2da66a-20261010-context.tar.gz",
+    "data_backup_sha256": "a7425330ad5aee35a14e96633952314c571bae0653c6f3635ae076085ada1c23",
+    "previous_image_alias": "paikp:before-knowledge-a2da66a-20261010-context",
+    "before": {
+      "integrity": {
+        "integrity_check": "ok"
+      },
+      "documents": 303,
+      "document_state_hash": "349c52f4320405115a29099f396bc43acbad774d6612896c8344d6f553545b16",
+      "document_versions": 303,
+      "document_versions_hash": "5c9a82373546d445d37e31d9a405ebd36657a183e9ae816714c304007bbc2cf9",
+      "pages": 302,
+      "page_content_hash": "13285fa8b054e4d2fceb21d85c82f54ea0547531a50c2dabbb7c560d972d96db",
+      "collections": [
+        {
+          "collection_id": "col_ancient_philosophy",
+          "status": "published",
+          "n": 50
+        },
+        {
+          "collection_id": "col_semiconductor_processes",
+          "status": "published",
+          "n": 29
+        },
+        {
+          "collection_id": "col_solaris112_oracle11g",
+          "status": "deleted",
+          "n": 1
+        },
+        {
+          "collection_id": "col_solaris112_oracle11g",
+          "status": "published",
+          "n": 23
+        },
+        {
+          "collection_id": "col_world_classics",
+          "status": "published",
+          "n": 100
+        },
+        {
+          "collection_id": "col_world_history",
+          "status": "published",
+          "n": 100
+        }
+      ],
+      "accounts": [
+        {
+          "status": "active",
+          "n": 1
+        },
+        {
+          "status": "disabled",
+          "n": 1
+        }
+      ]
+    },
+    "after": {
+      "integrity": {
+        "integrity_check": "ok"
+      },
+      "documents": 303,
+      "document_state_hash": "349c52f4320405115a29099f396bc43acbad774d6612896c8344d6f553545b16",
+      "document_versions": 303,
+      "document_versions_hash": "5c9a82373546d445d37e31d9a405ebd36657a183e9ae816714c304007bbc2cf9",
+      "pages": 302,
+      "page_content_hash": "13285fa8b054e4d2fceb21d85c82f54ea0547531a50c2dabbb7c560d972d96db",
+      "collections": [
+        {
+          "collection_id": "col_ancient_philosophy",
+          "status": "published",
+          "n": 50
+        },
+        {
+          "collection_id": "col_semiconductor_processes",
+          "status": "published",
+          "n": 29
+        },
+        {
+          "collection_id": "col_solaris112_oracle11g",
+          "status": "deleted",
+          "n": 1
+        },
+        {
+          "collection_id": "col_solaris112_oracle11g",
+          "status": "published",
+          "n": 23
+        },
+        {
+          "collection_id": "col_world_classics",
+          "status": "published",
+          "n": 100
+        },
+        {
+          "collection_id": "col_world_history",
+          "status": "published",
+          "n": 100
+        }
+      ],
+      "accounts": [
+        {
+          "status": "active",
+          "n": 1
+        },
+        {
+          "status": "disabled",
+          "n": 1
+        }
+      ]
+    },
+    "preserved": {
+      "documents": true,
+      "document_state_hash": true,
+      "document_versions": true,
+      "document_versions_hash": true,
+      "pages": true,
+      "page_content_hash": true,
+      "collections": true,
+      "accounts": true
+    },
+    "deployed_at": "2026-10-10T01:28:06Z"
+  },
+  "rehearsal": {
+    "backup": "/opt/paikp/data-rehearsal-knowledge-a2da66a-20261010-context.tar.gz",
+    "backup_sha256": "57b96901c4a80b01d39a93cb622e660962aecdd1855b1850fe38a1968c2e22d5",
+    "before": {
+      "integrity": {
+        "integrity_check": "ok"
+      },
+      "documents": 303,
+      "document_state_hash": "349c52f4320405115a29099f396bc43acbad774d6612896c8344d6f553545b16",
+      "document_versions": 303,
+      "document_versions_hash": "5c9a82373546d445d37e31d9a405ebd36657a183e9ae816714c304007bbc2cf9",
+      "pages": 302,
+      "page_content_hash": "13285fa8b054e4d2fceb21d85c82f54ea0547531a50c2dabbb7c560d972d96db",
+      "collections": [
+        {
+          "collection_id": "col_ancient_philosophy",
+          "status": "published",
+          "n": 50
+        },
+        {
+          "collection_id": "col_semiconductor_processes",
+          "status": "published",
+          "n": 29
+        },
+        {
+          "collection_id": "col_solaris112_oracle11g",
+          "status": "deleted",
+          "n": 1
+        },
+        {
+          "collection_id": "col_solaris112_oracle11g",
+          "status": "published",
+          "n": 23
+        },
+        {
+          "collection_id": "col_world_classics",
+          "status": "published",
+          "n": 100
+        },
+        {
+          "collection_id": "col_world_history",
+          "status": "published",
+          "n": 100
+        }
+      ],
+      "accounts": [
+        {
+          "status": "active",
+          "n": 1
+        },
+        {
+          "status": "disabled",
+          "n": 1
+        }
+      ]
+    },
+    "attempt": 2,
+    "prior_attempt": "Harness created queued work without a bound driver; corrected to await the server scheduler.",
+    "candidate": {
+      "health": "ok",
+      "revision_triggers": 42,
+      "snapshot": {
+        "integrity": {
+          "integrity_check": "ok"
+        },
+        "documents": 303,
+        "document_state_hash": "349c52f4320405115a29099f396bc43acbad774d6612896c8344d6f553545b16",
+        "document_versions": 303,
+        "document_versions_hash": "5c9a82373546d445d37e31d9a405ebd36657a183e9ae816714c304007bbc2cf9",
+        "pages": 302,
+        "page_content_hash": "13285fa8b054e4d2fceb21d85c82f54ea0547531a50c2dabbb7c560d972d96db",
+        "collections": [
+          {
+            "collection_id": "col_ancient_philosophy",
+            "status": "published",
+            "n": 50
+          },
+          {
+            "collection_id": "col_semiconductor_processes",
+            "status": "published",
+            "n": 29
+          },
+          {
+            "collection_id": "col_solaris112_oracle11g",
+            "status": "deleted",
+            "n": 1
+          },
+          {
+            "collection_id": "col_solaris112_oracle11g",
+            "status": "published",
+            "n": 23
+          },
+          {
+            "collection_id": "col_world_classics",
+            "status": "published",
+            "n": 100
+          },
+          {
+            "collection_id": "col_world_history",
+            "status": "published",
+            "n": 100
+          }
+        ],
+        "accounts": [
+          {
+            "status": "active",
+            "n": 1
+          },
+          {
+            "status": "disabled",
+            "n": 1
+          }
+        ]
+      },
+      "preserved": {
+        "documents": true,
+        "document_state_hash": true,
+        "document_versions": true,
+        "document_versions_hash": true,
+        "pages": true,
+        "page_content_hash": true,
+        "collections": true,
+        "accounts": true
+      },
+      "relation_migration": {
+        "unsafe": 0,
+        "candidates": [
+          {
+            "state": "held",
+            "reasons_json": "[\"RELATION_NEGATION\",\"RELATION_ATTRIBUTION\"]",
+            "n": 1
+          },
+          {
+            "state": "retired",
+            "reasons_json": "[\"RELATION_NEGATION\",\"RELATION_ATTRIBUTION\"]",
+            "n": 2
+          }
+        ],
+        "errors": 0,
+        "properties_column": "properties_json",
+        "invalid_properties": 0
+      },
+      "dependency_acceptance": {
+        "status": "passed",
+        "transport": "MCP HTTP on isolated production copy",
+        "unreviewed_held": true,
+        "reviewed_identities_applied": 2,
+        "stable_request_replay": true,
+        "identity_kind": "instance",
+        "named_relation_published": true,
+        "dependency_reverse_direction": true,
+        "dependency_evidence_paths": true,
+        "related_default_preserved": true,
+        "rest_mcp_parity": true,
+        "node_limit": true,
+        "revocation_hides_entity_and_relation": true,
+        "rollback_preserves_stale_proof": true
+      },
+      "context_acceptance": {
+        "status": "passed",
+        "runtime": "v24.21.0",
+        "context_policy": "relation-context@1.0.0",
+        "cases": [
+          {
+            "id": "positive",
+            "status": "passed",
+            "state": "applied",
+            "title_change_hides_proof": true
+          },
+          {
+            "id": "denial-before",
+            "status": "passed",
+            "state": "held"
+          },
+          {
+            "id": "denial-after",
+            "status": "passed",
+            "state": "held"
+          },
+          {
+            "id": "condition",
+            "status": "passed",
+            "state": "held"
+          },
+          {
+            "id": "title",
+            "status": "passed",
+            "state": "held"
+          }
+        ],
+        "scope": "Isolated production backup; runtime image over MCP HTTP; no external model"
+      }
+    },
+    "rollback": {
+      "health": "ok",
+      "revision_triggers": 42,
+      "snapshot": {
+        "integrity": {
+          "integrity_check": "ok"
+        },
+        "documents": 303,
+        "document_state_hash": "349c52f4320405115a29099f396bc43acbad774d6612896c8344d6f553545b16",
+        "document_versions": 303,
+        "document_versions_hash": "5c9a82373546d445d37e31d9a405ebd36657a183e9ae816714c304007bbc2cf9",
+        "pages": 302,
+        "page_content_hash": "13285fa8b054e4d2fceb21d85c82f54ea0547531a50c2dabbb7c560d972d96db",
+        "collections": [
+          {
+            "collection_id": "col_ancient_philosophy",
+            "status": "published",
+            "n": 50
+          },
+          {
+            "collection_id": "col_semiconductor_processes",
+            "status": "published",
+            "n": 29
+          },
+          {
+            "collection_id": "col_solaris112_oracle11g",
+            "status": "deleted",
+            "n": 1
+          },
+          {
+            "collection_id": "col_solaris112_oracle11g",
+            "status": "published",
+            "n": 23
+          },
+          {
+            "collection_id": "col_world_classics",
+            "status": "published",
+            "n": 100
+          },
+          {
+            "collection_id": "col_world_history",
+            "status": "published",
+            "n": 100
+          }
+        ],
+        "accounts": [
+          {
+            "status": "active",
+            "n": 1
+          },
+          {
+            "status": "disabled",
+            "n": 1
+          }
+        ]
+      },
+      "preserved": {
+        "documents": true,
+        "document_state_hash": true,
+        "document_versions": true,
+        "document_versions_hash": true,
+        "pages": true,
+        "page_content_hash": true,
+        "collections": true,
+        "accounts": true
+      }
+    },
+    "status": "passed"
+  },
+  "production_verification": {
+    "status": "passed",
+    "production": {
+      "image": "paikp:knowledge-a2da66a-20261010-context",
+      "image_id": "sha256:3320eecbe410892f8a30eb9851b32dbbcf9b79296d40e99807afda841876c05b",
+      "health": "healthy",
+      "environment": {
+        "NODE_ENV": "production",
+        "PAIKP_AUTH_MODE": "local",
+        "PAIKP_SEED_DEMO": "false",
+        "PAIKP_OFFLINE": "true",
+        "PAIKP_OCR_ADAPTER": "tesseract",
+        "PAIKP_PUBLIC_ORIGIN": "https://graph.cratos112.com"
+      },
+      "master_key_present": true,
+      "key_registry_present": true,
+      "data_snapshot": {
+        "integrity": {
+          "integrity_check": "ok"
+        },
+        "documents": 303,
+        "document_state_hash": "349c52f4320405115a29099f396bc43acbad774d6612896c8344d6f553545b16",
+        "document_versions": 303,
+        "document_versions_hash": "5c9a82373546d445d37e31d9a405ebd36657a183e9ae816714c304007bbc2cf9",
+        "pages": 302,
+        "page_content_hash": "13285fa8b054e4d2fceb21d85c82f54ea0547531a50c2dabbb7c560d972d96db",
+        "collections": [
+          {
+            "collection_id": "col_ancient_philosophy",
+            "status": "published",
+            "n": 50
+          },
+          {
+            "collection_id": "col_semiconductor_processes",
+            "status": "published",
+            "n": 29
+          },
+          {
+            "collection_id": "col_solaris112_oracle11g",
+            "status": "deleted",
+            "n": 1
+          },
+          {
+            "collection_id": "col_solaris112_oracle11g",
+            "status": "published",
+            "n": 23
+          },
+          {
+            "collection_id": "col_world_classics",
+            "status": "published",
+            "n": 100
+          },
+          {
+            "collection_id": "col_world_history",
+            "status": "published",
+            "n": 100
+          }
+        ],
+        "accounts": [
+          {
+            "status": "active",
+            "n": 1
+          },
+          {
+            "status": "disabled",
+            "n": 1
+          }
+        ]
+      }
+    },
+    "acceptance": {
+      "candidate_api": 200,
+      "candidates": [
+        {
+          "state": "held",
+          "reasons_json": "[\"RELATION_NEGATION\",\"RELATION_ATTRIBUTION\"]",
+          "n": 1
+        },
+        {
+          "state": "retired",
+          "reasons_json": "[\"RELATION_NEGATION\",\"RELATION_ATTRIBUTION\"]",
+          "n": 2
+        }
+      ],
+      "state": "held",
+      "reasons": [
+        "RELATION_NEGATION",
+        "RELATION_ATTRIBUTION"
+      ],
+      "unauthenticated": 401,
+      "invalid_limit": 400,
+      "entity_diagnostics": [
+        {
+          "package_id": "opk_21633043bfdd482fa7cb",
+          "checked": 29,
+          "issues": 0,
+          "pages": 8,
+          "error_samples": []
+        },
+        {
+          "package_id": "opk_4aec293eae4bf060e047",
+          "checked": 1265,
+          "issues": 0,
+          "pages": 8,
+          "error_samples": []
+        },
+        {
+          "package_id": "opk_2e33fdfed16fd095fb83",
+          "checked": 1913,
+          "issues": 0,
+          "pages": 8,
+          "error_samples": []
+        },
+        {
+          "package_id": "ontology_world_history_v1",
+          "checked": 384,
+          "issues": 0,
+          "pages": 8,
+          "error_samples": []
+        },
+        {
+          "package_id": "opk_9d005292071b4c408de0",
+          "checked": 25,
+          "issues": 0,
+          "pages": 8,
+          "error_samples": []
+        }
+      ],
+      "diagnostics_guards": {
+        "unauthenticated": 401,
+        "invalid_limit": 400,
+        "entities_unchanged": true
+      },
+      "property_validation": {
+        "valid": true,
+        "invalid_array_rejected": true,
+        "invalid_string_rejected": true,
+        "mcp_handler_invalid_array_rejected": true
+      },
+      "registration": {
+        "schema_present": true,
+        "missing_source": 400,
+        "unauthenticated": 401,
+        "registered_identities": 0,
+        "mention_bindings": 0
+      },
+      "impact": {
+        "mcp_mode_present": true,
+        "dependency_eligibility_guard": true,
+        "related_default": true,
+        "invalid_mode": 400,
+        "unauthenticated": 401
+      },
+      "source_provenance": [
+        {
+          "trust_level": "unreviewed",
+          "content_origin": "unknown",
+          "n": 303
+        }
+      ],
+      "assets": [
+        {
+          "name": "index-3wJqqQOt.js",
+          "sha256": "d112f4466487e779fc6859a8e30975cbf48884f0b6aed2d6f76f4e422589f69d"
+        },
+        {
+          "name": "index-BMFQJpdy.css",
+          "sha256": "aa1f0838fc338dee835b3fc6f0520d5c55a3b1a0445304069b066f90f85fe4be"
+        }
+      ],
+      "migration_errors": 0,
+      "graph_revision_triggers": 42,
+      "graph_revisions": {
+        "tenants": 1
+      },
+      "temporary_agent_connections": {
+        "total": 2,
+        "active": 0
+      },
+      "context_release_temporary_agent_connections": {
+        "total": 2,
+        "active": 0
+      }
+    },
+    "https_assets": "passed",
+    "runtime": "v24.21.0",
+    "independent_clients": {
+      "inspector": "tools/list passed",
+      "fastmcp": "tools/list passed",
+      "scope": "knowledge:read and tasks:execute; no external model calls",
+      "prior_harness_assertion": "Read-scope tools/list correctly omitted knowledge.propose_change; assertion corrected to knowledge.search."
+    }
+  },
+  "ci": {
+    "conclusion": "success",
+    "headSha": "a2da66a3fe350390c917e0d55d1d69ef4c7a6270",
+    "status": "completed",
+    "url": "https://github.com/kimdorud0401/AI-Knowledge-Platform/actions/runs/38012754528"
+  },
+  "release_gate": {
+    "release": "knowledge-a2da66a-20261010-context",
+    "commit": "a2da66a3fe350390c917e0d55d1d69ef4c7a6270",
+    "archive_sha256": "8902f69d2655fac89b4428ae62f4e9d06270b4afeaf9a2830e57d44b27891712",
+    "release_ready": true,
+    "full_tests_passed": 861,
+    "full_tests_node": "v24.21.0",
+    "full_tests_sha256": "5c2814d2bf65d2c528a7cdb6726cdd93178405531ce020382a4972cce0e1d3d9",
+    "evaluation_sha256": "951490f448a0cd7e0c6cee7805d47f07946af90206973fdfebd8a5df65eedb8c",
+    "previous_image": "paikp:knowledge-499e912-20261010-ontology",
+    "limitations": [
+      "Windows Node 24.15 full-run worker exits unresolved; Node 24.21 full suite passed.",
+      "Live external semantic model not qualified."
+    ]
+  },
+  "evidence_sha256": {
+    "production-context-release-rehearsal.log": "40b9dc885475a41244a926e160f1b383a5aa3b9dc0811f99feef548605c5003e",
+    "production-context-release-rehearsal-retry.log": "09bbaa6d0c742395ded845ca9e761fda0abf0fe749e605b06c2d19ca13587ea6",
+    "production-context-release-clients.log": "396c784019c877b246283de3fa05776087513757859dd16a8c2c3b85ab959f01"
+  }
+}

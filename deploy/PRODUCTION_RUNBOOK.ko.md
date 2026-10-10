@@ -1,6 +1,6 @@
 # 운영 배포 방법
 
-최종 확인: 2026-10-10 06:41:17 KST. `https://graph.cratos112.com`의 배포 절차다. 현재 배포는 `knowledge-499e912-20261010-ontology`, 소스 커밋은 `499e912`이다. 전체 118개 파일·816개 검사, 제품/평가 타입·빌드, 고정 Linux 검색·관계·권한·영향·성능 평가를 통과했다. 백업 사본의 새 버전 이관·이전 버전 복원, 실제 교체 후 문서 303개·버전 303개·Wiki 302개의 해시와 공개 HTTPS Inspector·FastMCP·REST도 확인했다. 정기 후보 재검사 후 검색 커서 유지 검사를 포함한다. 결과·백업 해시·지원 범위는 [구현·배포 기록](../docs/IMPLEMENTATION_RELEASE_2026_10_08.md)의 마지막 절에 있다. 아래 명령은 실행 위치를 구분해서 사용하며 실패하면 다음 단계로 넘어가지 않는다.
+최종 확인: 2026-10-10 22:18:48 KST. `https://graph.cratos112.com`의 배포 절차다. 현재 배포는 `reference-cfeb271-20261010-124704`, 소스 커밋은 `cfeb271`이다. 기본 참고 자료팩 7개·문서/Wiki 180개·활성 온톨로지 7개를 적용했다. 제품/평가 타입·빌드와 Linux 검사 861개를 통과했다(전체 실행 860개 + Git 검사 환경 보완 후 평가 1개 재검사, 선택적 실제 OCR 4개 생략). 운영 백업 사본의 최초 등록·재실행과 실제 교체 후 기존 문서/버전 303개·Wiki 302개·계정의 해시 보존을 확인했다. 공개 HTTPS 카테고리·지식팩·온톨로지·출처 근거·검색·배포 자산 검사도 통과했고 임시 인증 세션은 폐기했다. 결과·백업 해시·검사 한계는 [기본 자료팩 운영 배포 기록](../docs/reviews/reference-packs-production-2026-10-10.json)에 있다. 아래 명령은 실행 위치를 구분해서 사용하며 실패하면 다음 단계로 넘어가지 않는다.
 
 ## 운영 환경
 
@@ -33,7 +33,7 @@ npm run build
 if ($LASTEXITCODE -ne 0) { throw '빌드 실패: 배포를 중단합니다.' }
 ```
 
-고대철학 편집 원본을 바꿨다면 검사 전에 `npm run pack:ancient-philosophy`로 Markdown과 `packs/ancient-philosophy/document-pack.json`을 재생성한다. Docker 빌드는 서버에서 다시 수행하므로 로컬 `dist`, `dist-server`, `node_modules`를 전송할 필요는 없다.
+고대철학 편집 원본을 바꿨다면 검사 전에 `npm run pack:ancient-philosophy`로 Markdown과 `packs/ancient-philosophy/document-pack.json`을 재생성한다. 기본 참고 자료팩 편집 원본을 바꿨다면 `npm run pack:references`로 7개 자료팩과 Markdown을 재생성한다. Docker 빌드는 서버에서 다시 수행하므로 로컬 `dist`, `dist-server`, `node_modules`를 전송할 필요는 없다.
 
 검증한 변경을 먼저 검토·커밋한 뒤 해당 커밋으로 배포 묶음을 만든다. 아래 명령은 미커밋 변경이 있으면 중단하며, Git 커밋의 파일만 압축한다. `output`, 비밀 설정, 실행 데이터와 빌드 산출물은 커밋하지 않는다.
 
@@ -273,7 +273,7 @@ PY
 
 복구 후에도 5단계의 헬스·자료·검색 검증을 수행한다. 데이터 백업만으로 암호화 키가 복구되는 것은 아니므로, 해당 데이터의 키 버전에 맞는 `PAIKP_MASTER_KEY`와 `PAIKP_KEY_REGISTRY`를 유지해야 한다. 실패 자료·이전 이미지·백업 파일은 복구 확인 후 보존 정책에 따라 정리한다.
 
-## 이번 배포 기록
+## 2026-10-07 고대철학 배포 기록
 
 - 릴리스: `ancient-philosophy-20261007-130628`
 - 배포 이미지: `paikp:ancient-philosophy-20261007-130628`
@@ -288,3 +288,22 @@ PY
 - 로컬 릴리스 기록: `output/ancient-philosophy-20261007-130628.json` (Git에 포함하지 않는 운영 산출물)
 
 다음 배포에서는 manifest에 검사 결과·실제 이미지·백업 경로·배포 시각·검증 결과를 기록하고, 이 문서와 [현재 운영 배포 정보](README.md#current-production-deployment)를 갱신한다.
+
+## 2026-10-10 기본 참고 자료팩 배포 기록
+
+- 배포 시각: 2026-10-10 22:18:48 KST
+- 릴리스 / 이미지: `reference-cfeb271-20261010-124704` / `paikp:reference-cfeb271-20261010-124704`
+- 소스 커밋: `cfeb271fbc715ac7e05db8442d9e11d32c6f0bf0`
+- 전송 파일 SHA-256: `2c8cf14bfadc56ff06194e6ddf52c7b59b179ac32faadbb20eb1bc936ac66da8`
+- 이전 이미지: `paikp:knowledge-a2da66a-20261010-context`
+- 서버 manifest: `/opt/paikp/release-reference-cfeb271-20261010-124704.json`
+- 소스 백업: `/opt/paikp/app-before-reference-cfeb271-20261010-124704`
+- Compose 백업: `/opt/paikp/compose-before-reference-cfeb271-20261010-124704.yaml`
+- 데이터 백업: `/opt/paikp/data-before-reference-cfeb271-20261010-124704.tar.gz`
+- 데이터 백업 SHA-256: `5037048b5c9e07ae8408d55eb675de2e8af0f51bbe774646c39a00a91a574289`
+- 이전 이미지 별칭: `paikp:before-reference-cfeb271-20261010-124704`
+- 공개 자산: `/assets/index-3wJqqQOt.js`, `/assets/index-BMFQJpdy.css`
+- 검사 로그: `/opt/paikp/check-reference-cfeb271-20261010-124704`
+- 검증 결과: [기본 자료팩 운영 배포 기록](../docs/reviews/reference-packs-production-2026-10-10.json)
+
+운영 자료팩은 통계·과학적 사고 20개, 컴퓨터·AI 기초 30개, 지식 조직 10개, 근현대 철학 30개, 한국사 40개, 경제·산업 25개, 기후·에너지 25개다. 문서와 Wiki는 각각 총 180개이며 출처 근거와 활성 온톨로지 7개를 확인했다. 기존 문서/버전 303개와 Wiki 302개, 계정은 해시가 동일하다. SQLite 무결성은 정상이며 누락된 원문 객체는 없다. 브라우저 직접 조작·실제 OCR 4개·운영 서버의 실제 롤백은 이번 검증에 포함하지 않았다.

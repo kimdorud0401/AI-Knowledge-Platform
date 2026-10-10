@@ -1,0 +1,207 @@
+{
+  "status": "deployed",
+  "deployedAt": "2026-10-10T13:18:48Z",
+  "deployedAtKst": "2026-10-10 22:18:48 KST",
+  "origin": "https://graph.cratos112.com",
+  "release": "reference-cfeb271-20261010-124704",
+  "sourceCommit": "cfeb271fbc715ac7e05db8442d9e11d32c6f0bf0",
+  "archiveSha256": "2c8cf14bfadc56ff06194e6ddf52c7b59b179ac32faadbb20eb1bc936ac66da8",
+  "image": "paikp:reference-cfeb271-20261010-124704",
+  "imageId": "sha256:54990a1a7efc344d8e830ec2eaa9844ccdae7554417e22ed9e57af6b8425d5d0",
+  "previousImage": "paikp:knowledge-a2da66a-20261010-context",
+  "backup": {
+    "path": "/opt/paikp/data-before-reference-cfeb271-20261010-124704.tar.gz",
+    "sha256": "5037048b5c9e07ae8408d55eb675de2e8af0f51bbe774646c39a00a91a574289",
+    "source": "/opt/paikp/app-before-reference-cfeb271-20261010-124704",
+    "compose": "/opt/paikp/compose-before-reference-cfeb271-20261010-124704.yaml",
+    "previousImageAlias": "paikp:before-reference-cfeb271-20261010-124704",
+    "rehearsalVerified": true,
+    "rehearsalBackupId": "2026-10-10T12-51-47-288Z-989b1160"
+  },
+  "preserved": {
+    "legacyDocuments": true,
+    "legacyDocumentHash": true,
+    "legacyVersions": true,
+    "legacyVersionHash": true,
+    "legacyPages": true,
+    "legacyPageHash": true,
+    "accountHash": true
+  },
+  "existing": {
+    "legacyDocuments": 303,
+    "legacyVersions": 303,
+    "legacyPages": 302
+  },
+  "added": {
+    "documents": 180,
+    "wikiPages": 180,
+    "activeOntologies": 7,
+    "packs": [
+      {
+        "key": "statistics-scientific-thinking",
+        "expected": 20,
+        "documents": 20,
+        "pages": 20,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 20,
+        "evidenceMissing": 0
+      },
+      {
+        "key": "computer-ai-foundations",
+        "expected": 30,
+        "documents": 30,
+        "pages": 30,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 30,
+        "evidenceMissing": 0
+      },
+      {
+        "key": "knowledge-organization",
+        "expected": 10,
+        "documents": 10,
+        "pages": 10,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 10,
+        "evidenceMissing": 0
+      },
+      {
+        "key": "modern-philosophy",
+        "expected": 30,
+        "documents": 30,
+        "pages": 30,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 30,
+        "evidenceMissing": 0
+      },
+      {
+        "key": "korean-history",
+        "expected": 40,
+        "documents": 40,
+        "pages": 40,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 40,
+        "evidenceMissing": 0
+      },
+      {
+        "key": "economics-industry",
+        "expected": 25,
+        "documents": 25,
+        "pages": 25,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 25,
+        "evidenceMissing": 0
+      },
+      {
+        "key": "climate-energy",
+        "expected": 25,
+        "documents": 25,
+        "pages": 25,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 25,
+        "evidenceMissing": 0
+      }
+    ]
+  },
+  "validation": {
+    "productAndEvaluationTypes": "passed",
+    "build": "passed",
+    "linuxFullRun": {
+      "testFilesPassed": 119,
+      "testsPassed": 860,
+      "testsFailed": 1,
+      "testsSkipped": 4
+    },
+    "resolvedFailure": {
+      "test": "eval/ontology-evaluation.test.ts",
+      "cause": "The Git archive validation container lacked git and repository metadata required by the evaluation CLI.",
+      "correction": "Installed git and initialized an isolated validation repository; unchanged source passed the targeted retry.",
+      "testFilesPassed": 1,
+      "testsPassed": 1
+    },
+    "aggregate": {
+      "testFilesPassed": 120,
+      "testsPassed": 861,
+      "testsSkipped": 4
+    },
+    "productionCopySeed": "passed",
+    "productionCopyRepeatSync": "passed",
+    "integrity": "ok",
+    "missingSourceObjects": 0,
+    "https": {
+      "status": "passed",
+      "origin": "https://graph.cratos112.com",
+      "checks": [
+        {
+          "key": "statistics-scientific-thinking",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "computer-ai-foundations",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "knowledge-organization",
+          "categoryPages": 10,
+          "packItems": 10,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "modern-philosophy",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "korean-history",
+          "categoryPages": 40,
+          "packItems": 40,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "economics-industry",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "climate-energy",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        }
+      ],
+      "health": 200,
+      "home": 200,
+      "assets": [
+        "/assets/index-3wJqqQOt.js",
+        "/assets/index-BMFQJpdy.css"
+      ],
+      "temporarySessionRevoked": true
+    },
+    "limitations": [
+      "Browser click-through was not run.",
+      "Four optional real OCR provider tests were skipped.",
+      "The retained rollback artifacts were validated; this release was not rolled back on the live server."
+    ],
+    "serverLogs": "/opt/paikp/check-reference-cfeb271-20261010-124704"
+  },
+  "serverManifest": "/opt/paikp/release-reference-cfeb271-20261010-124704.json"
+}

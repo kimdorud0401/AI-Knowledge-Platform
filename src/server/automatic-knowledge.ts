@@ -5,6 +5,7 @@ import {
   assertOntologyState, getEffectiveOntology, OntologyError, type OntologyState,
 } from './ontology.js';
 import { ANCIENT_PHILOSOPHY_COLLECTION_ID, PHILOSOPHY_METADATA_FIELDS, PHILOSOPHY_ONTOLOGY_STATE } from './philosophy-ontology.js';
+import { referenceCollectionId, referenceOntologyState, referencePacks } from '../shared/reference-packs.js';
 
 export const AUTOMATIC_KNOWLEDGE_OWNER = 'system:document-knowledge';
 export const AUTOMATIC_KNOWLEDGE_EXTRACTOR = 'document-knowledge@1.0.0';
@@ -56,7 +57,12 @@ export function ensureAutomaticOntology(tenantId: string, collectionId: string, 
     || Boolean(field(text, 'genre', '형식') && field(text, 'author', '저자'));
   const philosophical = collectionId === ANCIENT_PHILOSOPHY_COLLECTION_ID
     || field(text, 'domain', '분야') === 'ancient_philosophy';
-  const state = philosophical ? {
+  const reference = referencePacks.find(pack => collectionId === referenceCollectionId(pack.key));
+  const referenceState = reference && referenceOntologyState(reference);
+  const state = referenceState ? { ...referenceState,
+    classes: [...genericState.classes, ...referenceState.classes],
+    relation_types: [...genericState.relation_types, ...referenceState.relation_types],
+  } : philosophical ? {
     ...PHILOSOPHY_ONTOLOGY_STATE,
     classes: [...genericState.classes, ...PHILOSOPHY_ONTOLOGY_STATE.classes],
     relation_types: [...genericState.relation_types, ...PHILOSOPHY_ONTOLOGY_STATE.relation_types],
@@ -65,11 +71,11 @@ export function ensureAutomaticOntology(tenantId: string, collectionId: string, 
     .all(tenantId, collectionId) as Array<{ id: string; created_by: string }>;
   if (existing.length) {
     const selectedId = activeOntologyPackForCollection(tenantId, collectionId);
-    if ((literary || philosophical) && selectedId && existing.find((p) => p.id === selectedId)?.created_by === AUTOMATIC_KNOWLEDGE_OWNER) {
+    if ((literary || philosophical || reference) && selectedId && existing.find((p) => p.id === selectedId)?.created_by === AUTOMATIC_KNOWLEDGE_OWNER) {
       // Introduce a newly encountered document profile once; never undo a user's later removal.
       const hasProfileHistory = db.prepare(`SELECT 1 FROM ontology_pack_versions
         WHERE tenant_id = ? AND package_id = ? AND state_json LIKE ? LIMIT 1`)
-        .get(tenantId, selectedId, philosophical ? '%"PhilosophicalTopic"%' : '%"LiteraryWork"%');
+        .get(tenantId, selectedId, reference ? `%"${reference.topic}"%` : philosophical ? '%"PhilosophicalTopic"%' : '%"LiteraryWork"%');
       if (!hasProfileHistory) applyOntologyPackImport(tenantId, AUTOMATIC_KNOWLEDGE_OWNER, selectedId, collectionId, state, false);
     }
     return selectedId;
@@ -184,6 +190,19 @@ export function syncDocumentKnowledge(tenantId: string, documentId: string, sync
     }
     for (const keyword of list(field(doc.text, 'keywords', '주제어'))) {
       edge(documentEntityId, node('DocumentKeyword', keyword), 'HAS_KEYWORD', '명시된 주제어');
+    }
+    const reference = referencePacks.find(pack => doc.collection_id === referenceCollectionId(pack.key));
+    if (reference) {
+      const topic = node(reference.topic, doc.title, 'topic');
+      if (topic && first) {
+        edge(topic.id, { id: documentEntityId, evidenceId: first.evidence_id }, 'REFERENCE_DOCUMENTED_BY', '근거 문서');
+        for (const concept of list(field(doc.text, 'concepts', '주요 개념'))) {
+          edge(topic.id, node(reference.concept, concept), 'DISCUSSES_REFERENCE_CONCEPT', '논의하는 개념');
+        }
+        for (const source of list(field(doc.text, 'sources', '참고 출처'))) {
+          edge(topic.id, node('ReferenceSource', source), 'CITES_REFERENCE_SOURCE', '참고 출처');
+        }
+      }
     }
     if ((doc.collection_id === ANCIENT_PHILOSOPHY_COLLECTION_ID || field(doc.text, 'domain', '분야') === 'ancient_philosophy')
       && getEffectiveOntology(tenantId, packageId).classes.some((c) => typeof c !== 'string' && c.name === 'PhilosophicalTopic')) {

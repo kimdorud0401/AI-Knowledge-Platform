@@ -7,6 +7,7 @@ import { recordStatement } from './knowledge.js';
 import { seedWorldClassics } from './world-classics-seed.js';
 import { seedWorldHistory } from './world-history-seed.js';
 import { seedAncientPhilosophy } from './ancient-philosophy-seed.js';
+import { seedReferenceWiki } from './reference-wiki-seed.js';
 
 const tenantId = 'acme';
 
@@ -245,6 +246,7 @@ export async function seedIfEmpty(): Promise<void> {
     if (config.seedWorldClassics) await seedWorldClassics();
     if (config.seedWorldHistory) await seedWorldHistory();
     if (config.seedAncientPhilosophy) await seedAncientPhilosophy();
+    if (config.seedReferenceWiki) await seedReferenceWiki();
     return;
   }
   const db = getDb();
@@ -265,6 +267,7 @@ export async function seedIfEmpty(): Promise<void> {
     if (config.seedWorldClassics) await seedWorldClassics();
     if (config.seedWorldHistory) await seedWorldHistory();
     if (config.seedAncientPhilosophy) await seedAncientPhilosophy();
+    if (config.seedReferenceWiki) await seedReferenceWiki();
     return;
   }
   db.prepare('INSERT OR IGNORE INTO tenants (id, name, created_at) VALUES (?, ?, ?)').run(tenantId, 'Acme Knowledge Lab', now);
@@ -372,6 +375,7 @@ export async function seedIfEmpty(): Promise<void> {
   if (config.seedWorldClassics) await seedWorldClassics();
   if (config.seedWorldHistory) await seedWorldHistory();
   if (config.seedAncientPhilosophy) await seedAncientPhilosophy();
+  if (config.seedReferenceWiki) await seedReferenceWiki();
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

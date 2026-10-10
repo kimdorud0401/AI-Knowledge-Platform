@@ -1,0 +1,95 @@
+{
+  "installedAt": "2026-10-10T12:28:40.903Z",
+  "tenant": "acme",
+  "packs": [
+    {
+      "key": "statistics-scientific-thinking",
+      "collection": "col_statistics_scientific_thinking",
+      "documents": 20,
+      "wikis": 20,
+      "ontology": "active"
+    },
+    {
+      "key": "computer-ai-foundations",
+      "collection": "col_computer_ai_foundations",
+      "documents": 30,
+      "wikis": 30,
+      "ontology": "active"
+    },
+    {
+      "key": "knowledge-organization",
+      "collection": "col_knowledge_organization",
+      "documents": 10,
+      "wikis": 10,
+      "ontology": "active"
+    },
+    {
+      "key": "modern-philosophy",
+      "collection": "col_modern_philosophy",
+      "documents": 30,
+      "wikis": 30,
+      "ontology": "active"
+    },
+    {
+      "key": "korean-history",
+      "collection": "col_korean_history",
+      "documents": 40,
+      "wikis": 40,
+      "ontology": "active"
+    },
+    {
+      "key": "economics-industry",
+      "collection": "col_economics_industry",
+      "documents": 25,
+      "wikis": 25,
+      "ontology": "active"
+    },
+    {
+      "key": "climate-energy",
+      "collection": "col_climate_energy",
+      "documents": 25,
+      "wikis": 25,
+      "ontology": "active"
+    }
+  ],
+  "total": 180,
+  "backup": {
+    "id": "2026-10-10T12-26-46-476Z-5b300b5f",
+    "databaseIntegrity": "ok",
+    "fullVerification": false,
+    "existingMissingTestReferences": 101,
+    "targetTenantMissingReferences": 0
+  },
+  "validation": {
+    "build": "passed",
+    "testFiles": 4,
+    "testsPassed": 21,
+    "liveRepeatSync": "passed"
+  },
+  "graph": [
+    {
+      "type": "CITES_REFERENCE_SOURCE",
+      "n": 194
+    },
+    {
+      "type": "DISCUSSES_REFERENCE_CONCEPT",
+      "n": 540
+    },
+    {
+      "type": "HAS_KEYWORD",
+      "n": 720
+    },
+    {
+      "type": "HAS_SECTION",
+      "n": 1440
+    },
+    {
+      "type": "REFERENCES",
+      "n": 359
+    },
+    {
+      "type": "REFERENCE_DOCUMENTED_BY",
+      "n": 180
+    }
+  ]
+}

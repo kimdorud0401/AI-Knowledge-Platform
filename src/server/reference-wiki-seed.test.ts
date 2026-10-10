@@ -1,0 +1,106 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import request from 'supertest';
+import { createApp } from './app.js';
+import { config } from './config.js';
+import { getDb } from './db.js';
+import { assertOntologyState } from './ontology.js';
+import { validateDocumentPack } from './document-packs.js';
+import { seedReferenceWiki } from './reference-wiki-seed.js';
+import { referenceCollectionId, referencePacks } from '../shared/reference-packs.js';
+
+const app = createApp();
+const collections = referencePacks.map(pack => referenceCollectionId(pack.key));
+const headers = { 'x-principal-id': 'reference-reviewer', 'x-clearance': 'public',
+  'x-collections': collections.join(','), 'x-projects': '', 'x-roles': 'knowledge-curator' };
+const marks = collections.map(() => '?').join(',');
+
+describe('seven reference Wiki packs', () => {
+  beforeAll(async () => { await seedReferenceWiki(); }, 120000);
+
+  it('ships 180 complete source-mapped pages and importable ontology definitions', () => {
+    for (const pack of referencePacks) {
+      const directory = path.join(config.rootDir, 'packs', pack.key);
+      const manifest = validateDocumentPack(JSON.parse(fs.readFileSync(path.join(directory, 'document-pack.json'), 'utf8')));
+      const ontology = JSON.parse(fs.readFileSync(path.join(directory, 'ontology-pack.json'), 'utf8'));
+      expect(manifest.documents).toHaveLength(pack.count);
+      expect(ontology.format).toBe('ontology-definition-pack@1');
+      expect(ontology.collection_id).toBe(manifest.collection_id);
+      expect(() => assertOntologyState(ontology.state)).not.toThrow();
+      for (const doc of manifest.documents) {
+        expect(doc.markdown).toContain('## 핵심 설명');
+        expect(doc.markdown).toContain('## 예시와 적용');
+        expect(doc.markdown).toContain('## 적용 조건과 쟁점');
+        expect(doc.markdown).toMatch(/\]\(https:\/\//);
+        expect(doc.markdown).toMatch(/\]\(\.\/[a-z0-9-]+\.md\)/);
+      }
+    }
+  });
+
+  it('installs searchable Wiki, source-backed graphs and ACL-scoped pack records', async () => {
+    const db = getDb();
+    for (const pack of referencePacks) {
+      const collection = referenceCollectionId(pack.key);
+      const pages = db.prepare(`SELECT p.id,p.body_json,p.evidence_ids_json FROM materialized_pages p
+        WHERE p.tenant_id=? AND p.generator_version=? AND p.status='published'`)
+        .all(config.defaultTenant, `${pack.key}-pack@1`);
+      expect(pages).toHaveLength(pack.count);
+      for (const page of pages) {
+        expect(JSON.parse(String(page.evidence_ids_json)).length).toBeGreaterThan(0);
+        expect(page.body_json).toContain('pkp://wiki/');
+        expect(page.body_json).not.toMatch(/\]\(\.\//);
+      }
+      const ontology = db.prepare('SELECT state_json FROM ontology_packs WHERE tenant_id=? AND collection_id=?')
+        .get(config.defaultTenant, collection)!;
+      expect(JSON.parse(String(ontology.state_json)).classes).toContainEqual(expect.objectContaining({ name: pack.topic }));
+      const edges = db.prepare(`SELECT n.name,e.quote,r.type FROM relations r
+        JOIN entities n ON n.id=r.target_id AND n.tenant_id=r.tenant_id
+        JOIN evidence e ON e.id=r.evidence_id AND e.tenant_id=r.tenant_id
+        JOIN documents d ON d.id=e.document_id AND d.tenant_id=e.tenant_id
+        WHERE d.tenant_id=? AND d.collection_id=? AND r.status='approved'
+          AND r.type IN ('DISCUSSES_REFERENCE_CONCEPT','CITES_REFERENCE_SOURCE')`)
+        .all(config.defaultTenant, collection);
+      expect(edges.length).toBeGreaterThanOrEqual(pack.count * 2);
+      expect(edges.every(edge => String(edge.quote).includes(String(edge.name)))).toBe(true);
+      const manifest = JSON.parse(fs.readFileSync(path.join(config.rootDir, 'packs', pack.key, 'document-pack.json'), 'utf8'));
+      const found = await request(app).get('/api/v1/search').set(headers)
+        .query({ q: manifest.documents[0].title, type: 'fragment', collection }).expect(200);
+      expect(found.body.results.some((result: { documentTitle?: string; title?: string }) =>
+        `${result.documentTitle || ''} ${result.title || ''}`.includes(manifest.documents[0].title)), pack.key).toBe(true);
+    }
+    const packs = (await request(app).get('/api/v1/document-packs').set(headers).expect(200)).body.packs;
+    expect(packs).toHaveLength(7);
+    expect(packs.reduce((sum: number, pack: { total: number }) => sum + pack.total, 0)).toBe(180);
+    await request(app).get(`/api/v1/document-packs/${packs[0].id}`)
+      .set({ ...headers, 'x-collections': 'col_product' }).expect(404);
+  });
+
+  it('does not duplicate versions, revisions or relations on repeated synchronization', async () => {
+    const counts = () => getDb().prepare(`SELECT
+      (SELECT count(*) FROM document_versions WHERE document_id IN
+        (SELECT id FROM documents WHERE collection_id IN (${marks}))) AS versions,
+      (SELECT count(*) FROM page_revisions WHERE page_id IN
+        (SELECT id FROM materialized_pages WHERE generator_version LIKE '%-pack@1'
+          AND category_id IN (${marks}))) AS revisions,
+      (SELECT count(*) FROM relations r JOIN evidence e ON e.id=r.evidence_id
+        JOIN documents d ON d.id=e.document_id WHERE d.collection_id IN (${marks})) AS relations`)
+      .get(...collections, ...referencePacks.map(pack => `cat_${pack.key.replaceAll('-', '_')}`), ...collections);
+    const before = counts();
+    await seedReferenceWiki();
+    expect(counts()).toEqual(before);
+  });
+
+  it('preserves a user-edited Wiki and an explicitly deleted source on startup', async () => {
+    const db = getDb();
+    const entries = db.prepare('SELECT document_id,page_id FROM bundled_seed_entries WHERE tenant_id=? AND pack_key=? ORDER BY entry_key LIMIT 2')
+      .all(config.defaultTenant, referencePacks[0].key);
+    db.prepare('UPDATE materialized_pages SET title=? WHERE tenant_id=? AND id=?')
+      .run('검수자가 수정한 제목', config.defaultTenant, entries[0].page_id);
+    db.prepare("UPDATE documents SET status='deleted' WHERE tenant_id=? AND id=?")
+      .run(config.defaultTenant, entries[1].document_id);
+    await seedReferenceWiki();
+    expect(db.prepare('SELECT title FROM materialized_pages WHERE id=?').get(entries[0].page_id)?.title).toBe('검수자가 수정한 제목');
+    expect(db.prepare('SELECT status FROM documents WHERE id=?').get(entries[1].document_id)?.status).toBe('deleted');
+  });
+});

@@ -1,0 +1,284 @@
+{
+  "sources": {
+    "rdf": {
+      "title": "W3C: RDF 1.1 Concepts, 2014",
+      "url": "https://www.w3.org/TR/rdf11-concepts/",
+      "section": "3–5: graphs, IRIs, literals and triples"
+    },
+    "skos": {
+      "title": "W3C: SKOS Reference, 2009",
+      "url": "https://www.w3.org/TR/skos-reference/",
+      "section": "4–8: concept schemes, labels and semantic relations"
+    },
+    "owl": {
+      "title": "W3C: OWL 2 Primer, 2012",
+      "url": "https://www.w3.org/TR/owl2-primer/",
+      "section": "Classes, individuals, properties and open-world semantics"
+    },
+    "prov": {
+      "title": "W3C: PROV-O, 2013",
+      "url": "https://www.w3.org/TR/prov-o/",
+      "section": "3: Entity, Activity, Agent and qualified relations"
+    },
+    "provdm": {
+      "title": "W3C: PROV-DM, 2013",
+      "url": "https://www.w3.org/TR/prov-dm/",
+      "section": "5: derivation, revision, attribution and generation"
+    },
+    "shacl": {
+      "title": "W3C: SHACL, 2017",
+      "url": "https://www.w3.org/TR/shacl/",
+      "section": "Shapes, constraints and validation results"
+    },
+    "sparql": {
+      "title": "W3C: SPARQL 1.1 Query, 2013",
+      "url": "https://www.w3.org/TR/sparql11-query/",
+      "section": "Graph patterns and query forms"
+    },
+    "dcat": {
+      "title": "W3C: DCAT 3, 2024",
+      "url": "https://www.w3.org/TR/vocab-dcat-3/",
+      "section": "Dataset, distribution, access service and versioning"
+    },
+    "dcmi": {
+      "title": "DCMI: Metadata Terms",
+      "url": "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/",
+      "section": "Identifier, source, created, modified, rights and provenance"
+    }
+  },
+  "entries": [
+    {
+      "key": "entities-concepts",
+      "title": "개체·개념·식별자",
+      "summary": "개체는 특정 대상이고 개념은 대상을 분류하거나 논의하는 의미 단위다.",
+      "arguments": [
+        "표시 이름이 같아도 식별자가 다르면 서로 다른 대상을 나타낼 수 있다.",
+        "RDF는 주어·술어·목적어의 트리플로 진술을 표현한다."
+      ],
+      "example": "서울이라는 지명과 서울 소재 기관을 별도 ID로 관리한다.",
+      "caution": "이름 일치만으로 서로 다른 자료의 개체를 합치지 않는다.",
+      "concepts": [
+        "개체",
+        "개념",
+        "식별자"
+      ],
+      "related": [
+        "classification-ontology",
+        "data-catalog"
+      ],
+      "sources": [
+        "rdf"
+      ]
+    },
+    {
+      "key": "classification-ontology",
+      "title": "분류체계와 온톨로지",
+      "summary": "분류체계는 개념을 조직하고 온톨로지는 대상·속성·관계의 의미와 규칙을 표현한다.",
+      "arguments": [
+        "SKOS는 용어집과 주제어 같은 개념 체계를 표현하는 데 쓰인다.",
+        "OWL의 클래스와 개체 구분은 SKOS 개념의 상하위 연결과 동일하지 않다."
+      ],
+      "example": "자료 분류의 철학 아래 윤리를 두고, 특정 저작과 저자의 관계는 따로 정의한다.",
+      "caution": "현재 플랫폼 JSON 스키마를 OWL 추론기와 동일한 기능으로 소개하지 않는다.",
+      "concepts": [
+        "분류체계",
+        "온톨로지",
+        "클래스"
+      ],
+      "related": [
+        "labels",
+        "validation"
+      ],
+      "sources": [
+        "skos",
+        "owl"
+      ]
+    },
+    {
+      "key": "labels",
+      "title": "대표 명칭·동의어·다국어 표기",
+      "summary": "명칭은 식별자와 분리해 언어와 검색 표현을 관리한다.",
+      "arguments": [
+        "SKOS는 선호·대안·숨김 명칭을 구분한다.",
+        "동의어 연결은 다른 개념을 무조건 같은 대상으로 합치는 작업이 아니다."
+      ],
+      "example": "운영체제·OS·operating system을 같은 개념의 검색 표현으로 둔다.",
+      "caution": "동음이의어와 시대별 의미 변화를 확인한다.",
+      "concepts": [
+        "대표 명칭",
+        "동의어",
+        "다국어 표기"
+      ],
+      "related": [
+        "entities-concepts",
+        "semantic-relations"
+      ],
+      "sources": [
+        "skos"
+      ]
+    },
+    {
+      "key": "semantic-relations",
+      "title": "상하위·관련·동일성 관계",
+      "summary": "관계의 이름과 방향은 그래프에서 무엇을 주장하는지 결정한다.",
+      "arguments": [
+        "SKOS의 broader·narrower는 계층, related는 연관을 표현한다.",
+        "다른 체계의 매핑은 정확 일치·근접 일치 등 강도를 구분한다."
+      ],
+      "example": "통계의 하위 주제와 통계에 관련된 공정 관리를 다른 관계로 연결한다.",
+      "caution": "상위·하위, 부분·전체, 영향·의존 관계를 혼용하지 않는다.",
+      "concepts": [
+        "상하위 관계",
+        "관련 관계",
+        "동일성"
+      ],
+      "related": [
+        "classification-ontology",
+        "graph-query"
+      ],
+      "sources": [
+        "skos"
+      ]
+    },
+    {
+      "key": "provenance",
+      "title": "출처 계보와 생성 활동",
+      "summary": "출처 계보는 자료가 무엇을 바탕으로 누가 어떤 활동을 거쳐 만들어졌는지 기록한다.",
+      "arguments": [
+        "PROV는 자료인 Entity, 과정인 Activity, 책임 주체인 Agent를 구분한다.",
+        "활동·생성·사용·귀속 관계를 통해 변환 과정을 추적한다."
+      ],
+      "example": "매뉴얼에서 발췌한 자료와 이를 요약한 Wiki의 생성 과정을 따로 기록한다.",
+      "caution": "계보 기록이 원자료의 진실성이나 모든 변경의 정당성을 보증하지 않는다.",
+      "concepts": [
+        "출처 계보",
+        "생성 활동",
+        "책임 주체"
+      ],
+      "related": [
+        "derived-material",
+        "versions"
+      ],
+      "sources": [
+        "prov"
+      ]
+    },
+    {
+      "key": "derived-material",
+      "title": "원자료·요약·파생 자료",
+      "summary": "파생 자료는 기존 자료를 이용해 새로 만든 결과이며 원래 근거와 구분해야 한다.",
+      "arguments": [
+        "변환·요약·수정 결과에는 원래 자료와 활동의 연결을 남긴다.",
+        "같은 원문에서 만든 요약 여러 개는 독립적인 증거 여러 개가 아니다."
+      ],
+      "example": "모델이 작성한 두 요약이 같은 매뉴얼을 사용했다면 근거 계보는 하나로 이어진다.",
+      "caution": "파생 문서를 다시 독립 사실 근거로 세어 순환 검증을 만들지 않는다.",
+      "concepts": [
+        "원자료",
+        "파생 자료",
+        "독립 근거"
+      ],
+      "related": [
+        "provenance",
+        "data-catalog"
+      ],
+      "sources": [
+        "provdm"
+      ]
+    },
+    {
+      "key": "versions",
+      "title": "버전·수정·유효 시점",
+      "summary": "버전 관리는 자료와 정의의 변경을 식별하고 특정 시점의 내용을 재현하게 한다.",
+      "arguments": [
+        "수정된 자료는 이전 자료와의 관계를 보존한다.",
+        "작성일·수정일·업무 적용일은 서로 다른 시간 정보다."
+      ],
+      "example": "폐기된 매뉴얼의 명령을 현재 운영 절차에 적용하지 않도록 판본을 표시한다.",
+      "caution": "최신 버전이 모든 환경에 적용되는 판본은 아니다.",
+      "concepts": [
+        "버전",
+        "수정 이력",
+        "유효 시점"
+      ],
+      "related": [
+        "provenance",
+        "data-catalog"
+      ],
+      "sources": [
+        "provdm",
+        "dcmi"
+      ]
+    },
+    {
+      "key": "validation",
+      "title": "스키마 검증과 사실 검증",
+      "summary": "스키마 검증은 자료가 정의된 구조와 제약을 만족하는지 확인한다.",
+      "arguments": [
+        "SHACL은 대상 노드와 속성의 자료형·개수·값 조건 등을 검증한다.",
+        "형식이 유효해도 진술의 사실 여부는 별도의 출처 검토가 필요하다."
+      ],
+      "example": "연도 필드가 정수인지 검사한 뒤 실제 연도가 맞는지 사료로 확인한다.",
+      "caution": "SHACL 개념을 참고하며 현재 플랫폼의 JSON Schema 검사 범위를 명시한다.",
+      "concepts": [
+        "스키마 검증",
+        "제약",
+        "사실 검증"
+      ],
+      "related": [
+        "classification-ontology",
+        "derived-material"
+      ],
+      "sources": [
+        "shacl"
+      ]
+    },
+    {
+      "key": "graph-query",
+      "title": "그래프 질의와 관계 경로",
+      "summary": "그래프 질의는 대상과 관계 패턴에 맞는 연결을 찾는다.",
+      "arguments": [
+        "SPARQL의 기본 패턴은 여러 트리플 조건을 조합한다.",
+        "경로 탐색 결과는 관계의 방향과 필터에 따라 달라진다."
+      ],
+      "example": "특정 문서가 설명하는 개념과 그 출처를 연속해서 찾는다.",
+      "caution": "경로가 존재한다는 사실과 원인·장애 전파의 확인을 구분한다.",
+      "concepts": [
+        "그래프 질의",
+        "트리플 패턴",
+        "관계 경로"
+      ],
+      "related": [
+        "semantic-relations",
+        "entities-concepts"
+      ],
+      "sources": [
+        "sparql"
+      ]
+    },
+    {
+      "key": "data-catalog",
+      "title": "데이터 카탈로그와 서지 메타데이터",
+      "summary": "카탈로그는 자료의 내용·접근 방법·판본·권리 정보를 찾아볼 수 있게 정리한다.",
+      "arguments": [
+        "DCAT는 데이터셋과 배포 형태·접근 서비스를 구분한다.",
+        "서지 정보에는 제목·주체·출처·시점·이용 조건을 함께 남긴다."
+      ],
+      "example": "동일한 데이터셋의 CSV 배포와 API 접근을 별도 항목으로 기록한다.",
+      "caution": "다운로드 링크의 존재를 재배포나 모델 학습 허가로 해석하지 않는다.",
+      "concepts": [
+        "데이터 카탈로그",
+        "서지 메타데이터",
+        "배포 형태"
+      ],
+      "related": [
+        "provenance",
+        "versions"
+      ],
+      "sources": [
+        "dcat",
+        "dcmi"
+      ]
+    }
+  ]
+}

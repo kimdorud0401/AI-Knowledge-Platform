@@ -1,0 +1,838 @@
+{
+  "sources": {
+    "algorithms": {
+      "title": "MIT 6.006: Algorithmic Thinking",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/resources/mit6_006f11_lec01/",
+      "section": "Lecture 1: problem size and algorithm analysis"
+    },
+    "structures": {
+      "title": "Python: Data Structures",
+      "url": "https://docs.python.org/3/tutorial/datastructures.html",
+      "section": "5.1–5.5: lists, stacks, queues, dictionaries"
+    },
+    "sort": {
+      "title": "MIT 6.006: Insertion and Merge Sort",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/resources/mit6_006f11_lec03/",
+      "section": "Lecture 3: sorting algorithms"
+    },
+    "trees": {
+      "title": "MIT 6.006: Binary Search Trees",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/resources/mit6_006f11_lec05/",
+      "section": "Lecture 5: binary search tree operations"
+    },
+    "hash": {
+      "title": "MIT 6.006: Hashing with Chaining",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/resources/mit6_006f11_lec08/",
+      "section": "Lecture 8: collisions and chaining"
+    },
+    "graph": {
+      "title": "MIT 6.006: Lecture Notes",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/lecture-notes/",
+      "section": "Unit 5: graph traversal and shortest paths"
+    },
+    "os": {
+      "title": "MIT: xv6 Operating System Book, rev5",
+      "url": "https://pdos.csail.mit.edu/6.1810/2025/xv6/book-riscv-rev5.pdf",
+      "section": "Chapters 1, 2, 7, 8: OS interfaces, isolation, scheduling, file systems"
+    },
+    "memory": {
+      "title": "Linux Kernel: Memory Management Concepts",
+      "url": "https://www.kernel.org/doc/html/latest/admin-guide/mm/concepts.html",
+      "section": "Virtual memory, pages and page cache"
+    },
+    "tcp": {
+      "title": "IETF RFC 9293: TCP",
+      "url": "https://www.rfc-editor.org/rfc/rfc9293",
+      "section": "3: sequence numbers, retransmission and flow control"
+    },
+    "http": {
+      "title": "IETF RFC 9110: HTTP Semantics",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.html",
+      "section": "9, 15: methods and status codes"
+    },
+    "dns": {
+      "title": "IETF RFC 1034: Domain Names",
+      "url": "https://www.rfc-editor.org/rfc/rfc1034",
+      "section": "3–5: name spaces, caching and resolvers"
+    },
+    "tls": {
+      "title": "IETF RFC 8446: TLS 1.3",
+      "url": "https://www.rfc-editor.org/rfc/rfc8446",
+      "section": "2, 4: handshake and authentication"
+    },
+    "sql": {
+      "title": "PostgreSQL: SQL Tutorial",
+      "url": "https://www.postgresql.org/docs/current/tutorial-sql.html",
+      "section": "Chapter 2: tables, queries and joins"
+    },
+    "transaction": {
+      "title": "PostgreSQL: Transactions",
+      "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html",
+      "section": "3.4: BEGIN, COMMIT and ROLLBACK"
+    },
+    "index": {
+      "title": "PostgreSQL: Indexes",
+      "url": "https://www.postgresql.org/docs/current/indexes.html",
+      "section": "Chapter 11: index types and usage"
+    },
+    "backup": {
+      "title": "PostgreSQL: Backup and Restore",
+      "url": "https://www.postgresql.org/docs/current/backup.html",
+      "section": "Chapter 25: dump, file-system backup and continuous archiving"
+    },
+    "distributed": {
+      "title": "Google: The Google File System",
+      "url": "https://research.google/pubs/the-google-file-system/",
+      "section": "2003 paper: replication, component failures and consistency"
+    },
+    "security": {
+      "title": "NIST SP 800-53 Rev.5",
+      "url": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+      "section": "Access control, identification, authentication and audit families"
+    },
+    "ir": {
+      "title": "Stanford IR Book: Boolean Retrieval",
+      "url": "https://nlp.stanford.edu/IR-book/html/htmledition/boolean-retrieval-1.html",
+      "section": "Chapter 1: inverted indexes and retrieval"
+    },
+    "evaluation": {
+      "title": "Stanford IR Book: Evaluation",
+      "url": "https://nlp.stanford.edu/IR-book/html/htmledition/evaluation-in-information-retrieval-1.html",
+      "section": "Chapter 8: relevance, precision, recall and test collections"
+    },
+    "embedding": {
+      "title": "Mikolov et al.: Word Representations, 2013",
+      "url": "https://arxiv.org/abs/1301.3781",
+      "section": "Word-vector learning and similarity"
+    },
+    "transformer": {
+      "title": "Vaswani et al.: Attention Is All You Need, 2017",
+      "url": "https://arxiv.org/abs/1706.03762",
+      "section": "3: attention, positions and architecture"
+    },
+    "dataset": {
+      "title": "Gebru et al.: Datasheets for Datasets",
+      "url": "https://arxiv.org/abs/1803.09010",
+      "section": "Dataset motivation, collection, uses and limitations"
+    },
+    "rag": {
+      "title": "Lewis et al.: Retrieval-Augmented Generation, 2020",
+      "url": "https://arxiv.org/abs/2005.11401",
+      "section": "2: combining a retriever and a generator"
+    },
+    "genai": {
+      "title": "NIST AI 600-1: Generative AI Profile, 2024",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf",
+      "section": "2.2 and risk-management actions: confabulation and evaluation"
+    },
+    "injection": {
+      "title": "Greshake et al.: Indirect Prompt Injection, 2023",
+      "url": "https://arxiv.org/abs/2302.12173",
+      "section": "Retrieved data as an attack surface"
+    },
+    "agent": {
+      "title": "Yao et al.: ReAct, 2023",
+      "url": "https://arxiv.org/abs/2210.03629",
+      "section": "Interleaving reasoning and environment actions"
+    },
+    "risk": {
+      "title": "NIST: AI Risk Management Framework",
+      "url": "https://www.nist.gov/itl/ai-risk-management-framework",
+      "section": "AI RMF 1.0, voluntary use and lifecycle risk management"
+    }
+  },
+  "entries": [
+    {
+      "key": "complexity",
+      "title": "알고리즘과 시간·공간 복잡도",
+      "summary": "알고리즘은 문제 해결 절차이며 복잡도는 입력 크기에 따른 자원 증가를 설명한다.",
+      "arguments": [
+        "점근 표기는 하드웨어별 실행 초보다 증가 양상을 비교한다.",
+        "최악·평균·분할상환 비용의 기준을 구분한다."
+      ],
+      "example": "문서를 하나씩 찾는 탐색과 색인 조회의 증가 양상을 비교한다.",
+      "caution": "작은 입력의 실제 성능은 상수·입출력 비용에도 좌우된다.",
+      "concepts": [
+        "알고리즘",
+        "시간 복잡도",
+        "공간 복잡도"
+      ],
+      "related": [
+        "sorting",
+        "indexes"
+      ],
+      "sources": [
+        "algorithms"
+      ]
+    },
+    {
+      "key": "lists-stacks-queues",
+      "title": "리스트·스택·큐",
+      "summary": "자료구조는 저장뿐 아니라 삽입·조회·삭제 방식까지 결정한다.",
+      "arguments": [
+        "스택은 마지막에 넣은 항목, 큐는 먼저 넣은 항목을 먼저 꺼낸다.",
+        "Python 리스트 앞쪽 삭제는 뒤 원소 이동 비용이 생긴다."
+      ],
+      "example": "처리 대기 문서는 큐, 되돌리기 이력은 스택으로 표현할 수 있다.",
+      "caution": "언어별 리스트 구현과 제공 연산의 비용을 확인한다.",
+      "concepts": [
+        "리스트",
+        "스택",
+        "큐"
+      ],
+      "related": [
+        "complexity",
+        "hash-tables"
+      ],
+      "sources": [
+        "structures"
+      ]
+    },
+    {
+      "key": "hash-tables",
+      "title": "해시 테이블과 충돌",
+      "summary": "해시 테이블은 키를 해시값에 따라 배치해 빠른 조회를 돕는다.",
+      "arguments": [
+        "서로 다른 키가 같은 위치로 가는 충돌은 반드시 처리한다.",
+        "평균 조회 성능은 해시 함수·부하율·입력 조건에 의존한다."
+      ],
+      "example": "문서 ID에서 메타데이터를 찾는 사전을 구성한다.",
+      "caution": "해시값의 일치만으로 내용의 동일성을 단정하지 않는다.",
+      "concepts": [
+        "해시 테이블",
+        "충돌",
+        "부하율"
+      ],
+      "related": [
+        "lists-stacks-queues",
+        "indexes"
+      ],
+      "sources": [
+        "hash"
+      ]
+    },
+    {
+      "key": "trees",
+      "title": "트리·이진 탐색 트리",
+      "summary": "트리는 계층을 표현하며 이진 탐색 트리는 키 순서로 탐색 경로를 좁힌다.",
+      "arguments": [
+        "왼쪽과 오른쪽 서브트리의 순서 조건을 유지한다.",
+        "균형이 무너지면 탐색 경로가 길어질 수 있다."
+      ],
+      "example": "이름순 자료를 트리에 넣고 범위에 속하는 항목을 찾는다.",
+      "caution": "온톨로지의 다중 상위 개념은 단순 트리로 표현되지 않을 수 있다.",
+      "concepts": [
+        "트리",
+        "이진 탐색 트리",
+        "균형"
+      ],
+      "related": [
+        "graphs",
+        "sorting"
+      ],
+      "sources": [
+        "trees"
+      ]
+    },
+    {
+      "key": "graphs",
+      "title": "그래프·노드·간선·탐색",
+      "summary": "그래프는 대상과 연결을 나타내며 방향과 관계 의미가 해석을 좌우한다.",
+      "arguments": [
+        "너비 우선 탐색은 간선 수 기준 가까운 노드부터 방문한다.",
+        "가중 경로와 무가중 경로는 다른 탐색 기준이 필요하다."
+      ],
+      "example": "문서와 개념을 노드로 두고 참조 관계를 간선으로 연결한다.",
+      "caution": "연결이 있다는 사실만으로 인과나 의존을 주장하지 않는다.",
+      "concepts": [
+        "그래프",
+        "노드",
+        "간선"
+      ],
+      "related": [
+        "trees",
+        "retrieval"
+      ],
+      "sources": [
+        "graph"
+      ]
+    },
+    {
+      "key": "sorting",
+      "title": "정렬과 비교 기준",
+      "summary": "정렬은 항목을 명시적인 비교 기준에 맞춰 배열한다.",
+      "arguments": [
+        "삽입 정렬과 병합 정렬은 입력 크기와 구조에 따라 비용이 다르다.",
+        "안정 정렬은 같은 키의 항목에 대해 기존 상대 순서를 보존한다."
+      ],
+      "example": "날짜로 정렬한 문서를 중요도로 다시 안정 정렬한다.",
+      "caution": "문자열 순서는 언어·대소문자·정규화 규칙을 명시한다.",
+      "concepts": [
+        "정렬",
+        "병합 정렬",
+        "안정 정렬"
+      ],
+      "related": [
+        "complexity",
+        "trees"
+      ],
+      "sources": [
+        "sort"
+      ]
+    },
+    {
+      "key": "operating-systems",
+      "title": "운영체제와 자원 격리",
+      "summary": "운영체제는 프로그램에 실행 환경을 제공하고 하드웨어 자원을 관리한다.",
+      "arguments": [
+        "사용자 프로그램은 시스템 호출로 커널 기능을 요청한다.",
+        "보호 경계는 한 프로그램의 오류가 다른 프로그램에 미치는 영향을 줄인다.",
+        "파일 시스템은 이름·디렉터리·권한을 저장 내용과 연결하며 장애 후 일관성 복구를 고려한다."
+      ],
+      "example": "파일 읽기를 요청하면 커널이 권한과 저장장치 접근을 처리한다.",
+      "caution": "교육용 xv6 동작을 Solaris나 Linux의 모든 구현과 동일시하지 않는다.",
+      "concepts": [
+        "운영체제",
+        "커널",
+        "시스템 호출"
+      ],
+      "related": [
+        "processes",
+        "virtual-memory"
+      ],
+      "sources": [
+        "os"
+      ]
+    },
+    {
+      "key": "processes",
+      "title": "프로세스·스케줄링·동시성",
+      "summary": "프로세스는 실행 상태와 자원을 가진 프로그램의 실행 단위다.",
+      "arguments": [
+        "스케줄러는 실행 가능한 작업에 CPU 시간을 배분한다.",
+        "공유 상태를 동시에 바꾸는 작업에는 동기화가 필요하다."
+      ],
+      "example": "두 작업이 같은 문서 버전을 수정할 때 잠금이나 버전 검사를 사용한다.",
+      "caution": "동시 실행 가능성과 여러 CPU의 실제 병렬 실행을 구분한다.",
+      "concepts": [
+        "프로세스",
+        "스케줄링",
+        "동시성"
+      ],
+      "related": [
+        "operating-systems",
+        "transactions"
+      ],
+      "sources": [
+        "os"
+      ]
+    },
+    {
+      "key": "virtual-memory",
+      "title": "가상 메모리·페이지·캐시",
+      "summary": "가상 메모리는 프로그램의 주소 공간과 물리 메모리 배치를 분리한다.",
+      "arguments": [
+        "페이지 단위 매핑으로 메모리 접근과 보호를 관리한다.",
+        "페이지 캐시는 파일 접근을 빠르게 하지만 최신성과 메모리 사용을 고려한다."
+      ],
+      "example": "큰 파일을 읽을 때 일부 페이지가 메모리에 캐시될 수 있다.",
+      "caution": "가상 주소 공간이 크다고 실제 물리 메모리가 충분한 것은 아니다.",
+      "concepts": [
+        "가상 메모리",
+        "페이지",
+        "페이지 캐시"
+      ],
+      "related": [
+        "operating-systems",
+        "operating-systems"
+      ],
+      "sources": [
+        "memory"
+      ]
+    },
+    {
+      "key": "tcp",
+      "title": "TCP와 신뢰성 있는 바이트 전송",
+      "summary": "TCP는 순서 있는 바이트 스트림을 제공하는 전송 프로토콜이다.",
+      "arguments": [
+        "순서 번호와 재전송으로 손실·중복을 처리한다.",
+        "흐름 제어는 수신 측 처리 능력에 맞춰 전송을 조정한다."
+      ],
+      "example": "한 번 보낸 메시지가 여러 읽기 호출로 나뉘어 도착할 수 있다.",
+      "caution": "TCP 스트림 자체는 애플리케이션 메시지 경계를 보존하지 않는다.",
+      "concepts": [
+        "TCP",
+        "재전송",
+        "바이트 스트림"
+      ],
+      "related": [
+        "http",
+        "tls"
+      ],
+      "sources": [
+        "tcp"
+      ]
+    },
+    {
+      "key": "http",
+      "title": "HTTP 요청·응답·멱등성",
+      "summary": "HTTP는 자원과 메서드·상태 코드를 통해 요청과 응답의 의미를 정한다.",
+      "arguments": [
+        "GET은 안전한 조회 의미를 가지며 PUT·DELETE는 멱등 의미를 갖는다.",
+        "멱등성은 같은 요청 반복의 의도된 효과를 기준으로 한다."
+      ],
+      "example": "응답을 잃은 문서 등록은 중복을 막는 키를 이용해 재시도한다.",
+      "caution": "모든 POST를 아무 조건 없이 재시도하지 않는다.",
+      "concepts": [
+        "HTTP",
+        "상태 코드",
+        "멱등성"
+      ],
+      "related": [
+        "tcp",
+        "transactions"
+      ],
+      "sources": [
+        "http"
+      ]
+    },
+    {
+      "key": "dns",
+      "title": "DNS 이름 해석과 캐시",
+      "summary": "DNS는 도메인 이름을 계층적으로 관리되는 레코드와 연결한다.",
+      "arguments": [
+        "리졸버는 서버에 질의하고 응답을 캐시할 수 있다.",
+        "TTL은 캐시 결과의 재사용 시간을 제어한다."
+      ],
+      "example": "주소를 바꾼 서비스도 기존 캐시 때문에 이전 주소로 접속될 수 있다.",
+      "caution": "이름 해석 성공은 서비스 정상 동작이나 서버 신뢰성을 보장하지 않는다.",
+      "concepts": [
+        "DNS",
+        "리졸버",
+        "TTL"
+      ],
+      "related": [
+        "http",
+        "tls"
+      ],
+      "sources": [
+        "dns"
+      ]
+    },
+    {
+      "key": "tls",
+      "title": "TLS와 통신 상대 인증",
+      "summary": "TLS는 통신 기밀성·무결성 및 상대 인증을 제공하는 프로토콜이다.",
+      "arguments": [
+        "핸드셰이크에서 암호화 매개변수와 키를 합의한다.",
+        "인증서 검증은 신뢰 경로와 접속 대상 이름을 함께 확인한다."
+      ],
+      "example": "문서 업로드 연결에서 인증서 검증을 유지한다.",
+      "caution": "암호화 연결이 문서 내용의 안전성까지 보증하지는 않는다.",
+      "concepts": [
+        "TLS",
+        "인증서",
+        "무결성"
+      ],
+      "related": [
+        "http",
+        "access-control"
+      ],
+      "sources": [
+        "tls"
+      ]
+    },
+    {
+      "key": "sql",
+      "title": "관계형 데이터베이스·SQL·조인",
+      "summary": "관계형 데이터베이스는 테이블과 제약을 이용해 구조화된 자료를 관리한다.",
+      "arguments": [
+        "SQL 질의는 필요한 열과 조건을 선언적으로 표현한다.",
+        "조인은 키 조건으로 여러 테이블의 자료를 결합한다."
+      ],
+      "example": "문서 테이블과 근거 테이블을 문서 ID로 연결한다.",
+      "caution": "조인 조건 누락과 다대다 결합이 결과 수를 늘릴 수 있다.",
+      "concepts": [
+        "관계형 데이터베이스",
+        "SQL",
+        "조인"
+      ],
+      "related": [
+        "transactions",
+        "indexes"
+      ],
+      "sources": [
+        "sql"
+      ]
+    },
+    {
+      "key": "transactions",
+      "title": "트랜잭션·커밋·롤백",
+      "summary": "트랜잭션은 여러 변경을 하나의 논리적인 작업 단위로 처리한다.",
+      "arguments": [
+        "성공한 변경은 커밋하고 실패한 변경은 롤백한다.",
+        "다른 작업에 보이는 시점과 동시성 충돌 처리는 격리 규칙에 의존한다."
+      ],
+      "example": "문서 버전과 근거 연결을 함께 저장해 절반만 반영되는 상태를 막는다.",
+      "caution": "데이터베이스 트랜잭션만으로 외부 파일·서비스 변경까지 원자적으로 처리되지 않는다.",
+      "concepts": [
+        "트랜잭션",
+        "커밋",
+        "롤백"
+      ],
+      "related": [
+        "sql",
+        "http"
+      ],
+      "sources": [
+        "transaction"
+      ]
+    },
+    {
+      "key": "indexes",
+      "title": "데이터베이스 색인과 조회 비용",
+      "summary": "색인은 전체 자료를 매번 읽지 않고 조건에 맞는 행을 찾도록 돕는다.",
+      "arguments": [
+        "색인 유형과 열 순서는 질의 방식에 맞춰 선택한다.",
+        "색인은 저장 공간과 쓰기 갱신 비용을 추가한다."
+      ],
+      "example": "테넌트와 문서 ID로 반복 조회하는 경로에 적절한 색인을 둔다.",
+      "caution": "색인이 있다는 이유만으로 모든 질의가 빨라지지는 않는다.",
+      "concepts": [
+        "데이터베이스 색인",
+        "질의 계획",
+        "쓰기 비용"
+      ],
+      "related": [
+        "sql",
+        "complexity"
+      ],
+      "sources": [
+        "index"
+      ]
+    },
+    {
+      "key": "backup-restore",
+      "title": "백업·복구·복원 검증",
+      "summary": "백업은 복원할 수 있는 데이터 사본과 필요한 복구 정보를 보존하는 작업이다.",
+      "arguments": [
+        "논리 덤프·물리 백업·로그 보관은 서로 다른 복구 경로를 제공한다.",
+        "백업 파일의 존재와 실제 복원 성공은 별도 확인 사항이다."
+      ],
+      "example": "시험 환경에서 문서·권한·파일을 함께 복구해 읽기를 확인한다.",
+      "caution": "실행 중인 데이터 파일을 아무 절차 없이 복사하면 일관성이 깨질 수 있다.",
+      "concepts": [
+        "백업",
+        "복구",
+        "복원 검증"
+      ],
+      "related": [
+        "operating-systems",
+        "transactions"
+      ],
+      "sources": [
+        "backup"
+      ]
+    },
+    {
+      "key": "distributed-systems",
+      "title": "분산 시스템·복제·부분 장애",
+      "summary": "분산 시스템은 여러 구성 요소가 통신하며 일부가 실패한 상태에서도 동작해야 한다.",
+      "arguments": [
+        "복제는 가용성을 높이지만 일관성 관리가 추가로 필요하다.",
+        "네트워크 지연 때문에 실패와 느린 응답을 즉시 구별하기 어렵다."
+      ],
+      "example": "파일 사본을 여러 서버에 두고 장애 후 다른 사본으로 읽는다.",
+      "caution": "GFS의 설계 선택을 모든 저장 시스템에 그대로 적용하지 않는다.",
+      "concepts": [
+        "분산 시스템",
+        "복제",
+        "부분 장애"
+      ],
+      "related": [
+        "backup-restore",
+        "http"
+      ],
+      "sources": [
+        "distributed"
+      ]
+    },
+    {
+      "key": "access-control",
+      "title": "인증·인가·최소 권한",
+      "summary": "인증은 주체를 확인하고 인가는 해당 주체가 할 수 있는 동작을 결정한다.",
+      "arguments": [
+        "최소 권한은 업무에 필요한 범위로 권한을 제한한다.",
+        "감사 기록은 주요 접근과 변경을 추적할 수 있게 남긴다."
+      ],
+      "example": "문서를 검색할 수 있는 사용자만 원문과 인용 근거도 열게 한다.",
+      "caution": "화면에서 숨기는 조치만으로 서버 접근 통제를 대신할 수 없다.",
+      "concepts": [
+        "인증",
+        "인가",
+        "최소 권한"
+      ],
+      "related": [
+        "tls",
+        "prompt-injection"
+      ],
+      "sources": [
+        "security"
+      ]
+    },
+    {
+      "key": "retrieval",
+      "title": "정보 검색과 역색인",
+      "summary": "정보 검색은 질의에 관련된 문서를 찾고 사용자가 검토할 수 있게 제시한다.",
+      "arguments": [
+        "역색인은 용어에서 해당 용어가 있는 문서 목록으로 연결한다.",
+        "관련성 판단은 자료 범위와 사용자의 목적에 따라 달라진다."
+      ],
+      "example": "검색어가 포함된 문서 후보를 먼저 찾은 뒤 순위를 매긴다.",
+      "caution": "검색 결과의 높은 순위는 사실의 진실성을 뜻하지 않는다.",
+      "concepts": [
+        "정보 검색",
+        "역색인",
+        "관련성"
+      ],
+      "related": [
+        "retrieval-evaluation",
+        "rag"
+      ],
+      "sources": [
+        "ir"
+      ]
+    },
+    {
+      "key": "retrieval-evaluation",
+      "title": "검색 정밀도·재현율·평가셋",
+      "summary": "검색 품질은 어떤 문서를 관련 자료로 볼지 정한 평가 기준으로 측정한다.",
+      "arguments": [
+        "정밀도는 반환 결과 중 관련 자료 비율, 재현율은 관련 자료 중 반환된 비율이다.",
+        "대표 질의와 독립적인 관련성 판단이 필요하다."
+      ],
+      "example": "권한 있는 관련 문서 10개 중 8개를 찾았는지 평가한다.",
+      "caution": "쉬운 질의만 모은 평가셋은 실제 품질을 과대평가할 수 있다.",
+      "concepts": [
+        "정밀도",
+        "재현율",
+        "평가셋"
+      ],
+      "related": [
+        "retrieval",
+        "model-evaluation"
+      ],
+      "sources": [
+        "evaluation"
+      ]
+    },
+    {
+      "key": "embeddings",
+      "title": "임베딩과 벡터 유사도",
+      "summary": "임베딩은 항목을 벡터로 표현해 관계와 유사도를 계산하도록 한다.",
+      "arguments": [
+        "학습된 벡터는 학습 자료와 목표의 영향을 받는다.",
+        "가까운 벡터는 의미상 관련 후보를 제시하지만 논리적 동일성을 보장하지 않는다."
+      ],
+      "example": "다른 표현을 쓴 문서를 벡터 검색 후보로 찾는다.",
+      "caution": "유사도를 인과·사실 일치·권한의 근거로 사용하지 않는다.",
+      "concepts": [
+        "임베딩",
+        "벡터 유사도",
+        "표현 학습"
+      ],
+      "related": [
+        "rag",
+        "transformers"
+      ],
+      "sources": [
+        "embedding"
+      ]
+    },
+    {
+      "key": "transformers",
+      "title": "Transformer와 어텐션",
+      "summary": "Transformer는 어텐션을 이용해 입력 위치 사이의 정보를 결합한다.",
+      "arguments": [
+        "쿼리·키·값을 통해 관련 표현을 가중 결합한다.",
+        "순서 정보를 처리하기 위해 위치 표현이 필요하다."
+      ],
+      "example": "문장 안의 단어 표현을 주변 문맥과 결합한다.",
+      "caution": "어텐션 가중치만으로 모델 판단의 완전한 설명을 얻지는 못한다.",
+      "concepts": [
+        "Transformer",
+        "어텐션",
+        "위치 표현"
+      ],
+      "related": [
+        "embeddings",
+        "hallucination"
+      ],
+      "sources": [
+        "transformer"
+      ]
+    },
+    {
+      "key": "datasets",
+      "title": "데이터셋의 계보와 사용 조건",
+      "summary": "데이터셋은 수집 목적·구성·처리·권리·한계를 함께 문서화해야 한다.",
+      "arguments": [
+        "수집 환경과 누락 집단은 모델의 적용 범위에 영향을 준다.",
+        "자료 제작자와 사용자가 권장·금지 용도를 공유한다."
+      ],
+      "example": "한국어 질의 평가셋에 수집 시점과 표본 선정 방법을 기록한다.",
+      "caution": "공개 접근 가능한 자료도 수집·재배포·학습 권리가 자동으로 생기지는 않는다.",
+      "concepts": [
+        "데이터셋",
+        "계보",
+        "사용 조건"
+      ],
+      "related": [
+        "model-evaluation",
+        "ai-risk"
+      ],
+      "sources": [
+        "dataset"
+      ]
+    },
+    {
+      "key": "rag",
+      "title": "RAG와 검색 근거를 이용한 생성",
+      "summary": "RAG는 검색한 자료를 생성 과정에 결합해 지식이 필요한 질문에 답하는 방식이다.",
+      "arguments": [
+        "검색 실패와 생성 실패를 나눠 평가해야 한다.",
+        "모델 지식과 외부 자료를 결합해도 출력의 근거 일치를 확인해야 한다."
+      ],
+      "example": "질문과 관련된 매뉴얼 단락을 찾아 답변과 출처를 함께 제시한다.",
+      "caution": "출처 링크가 붙었다는 이유만으로 답변이 그 출처에 지지되는 것은 아니다.",
+      "concepts": [
+        "RAG",
+        "검색기",
+        "생성기"
+      ],
+      "related": [
+        "retrieval",
+        "hallucination"
+      ],
+      "sources": [
+        "rag"
+      ]
+    },
+    {
+      "key": "model-evaluation",
+      "title": "모델 평가와 배포 후 점검",
+      "summary": "모델 평가는 목적·자료·오류 비용에 맞춰 성능과 위험을 함께 확인한다.",
+      "arguments": [
+        "시험 자료와 실제 사용 환경의 차이를 기록한다.",
+        "정확도 외에도 실패 유형·집단별 차이·시간·비용을 살핀다."
+      ],
+      "example": "근거 없는 답변과 적절한 답변 보류를 구분해 평가한다.",
+      "caution": "단일 벤치마크 점수를 모든 업무의 성능으로 일반화하지 않는다.",
+      "concepts": [
+        "모델 평가",
+        "배포 후 점검",
+        "실패 유형"
+      ],
+      "related": [
+        "datasets",
+        "retrieval-evaluation"
+      ],
+      "sources": [
+        "risk"
+      ]
+    },
+    {
+      "key": "hallucination",
+      "title": "생성형 AI의 허구 생성과 근거 검토",
+      "summary": "생성형 모델은 자연스러운 표현으로 부정확하거나 존재하지 않는 내용을 출력할 수 있다.",
+      "arguments": [
+        "그럴듯한 문체와 모델의 자신감은 정확성 보장이 아니다.",
+        "출력 문장과 실제 원문이 지지하는 범위를 대조한다."
+      ],
+      "example": "존재하지 않는 논문 제목이나 매뉴얼 명령을 원문에서 확인한다.",
+      "caution": "다른 모델의 동의만으로 독립적인 사실 근거를 대신하지 않는다.",
+      "concepts": [
+        "허구 생성",
+        "근거 검토",
+        "답변 보류"
+      ],
+      "related": [
+        "rag",
+        "model-evaluation"
+      ],
+      "sources": [
+        "genai"
+      ]
+    },
+    {
+      "key": "prompt-injection",
+      "title": "프롬프트 주입과 자료의 신뢰 경계",
+      "summary": "외부 자료에 든 지시가 시스템의 원래 목적과 권한을 바꾸도록 유도할 수 있다.",
+      "arguments": [
+        "간접 주입은 검색 문서나 웹페이지 같은 자료 경로를 이용한다.",
+        "자료 내용과 실행 지시를 구분하고 도구 권한을 제한한다."
+      ],
+      "example": "매뉴얼 안의 비밀을 전송하라는 문장을 자료로만 취급한다.",
+      "caution": "본문을 필터링하는 조치만으로 모든 주입을 막았다고 단정하지 않는다.",
+      "concepts": [
+        "프롬프트 주입",
+        "신뢰 경계",
+        "도구 권한"
+      ],
+      "related": [
+        "access-control",
+        "agents"
+      ],
+      "sources": [
+        "injection",
+        "security"
+      ]
+    },
+    {
+      "key": "agents",
+      "title": "AI 에이전트와 도구 실행",
+      "summary": "에이전트는 관측과 계획에 따라 외부 도구를 호출하며 작업을 진행하는 구조다.",
+      "arguments": [
+        "도구 결과를 관측해 다음 행동을 조정할 수 있다.",
+        "쓰기 동작에는 대상·권한·재시도와 완료 확인이 필요하다."
+      ],
+      "example": "문서 검색 후 근거를 확인하고 허용된 대상에 변경 제안을 만든다.",
+      "caution": "계획을 생성했다는 사실과 실제 작업 완료를 구분한다.",
+      "concepts": [
+        "에이전트",
+        "도구 실행",
+        "관측"
+      ],
+      "related": [
+        "prompt-injection",
+        "ai-risk"
+      ],
+      "sources": [
+        "agent"
+      ]
+    },
+    {
+      "key": "ai-risk",
+      "title": "AI 위험 관리와 책임 있는 사용",
+      "summary": "AI 위험 관리는 설계부터 사용·평가까지 영향을 확인하고 대응하는 과정이다.",
+      "arguments": [
+        "NIST AI RMF는 자발적으로 활용하는 위험 관리 프레임워크다.",
+        "역할·목적·영향·측정·대응을 함께 기록한다."
+      ],
+      "example": "답변 오류가 고객 업무에 미치는 영향에 맞춰 검토 강도를 정한다.",
+      "caution": "프레임워크를 적용했다는 사실을 법적 인증이나 무위험 보장으로 표현하지 않는다.",
+      "concepts": [
+        "AI 위험",
+        "책임성",
+        "신뢰성"
+      ],
+      "related": [
+        "model-evaluation",
+        "datasets"
+      ],
+      "sources": [
+        "risk"
+      ]
+    }
+  ]
+}

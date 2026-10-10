@@ -1,0 +1,701 @@
+{
+  "sources": {
+    "scarcity": {
+      "title": "St. Louis Fed: Scarcity",
+      "url": "https://www.stlouisfed.org/education/exploring-economics-video-series/scarcity",
+      "section": "선택과 기회비용"
+    },
+    "supply": {
+      "title": "MIT 14.01SC: Supply and Demand",
+      "url": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/pages/unit-1-supply-and-demand/applying-supply-and-demand/",
+      "section": "시장 균형과 곡선 이동"
+    },
+    "elasticity": {
+      "title": "MIT 14.01SC: Elasticity",
+      "url": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/pages/unit-1-supply-and-demand/elasticity/",
+      "section": "가격 변화에 대한 반응과 수입"
+    },
+    "production": {
+      "title": "MIT 14.01SC: Producer Theory",
+      "url": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/pages/unit-3-producer-theory/introduction-to-producer-theory/",
+      "section": "생산 투입과 산출"
+    },
+    "cost": {
+      "title": "MIT 14.01SC: Productivity and Costs",
+      "url": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/pages/unit-3-producer-theory/productivity-and-costs/",
+      "section": "고정·변동·한계 비용"
+    },
+    "competition": {
+      "title": "MIT 14.01SC: Competition I",
+      "url": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/pages/unit-3-producer-theory/competition-i/",
+      "section": "경쟁시장과 기업의 선택"
+    },
+    "monopoly": {
+      "title": "MIT 14.01SC: Monopoly I",
+      "url": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/pages/unit-5-monopoly-and-oligopoly/monopoly-i/",
+      "section": "시장 지배력과 가격·생산량"
+    },
+    "oligopoly": {
+      "title": "MIT 14.01SC: Oligopoly I",
+      "url": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/pages/unit-5-monopoly-and-oligopoly/oligopoly-i/",
+      "section": "전략적 상호작용"
+    },
+    "externality": {
+      "title": "IMF F&D: Externalities",
+      "url": "https://www.imf.org/en/publications/fandd/issues/series/back-to-basics/externalities",
+      "section": "Thomas Helbling: 사적 비용과 사회적 비용"
+    },
+    "public": {
+      "title": "IMF F&D: Global Public Goods",
+      "url": "https://www.imf.org/en/publications/fandd/issues/2021/12/global-public-goods-chin-basics",
+      "section": "Moya Chin: 비배제성·비경합성과 제도"
+    },
+    "trade": {
+      "title": "MIT 14.01SC: International Trade",
+      "url": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/pages/unit-6-topics-in-intermediate-microeconomics/international-trade/",
+      "section": "무역의 이익과 비교우위"
+    },
+    "chains": {
+      "title": "World Bank: Global Value Chains",
+      "url": "https://www.worldbank.org/ext/en/topic/trade/global-value-chains",
+      "section": "국가 간 생산 분업과 부가가치"
+    },
+    "gdp": {
+      "title": "BEA: Gross Domestic Product",
+      "url": "https://www.bea.gov/resources/learning-center/what-to-know-gdp",
+      "section": "생산 범위와 GDP의 측정"
+    },
+    "cpi": {
+      "title": "BLS: CPI Frequently Asked Questions",
+      "url": "https://www.bls.gov/cpi/questions-and-answers.htm",
+      "section": "물가 지수의 범위·가중치·변화율"
+    },
+    "unemployment": {
+      "title": "BLS: Measuring Unemployment",
+      "url": "https://www.bls.gov/cps/cps_htgm.htm",
+      "section": "경제활동인구와 실업의 정의"
+    },
+    "productivity": {
+      "title": "BLS: Productivity 101",
+      "url": "https://www.bls.gov/k12/productivity-101/home.htm",
+      "section": "산출 대비 투입과 노동생산성"
+    },
+    "money": {
+      "title": "IMF F&D: Money",
+      "url": "https://www.imf.org/en/publications/fandd/issues/series/back-to-basics/money",
+      "section": "교환 수단·회계 단위·가치 저장"
+    },
+    "banks": {
+      "title": "IMF F&D: Banks",
+      "url": "https://www.imf.org/en/publications/fandd/issues/series/back-to-basics/banks",
+      "section": "금융중개와 예금·대출"
+    },
+    "monetary": {
+      "title": "Federal Reserve: Monetary Policy",
+      "url": "https://www.federalreserve.gov/monetarypolicy.htm",
+      "section": "정책 목표와 도구. 최신 정책금리 수치는 사용하지 않음"
+    },
+    "fiscal": {
+      "title": "IMF F&D: Fiscal Policy",
+      "url": "https://www.imf.org/en/publications/fandd/issues/series/back-to-basics/fiscal-policy",
+      "section": "Mark Horton·Asmaa El-Ganainy: 지출·과세·경기 대응"
+    },
+    "exchange": {
+      "title": "IMF F&D, March 2008: Exchange Rate Regimes",
+      "url": "https://www.imf.org/external/pubs/ft/fandd/2008/03/basics.htm",
+      "section": "고정·변동 환율 체제와 정책 제약"
+    },
+    "equity": {
+      "title": "MIT 14.01SC: Equity and Efficiency",
+      "url": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/pages/unit-7-equity-and-efficiency/equity-and-efficiency/",
+      "section": "배분과 효율의 평가"
+    },
+    "redistribution": {
+      "title": "MIT 14.01SC: Redistribution Policy",
+      "url": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/pages/unit-7-equity-and-efficiency/government-redistribution-policy/",
+      "section": "조세·이전과 정책 평가"
+    }
+  },
+  "entries": [
+    {
+      "key": "scarcity-opportunity-cost",
+      "title": "희소성·선택·기회비용",
+      "summary": "자원이 제한되어 선택이 필요하며 기회비용은 포기한 최선 대안의 가치다.",
+      "arguments": [
+        "가격으로 지불한 비용과 기회비용은 항상 같지 않다.",
+        "이미 되돌릴 수 없는 지출과 앞으로 바꿀 수 있는 선택을 구분한다."
+      ],
+      "example": "개발자 시간을 새 기능에 쓰면 미룬 유지보수의 가치를 함께 고려한다.",
+      "caution": "모든 포기한 대안의 가치를 합산해 기회비용으로 계산하지 않는다.",
+      "concepts": [
+        "희소성",
+        "기회비용",
+        "선택"
+      ],
+      "related": [
+        "production",
+        "costs"
+      ],
+      "sources": [
+        "scarcity"
+      ]
+    },
+    {
+      "key": "supply-demand",
+      "title": "수요·공급과 시장 균형",
+      "summary": "수요와 공급은 다른 조건을 고정한 상태에서 가격과 거래량의 관계를 설명한다.",
+      "arguments": [
+        "가격 변화에 따른 곡선 위 이동과 다른 요인의 곡선 이동을 구분한다.",
+        "균형은 특정 조건에서 수요량과 공급량이 일치하는 상태다."
+      ],
+      "example": "원재료 비용 상승과 구매자 증가를 서로 다른 곡선 이동으로 검토한다.",
+      "caution": "단순 모형의 가정을 실제 시장의 모든 조건과 동일시하지 않는다.",
+      "concepts": [
+        "수요",
+        "공급",
+        "시장 균형"
+      ],
+      "related": [
+        "elasticity",
+        "competition"
+      ],
+      "sources": [
+        "supply"
+      ]
+    },
+    {
+      "key": "elasticity",
+      "title": "탄력성과 가격 변화의 영향",
+      "summary": "탄력성은 한 변수의 비율 변화에 대한 다른 변수의 비율 반응을 나타낸다.",
+      "arguments": [
+        "가격 탄력성과 곡선의 기울기는 단위·위치의 영향 때문에 다르다.",
+        "대체재와 조정 기간은 수요 반응에 영향을 준다."
+      ],
+      "example": "가격 인상이 수입을 늘릴지는 구매량 감소 정도와 함께 계산한다.",
+      "caution": "관측된 가격·수량 변화만으로 수요 탄력성을 바로 식별하지 않는다.",
+      "concepts": [
+        "탄력성",
+        "대체재",
+        "총수입"
+      ],
+      "related": [
+        "supply-demand",
+        "monopoly"
+      ],
+      "sources": [
+        "elasticity"
+      ]
+    },
+    {
+      "key": "production",
+      "title": "생산요소·생산함수·산출",
+      "summary": "생산은 노동·자본·기술 등 투입을 재화와 서비스로 바꾸는 과정이다.",
+      "arguments": [
+        "단기와 장기는 어떤 투입을 조정할 수 있는지에 따라 구분한다.",
+        "투입 증가와 산출 증가의 관계는 기술과 운영 조건에 의존한다."
+      ],
+      "example": "장비를 추가하는 선택과 같은 장비의 작업 시간을 늘리는 선택을 비교한다.",
+      "caution": "생산함수는 현실을 요약한 모형이며 모든 조직에 같은 형태를 적용하지 않는다.",
+      "concepts": [
+        "생산요소",
+        "생산함수",
+        "산출"
+      ],
+      "related": [
+        "costs",
+        "productivity"
+      ],
+      "sources": [
+        "production"
+      ]
+    },
+    {
+      "key": "costs",
+      "title": "고정비·변동비·한계비용",
+      "summary": "비용은 생산량에 대한 반응과 의사결정 목적에 따라 나누어 해석한다.",
+      "arguments": [
+        "한계비용은 생산량을 추가할 때 생기는 비용 변화다.",
+        "평균비용과 한계비용은 다른 질문에 답한다."
+      ],
+      "example": "서버 임차료와 추가 요청 처리 비용을 구분해 규모를 검토한다.",
+      "caution": "회계상 배분 비용을 항상 단기 추가 생산의 비용으로 사용하지 않는다.",
+      "concepts": [
+        "고정비",
+        "변동비",
+        "한계비용"
+      ],
+      "related": [
+        "scale-economies",
+        "production"
+      ],
+      "sources": [
+        "cost"
+      ]
+    },
+    {
+      "key": "scale-economies",
+      "title": "규모의 경제와 생산 비용",
+      "summary": "규모의 경제는 생산 규모 확대에 따라 장기 평균비용이 낮아지는 경우를 말한다.",
+      "arguments": [
+        "고정 자원 활용과 전문화가 비용 구조에 영향을 줄 수 있다.",
+        "조직 복잡성과 조정 비용은 규모 확대의 이익을 줄일 수 있다."
+      ],
+      "example": "높은 초기 설비 비용을 많은 생산량에 나눠 부담한다.",
+      "caution": "규모 확대가 항상 평균비용 하락을 보장하지 않는다.",
+      "concepts": [
+        "규모의 경제",
+        "평균비용",
+        "전문화"
+      ],
+      "related": [
+        "costs",
+        "monopoly"
+      ],
+      "sources": [
+        "cost"
+      ]
+    },
+    {
+      "key": "competition",
+      "title": "경쟁시장과 기업의 선택",
+      "summary": "경쟁시장 모형은 기업이 시장 가격에 미치는 영향이 작다는 조건에서 선택을 설명한다.",
+      "arguments": [
+        "가격 수용과 진입 조건은 모형의 중요한 가정이다.",
+        "기업의 공급 선택은 수입과 비용을 함께 검토한다."
+      ],
+      "example": "표준화된 상품을 파는 작은 생산자의 생산량 선택을 살핀다.",
+      "caution": "기업 수가 많다는 사실만으로 완전경쟁의 모든 조건이 성립하지는 않는다.",
+      "concepts": [
+        "경쟁시장",
+        "가격 수용",
+        "진입"
+      ],
+      "related": [
+        "monopoly",
+        "costs"
+      ],
+      "sources": [
+        "competition"
+      ]
+    },
+    {
+      "key": "monopoly",
+      "title": "독점·시장 지배력·진입 장벽",
+      "summary": "시장 지배력은 기업이 가격과 거래 조건에 영향을 미칠 수 있는 능력이다.",
+      "arguments": [
+        "진입 장벽과 대체재는 시장 지배력의 범위에 영향을 준다.",
+        "독점 모형은 수요와 한계수입을 구분해 선택을 설명한다."
+      ],
+      "example": "독점적 기술의 비용 이점과 고객이 선택할 대안을 함께 살핀다.",
+      "caution": "높은 시장 점유율만으로 특정 행위의 위법성을 판정하지 않는다.",
+      "concepts": [
+        "독점",
+        "시장 지배력",
+        "진입 장벽"
+      ],
+      "related": [
+        "oligopoly",
+        "elasticity"
+      ],
+      "sources": [
+        "monopoly"
+      ]
+    },
+    {
+      "key": "oligopoly",
+      "title": "과점과 전략적 상호작용",
+      "summary": "과점에서는 소수 기업의 선택이 서로의 수입과 대응에 영향을 준다.",
+      "arguments": [
+        "가격·생산량·설비 투자 등의 경쟁 방식을 구분한다.",
+        "자신의 선택뿐 아니라 상대의 가능한 대응을 고려한다."
+      ],
+      "example": "두 업체가 생산을 늘리면 시장 가격과 서로의 이익이 함께 바뀐다.",
+      "caution": "협력적 결과를 관측했다는 이유만으로 담합 사실을 확정하지 않는다.",
+      "concepts": [
+        "과점",
+        "전략적 상호작용",
+        "게임이론"
+      ],
+      "related": [
+        "monopoly",
+        "competition"
+      ],
+      "sources": [
+        "oligopoly"
+      ]
+    },
+    {
+      "key": "externalities",
+      "title": "외부효과와 사회적 비용",
+      "summary": "외부효과는 거래 당사자 밖의 사람에게 미치는 영향이 가격에 충분히 반영되지 않는 경우다.",
+      "arguments": [
+        "사적 비용과 사회적 비용 또는 편익이 다를 수 있다.",
+        "협상·세금·규제 등의 대응은 정보와 거래 비용의 조건에 의존한다."
+      ],
+      "example": "공장의 배출 피해가 제품 가격에 포함되지 않을 수 있다.",
+      "caution": "모든 간접 영향이나 가격 변화를 기술적 외부효과로 분류하지 않는다.",
+      "concepts": [
+        "외부효과",
+        "사회적 비용",
+        "내부화"
+      ],
+      "related": [
+        "public-goods",
+        "institutions"
+      ],
+      "sources": [
+        "externality"
+      ]
+    },
+    {
+      "key": "public-goods",
+      "title": "공공재와 무임승차",
+      "summary": "공공재는 비배제성과 비경합성을 가지며 공급을 위한 공동 조정이 문제로 떠오른다.",
+      "arguments": [
+        "한 사람의 이용이 다른 사람의 이용 가능성을 줄이지 않는지를 살핀다.",
+        "기여하지 않아도 이용할 수 있으면 공급 유인이 약해질 수 있다."
+      ],
+      "example": "공개된 기초 지식의 생산 비용과 여러 이용자의 편익을 비교한다.",
+      "caution": "정부가 공급하는 모든 재화가 경제학적 공공재는 아니다.",
+      "concepts": [
+        "공공재",
+        "비배제성",
+        "무임승차"
+      ],
+      "related": [
+        "externalities",
+        "institutions"
+      ],
+      "sources": [
+        "public"
+      ]
+    },
+    {
+      "key": "institutions",
+      "title": "제도·재산권·거래 조건",
+      "summary": "제도는 거래·협력·분쟁 해결의 규칙과 실행 조건을 형성한다.",
+      "arguments": [
+        "권리의 정의와 집행 가능성은 협상의 조건에 영향을 준다.",
+        "국경을 넘는 공공재는 공동 조정과 집행의 어려움이 커진다."
+      ],
+      "example": "자료 이용권을 명확히 해 제공자와 이용자의 역할을 정한다.",
+      "caution": "문서상 규칙의 존재와 실제 집행을 구분한다.",
+      "concepts": [
+        "제도",
+        "재산권",
+        "거래 비용"
+      ],
+      "related": [
+        "public-goods",
+        "externalities"
+      ],
+      "sources": [
+        "public",
+        "externality"
+      ]
+    },
+    {
+      "key": "comparative-advantage",
+      "title": "비교우위와 분업",
+      "summary": "비교우위는 절대 생산성보다 다른 생산을 포기하는 기회비용을 기준으로 한다.",
+      "arguments": [
+        "모든 일을 더 잘하는 주체 사이에도 분업의 이익이 생길 수 있다.",
+        "교역 비용과 자원 이동 조건을 함께 고려한다."
+      ],
+      "example": "한 팀이 두 작업 모두 빠르더라도 상대적 비용에 따라 작업을 나눈다.",
+      "caution": "모형의 이익이 모든 집단에 자동으로 고르게 분배되지는 않는다.",
+      "concepts": [
+        "비교우위",
+        "분업",
+        "기회비용"
+      ],
+      "related": [
+        "trade",
+        "scarcity-opportunity-cost"
+      ],
+      "sources": [
+        "trade"
+      ]
+    },
+    {
+      "key": "trade",
+      "title": "국제무역과 이익·조정 비용",
+      "summary": "무역은 생산과 소비의 선택 범위를 넓히지만 산업과 집단별로 영향이 다르다.",
+      "arguments": [
+        "수입과 수출의 변화는 가격·생산·고용에 함께 영향을 준다.",
+        "전체 편익과 피해를 보는 집단의 조정 문제를 구분한다."
+      ],
+      "example": "저렴한 부품 수입의 이익과 국내 생산 부문의 변화를 같이 검토한다.",
+      "caution": "무역 증가를 모든 노동자의 소득 상승과 동일시하지 않는다.",
+      "concepts": [
+        "국제무역",
+        "수입",
+        "조정 비용"
+      ],
+      "related": [
+        "comparative-advantage",
+        "value-chains"
+      ],
+      "sources": [
+        "trade"
+      ]
+    },
+    {
+      "key": "value-chains",
+      "title": "글로벌 가치사슬과 산업 분업",
+      "summary": "가치사슬은 여러 지역의 생산 단계가 부가가치를 더하며 최종 상품으로 이어지는 구조다.",
+      "arguments": [
+        "설계·부품·조립·유통의 위치와 역할을 구분한다.",
+        "거래액과 각 단계에서 새로 생긴 부가가치는 다르다."
+      ],
+      "example": "반도체 설계·제조·패키징·최종 제품의 역할을 연결해 본다.",
+      "caution": "공급 관계는 실제 자료 없이 특정 기업 사이에 임의로 만들지 않는다.",
+      "concepts": [
+        "글로벌 가치사슬",
+        "산업 분업",
+        "부가가치"
+      ],
+      "related": [
+        "trade",
+        "gdp"
+      ],
+      "sources": [
+        "chains"
+      ]
+    },
+    {
+      "key": "gdp",
+      "title": "GDP와 생산의 측정",
+      "summary": "GDP는 일정 기간 특정 경제 영역에서 생산된 최종 재화·서비스의 가치를 측정한다.",
+      "arguments": [
+        "중간 투입을 중복 계산하지 않도록 부가가치를 고려한다.",
+        "명목 GDP와 물가 영향을 조정한 실질 GDP를 구분한다."
+      ],
+      "example": "부품과 완제품 판매액을 모두 최종 생산으로 합산하지 않는다.",
+      "caution": "GDP가 삶의 질·분배·환경 비용의 모든 측면을 직접 측정하지는 않는다.",
+      "concepts": [
+        "GDP",
+        "부가가치",
+        "실질 GDP"
+      ],
+      "related": [
+        "inflation",
+        "productivity"
+      ],
+      "sources": [
+        "gdp"
+      ]
+    },
+    {
+      "key": "inflation",
+      "title": "인플레이션과 소비자물가지수",
+      "summary": "인플레이션은 전반적인 물가 수준의 상승이며 특정 상품 가격 변화와 구분한다.",
+      "arguments": [
+        "소비자물가지수는 정해진 범위와 가중치로 가격을 요약한다.",
+        "물가 수준과 물가 상승률은 다른 변수다."
+      ],
+      "example": "물가 상승률이 낮아져도 가격 수준은 계속 높아질 수 있다.",
+      "caution": "개인의 소비 구성과 공식 지수의 평균 구성은 다를 수 있다.",
+      "concepts": [
+        "인플레이션",
+        "소비자물가지수",
+        "물가 수준"
+      ],
+      "related": [
+        "real-nominal",
+        "monetary-policy"
+      ],
+      "sources": [
+        "cpi"
+      ]
+    },
+    {
+      "key": "real-nominal",
+      "title": "명목값·실질값·구매력",
+      "summary": "명목값은 당시 화폐 단위이며 실질값은 물가 변화의 영향을 조정한 비교다.",
+      "arguments": [
+        "시점이 다른 금액을 비교할 때 기준 지수와 기준년을 명시한다.",
+        "평균 물가 조정은 개인의 체감 구매력과 다를 수 있다."
+      ],
+      "example": "임금이 3% 오르고 물가가 5% 오르면 구매력 변화는 명목 증가와 다르다.",
+      "caution": "서로 다른 범위의 지수를 섞어 조정하지 않는다.",
+      "concepts": [
+        "명목값",
+        "실질값",
+        "구매력"
+      ],
+      "related": [
+        "inflation",
+        "gdp"
+      ],
+      "sources": [
+        "cpi",
+        "gdp"
+      ]
+    },
+    {
+      "key": "unemployment",
+      "title": "실업률과 경제활동인구",
+      "summary": "실업률은 정의된 경제활동인구 중 실업자의 비율이며 모든 비취업자의 비율이 아니다.",
+      "arguments": [
+        "취업·실업·비경제활동 상태의 조사 기준을 구분한다.",
+        "구직 활동과 조사 기간의 조건이 분류에 영향을 준다."
+      ],
+      "example": "구직을 중단한 사람은 기준에 따라 실업률 분모에서 빠질 수 있다.",
+      "caution": "미국 조사 정의를 한국 지표에 그대로 대입하지 않고 해당 통계 기준을 확인한다.",
+      "concepts": [
+        "실업률",
+        "경제활동인구",
+        "구직"
+      ],
+      "related": [
+        "productivity",
+        "inequality"
+      ],
+      "sources": [
+        "unemployment"
+      ]
+    },
+    {
+      "key": "productivity",
+      "title": "생산성과 노동시간",
+      "summary": "생산성은 산출을 투입과 비교하며 노동생산성은 노동 투입 단위당 산출이다.",
+      "arguments": [
+        "총생산 증가와 생산성 증가는 다른 현상이다.",
+        "자본·기술·운영 방식도 노동생산성에 영향을 준다.",
+        "경제성장은 생산 규모, 생산성은 투입 대비 산출의 변화로 구분한다."
+      ],
+      "example": "같은 산출을 더 적은 작업 시간으로 만들면 노동생산성이 높아진다.",
+      "caution": "생산성 지표를 개인 노력이나 임금의 직접적인 평가와 동일시하지 않는다.",
+      "concepts": [
+        "생산성",
+        "노동시간",
+        "산출"
+      ],
+      "related": [
+        "production",
+        "gdp"
+      ],
+      "sources": [
+        "productivity"
+      ]
+    },
+    {
+      "key": "money-banking",
+      "title": "화폐와 은행의 금융중개",
+      "summary": "화폐는 거래·가치 표시·저장에 쓰이며 은행은 자금의 중개와 결제를 수행한다.",
+      "arguments": [
+        "예금·대출·준비 자산은 서로 다른 항목이다.",
+        "유동성 위험과 자산 가치의 손실 위험을 구분한다."
+      ],
+      "example": "단기 예금과 장기 대출의 만기가 달라 인출 대응이 문제가 될 수 있다.",
+      "caution": "은행의 작동을 보관한 현금을 그대로 다시 빌려주는 한 과정으로만 설명하지 않는다.",
+      "concepts": [
+        "화폐",
+        "은행",
+        "금융중개"
+      ],
+      "related": [
+        "monetary-policy",
+        "exchange-rates"
+      ],
+      "sources": [
+        "money",
+        "banks"
+      ]
+    },
+    {
+      "key": "monetary-policy",
+      "title": "중앙은행과 통화정책",
+      "summary": "통화정책은 중앙은행이 금융 조건을 조정해 법정 목표를 추구하는 과정이다.",
+      "arguments": [
+        "금리·시장 운영 등 도구의 전달 경로를 구분한다.",
+        "정책 효과에는 시간 지연과 불확실성이 있다."
+      ],
+      "example": "금융 조건 변화가 투자·소비·물가에 전달되는 경로를 검토한다.",
+      "caution": "국가별 목표·도구가 다르며 최신 금리나 전망을 이 기초 문서에서 고정하지 않는다.",
+      "concepts": [
+        "중앙은행",
+        "통화정책",
+        "전달 경로"
+      ],
+      "related": [
+        "inflation",
+        "fiscal-policy"
+      ],
+      "sources": [
+        "monetary"
+      ]
+    },
+    {
+      "key": "fiscal-policy",
+      "title": "재정정책·조세·정부 지출",
+      "summary": "재정정책은 정부 지출과 과세를 통해 경제와 분배에 영향을 미친다.",
+      "arguments": [
+        "경기 대응과 장기적인 공공투자의 목적을 구분한다.",
+        "정책 효과는 재원·시점·경제 상황에 의존한다."
+      ],
+      "example": "침체기에 지출을 늘리는 선택과 장기 교육 투자의 효과를 별도 검토한다.",
+      "caution": "정부 지출 증가가 언제나 같은 크기의 산출 증가를 만든다고 가정하지 않는다.",
+      "concepts": [
+        "재정정책",
+        "조세",
+        "정부 지출"
+      ],
+      "related": [
+        "monetary-policy",
+        "inequality"
+      ],
+      "sources": [
+        "fiscal"
+      ]
+    },
+    {
+      "key": "exchange-rates",
+      "title": "환율 체제와 정책 제약",
+      "summary": "환율은 통화 간 교환 비율이며 고정·변동 체제는 서로 다른 정책 조건을 만든다.",
+      "arguments": [
+        "명목 환율과 상대 물가를 고려한 실질 환율을 구분한다.",
+        "고정 환율 유지와 독립적인 통화정책 사이에는 제약이 생길 수 있다."
+      ],
+      "example": "수입 원재료의 비용이 통화 가치 변화에 따라 달라지는 경로를 살핀다.",
+      "caution": "기초 모형으로 특정 통화의 미래 환율을 예측하지 않는다.",
+      "concepts": [
+        "환율",
+        "고정 환율",
+        "실질 환율"
+      ],
+      "related": [
+        "trade",
+        "monetary-policy"
+      ],
+      "sources": [
+        "exchange"
+      ]
+    },
+    {
+      "key": "inequality",
+      "title": "분배·형평·효율과 정책 평가",
+      "summary": "경제 정책은 전체 자원 활용과 편익·부담의 분배를 함께 평가한다.",
+      "arguments": [
+        "효율과 형평은 같은 평가 기준이 아니다.",
+        "조세·이전 정책은 수혜·부담·행동 변화와 함께 검토한다."
+      ],
+      "example": "평균 소득 변화와 집단별 소득 분포를 따로 확인한다.",
+      "caution": "평균의 개선만으로 모든 사람의 생활이 나아졌다고 표현하지 않는다.",
+      "concepts": [
+        "분배",
+        "형평",
+        "효율"
+      ],
+      "related": [
+        "fiscal-policy",
+        "unemployment"
+      ],
+      "sources": [
+        "equity",
+        "redistribution"
+      ]
+    }
+  ]
+}

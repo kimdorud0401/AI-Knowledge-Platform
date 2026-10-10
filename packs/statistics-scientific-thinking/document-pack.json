@@ -1,0 +1,110 @@
+{
+  "format": "document-pack@1",
+  "name": "통계·과학적 사고 Wiki (20편)",
+  "mode": "import",
+  "collection_id": "col_statistics_scientific_thinking",
+  "category_id": "cat_statistics_scientific_thinking",
+  "security_label": "public",
+  "documents": [
+    {
+      "key": "sampling",
+      "title": "모집단·표본·선택 편향",
+      "markdown": "---\ntitle: \"모집단·표본·선택 편향\"\ndomain: \"statistics_scientific_thinking\"\nconcepts: [\"모집단\",\"표본\",\"선택 편향\"]\nkeywords: [\"모집단·표본·선택 편향\",\"모집단\",\"표본\",\"선택 편향\"]\nsources: [\"NIST: Lot Acceptance Sampling Plans\",\"NIST: Completely Randomized Designs\"]\n---\n\n# 모집단·표본·선택 편향\n\n## 개요\n\n표본으로 모집단을 설명하려면 누가 어떻게 선택됐는지부터 확인한다.\n\n## 핵심 설명\n\n- 표본 수가 커도 특정 집단이 빠진 선택 편향은 사라지지 않는다.\n- 무작위 추출과 실험의 무작위 배정은 서로 다른 절차다.\n\n## 예시와 적용\n\n검사하기 쉬운 웨이퍼만 고르면 전체 생산 품질을 과대평가할 수 있다.\n\n## 적용 조건과 쟁점\n\n로트 판정용 표본을 모든 소비자나 기간에 일반화하지 않는다.\n\n## 주요 개념\n\n모집단 · 표본 · 선택 편향\n\n## 함께 읽기\n\n[무작위 배정·반복·실험 설계](./experiment.md) · [측정 불확실성과 오차 전파](./uncertainty.md)\n\n## 참고 자료\n\n- [NIST: Lot Acceptance Sampling Plans](https://www.itl.nist.gov/div898/handbook/pmc/section2/pmc22.htm) — 6.2.2: random samples and acceptance rules\n- [NIST: Completely Randomized Designs](https://www.itl.nist.gov/div898/handbook/pri/section3/pri331.htm) — 5.3.3.1: random assignment and replication\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "central-tendency",
+      "title": "평균·중앙값·대표값",
+      "markdown": "---\ntitle: \"평균·중앙값·대표값\"\ndomain: \"statistics_scientific_thinking\"\nconcepts: [\"평균\",\"중앙값\",\"극단값\"]\nkeywords: [\"평균·중앙값·대표값\",\"평균\",\"중앙값\",\"극단값\"]\nsources: [\"NIST: Measures of Location\"]\n---\n\n# 평균·중앙값·대표값\n\n## 개요\n\n대표값은 자료의 중심을 요약하지만 분포의 모든 특징을 보여주지는 않는다.\n\n## 핵심 설명\n\n- 평균은 전체 합을 관측 수로 나눈 값이며 극단값에 민감하다.\n- 중앙값은 순서의 가운데 값으로 긴 꼬리를 가진 자료에 유용하다.\n\n## 예시와 적용\n\n응답시간이 1·2·3·4·100초라면 평균은 22초, 중앙값은 3초다.\n\n## 적용 조건과 쟁점\n\n대표값과 함께 표본 수·분포·산포를 기록한다.\n\n## 주요 개념\n\n평균 · 중앙값 · 극단값\n\n## 함께 읽기\n\n[분산·표준편차·사분위 범위](./dispersion.md) · [왜도·첨도·분포의 꼬리](./distribution-shape.md)\n\n## 참고 자료\n\n- [NIST: Measures of Location](https://www.itl.nist.gov/div898/handbook/eda/section3/eda351.htm) — 1.3.5.1: mean, median, robustness\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "dispersion",
+      "title": "분산·표준편차·사분위 범위",
+      "markdown": "---\ntitle: \"분산·표준편차·사분위 범위\"\ndomain: \"statistics_scientific_thinking\"\nconcepts: [\"분산\",\"표준편차\",\"사분위 범위\"]\nkeywords: [\"분산·표준편차·사분위 범위\",\"분산\",\"표준편차\",\"사분위 범위\"]\nsources: [\"NIST: Measures of Scale\"]\n---\n\n# 분산·표준편차·사분위 범위\n\n## 개요\n\n산포는 관측값들이 중심 주변에 얼마나 흩어져 있는지를 나타낸다.\n\n## 핵심 설명\n\n- 표준편차는 분산의 제곱근이므로 원래 측정 단위를 갖는다.\n- 사분위 범위는 가운데 절반의 폭을 요약하며 극단값의 영향을 줄인다.\n\n## 예시와 적용\n\n평균 두께가 같은 박막도 표준편차가 다르면 공정 균일성이 다르다.\n\n## 적용 조건과 쟁점\n\n표준편차와 평균 추정의 표준오차를 혼동하지 않는다.\n\n## 주요 개념\n\n분산 · 표준편차 · 사분위 범위\n\n## 함께 읽기\n\n[평균·중앙값·대표값](./central-tendency.md) · [측정 불확실성과 오차 전파](./uncertainty.md)\n\n## 참고 자료\n\n- [NIST: Measures of Scale](https://www.itl.nist.gov/div898/handbook/eda/section3/eda356.htm) — 1.3.5.6: variance, standard deviation, IQR\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "probability-distribution",
+      "title": "확률변수와 확률분포",
+      "markdown": "---\ntitle: \"확률변수와 확률분포\"\ndomain: \"statistics_scientific_thinking\"\nconcepts: [\"확률변수\",\"확률분포\",\"확률밀도\"]\nkeywords: [\"확률변수와 확률분포\",\"확률변수\",\"확률분포\",\"확률밀도\"]\nsources: [\"NIST: Probability Distribution\"]\n---\n\n# 확률변수와 확률분포\n\n## 개요\n\n확률분포는 가능한 결과와 그 결과가 나타날 확률을 연결한다.\n\n## 핵심 설명\n\n- 이산 변수는 셀 수 있는 값, 연속 변수는 구간의 값을 다룬다.\n- 연속 분포의 밀도 높이 자체는 확률이 아니며 구간 면적으로 확률을 구한다.\n\n## 예시와 적용\n\n불량 개수는 이산 변수, 공정 시간은 연속 변수로 모델링할 수 있다.\n\n## 적용 조건과 쟁점\n\n자료의 물리적 범위와 분포 가정을 먼저 확인한다.\n\n## 주요 개념\n\n확률변수 · 확률분포 · 확률밀도\n\n## 함께 읽기\n\n[정규분포와 표준화](./normal-distribution.md) · [이항분포와 불량 개수](./binomial-distribution.md)\n\n## 참고 자료\n\n- [NIST: Probability Distribution](https://www.itl.nist.gov/div898/handbook/eda/section3/eda361.htm) — 1.3.6.1: discrete and continuous distributions\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "conditional-probability",
+      "title": "조건부 확률과 베이즈 갱신",
+      "markdown": "---\ntitle: \"조건부 확률과 베이즈 갱신\"\ndomain: \"statistics_scientific_thinking\"\nconcepts: [\"조건부 확률\",\"베이즈 정리\",\"기저율\"]\nkeywords: [\"조건부 확률과 베이즈 갱신\",\"조건부 확률\",\"베이즈 정리\",\"기저율\"]\nsources: [\"SEP: Interpretations of Probability\"]\n---\n\n# 조건부 확률과 베이즈 갱신\n\n## 개요\n\n조건부 확률은 새 정보가 주어졌을 때 결과의 가능성을 표현한다.\n\n## 핵심 설명\n\n- P(A|B)와 P(B|A)는 일반적으로 다르다.\n- 베이즈 갱신은 사전 확률과 관측의 가능도를 결합한다.\n\n## 예시와 적용\n\n경보의 정확도가 높아도 실제 장애가 드물면 경보 중 오탐 비율이 클 수 있다.\n\n## 적용 조건과 쟁점\n\n기저율과 검사 성능을 함께 제시하며 숫자를 임의로 정하지 않는다.\n\n## 주요 개념\n\n조건부 확률 · 베이즈 정리 · 기저율\n\n## 함께 읽기\n\n[확률변수와 확률분포](./probability-distribution.md) · [귀무가설·대립가설·검정](./hypothesis-test.md)\n\n## 참고 자료\n\n- [SEP: Interpretations of Probability](https://plato.stanford.edu/entries/probability-interpret/) — 확률 공리, 조건부 확률과 베이즈 해석\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "normal-distribution",
+      "title": "정규분포와 표준화",
+      "markdown": "---\ntitle: \"정규분포와 표준화\"\ndomain: \"statistics_scientific_thinking\"\nconcepts: [\"정규분포\",\"z점수\",\"표준화\"]\nkeywords: [\"정규분포와 표준화\",\"정규분포\",\"z점수\",\"표준화\"]\nsources: [\"NIST: Normal Distribution\"]\n---\n\n# 정규분포와 표준화\n\n## 개요\n\n정규분포는 평균과 표준편차로 정해지는 대칭적인 연속 분포다.\n\n## 핵심 설명\n\n- 표준화는 관측값에서 평균을 빼고 표준편차로 나눈다.\n- 정규분포 가정은 실제 자료의 모양과 잔차를 통해 점검한다.\n\n## 예시와 적용\n\n서로 다른 단위의 측정값을 z점수로 비교할 수 있다.\n\n## 적용 조건과 쟁점\n\n평균과 분산이 있다는 이유만으로 모든 자료가 정규분포인 것은 아니다.\n\n## 주요 개념\n\n정규분포 · z점수 · 표준화\n\n## 함께 읽기\n\n[왜도·첨도·분포의 꼬리](./distribution-shape.md) · [잔차와 모형 진단](./residuals.md)\n\n## 참고 자료\n\n- [NIST: Normal Distribution](https://www.itl.nist.gov/div898/handbook/eda/section3/eda3661.htm) — 1.3.6.6.1: location and scale parameters\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "binomial-distribution",
+      "title": "이항분포와 불량 개수",
+      "markdown": "---\ntitle: \"이항분포와 불량 개수\"\ndomain: \"statistics_scientific_thinking\"\nconcepts: [\"이항분포\",\"독립 시행\",\"불량률\"]\nkeywords: [\"이항분포와 불량 개수\",\"이항분포\",\"독립 시행\",\"불량률\"]\nsources: [\"NIST: Binomial Distribution\"]\n---\n\n# 이항분포와 불량 개수\n\n## 개요\n\n이항분포는 고정된 시행에서 성공 또는 실패의 개수를 설명한다.\n\n## 핵심 설명\n\n- 기본 모형은 시행 간 독립성과 동일한 성공 확률을 가정한다.\n- 평균은 np, 분산은 np(1-p)다.\n\n## 예시와 적용\n\n동일 조건의 독립 검사 100회에서 불량 개수를 모형화한다.\n\n## 적용 조건과 쟁점\n\n로트 내부의 결함이 묶여 발생하면 독립성 가정이 깨질 수 있다.\n\n## 주요 개념\n\n이항분포 · 독립 시행 · 불량률\n\n## 함께 읽기\n\n[모집단·표본·선택 편향](./sampling.md) · [관리도·공정 안정성·재현 가능한 검토](./control-charts.md)\n\n## 참고 자료\n\n- [NIST: Binomial Distribution](https://www.itl.nist.gov/div898/handbook/eda/section3/eda366i.htm) — 1.3.6.6.18: fixed trials and success probability\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "distribution-shape",
+      "title": "왜도·첨도·분포의 꼬리",
+      "markdown": "---\ntitle: \"왜도·첨도·분포의 꼬리\"\ndomain: \"statistics_scientific_thinking\"\nconcepts: [\"왜도\",\"첨도\",\"긴 꼬리\"]\nkeywords: [\"왜도·첨도·분포의 꼬리\",\"왜도\",\"첨도\",\"긴 꼬리\"]\nsources: [\"NIST: Skewness and Kurtosis\"]\n---\n\n# 왜도·첨도·분포의 꼬리\n\n## 개요\n\n분포의 비대칭과 꼬리는 평균·표준편차만으로 드러나지 않는다.\n\n## 핵심 설명\n\n- 왜도는 비대칭의 방향과 정도를 요약한다.\n- 첨도와 초과첨도는 기준값이 다르므로 소프트웨어 정의를 확인한다.\n\n## 예시와 적용\n\n일부 매우 느린 요청 때문에 응답시간 분포가 오른쪽으로 길어질 수 있다.\n\n## 적용 조건과 쟁점\n\n첨도만 보고 모든 분포의 봉우리 높이나 이상치를 판정하지 않는다.\n\n## 주요 개념\n\n왜도 · 첨도 · 긴 꼬리\n\n## 함께 읽기\n\n[평균·중앙값·대표값](./central-tendency.md) · [정규분포와 표준화](./normal-distribution.md)\n\n## 참고 자료\n\n- [NIST: Skewness and Kurtosis](https://www.itl.nist.gov/div898/handbook/eda/section3/eda35b.htm) — 1.3.5.11: distribution shape and tail behavior\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "confidence-interval",
+      "title": "신뢰구간과 추정의 불확실성",
+      "markdown": "---\ntitle: \"신뢰구간과 추정의 불확실성\"\ndomain: \"statistics_scientific_thinking\"\nconcepts: [\"신뢰구간\",\"표준오차\",\"신뢰수준\"]\nkeywords: [\"신뢰구간과 추정의 불확실성\",\"신뢰구간\",\"표준오차\",\"신뢰수준\"]\nsources: [\"NIST: Confidence Limits for the Mean\"]\n---\n\n# 신뢰구간과 추정의 불확실성\n\n## 개요\n\n신뢰구간은 표본에 따라 달라지는 추정값의 불확실성을 구간으로 표현한다.\n\n## 핵심 설명\n\n- 95% 신뢰수준은 반복한 구간 생성 절차의 장기 포함 비율을 뜻한다.\n- 평균의 표준오차는 독립 표본 조건에서 s/√n으로 추정한다.\n\n## 예시와 적용\n\n평균을 10이라고만 쓰는 대신 추정 구간과 표본 수를 함께 제시한다.\n\n## 적용 조건과 쟁점\n\n고정된 구간에 참값이 들어갈 확률이 95%라는 해석은 피한다.\n\n## 주요 개념\n\n신뢰구간 · 표준오차 · 신뢰수준\n\n## 함께 읽기\n\n[귀무가설·대립가설·검정](./hypothesis-test.md) · [분산·표준편차·사분위 범위](./dispersion.md)\n\n## 참고 자료\n\n- [NIST: Confidence Limits for the Mean](https://www.itl.nist.gov/div898/handbook/eda/section3/eda352.htm) — 1.3.5.2: confidence coefficient and t-test\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "hypothesis-test",
+      "title": "귀무가설·대립가설·검정",
+      "markdown": "---\ntitle: \"귀무가설·대립가설·검정\"\ndomain: \"statistics_scientific_thinking\"\nconcepts: [\"귀무가설\",\"대립가설\",\"유의수준\"]\nkeywords: [\"귀무가설·대립가설·검정\",\"귀무가설\",\"대립가설\",\"유의수준\"]\nsources: [\"NIST: Two-Sample t-Test\"]\n---\n\n# 귀무가설·대립가설·검정\n\n## 개요\n\n가설검정은 정해진 모형 아래에서 자료가 귀무가설과 얼마나 양립하는지 평가한다.\n\n## 핵심 설명\n\n- 유의수준과 비교 방향은 결과를 보기 전에 정한다.\n- 기각하지 못한 결과는 두 집단이 같다는 증명이 아니다.\n\n## 예시와 적용\n\n새 공정과 기존 공정의 평균 두께 차이를 사전에 정한 t검정으로 비교한다.\n\n## 적용 조건과 쟁점\n\n검정의 독립성·분포·분산 가정을 확인한다.\n\n## 주요 개념\n\n귀무가설 · 대립가설 · 유의수준\n\n## 함께 읽기\n\n[p값의 의미와 오해](./p-value.md) · [효과 크기와 실무적 중요성](./effect-size.md)\n\n## 참고 자료\n\n- [NIST: Two-Sample t-Test](https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm) — 1.3.5.3: test statistic, assumptions and unequal variances\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "p-value",
+      "title": "p값의 의미와 오해",
+      "markdown": "---\ntitle: \"p값의 의미와 오해\"\ndomain: \"statistics_scientific_thinking\"\nconcepts: [\"p값\",\"통계적 유의성\",\"다중 비교\"]\nkeywords: [\"p값의 의미와 오해\",\"p값\",\"통계적 유의성\",\"다중 비교\"]\nsources: [\"NIST: Confidence Limits for the Mean\",\"NIST: Two-Sample t-Test\"]\n---\n\n# p값의 의미와 오해\n\n## 개요\n\np값은 귀무가설과 가정이 맞을 때 관측 이상으로 극단적인 자료가 나올 확률이다.\n\n## 핵심 설명\n\n- p값은 귀무가설이 참일 확률이 아니다.\n- 유의성은 효과의 크기나 업무상 중요성을 직접 나타내지 않는다.\n\n## 예시와 적용\n\n아주 큰 표본에서는 작은 성능 차이도 유의하게 나올 수 있다.\n\n## 적용 조건과 쟁점\n\n여러 검정을 반복한 뒤 유의한 결과만 고르면 오류율이 늘어난다.\n\n## 주요 개념\n\np값 · 통계적 유의성 · 다중 비교\n\n## 함께 읽기\n\n[귀무가설·대립가설·검정](./hypothesis-test.md) · [효과 크기와 실무적 중요성](./effect-size.md)\n\n## 참고 자료\n\n- [NIST: Confidence Limits for the Mean](https://www.itl.nist.gov/div898/handbook/eda/section3/eda352.htm) — 1.3.5.2: confidence coefficient and t-test\n- [NIST: Two-Sample t-Test](https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm) — 1.3.5.3: test statistic, assumptions and unequal variances\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "effect-size",
+      "title": "효과 크기와 실무적 중요성",
+      "markdown": "---\ntitle: \"효과 크기와 실무적 중요성\"\ndomain: \"statistics_scientific_thinking\"\nconcepts: [\"효과 크기\",\"평균 차이\",\"실무적 중요성\"]\nkeywords: [\"효과 크기와 실무적 중요성\",\"효과 크기\",\"평균 차이\",\"실무적 중요성\"]\nsources: [\"NIST: Two-Sample t-Test\"]\n---\n\n# 효과 크기와 실무적 중요성\n\n## 개요\n\n효과 크기는 차이가 존재하는지를 넘어 그 차이가 얼마나 큰지를 설명한다.\n\n## 핵심 설명\n\n- 평균 차이는 원래 단위로 제시하면 업무 해석에 도움이 된다.\n- 효과 추정값과 불확실성을 함께 보고해야 한다.\n\n## 예시와 적용\n\n처리시간 0.01초 차이가 배치 규모와 서비스 목표에서 의미 있는지 따로 판단한다.\n\n## 적용 조건과 쟁점\n\n표준화 효과도 집단의 산포와 측정 조건에 의존한다.\n\n## 주요 개념\n\n효과 크기 · 평균 차이 · 실무적 중요성\n\n## 함께 읽기\n\n[신뢰구간과 추정의 불확실성](./confidence-interval.md) · [귀무가설·대립가설·검정](./hypothesis-test.md)\n\n## 참고 자료\n\n- [NIST: Two-Sample t-Test](https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm) — 1.3.5.3: test statistic, assumptions and unequal variances\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "anova",
+      "title": "분산분석과 여러 집단 비교",
+      "markdown": "---\ntitle: \"분산분석과 여러 집단 비교\"\ndomain: \"statistics_scientific_thinking\"\nconcepts: [\"분산분석\",\"집단 간 변동\",\"집단 내 변동\"]\nkeywords: [\"분산분석과 여러 집단 비교\",\"분산분석\",\"집단 간 변동\",\"집단 내 변동\"]\nsources: [\"NIST: One-Factor ANOVA\"]\n---\n\n# 분산분석과 여러 집단 비교\n\n## 개요\n\n분산분석은 집단 사이 변동을 집단 내부 변동과 비교한다.\n\n## 핵심 설명\n\n- 일원 분산분석은 한 요인으로 나눈 여러 집단의 평균을 검정한다.\n- 전체 검정이 유의해도 어느 집단끼리 다른지는 추가 비교가 필요하다.\n\n## 예시와 적용\n\n서로 다른 세 장비의 평균 측정값을 비교한다.\n\n## 적용 조건과 쟁점\n\n독립성·잔차 분포·등분산 가정을 확인하고 후속 비교를 계획한다.\n\n## 주요 개념\n\n분산분석 · 집단 간 변동 · 집단 내 변동\n\n## 함께 읽기\n\n[귀무가설·대립가설·검정](./hypothesis-test.md) · [무작위 배정·반복·실험 설계](./experiment.md)\n\n## 참고 자료\n\n- [NIST: One-Factor ANOVA](https://www.itl.nist.gov/div898/handbook/eda/section3/eda354.htm) — 1.3.5.4: between-group and within-group variation\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "linear-regression",
+      "title": "선형회귀와 최소제곱",
+      "markdown": "---\ntitle: \"선형회귀와 최소제곱\"\ndomain: \"statistics_scientific_thinking\"\nconcepts: [\"선형회귀\",\"최소제곱\",\"회귀계수\"]\nkeywords: [\"선형회귀와 최소제곱\",\"선형회귀\",\"최소제곱\",\"회귀계수\"]\nsources: [\"NIST: Linear Least Squares Regression\"]\n---\n\n# 선형회귀와 최소제곱\n\n## 개요\n\n선형회귀는 설명변수와 반응변수의 관계를 계수로 표현한다.\n\n## 핵심 설명\n\n- 최소제곱은 잔차 제곱의 합이 가장 작은 계수를 찾는다.\n- 변수에 비선형 변환이 들어가도 계수에 선형이면 선형모형일 수 있다.\n\n## 예시와 적용\n\n공정 온도와 평균 막 두께의 관계를 모형화한다.\n\n## 적용 조건과 쟁점\n\n관측 범위 밖의 외삽과 회귀계수의 인과 해석을 경계한다.\n\n## 주요 개념\n\n선형회귀 · 최소제곱 · 회귀계수\n\n## 함께 읽기\n\n[잔차와 모형 진단](./residuals.md) · [상관관계·교란·인과관계](./correlation-causation.md)\n\n## 참고 자료\n\n- [NIST: Linear Least Squares Regression](https://www.itl.nist.gov/div898/handbook/pmd/section1/pmd141.htm) — 4.1.4.1: least squares and linear models\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "residuals",
+      "title": "잔차와 모형 진단",
+      "markdown": "---\ntitle: \"잔차와 모형 진단\"\ndomain: \"statistics_scientific_thinking\"\nconcepts: [\"잔차\",\"모형 진단\",\"적합도\"]\nkeywords: [\"잔차와 모형 진단\",\"잔차\",\"모형 진단\",\"적합도\"]\nsources: [\"NIST: Model Validation\"]\n---\n\n# 잔차와 모형 진단\n\n## 개요\n\n잔차는 관측값과 모형 예측값의 차이이며 모형의 놓친 구조를 드러낸다.\n\n## 핵심 설명\n\n- 잔차의 곡선 패턴은 단순한 선형 관계가 부족함을 시사한다.\n- 시간 순서와 예측값별 잔차를 함께 확인한다.\n\n## 예시와 적용\n\n시간이 갈수록 잔차가 커지면 장비 변화나 누락 변수의 가능성을 점검한다.\n\n## 적용 조건과 쟁점\n\n높은 적합도 수치 하나로 모형의 타당성을 보장할 수 없다.\n\n## 주요 개념\n\n잔차 · 모형 진단 · 적합도\n\n## 함께 읽기\n\n[선형회귀와 최소제곱](./linear-regression.md) · [자기상관과 시간 순서](./autocorrelation.md)\n\n## 참고 자료\n\n- [NIST: Model Validation](https://www.itl.nist.gov/div898/handbook/pmd/section4/pmd44.htm) — 4.4.4: residual analysis\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "correlation-causation",
+      "title": "상관관계·교란·인과관계",
+      "markdown": "---\ntitle: \"상관관계·교란·인과관계\"\ndomain: \"statistics_scientific_thinking\"\nconcepts: [\"상관관계\",\"교란\",\"인과관계\"]\nkeywords: [\"상관관계·교란·인과관계\",\"상관관계\",\"교란\",\"인과관계\"]\nsources: [\"SEP: Probabilistic Causation\"]\n---\n\n# 상관관계·교란·인과관계\n\n## 개요\n\n함께 변하는 두 변수가 서로 원인과 결과인지는 별도 근거가 필요하다.\n\n## 핵심 설명\n\n- 공통 원인이나 선택 과정이 관측 상관을 만들 수 있다.\n- 인과 주장은 개입·비교 설계·시간 순서와 가정을 명시해야 한다.\n\n## 예시와 적용\n\n기온과 전력 사용의 상관을 다른 계절 요인과 함께 검토한다.\n\n## 적용 조건과 쟁점\n\n그래프의 관련 문서 링크를 인과 관계로 바꾸지 않는다.\n\n## 주요 개념\n\n상관관계 · 교란 · 인과관계\n\n## 함께 읽기\n\n[무작위 배정·반복·실험 설계](./experiment.md) · [선형회귀와 최소제곱](./linear-regression.md)\n\n## 참고 자료\n\n- [SEP: Probabilistic Causation](https://plato.stanford.edu/entries/causation-probabilistic/) — 교란, 확률 증가와 인과관계의 구분\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "experiment",
+      "title": "무작위 배정·반복·실험 설계",
+      "markdown": "---\ntitle: \"무작위 배정·반복·실험 설계\"\ndomain: \"statistics_scientific_thinking\"\nconcepts: [\"무작위 배정\",\"반복\",\"실험 설계\"]\nkeywords: [\"무작위 배정·반복·실험 설계\",\"무작위 배정\",\"반복\",\"실험 설계\"]\nsources: [\"NIST: Completely Randomized Designs\"]\n---\n\n# 무작위 배정·반복·실험 설계\n\n## 개요\n\n실험 설계는 처리 효과와 다른 변동을 구분할 수 있게 비교 조건을 만든다.\n\n## 핵심 설명\n\n- 무작위 배정은 알려지거나 알려지지 않은 교란을 확률적으로 분산한다.\n- 독립적인 반복과 같은 시료의 반복 측정을 구분한다.\n\n## 예시와 적용\n\n처리 조건을 장비와 시간대에 치우치지 않게 배정한다.\n\n## 적용 조건과 쟁점\n\n무작위화만으로 탈락·측정 오류·운영상 차이가 모두 해결되지는 않는다.\n\n## 주요 개념\n\n무작위 배정 · 반복 · 실험 설계\n\n## 함께 읽기\n\n[모집단·표본·선택 편향](./sampling.md) · [상관관계·교란·인과관계](./correlation-causation.md)\n\n## 참고 자료\n\n- [NIST: Completely Randomized Designs](https://www.itl.nist.gov/div898/handbook/pri/section3/pri331.htm) — 5.3.3.1: random assignment and replication\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "autocorrelation",
+      "title": "자기상관과 시간 순서",
+      "markdown": "---\ntitle: \"자기상관과 시간 순서\"\ndomain: \"statistics_scientific_thinking\"\nconcepts: [\"자기상관\",\"시차\",\"시계열\"]\nkeywords: [\"자기상관과 시간 순서\",\"자기상관\",\"시차\",\"시계열\"]\nsources: [\"NIST: Autocorrelation\"]\n---\n\n# 자기상관과 시간 순서\n\n## 개요\n\n시간 자료는 가까운 관측끼리 관련되어 독립 표본 가정과 다를 수 있다.\n\n## 핵심 설명\n\n- 자기상관은 일정 시차를 둔 관측 사이 관계를 측정한다.\n- 시간 순서를 보존해 추세와 주기를 살펴야 한다.\n\n## 예시와 적용\n\n분당 측정한 온도는 인접한 두 값이 비슷할 가능성이 높다.\n\n## 적용 조건과 쟁점\n\n서로 의존하는 관측을 독립 표본처럼 세면 불확실성을 과소평가할 수 있다.\n\n## 주요 개념\n\n자기상관 · 시차 · 시계열\n\n## 함께 읽기\n\n[잔차와 모형 진단](./residuals.md) · [관리도·공정 안정성·재현 가능한 검토](./control-charts.md)\n\n## 참고 자료\n\n- [NIST: Autocorrelation](https://www.itl.nist.gov/div898/handbook/eda/section3/eda35c.htm) — 1.3.5.12: lagged dependence\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "uncertainty",
+      "title": "측정 불확실성과 오차 전파",
+      "markdown": "---\ntitle: \"측정 불확실성과 오차 전파\"\ndomain: \"statistics_scientific_thinking\"\nconcepts: [\"측정 불확실성\",\"교정\",\"오차 전파\"]\nkeywords: [\"측정 불확실성과 오차 전파\",\"측정 불확실성\",\"교정\",\"오차 전파\"]\nsources: [\"NIST: Uncertainty Analysis\"]\n---\n\n# 측정 불확실성과 오차 전파\n\n## 개요\n\n측정 결과는 교정·환경·반복성 등에서 생기는 불확실성과 함께 해석한다.\n\n## 핵심 설명\n\n- 통계적 평가와 다른 정보에 의한 평가를 구분해 성분을 기록한다.\n- 여러 입력으로 계산한 결과는 입력 불확실성이 전파된다.\n\n## 예시와 적용\n\n두께 측정에 장비 교정과 반복 측정 변동을 함께 반영한다.\n\n## 적용 조건과 쟁점\n\n측정 불확실성은 확인된 오류를 수정하지 않아도 된다는 뜻이 아니다.\n\n## 주요 개념\n\n측정 불확실성 · 교정 · 오차 전파\n\n## 함께 읽기\n\n[분산·표준편차·사분위 범위](./dispersion.md) · [신뢰구간과 추정의 불확실성](./confidence-interval.md)\n\n## 참고 자료\n\n- [NIST: Uncertainty Analysis](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc5.htm) — 2.5: uncertainty components and propagation\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "control-charts",
+      "title": "관리도·공정 안정성·재현 가능한 검토",
+      "markdown": "---\ntitle: \"관리도·공정 안정성·재현 가능한 검토\"\ndomain: \"statistics_scientific_thinking\"\nconcepts: [\"관리도\",\"관리 한계\",\"재현성\"]\nkeywords: [\"관리도·공정 안정성·재현 가능한 검토\",\"관리도\",\"관리 한계\",\"재현성\"]\nsources: [\"NIST: Control Charts\",\"SEP: Scientific Method\"]\n---\n\n# 관리도·공정 안정성·재현 가능한 검토\n\n## 개요\n\n관리도는 공정의 시간적 변동을 살피며, 검토 과정은 자료와 방법을 재현 가능하게 남긴다.\n\n## 핵심 설명\n\n- 관리 한계와 고객 규격 한계는 목적과 계산 근거가 다르다.\n- 수집 조건·분석 코드·제외 기준을 기록해야 결과를 다시 검토할 수 있다.\n\n## 예시와 적용\n\n수율 변화 탐지와 제품 규격 적합 판정을 별도 지표로 관리한다.\n\n## 적용 조건과 쟁점\n\n통계적 안정성이 곧 제품 적합성이나 설명의 진실성을 뜻하지 않는다.\n\n## 주요 개념\n\n관리도 · 관리 한계 · 재현성\n\n## 함께 읽기\n\n[이항분포와 불량 개수](./binomial-distribution.md) · [자기상관과 시간 순서](./autocorrelation.md)\n\n## 참고 자료\n\n- [NIST: Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc3.htm) — 6.3: process monitoring\n- [SEP: Scientific Method](https://plato.stanford.edu/entries/scientific-method/) — 가설, 증거, 방법의 다양성과 과학적 실천\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    }
+  ]
+}

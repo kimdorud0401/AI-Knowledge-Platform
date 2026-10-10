@@ -14,6 +14,7 @@
 | 2026-09-25 설계·구현 검수와 재현된 결함 | [프로젝트 설계·구현 검수](PROJECT_AUDIT_2026_09_25.md) |
 | 외부 Agent 검색 연결 | [Agent 연결](AGENT_INTEGRATION.md) |
 | AI 생성과 JSON 문서 팩 일괄 등록 | [AI 문서 팩](DOCUMENT_PACKS.md) |
+| 기본 참고 자료 7개 팩·180편·출처·온톨로지 | [기본 참고 자료 안내](wiki/REFERENCE_PACKS.md) |
 | 기존 Codex 로그인으로 Luna/high 사용 | [Codex Luna 연결](CODEX_LUNA.md) |
 | 온톨로지와 검색 경로 | [온톨로지와 검색](ONTOLOGY_AND_SEARCH.md) |
 | 온톨로지 평가 결함·개선 순서·완료 기준 | [온톨로지 기능 개선 계획](ONTOLOGY_IMPROVEMENT_PLAN.md) |

@@ -1,0 +1,60 @@
+{
+  "format": "document-pack@1",
+  "name": "지식 분류·출처 관리 Wiki (10편)",
+  "mode": "import",
+  "collection_id": "col_knowledge_organization",
+  "category_id": "cat_knowledge_organization",
+  "security_label": "public",
+  "documents": [
+    {
+      "key": "entities-concepts",
+      "title": "개체·개념·식별자",
+      "markdown": "---\ntitle: \"개체·개념·식별자\"\ndomain: \"knowledge_organization\"\nconcepts: [\"개체\",\"개념\",\"식별자\"]\nkeywords: [\"개체·개념·식별자\",\"개체\",\"개념\",\"식별자\"]\nsources: [\"W3C: RDF 1.1 Concepts, 2014\"]\n---\n\n# 개체·개념·식별자\n\n## 개요\n\n개체는 특정 대상이고 개념은 대상을 분류하거나 논의하는 의미 단위다.\n\n## 핵심 설명\n\n- 표시 이름이 같아도 식별자가 다르면 서로 다른 대상을 나타낼 수 있다.\n- RDF는 주어·술어·목적어의 트리플로 진술을 표현한다.\n\n## 예시와 적용\n\n서울이라는 지명과 서울 소재 기관을 별도 ID로 관리한다.\n\n## 적용 조건과 쟁점\n\n이름 일치만으로 서로 다른 자료의 개체를 합치지 않는다.\n\n## 주요 개념\n\n개체 · 개념 · 식별자\n\n## 함께 읽기\n\n[분류체계와 온톨로지](./classification-ontology.md) · [데이터 카탈로그와 서지 메타데이터](./data-catalog.md)\n\n## 참고 자료\n\n- [W3C: RDF 1.1 Concepts, 2014](https://www.w3.org/TR/rdf11-concepts/) — 3–5: graphs, IRIs, literals and triples\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "classification-ontology",
+      "title": "분류체계와 온톨로지",
+      "markdown": "---\ntitle: \"분류체계와 온톨로지\"\ndomain: \"knowledge_organization\"\nconcepts: [\"분류체계\",\"온톨로지\",\"클래스\"]\nkeywords: [\"분류체계와 온톨로지\",\"분류체계\",\"온톨로지\",\"클래스\"]\nsources: [\"W3C: SKOS Reference, 2009\",\"W3C: OWL 2 Primer, 2012\"]\n---\n\n# 분류체계와 온톨로지\n\n## 개요\n\n분류체계는 개념을 조직하고 온톨로지는 대상·속성·관계의 의미와 규칙을 표현한다.\n\n## 핵심 설명\n\n- SKOS는 용어집과 주제어 같은 개념 체계를 표현하는 데 쓰인다.\n- OWL의 클래스와 개체 구분은 SKOS 개념의 상하위 연결과 동일하지 않다.\n\n## 예시와 적용\n\n자료 분류의 철학 아래 윤리를 두고, 특정 저작과 저자의 관계는 따로 정의한다.\n\n## 적용 조건과 쟁점\n\n현재 플랫폼 JSON 스키마를 OWL 추론기와 동일한 기능으로 소개하지 않는다.\n\n## 주요 개념\n\n분류체계 · 온톨로지 · 클래스\n\n## 함께 읽기\n\n[대표 명칭·동의어·다국어 표기](./labels.md) · [스키마 검증과 사실 검증](./validation.md)\n\n## 참고 자료\n\n- [W3C: SKOS Reference, 2009](https://www.w3.org/TR/skos-reference/) — 4–8: concept schemes, labels and semantic relations\n- [W3C: OWL 2 Primer, 2012](https://www.w3.org/TR/owl2-primer/) — Classes, individuals, properties and open-world semantics\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "labels",
+      "title": "대표 명칭·동의어·다국어 표기",
+      "markdown": "---\ntitle: \"대표 명칭·동의어·다국어 표기\"\ndomain: \"knowledge_organization\"\nconcepts: [\"대표 명칭\",\"동의어\",\"다국어 표기\"]\nkeywords: [\"대표 명칭·동의어·다국어 표기\",\"대표 명칭\",\"동의어\",\"다국어 표기\"]\nsources: [\"W3C: SKOS Reference, 2009\"]\n---\n\n# 대표 명칭·동의어·다국어 표기\n\n## 개요\n\n명칭은 식별자와 분리해 언어와 검색 표현을 관리한다.\n\n## 핵심 설명\n\n- SKOS는 선호·대안·숨김 명칭을 구분한다.\n- 동의어 연결은 다른 개념을 무조건 같은 대상으로 합치는 작업이 아니다.\n\n## 예시와 적용\n\n운영체제·OS·operating system을 같은 개념의 검색 표현으로 둔다.\n\n## 적용 조건과 쟁점\n\n동음이의어와 시대별 의미 변화를 확인한다.\n\n## 주요 개념\n\n대표 명칭 · 동의어 · 다국어 표기\n\n## 함께 읽기\n\n[개체·개념·식별자](./entities-concepts.md) · [상하위·관련·동일성 관계](./semantic-relations.md)\n\n## 참고 자료\n\n- [W3C: SKOS Reference, 2009](https://www.w3.org/TR/skos-reference/) — 4–8: concept schemes, labels and semantic relations\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "semantic-relations",
+      "title": "상하위·관련·동일성 관계",
+      "markdown": "---\ntitle: \"상하위·관련·동일성 관계\"\ndomain: \"knowledge_organization\"\nconcepts: [\"상하위 관계\",\"관련 관계\",\"동일성\"]\nkeywords: [\"상하위·관련·동일성 관계\",\"상하위 관계\",\"관련 관계\",\"동일성\"]\nsources: [\"W3C: SKOS Reference, 2009\"]\n---\n\n# 상하위·관련·동일성 관계\n\n## 개요\n\n관계의 이름과 방향은 그래프에서 무엇을 주장하는지 결정한다.\n\n## 핵심 설명\n\n- SKOS의 broader·narrower는 계층, related는 연관을 표현한다.\n- 다른 체계의 매핑은 정확 일치·근접 일치 등 강도를 구분한다.\n\n## 예시와 적용\n\n통계의 하위 주제와 통계에 관련된 공정 관리를 다른 관계로 연결한다.\n\n## 적용 조건과 쟁점\n\n상위·하위, 부분·전체, 영향·의존 관계를 혼용하지 않는다.\n\n## 주요 개념\n\n상하위 관계 · 관련 관계 · 동일성\n\n## 함께 읽기\n\n[분류체계와 온톨로지](./classification-ontology.md) · [그래프 질의와 관계 경로](./graph-query.md)\n\n## 참고 자료\n\n- [W3C: SKOS Reference, 2009](https://www.w3.org/TR/skos-reference/) — 4–8: concept schemes, labels and semantic relations\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "provenance",
+      "title": "출처 계보와 생성 활동",
+      "markdown": "---\ntitle: \"출처 계보와 생성 활동\"\ndomain: \"knowledge_organization\"\nconcepts: [\"출처 계보\",\"생성 활동\",\"책임 주체\"]\nkeywords: [\"출처 계보와 생성 활동\",\"출처 계보\",\"생성 활동\",\"책임 주체\"]\nsources: [\"W3C: PROV-O, 2013\"]\n---\n\n# 출처 계보와 생성 활동\n\n## 개요\n\n출처 계보는 자료가 무엇을 바탕으로 누가 어떤 활동을 거쳐 만들어졌는지 기록한다.\n\n## 핵심 설명\n\n- PROV는 자료인 Entity, 과정인 Activity, 책임 주체인 Agent를 구분한다.\n- 활동·생성·사용·귀속 관계를 통해 변환 과정을 추적한다.\n\n## 예시와 적용\n\n매뉴얼에서 발췌한 자료와 이를 요약한 Wiki의 생성 과정을 따로 기록한다.\n\n## 적용 조건과 쟁점\n\n계보 기록이 원자료의 진실성이나 모든 변경의 정당성을 보증하지 않는다.\n\n## 주요 개념\n\n출처 계보 · 생성 활동 · 책임 주체\n\n## 함께 읽기\n\n[원자료·요약·파생 자료](./derived-material.md) · [버전·수정·유효 시점](./versions.md)\n\n## 참고 자료\n\n- [W3C: PROV-O, 2013](https://www.w3.org/TR/prov-o/) — 3: Entity, Activity, Agent and qualified relations\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "derived-material",
+      "title": "원자료·요약·파생 자료",
+      "markdown": "---\ntitle: \"원자료·요약·파생 자료\"\ndomain: \"knowledge_organization\"\nconcepts: [\"원자료\",\"파생 자료\",\"독립 근거\"]\nkeywords: [\"원자료·요약·파생 자료\",\"원자료\",\"파생 자료\",\"독립 근거\"]\nsources: [\"W3C: PROV-DM, 2013\"]\n---\n\n# 원자료·요약·파생 자료\n\n## 개요\n\n파생 자료는 기존 자료를 이용해 새로 만든 결과이며 원래 근거와 구분해야 한다.\n\n## 핵심 설명\n\n- 변환·요약·수정 결과에는 원래 자료와 활동의 연결을 남긴다.\n- 같은 원문에서 만든 요약 여러 개는 독립적인 증거 여러 개가 아니다.\n\n## 예시와 적용\n\n모델이 작성한 두 요약이 같은 매뉴얼을 사용했다면 근거 계보는 하나로 이어진다.\n\n## 적용 조건과 쟁점\n\n파생 문서를 다시 독립 사실 근거로 세어 순환 검증을 만들지 않는다.\n\n## 주요 개념\n\n원자료 · 파생 자료 · 독립 근거\n\n## 함께 읽기\n\n[출처 계보와 생성 활동](./provenance.md) · [데이터 카탈로그와 서지 메타데이터](./data-catalog.md)\n\n## 참고 자료\n\n- [W3C: PROV-DM, 2013](https://www.w3.org/TR/prov-dm/) — 5: derivation, revision, attribution and generation\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "versions",
+      "title": "버전·수정·유효 시점",
+      "markdown": "---\ntitle: \"버전·수정·유효 시점\"\ndomain: \"knowledge_organization\"\nconcepts: [\"버전\",\"수정 이력\",\"유효 시점\"]\nkeywords: [\"버전·수정·유효 시점\",\"버전\",\"수정 이력\",\"유효 시점\"]\nsources: [\"W3C: PROV-DM, 2013\",\"DCMI: Metadata Terms\"]\n---\n\n# 버전·수정·유효 시점\n\n## 개요\n\n버전 관리는 자료와 정의의 변경을 식별하고 특정 시점의 내용을 재현하게 한다.\n\n## 핵심 설명\n\n- 수정된 자료는 이전 자료와의 관계를 보존한다.\n- 작성일·수정일·업무 적용일은 서로 다른 시간 정보다.\n\n## 예시와 적용\n\n폐기된 매뉴얼의 명령을 현재 운영 절차에 적용하지 않도록 판본을 표시한다.\n\n## 적용 조건과 쟁점\n\n최신 버전이 모든 환경에 적용되는 판본은 아니다.\n\n## 주요 개념\n\n버전 · 수정 이력 · 유효 시점\n\n## 함께 읽기\n\n[출처 계보와 생성 활동](./provenance.md) · [데이터 카탈로그와 서지 메타데이터](./data-catalog.md)\n\n## 참고 자료\n\n- [W3C: PROV-DM, 2013](https://www.w3.org/TR/prov-dm/) — 5: derivation, revision, attribution and generation\n- [DCMI: Metadata Terms](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/) — Identifier, source, created, modified, rights and provenance\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "validation",
+      "title": "스키마 검증과 사실 검증",
+      "markdown": "---\ntitle: \"스키마 검증과 사실 검증\"\ndomain: \"knowledge_organization\"\nconcepts: [\"스키마 검증\",\"제약\",\"사실 검증\"]\nkeywords: [\"스키마 검증과 사실 검증\",\"스키마 검증\",\"제약\",\"사실 검증\"]\nsources: [\"W3C: SHACL, 2017\"]\n---\n\n# 스키마 검증과 사실 검증\n\n## 개요\n\n스키마 검증은 자료가 정의된 구조와 제약을 만족하는지 확인한다.\n\n## 핵심 설명\n\n- SHACL은 대상 노드와 속성의 자료형·개수·값 조건 등을 검증한다.\n- 형식이 유효해도 진술의 사실 여부는 별도의 출처 검토가 필요하다.\n\n## 예시와 적용\n\n연도 필드가 정수인지 검사한 뒤 실제 연도가 맞는지 사료로 확인한다.\n\n## 적용 조건과 쟁점\n\nSHACL 개념을 참고하며 현재 플랫폼의 JSON Schema 검사 범위를 명시한다.\n\n## 주요 개념\n\n스키마 검증 · 제약 · 사실 검증\n\n## 함께 읽기\n\n[분류체계와 온톨로지](./classification-ontology.md) · [원자료·요약·파생 자료](./derived-material.md)\n\n## 참고 자료\n\n- [W3C: SHACL, 2017](https://www.w3.org/TR/shacl/) — Shapes, constraints and validation results\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "graph-query",
+      "title": "그래프 질의와 관계 경로",
+      "markdown": "---\ntitle: \"그래프 질의와 관계 경로\"\ndomain: \"knowledge_organization\"\nconcepts: [\"그래프 질의\",\"트리플 패턴\",\"관계 경로\"]\nkeywords: [\"그래프 질의와 관계 경로\",\"그래프 질의\",\"트리플 패턴\",\"관계 경로\"]\nsources: [\"W3C: SPARQL 1.1 Query, 2013\"]\n---\n\n# 그래프 질의와 관계 경로\n\n## 개요\n\n그래프 질의는 대상과 관계 패턴에 맞는 연결을 찾는다.\n\n## 핵심 설명\n\n- SPARQL의 기본 패턴은 여러 트리플 조건을 조합한다.\n- 경로 탐색 결과는 관계의 방향과 필터에 따라 달라진다.\n\n## 예시와 적용\n\n특정 문서가 설명하는 개념과 그 출처를 연속해서 찾는다.\n\n## 적용 조건과 쟁점\n\n경로가 존재한다는 사실과 원인·장애 전파의 확인을 구분한다.\n\n## 주요 개념\n\n그래프 질의 · 트리플 패턴 · 관계 경로\n\n## 함께 읽기\n\n[상하위·관련·동일성 관계](./semantic-relations.md) · [개체·개념·식별자](./entities-concepts.md)\n\n## 참고 자료\n\n- [W3C: SPARQL 1.1 Query, 2013](https://www.w3.org/TR/sparql11-query/) — Graph patterns and query forms\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "data-catalog",
+      "title": "데이터 카탈로그와 서지 메타데이터",
+      "markdown": "---\ntitle: \"데이터 카탈로그와 서지 메타데이터\"\ndomain: \"knowledge_organization\"\nconcepts: [\"데이터 카탈로그\",\"서지 메타데이터\",\"배포 형태\"]\nkeywords: [\"데이터 카탈로그와 서지 메타데이터\",\"데이터 카탈로그\",\"서지 메타데이터\",\"배포 형태\"]\nsources: [\"W3C: DCAT 3, 2024\",\"DCMI: Metadata Terms\"]\n---\n\n# 데이터 카탈로그와 서지 메타데이터\n\n## 개요\n\n카탈로그는 자료의 내용·접근 방법·판본·권리 정보를 찾아볼 수 있게 정리한다.\n\n## 핵심 설명\n\n- DCAT는 데이터셋과 배포 형태·접근 서비스를 구분한다.\n- 서지 정보에는 제목·주체·출처·시점·이용 조건을 함께 남긴다.\n\n## 예시와 적용\n\n동일한 데이터셋의 CSV 배포와 API 접근을 별도 항목으로 기록한다.\n\n## 적용 조건과 쟁점\n\n다운로드 링크의 존재를 재배포나 모델 학습 허가로 해석하지 않는다.\n\n## 주요 개념\n\n데이터 카탈로그 · 서지 메타데이터 · 배포 형태\n\n## 함께 읽기\n\n[출처 계보와 생성 활동](./provenance.md) · [버전·수정·유효 시점](./versions.md)\n\n## 참고 자료\n\n- [W3C: DCAT 3, 2024](https://www.w3.org/TR/vocab-dcat-3/) — Dataset, distribution, access service and versioning\n- [DCMI: Metadata Terms](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/) — Identifier, source, created, modified, rights and provenance\n\n조사일: 2026-10-10. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    }
+  ]
+}

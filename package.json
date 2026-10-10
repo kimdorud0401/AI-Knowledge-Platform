@@ -31,6 +31,7 @@
     "bundle:verify": "node scripts/offline-bundle.mjs verify",
     "seed": "tsx src/server/seed.ts",
     "pack:ancient-philosophy": "node scripts/build-ancient-philosophy-pack.mjs",
+    "pack:references": "tsx scripts/build-reference-packs.ts",
     "knowledge:sync": "node --env-file-if-exists=.env --env-file-if-exists=.env.codex --import tsx scripts/sync-knowledge.ts"
   },
   "dependencies": {

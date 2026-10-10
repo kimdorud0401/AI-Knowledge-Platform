@@ -5,7 +5,7 @@ import './fact-verifier-settings.css';
 
 const reasonNames: Record<string, string> = {
   EVIDENCE_UNAVAILABLE: '근거를 찾을 수 없거나 접근할 수 없습니다.', SOURCE_VERSION_CHANGED: '제안 이후 원문 버전이나 해시가 바뀌었습니다.',
-  QUOTE_NOT_IN_SOURCE: '인용문이 원문과 일치하지 않습니다.', INCOMPLETE_QUOTE_CONTEXT: '주변 맥락이 빠진 인용입니다.', SEMANTIC_REVIEW_REQUIRED: '재서술한 의미를 추가로 검토해야 합니다.',
+  QUOTE_NOT_IN_SOURCE: '인용문이 원문과 일치하지 않습니다.', INCOMPLETE_QUOTE_CONTEXT: '주변 맥락이 빠진 인용입니다.', SEMANTIC_REVIEW_REQUIRED: '원문의 제목·주변 문맥과 주장 사이의 의미를 추가로 검토해야 합니다. 의미 검증기가 없으면 보류됩니다.',
   NUMBER_DATE_OR_UNIT_MISMATCH: '숫자·날짜·단위가 원문과 다릅니다.', NEGATION_MISMATCH: '긍정·부정 표현이 원문과 다릅니다.',
   QUALIFIED_OR_AMBIGUOUS_SOURCE: '가정·예시·불확실한 표현을 포함한 원문입니다.', DERIVED_OR_CIRCULAR_SOURCE: 'AI 생성·파생 자료를 원문 근거로 사용할 수 없습니다.',
   SOURCE_NOT_VERIFIED: '출처와 작성 주체를 먼저 검토해야 합니다.', SOURCE_TIME_MISMATCH: '주장의 기준 시점과 근거의 유효 기간이 다릅니다.',
@@ -50,6 +50,8 @@ const reasonNames: Record<string, string> = {
   ENTITY_TARGET_UNAVAILABLE:'기존 개체의 등록 근거를 조회할 수 없습니다.',
   ENTITY_REGISTRATION_UNAVAILABLE:'개체 등록을 완료하지 못했습니다. 원문과 등록 상태를 확인하세요.',
   AUTO_IDENTITY_REVIEW_REQUIRED:'이전 자동 추출 관계의 대상 식별을 다시 검사해야 합니다.',
+  RELATION_CONTEXT_REVIEW_REQUIRED:'이전에 반영된 관계의 원문 문맥을 다시 검토해야 합니다. 검토 전에는 확정 관계로 사용하지 않습니다.',
+  SOURCE_CONTEXT_CHANGED:'원문의 제목이나 문맥이 변경되어 기존 검증을 다시 확인해야 합니다.',
   STRUCTURED_MEANING_MISMATCH: '관계의 방향·대상·값이 근거 문장과 일치하지 않습니다.', STRUCTURED_ONTOLOGY_INVALID: '현재 온톨로지의 속성·관계 조건과 맞지 않습니다.',
   STRUCTURED_FACT_EXISTS: '동일한 사실이 있습니다. 현재 항목의 변경으로 다시 제안하세요.', STRUCTURED_FACT_CONFLICT: '현재 사실과 값이 다릅니다. 양쪽 근거를 검토해야 합니다.',
   STRUCTURED_CONTEXT_CHANGED: '검증 중 대상 항목이나 문장 대응 규칙·온톨로지가 변경되었습니다.', STRUCTURED_TARGET_IDENTITY_CHANGED: '기존 항목의 주체나 서술어를 바꿀 수 없습니다. 별도 사실로 제안하세요.',

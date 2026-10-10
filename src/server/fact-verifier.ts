@@ -5,6 +5,7 @@ import { nowIso, sha256 } from './id.js';
 import { provenanceRevision } from './source-provenance.js';
 import { evidenceVisible } from './knowledge-visibility.js';
 import {factConflictReference, type FactConflictReference} from './fact-conflicts.js';
+import {RELATION_CONTEXT_POLICY, relationContextIndependent} from './relation-context.js';
 import {recheckSemanticVerification, verifySemantics, type FactVerificationOptions, type SemanticContext, type SemanticPassage, type SemanticReceipt} from './semantic-fact-verifier.js';
 
 type Row = Record<string, any>;
@@ -19,7 +20,8 @@ export interface ClaimCheck { claim_id: string; supported: boolean; reasons: str
 export interface FactVerification {
   rule_version: string; passed: boolean; method: string; checked_at: string; as_of: string;
   claims: ClaimCheck[]; sources: Array<{ evidence_id: string; document_id: string; version_id: string; version: number;
-    content_hash: string; normalized_hash: string; provenance_revision: string; origin_group: string }>;
+    content_hash: string; normalized_hash: string; title_hash?: string; provenance_revision: string; origin_group: string }>;
+  context_policy?: string;
   conflict_scan_complete: boolean;
   semantic?: SemanticReceipt;
   verifier_policy?: {mode: string; revision: number; adapter: string; model_id: string | null};
@@ -78,14 +80,14 @@ export function parseProposedClaims(value: unknown): ProposedClaim[] {
  * ambiguous passages are held for semantic review; valid IDs alone never pass.
  * This proves source consistency under the recorded trust policy, not universal truth.
  */
-function inspectProposedClaims(scope: EffectiveScope, claims: ProposedClaim[], asOfValue?: string): {verification: FactVerification; context: () => SemanticContext} {
+function inspectProposedClaims(scope: EffectiveScope, claims: ProposedClaim[], asOfValue?: string, options: FactVerificationOptions = {}): {verification: FactVerification; context: () => SemanticContext} {
   const db = getDb();
   if (asOfValue !== undefined && !Number.isFinite(Date.parse(asOfValue))) throw new FactVerificationError('INVALID_AS_OF', '검증 시점을 확인하세요.');
   const asOf = asOfValue === undefined ? nowIso() : new Date(asOfValue).toISOString();
   if (asOf > nowIso()) throw new FactVerificationError('INVALID_AS_OF', '미래 시점의 사실은 자동 검증할 수 없습니다.');
   const acl = AuthorizationService.documentPushdown(scope, 'd');
   const corpus = db.prepare(`SELECT e.id AS evidence_id, e.quote, e.security_label AS evidence_label, f.content, f.heading, f.security_label AS fragment_label,
-      v.id AS version_id, v.version, v.content_hash, d.id AS document_id,
+      v.id AS version_id, v.version, v.content_hash, d.id AS document_id, d.title,
       p.trust_level, p.content_origin, p.derived_from_json, p.source_class, p.origin_group, p.published_at, p.valid_from, p.valid_to
     FROM evidence e JOIN documents d ON d.id = e.document_id AND d.tenant_id = e.tenant_id
     JOIN fragments f ON f.id = e.fragment_id AND f.tenant_id = e.tenant_id
@@ -118,6 +120,9 @@ function inspectProposedClaims(scope: EffectiveScope, claims: ProposedClaim[], a
       if (!normalize(row.content).includes(normalize(anchor.quote)) || !normalize(row.normalized_content).includes(normalize(anchor.quote))) reasons.add('QUOTE_NOT_IN_SOURCE');
       // Require the complete fragment: omitted surrounding denial/qualification must not alter meaning.
       if (normalize(anchor.quote) !== normalize(row.content)) reasons.add('INCOMPLETE_QUOTE_CONTEXT');
+      if (options.relationTemplate && !relationContextIndependent(scope.tenantId, row.version_id, row.normalized_content, row.title, claim.text, options.relationTemplate)) {
+        reasons.add('SEMANTIC_REVIEW_REQUIRED');
+      }
       if (!sourceSentences(row).includes(claimKey)) {
         reasons.add('SEMANTIC_REVIEW_REQUIRED');
         if (numbers(claim.text).some((number) => !numbers(row.content).includes(number))) reasons.add('NUMBER_DATE_OR_UNIT_MISMATCH');
@@ -130,7 +135,7 @@ function inspectProposedClaims(scope: EffectiveScope, claims: ProposedClaim[], a
       const provenance = db.prepare('SELECT * FROM source_provenance WHERE version_id = ? AND tenant_id = ?').get(row.version_id, scope.tenantId) as Row | undefined;
       if (!provenance || provenance.original_hash !== row.content_hash) reasons.add('SOURCE_PROVENANCE_MISSING');
       else sources.push({ evidence_id: anchor.evidence_id, document_id: row.document_id, version_id: row.version_id, version: row.version,
-        content_hash: row.content_hash, normalized_hash: sha256(row.normalized_content), provenance_revision: provenanceRevision(provenance), origin_group: row.origin_group });
+        content_hash: row.content_hash, normalized_hash: sha256(row.normalized_content), ...(options.relationTemplate ? {title_hash: sha256(row.title)} : {}), provenance_revision: provenanceRevision(provenance), origin_group: row.origin_group });
       supportedSources.push(row);
     }
     const independent = new Set(supportedSources.map((row) => row.origin_group));
@@ -149,7 +154,8 @@ function inspectProposedClaims(scope: EffectiveScope, claims: ProposedClaim[], a
       ...(conflicts.length ? {conflicts, conflicts_truncated: conflictsTruncated} : {}) };
   });
   const verification: FactVerification = { rule_version: 'fact-gate@1.0.0', method: 'extractive_evidence_consistency', passed: checks.every((check) => check.supported),
-    checked_at: nowIso(), as_of: asOf, claims: checks, sources: [...new Map(sources.map((source) => [source.evidence_id, source])).values()], conflict_scan_complete: complete };
+    checked_at: nowIso(), as_of: asOf, claims: checks, sources: [...new Map(sources.map((source) => [source.evidence_id, source])).values()], conflict_scan_complete: complete,
+    ...(options.relationTemplate ? {context_policy: RELATION_CONTEXT_POLICY} : {}) };
   const context = (): SemanticContext => {
     const proofIds = new Set(claims.flatMap(claim => claim.evidence.map(anchor => anchor.evidence_id)));
     const proofRows = visible.filter(row => proofIds.has(row.evidence_id));
@@ -170,7 +176,7 @@ function inspectProposedClaims(scope: EffectiveScope, claims: ProposedClaim[], a
       && !JSON.parse(row.derived_from_json || '[]').length && !proofIds.has(row.evidence_id));
     const documents = proofVersions.map(versionId => {
       const row = proofRows.find(item => item.version_id === versionId)!;
-      return {id: row.document_id, version: row.version as number, text: originals.get(versionId) || ''};
+      return {id: row.document_id, version: row.version as number, title: row.title as string, text: originals.get(versionId) || ''};
     });
     const evidence = proofRows.map(passage), scan = candidates.map(passage);
     const fingerprint = sha256(JSON.stringify({scope: [scope.tenantId, scope.principalId, scope.pushdown, scope.aclFingerprint, scope.policyVersions, scope.aclPrincipalId],
@@ -182,20 +188,20 @@ function inspectProposedClaims(scope: EffectiveScope, claims: ProposedClaim[], a
   return {verification, context};
 }
 
-export function verifyProposedClaims(scope: EffectiveScope, claims: ProposedClaim[], asOf?: string): FactVerification {
-  return inspectProposedClaims(scope, claims, asOf).verification;
+export function verifyProposedClaims(scope: EffectiveScope, claims: ProposedClaim[], asOf?: string, options: FactVerificationOptions = {}): FactVerification {
+  return inspectProposedClaims(scope, claims, asOf, options).verification;
 }
 
 export const factVerifier = {
   verify: async (scope: EffectiveScope, claims: ProposedClaim[], asOf?: string, options: FactVerificationOptions = {}): Promise<FactVerification> => {
-    const initial = inspectProposedClaims(scope, claims, asOf);
-    return verifySemantics(scope, claims, initial.verification, () => inspectProposedClaims(scope, claims, asOf).context(), options);
+    const initial = inspectProposedClaims(scope, claims, asOf, options);
+    return verifySemantics(scope, claims, initial.verification, () => inspectProposedClaims(scope, claims, asOf, options).context(), options);
   },
 };
 
 /** Re-run hard checks and bind any semantic verdict to the same inputs and model under the write transaction. */
-export function recheckFactVerification(scope: EffectiveScope, claims: ProposedClaim[], previous: FactVerification, asOf?: string): FactVerification {
-  const current = inspectProposedClaims(scope, claims, asOf);
+export function recheckFactVerification(scope: EffectiveScope, claims: ProposedClaim[], previous: FactVerification, asOf?: string, options: FactVerificationOptions = {}): FactVerification {
+  const current = inspectProposedClaims(scope, claims, asOf, options);
   return recheckSemanticVerification(scope, current.verification, previous, current.context);
 }
 

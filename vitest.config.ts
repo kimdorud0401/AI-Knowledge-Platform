@@ -3,7 +3,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-// One fresh database per invocation, shared by the sequential test workers.
+// Seed once per invocation; each test file copies this immutable fixture.
 // Deliberately ignore the application PAIKP_DATA_DIR to protect local user data.
 const testDataDir = process.env.PAIKP_TEST_DATA_DIR
   ? path.resolve(process.env.PAIKP_TEST_DATA_DIR)
@@ -11,16 +11,14 @@ const testDataDir = process.env.PAIKP_TEST_DATA_DIR
 
 export default defineConfig({
   test: {
-    env: { PAIKP_DATA_DIR: testDataDir, PAIKP_AUTH_MODE: 'demo', PAIKP_SEED_DEMO: 'true',
+    env: { PAIKP_DATA_DIR: testDataDir, PAIKP_TEST_SEED_DIR: testDataDir, PAIKP_AUTH_MODE: 'demo', PAIKP_SEED_DEMO: 'true',
       PAIKP_MODEL_ADAPTER: 'builtin', PAIKP_CODEX_ENABLED: 'false', PAIKP_OFFLINE: 'true' },
     environment: 'node',
     globalSetup: ['scripts/test-global-setup.ts'],
     setupFiles: ['src/server/test-cleanup.ts'],
     include: ['src/**/*.test.ts', 'eval/**/*.test.ts'],
     testTimeout: 15000,
-    // Server suites intentionally share one SQLite database. Keep files
-    // sequential on a single worker so native connections remain isolated
-    // from concurrent connector cycles and test databases stay deterministic.
+    // Keep resource use bounded; file fixtures no longer inherit earlier writes.
     fileParallelism: false,
     // Isolate native SQLite connections in separate processes. Reusing a
     // thread across module resets can abort Node on Windows during cleanup.

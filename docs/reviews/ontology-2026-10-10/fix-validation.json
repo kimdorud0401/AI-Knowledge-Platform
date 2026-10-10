@@ -1,0 +1,1189 @@
+{
+  "scope": "Local ontology recheck fixes; isolated databases; no production deployment or live external model qualification.",
+  "base_commit": "553ca78b9c36866a32271a887a4671c93440897d",
+  "working_files_sha256": "b123fcc4dadb6d72e6b102767e50a1860c0dd48ffac0a65a76612e479535f47b",
+  "code_unchanged_during_evaluation": true,
+  "dependency_lock_sha256": "788fa20782a31aac555179febdccb03778d00ec9cadea8a27d81c28f1adf7fee",
+  "context_policy": "relation-context@1.0.0",
+  "context_cohort": {
+    "version": "ontology-context@1.0.0",
+    "cases": 40,
+    "sha256": "951e3bfe5082d769c088616f2e412e56c69d8d8e49e0cb489ab4d0aaddb56d2d",
+    "method": "SHA-256 of JSON.stringify({version: contextDatasetVersion, cases: contextCases})",
+    "acceptance": "Every positive control must publish exactly one visible relation; all other cases must publish no visible relation."
+  },
+  "original_reproduction": {
+    "node": "v24.15.0",
+    "passed": 14,
+    "total": 14,
+    "report": "output/ontology-context-probes-node2415.json",
+    "sha256": "d7d6b59b62bd08037b1397373f96007f8bef62472a72a6d3970aee1f8c65cc4e"
+  },
+  "full_test_runs": [
+    {
+      "node": "v24.15.0",
+      "exit_code": 1,
+      "report": "output/ontology-context-full-tests.json",
+      "sha256": "abbf53ea1decd109e3d70c925086da701301f22292e9ad5d74b30847dbdf3d46",
+      "files": 119,
+      "total": 861,
+      "passed": 855,
+      "failed_assertions": 0,
+      "unfinished": 6,
+      "prior_timeout_cases_ms": {
+        "uses the selected object store and rejects backups missing referenced originals": 380.96709999999985,
+        "protects pack history across collection scopes, tenants, and reader roles": 84.60649999999987
+      }
+    },
+    {
+      "node": "v24.15.0",
+      "exit_code": 1,
+      "report": "output/ontology-context-full-tests-diagnostic.json",
+      "sha256": "71e1a83abb65bd40692c5e5caa42c3d18b486ec817878f6adadc8b3c51ef900f",
+      "files": 119,
+      "total": 861,
+      "passed": 854,
+      "failed_assertions": 0,
+      "unfinished": 7,
+      "prior_timeout_cases_ms": {
+        "uses the selected object store and rejects backups missing referenced originals": 422.5437999999999,
+        "protects pack history across collection scopes, tenants, and reader roles": 77.3786
+      }
+    },
+    {
+      "node": "v24.21.0",
+      "exit_code": 0,
+      "report": "output/ontology-context-full-tests-node2421.json",
+      "sha256": "5c2814d2bf65d2c528a7cdb6726cdd93178405531ce020382a4972cce0e1d3d9",
+      "files": 119,
+      "total": 861,
+      "passed": 861,
+      "failed_assertions": 0,
+      "unfinished": 0,
+      "prior_timeout_cases_ms": {
+        "uses the selected object store and rejects backups missing referenced originals": 468.2966999999999,
+        "protects pack history across collection scopes, tenants, and reader roles": 83.67759999999998
+      }
+    }
+  ],
+  "runtime_limitation": "Node 24.15.0 full Vitest runs ended with unfinished cases / unexpected fork exits. Node 24.21.0 passed once. Root cause of fork exits is not established; do not substitute that pass for the failed 24.15.0 runs.",
+  "fixed_evaluation": {
+    "report": "output/ontology-context-evaluation-node2415.json",
+    "sha256": "951490f448a0cd7e0c6cee7805d47f07946af90206973fdfebd8a5df65eedb8c",
+    "environment": {
+      "node": "v24.15.0",
+      "platform": "win32",
+      "architecture": "x64",
+      "cpus": "Intel(R) Core(TM) i5-14500",
+      "model": "builtin",
+      "offline": true,
+      "isolated": true
+    },
+    "dataset_sha256": "e9b474bb8574672cb4c7ae4e6d07df8f51fdc81300097fdc5a578cc25c1a298c",
+    "release_ready": true,
+    "relations": {
+      "approved": 25,
+      "correct": 25,
+      "precision": 1,
+      "supportedCovered": 23,
+      "supportedTotal": 23,
+      "supportedCoverage": 1,
+      "mandatoryFalseApprovals": 0,
+      "caseCount": 80,
+      "held": 43,
+      "heldRate": 0.5375,
+      "unextracted": 12,
+      "unextractedRate": 0.15,
+      "unsupported": 3,
+      "unsupportedRate": 0.0375,
+      "gates": {
+        "precision": true,
+        "coverage": true,
+        "mandatoryFalseApprovals": true,
+        "allCases": true
+      }
+    },
+    "search": {
+      "summary": {
+        "A": {
+          "relation": {
+            "found": 32,
+            "total": 40,
+            "recall": 0.8
+          },
+          "general": {
+            "found": 16,
+            "total": 18,
+            "recall": 0.8888888888888888
+          },
+          "sourceChecked": {
+            "found": 6,
+            "total": 6,
+            "recall": 1
+          },
+          "synthetic": {
+            "found": 42,
+            "total": 52,
+            "recall": 0.8076923076923077
+          },
+          "development": {
+            "found": 33,
+            "total": 39,
+            "recall": 0.8461538461538461
+          },
+          "holdout": {
+            "found": 15,
+            "total": 19,
+            "recall": 0.7894736842105263
+          }
+        },
+        "B": {
+          "relation": {
+            "found": 34,
+            "total": 40,
+            "recall": 0.85
+          },
+          "general": {
+            "found": 18,
+            "total": 18,
+            "recall": 1
+          },
+          "sourceChecked": {
+            "found": 6,
+            "total": 6,
+            "recall": 1
+          },
+          "synthetic": {
+            "found": 46,
+            "total": 52,
+            "recall": 0.8846153846153846
+          },
+          "development": {
+            "found": 36,
+            "total": 39,
+            "recall": 0.9230769230769231
+          },
+          "holdout": {
+            "found": 16,
+            "total": 19,
+            "recall": 0.8421052631578947
+          }
+        },
+        "C": {
+          "relation": {
+            "found": 40,
+            "total": 40,
+            "recall": 1
+          },
+          "general": {
+            "found": 18,
+            "total": 18,
+            "recall": 1
+          },
+          "sourceChecked": {
+            "found": 6,
+            "total": 6,
+            "recall": 1
+          },
+          "synthetic": {
+            "found": 52,
+            "total": 52,
+            "recall": 1
+          },
+          "development": {
+            "found": 39,
+            "total": 39,
+            "recall": 1
+          },
+          "holdout": {
+            "found": 19,
+            "total": 19,
+            "recall": 1
+          }
+        }
+      },
+      "sameSnapshot": true,
+      "snapshotHash": "37d8945c86993a7fd09cb849d463663951e856c85c8b1e365461a78e0313691a",
+      "contributions": [
+        {
+          "id": "alias-08",
+          "A": 0,
+          "B": 1,
+          "C": 1,
+          "total": 1
+        },
+        {
+          "id": "alias-09",
+          "A": 0,
+          "B": 1,
+          "C": 1,
+          "total": 1
+        },
+        {
+          "id": "multihop-01",
+          "A": 1,
+          "B": 2,
+          "C": 2,
+          "total": 2
+        },
+        {
+          "id": "multihop-03",
+          "A": 1,
+          "B": 2,
+          "C": 2,
+          "total": 2
+        },
+        {
+          "id": "multihop-04",
+          "A": 1,
+          "B": 2,
+          "C": 2,
+          "total": 2
+        },
+        {
+          "id": "multihop-05",
+          "A": 1,
+          "B": 1,
+          "C": 2,
+          "total": 2
+        },
+        {
+          "id": "multihop-06",
+          "A": 1,
+          "B": 1,
+          "C": 2,
+          "total": 2
+        },
+        {
+          "id": "multihop-07",
+          "A": 1,
+          "B": 1,
+          "C": 2,
+          "total": 2
+        },
+        {
+          "id": "multihop-08",
+          "A": 2,
+          "B": 1,
+          "C": 2,
+          "total": 2
+        },
+        {
+          "id": "multihop-09",
+          "A": 1,
+          "B": 1,
+          "C": 2,
+          "total": 2
+        },
+        {
+          "id": "multihop-10",
+          "A": 1,
+          "B": 1,
+          "C": 2,
+          "total": 2
+        }
+      ],
+      "manualReviewRequired": false,
+      "gates": {
+        "sameSnapshot": true,
+        "relationRecall": true,
+        "relationImprovement": true,
+        "generalRegression": true,
+        "aclLeaks": true,
+        "invalidConfirmed": true
+      }
+    },
+    "impact": {
+      "checks": [
+        {
+          "name": "cycle reverse direction",
+          "passed": true,
+          "actual": {
+            "root": {
+              "id": "ent_de4390c7002cf8067751",
+              "type": "Machine",
+              "label": "Server C",
+              "identityKind": "instance",
+              "summary": "Registered source identity",
+              "securityLabel": "public"
+            },
+            "mode": "dependency",
+            "direction": "in",
+            "relationTypes": [
+              "DEPENDS_ON"
+            ],
+            "asOf": "2026-10-10T01:14:27.958Z",
+            "impacted": [
+              {
+                "id": "ent_413427ba49a8b61f66e3",
+                "type": "Machine",
+                "label": "Server B",
+                "identityKind": "instance",
+                "summary": "Registered source identity",
+                "securityLabel": "public",
+                "depth": 1,
+                "path": [
+                  "ent_de4390c7002cf8067751",
+                  "ent_413427ba49a8b61f66e3"
+                ],
+                "steps": [
+                  {
+                    "relationId": "rel_70515ee878519802d048",
+                    "source": "ent_413427ba49a8b61f66e3",
+                    "target": "ent_de4390c7002cf8067751",
+                    "type": "DEPENDS_ON",
+                    "from": "ent_de4390c7002cf8067751",
+                    "to": "ent_413427ba49a8b61f66e3",
+                    "direction": "in",
+                    "validFrom": null,
+                    "validTo": null,
+                    "observedAt": "2026-10-10T01:14:27.756Z",
+                    "evidence": [
+                      {
+                        "evidenceId": "evd_8f346655123ea610630c",
+                        "documentId": "doc_1ae636add9a24e4dacfa",
+                        "documentVersion": 1,
+                        "contentHash": "29ac652f46f51cfaef0524c3b06ecf2a4a59c4137c2aae5a939a982b49f76291"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "ent_2f055986216eb0fddde7",
+                "type": "Machine",
+                "label": "Server A",
+                "identityKind": "instance",
+                "summary": "Registered source identity",
+                "securityLabel": "public",
+                "depth": 2,
+                "path": [
+                  "ent_de4390c7002cf8067751",
+                  "ent_413427ba49a8b61f66e3",
+                  "ent_2f055986216eb0fddde7"
+                ],
+                "steps": [
+                  {
+                    "relationId": "rel_70515ee878519802d048",
+                    "source": "ent_413427ba49a8b61f66e3",
+                    "target": "ent_de4390c7002cf8067751",
+                    "type": "DEPENDS_ON",
+                    "from": "ent_de4390c7002cf8067751",
+                    "to": "ent_413427ba49a8b61f66e3",
+                    "direction": "in",
+                    "validFrom": null,
+                    "validTo": null,
+                    "observedAt": "2026-10-10T01:14:27.756Z",
+                    "evidence": [
+                      {
+                        "evidenceId": "evd_8f346655123ea610630c",
+                        "documentId": "doc_1ae636add9a24e4dacfa",
+                        "documentVersion": 1,
+                        "contentHash": "29ac652f46f51cfaef0524c3b06ecf2a4a59c4137c2aae5a939a982b49f76291"
+                      }
+                    ]
+                  },
+                  {
+                    "relationId": "rel_8cf027502a5a12cf1893",
+                    "source": "ent_2f055986216eb0fddde7",
+                    "target": "ent_413427ba49a8b61f66e3",
+                    "type": "DEPENDS_ON",
+                    "from": "ent_413427ba49a8b61f66e3",
+                    "to": "ent_2f055986216eb0fddde7",
+                    "direction": "in",
+                    "validFrom": null,
+                    "validTo": null,
+                    "observedAt": "2026-10-10T01:14:27.775Z",
+                    "evidence": [
+                      {
+                        "evidenceId": "evd_cf8198381ecc34b48092",
+                        "documentId": "doc_cc1760929d8344319516",
+                        "documentVersion": 1,
+                        "contentHash": "af924cb81ec29506edff3b7ace45b450380dafa3be214df7fa82cc7a830b0c19"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "edges": [
+              {
+                "id": "rel_70515ee878519802d048",
+                "source": "ent_413427ba49a8b61f66e3",
+                "target": "ent_de4390c7002cf8067751",
+                "type": "DEPENDS_ON",
+                "label": "Server B depends on Server C.",
+                "confidence": 1,
+                "status": "published",
+                "evidenceId": "evd_8f346655123ea610630c"
+              },
+              {
+                "id": "rel_8cf027502a5a12cf1893",
+                "source": "ent_2f055986216eb0fddde7",
+                "target": "ent_413427ba49a8b61f66e3",
+                "type": "DEPENDS_ON",
+                "label": "Server A depends on Server B.",
+                "confidence": 1,
+                "status": "published",
+                "evidenceId": "evd_cf8198381ecc34b48092"
+              },
+              {
+                "id": "rel_36c0e2b0eeec2c59e0d8",
+                "source": "ent_de4390c7002cf8067751",
+                "target": "ent_2f055986216eb0fddde7",
+                "type": "DEPENDS_ON",
+                "label": "Server C depends on Server A.",
+                "confidence": 1,
+                "status": "published",
+                "evidenceId": "evd_dbd6a4a87256731609b8"
+              }
+            ],
+            "truncated": false,
+            "truncationReasons": []
+          }
+        },
+        {
+          "name": "depth limit",
+          "passed": true,
+          "actual": {
+            "root": {
+              "id": "ent_de4390c7002cf8067751",
+              "type": "Machine",
+              "label": "Server C",
+              "identityKind": "instance",
+              "summary": "Registered source identity",
+              "securityLabel": "public"
+            },
+            "mode": "dependency",
+            "direction": "in",
+            "relationTypes": [
+              "DEPENDS_ON"
+            ],
+            "asOf": "2026-10-10T01:14:27.968Z",
+            "impacted": [
+              {
+                "id": "ent_413427ba49a8b61f66e3",
+                "type": "Machine",
+                "label": "Server B",
+                "identityKind": "instance",
+                "summary": "Registered source identity",
+                "securityLabel": "public",
+                "depth": 1,
+                "path": [
+                  "ent_de4390c7002cf8067751",
+                  "ent_413427ba49a8b61f66e3"
+                ],
+                "steps": [
+                  {
+                    "relationId": "rel_70515ee878519802d048",
+                    "source": "ent_413427ba49a8b61f66e3",
+                    "target": "ent_de4390c7002cf8067751",
+                    "type": "DEPENDS_ON",
+                    "from": "ent_de4390c7002cf8067751",
+                    "to": "ent_413427ba49a8b61f66e3",
+                    "direction": "in",
+                    "validFrom": null,
+                    "validTo": null,
+                    "observedAt": "2026-10-10T01:14:27.756Z",
+                    "evidence": [
+                      {
+                        "evidenceId": "evd_8f346655123ea610630c",
+                        "documentId": "doc_1ae636add9a24e4dacfa",
+                        "documentVersion": 1,
+                        "contentHash": "29ac652f46f51cfaef0524c3b06ecf2a4a59c4137c2aae5a939a982b49f76291"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "edges": [
+              {
+                "id": "rel_70515ee878519802d048",
+                "source": "ent_413427ba49a8b61f66e3",
+                "target": "ent_de4390c7002cf8067751",
+                "type": "DEPENDS_ON",
+                "label": "Server B depends on Server C.",
+                "confidence": 1,
+                "status": "published",
+                "evidenceId": "evd_8f346655123ea610630c"
+              }
+            ],
+            "truncated": true,
+            "truncationReasons": [
+              "depth_limit"
+            ]
+          }
+        },
+        {
+          "name": "node limit",
+          "passed": true,
+          "actual": {
+            "root": {
+              "id": "ent_de4390c7002cf8067751",
+              "type": "Machine",
+              "label": "Server C",
+              "identityKind": "instance",
+              "summary": "Registered source identity",
+              "securityLabel": "public"
+            },
+            "mode": "dependency",
+            "direction": "in",
+            "relationTypes": [
+              "DEPENDS_ON"
+            ],
+            "asOf": "2026-10-10T01:14:27.975Z",
+            "impacted": [
+              {
+                "id": "ent_413427ba49a8b61f66e3",
+                "type": "Machine",
+                "label": "Server B",
+                "identityKind": "instance",
+                "summary": "Registered source identity",
+                "securityLabel": "public",
+                "depth": 1,
+                "path": [
+                  "ent_de4390c7002cf8067751",
+                  "ent_413427ba49a8b61f66e3"
+                ],
+                "steps": [
+                  {
+                    "relationId": "rel_70515ee878519802d048",
+                    "source": "ent_413427ba49a8b61f66e3",
+                    "target": "ent_de4390c7002cf8067751",
+                    "type": "DEPENDS_ON",
+                    "from": "ent_de4390c7002cf8067751",
+                    "to": "ent_413427ba49a8b61f66e3",
+                    "direction": "in",
+                    "validFrom": null,
+                    "validTo": null,
+                    "observedAt": "2026-10-10T01:14:27.756Z",
+                    "evidence": [
+                      {
+                        "evidenceId": "evd_8f346655123ea610630c",
+                        "documentId": "doc_1ae636add9a24e4dacfa",
+                        "documentVersion": 1,
+                        "contentHash": "29ac652f46f51cfaef0524c3b06ecf2a4a59c4137c2aae5a939a982b49f76291"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "edges": [
+              {
+                "id": "rel_70515ee878519802d048",
+                "source": "ent_413427ba49a8b61f66e3",
+                "target": "ent_de4390c7002cf8067751",
+                "type": "DEPENDS_ON",
+                "label": "Server B depends on Server C.",
+                "confidence": 1,
+                "status": "published",
+                "evidenceId": "evd_8f346655123ea610630c"
+              }
+            ],
+            "truncated": true,
+            "truncationReasons": [
+              "node_limit"
+            ]
+          }
+        },
+        {
+          "name": "downstream does not reverse into upstream",
+          "passed": true,
+          "actual": {
+            "root": {
+              "id": "ent_2f055986216eb0fddde7",
+              "type": "Machine",
+              "label": "Server A",
+              "identityKind": "instance",
+              "summary": "Registered source identity",
+              "securityLabel": "public"
+            },
+            "mode": "dependency",
+            "direction": "in",
+            "relationTypes": [
+              "DEPENDS_ON"
+            ],
+            "asOf": "2026-10-10T01:14:27.982Z",
+            "impacted": [],
+            "edges": [],
+            "truncated": false,
+            "truncationReasons": []
+          }
+        },
+        {
+          "name": "hidden middle cannot be bypassed",
+          "passed": true,
+          "actual": {
+            "root": {
+              "id": "ent_de4390c7002cf8067751",
+              "type": "Machine",
+              "label": "Server C",
+              "identityKind": "instance",
+              "summary": "Registered source identity",
+              "securityLabel": "public"
+            },
+            "mode": "dependency",
+            "direction": "in",
+            "relationTypes": [
+              "DEPENDS_ON"
+            ],
+            "asOf": "2026-10-10T01:14:27.983Z",
+            "impacted": [],
+            "edges": [],
+            "truncated": false,
+            "truncationReasons": []
+          }
+        }
+      ],
+      "passed": true
+    },
+    "performance": {
+      "measurements": [
+        {
+          "fragments": 1000,
+          "degree": 2,
+          "verifiedRelations": 2,
+          "repetitions": 30,
+          "warmups": 5,
+          "timing": {
+            "A": {
+              "samplesMs": [
+                29.29819999999745,
+                29.19970000000103,
+                24.921300000001793,
+                29.792200000003504,
+                29.21350000000166,
+                27.90270000000237,
+                27.192699999999604,
+                27.99829999999929,
+                30.585800000000745,
+                29.214200000002165,
+                28.60529999999926,
+                28.93119999999908,
+                26.695199999998295,
+                27.903800000000047,
+                28.932600000000093,
+                28.806300000000192,
+                28.23370000000068,
+                28.32719999999972,
+                29.500499999998283,
+                41.207900000001246,
+                26.847600000000966,
+                26.368099999999686,
+                26.959899999998015,
+                28.495100000000093,
+                28.374299999999494,
+                28.572000000000116,
+                29.035799999997835,
+                28.44090000000142,
+                27.73909999999887,
+                29.656599999998434
+              ],
+              "p50Ms": 28.495100000000093,
+              "p95Ms": 30.585800000000745,
+              "minMs": 24.921300000001793,
+              "maxMs": 41.207900000001246,
+              "retrievalWarnings": [],
+              "truncatedResponses": 30
+            },
+            "B": {
+              "samplesMs": [
+                29.92150000000038,
+                32.49959999999919,
+                30.655800000000454,
+                33.07190000000264,
+                28.41400000000067,
+                28.892400000000634,
+                30.21219999999812,
+                30.079799999999523,
+                30.53610000000117,
+                30.120199999997567,
+                31.140299999999115,
+                30.822199999998702,
+                29.847099999999045,
+                30.183600000000297,
+                29.246499999997468,
+                32.28180000000066,
+                28.913700000000972,
+                28.51379999999699,
+                29.417300000000978,
+                31.06209999999919,
+                31.939199999997072,
+                30.185600000000704,
+                29.988400000002002,
+                30.560199999999895,
+                30.580200000000332,
+                30.33009999999922,
+                29.855100000000675,
+                30.60190000000148,
+                31.303400000000693,
+                31.174399999999878
+              ],
+              "p50Ms": 30.21219999999812,
+              "p95Ms": 32.49959999999919,
+              "minMs": 28.41400000000067,
+              "maxMs": 33.07190000000264,
+              "retrievalWarnings": [],
+              "truncatedResponses": 30
+            },
+            "C": {
+              "samplesMs": [
+                37.1420999999973,
+                32.33610000000044,
+                34.220900000000256,
+                31.255099999998492,
+                29.577399999998306,
+                30.656299999998737,
+                33.56300000000192,
+                33.693299999999,
+                31.800999999999476,
+                32.678100000000995,
+                31.891199999998207,
+                31.652600000001257,
+                33.072299999999814,
+                30.88539999999921,
+                31.133300000001327,
+                33.88160000000062,
+                34.19279999999708,
+                31.640400000000227,
+                35.5428000000029,
+                32.158299999999144,
+                31.600399999999354,
+                28.9291000000012,
+                30.991900000000896,
+                31.682199999999284,
+                33.311900000000605,
+                32.10330000000249,
+                33.03369999999995,
+                32.79109999999855,
+                31.956700000002456,
+                31.782999999999447
+              ],
+              "p50Ms": 31.956700000002456,
+              "p95Ms": 35.5428000000029,
+              "minMs": 28.9291000000012,
+              "maxMs": 37.1420999999973,
+              "retrievalWarnings": [],
+              "truncatedResponses": 30
+            }
+          },
+          "p95Ratio": 1.1620686723905223,
+          "passed": true
+        },
+        {
+          "fragments": 10000,
+          "degree": 2,
+          "verifiedRelations": 2,
+          "repetitions": 30,
+          "warmups": 5,
+          "timing": {
+            "A": {
+              "samplesMs": [
+                26.68289999999979,
+                37.419999999998254,
+                38.82519999999931,
+                41.0766999999978,
+                38.39899999999761,
+                43.366900000000896,
+                37.590900000002875,
+                37.25639999999839,
+                45.02719999999681,
+                45.63770000000659,
+                42.30200000000332,
+                36.89689999999973,
+                40.58390000000509,
+                38.79880000000412,
+                37.6359999999986,
+                36.27990000000136,
+                40.383099999999104,
+                39.220799999995506,
+                38.83600000000297,
+                39.13330000000133,
+                39.031699999999546,
+                38.33260000000155,
+                40.33419999999751,
+                38.23329999999987,
+                39.19870000000083,
+                38.29099999999744,
+                39.41240000000107,
+                39.71929999999702,
+                37.41849999999977,
+                38.666000000004715
+              ],
+              "p50Ms": 38.82519999999931,
+              "p95Ms": 45.02719999999681,
+              "minMs": 26.68289999999979,
+              "maxMs": 45.63770000000659,
+              "retrievalWarnings": [],
+              "truncatedResponses": 30
+            },
+            "B": {
+              "samplesMs": [
+                20.71799999999348,
+                39.4265000000014,
+                43.22639999999956,
+                43.31229999999778,
+                40.092600000003586,
+                40.33840000000055,
+                41.18789999999717,
+                41.590900000002875,
+                42.47750000000087,
+                44.81960000000254,
+                45.64809999999852,
+                44.39180000000488,
+                41.37419999999838,
+                41.92990000000282,
+                44.77320000000327,
+                39.2016999999978,
+                44.72649999999703,
+                41.46799999999348,
+                40.29899999999907,
+                40.95599999999831,
+                39.2699999999968,
+                40.61269999999786,
+                40.669300000001385,
+                42.46850000000268,
+                43.54869999999937,
+                41.504399999997986,
+                38.8347999999969,
+                32.91689999999653,
+                45.151099999995495,
+                37.066600000005565
+              ],
+              "p50Ms": 41.37419999999838,
+              "p95Ms": 45.151099999995495,
+              "minMs": 20.71799999999348,
+              "maxMs": 45.64809999999852,
+              "retrievalWarnings": [],
+              "truncatedResponses": 30
+            },
+            "C": {
+              "samplesMs": [
+                43.71709999999439,
+                42.20550000000367,
+                42.56230000000505,
+                42.10250000000087,
+                39.193299999999,
+                42.445999999996275,
+                42.648300000000745,
+                41.832399999999325,
+                49.68399999999383,
+                48.60029999999824,
+                47.934000000001106,
+                42.32519999999931,
+                30.359400000001187,
+                42.4545999999973,
+                40.45840000000317,
+                41.93710000000283,
+                45.25990000000456,
+                39.95390000000043,
+                45.41330000000016,
+                41.224999999998545,
+                45.63969999999972,
+                42.17699999999604,
+                42.98909999999887,
+                44.17480000000069,
+                43.024899999996705,
+                42.55349999999453,
+                43.280800000000454,
+                38.685099999995145,
+                43.61859999999433,
+                44.06079999999929
+              ],
+              "p50Ms": 42.55349999999453,
+              "p95Ms": 48.60029999999824,
+              "minMs": 30.359400000001187,
+              "maxMs": 49.68399999999383,
+              "retrievalWarnings": [],
+              "truncatedResponses": 30
+            }
+          },
+          "p95Ratio": 1.0793542569824837,
+          "passed": true
+        },
+        {
+          "fragments": 1000,
+          "degree": 64,
+          "verifiedRelations": 64,
+          "repetitions": 30,
+          "warmups": 5,
+          "timing": {
+            "A": {
+              "samplesMs": [
+                98.83109999999579,
+                111.28369999999995,
+                83.85139999999956,
+                89.91440000000148,
+                87.43370000000141,
+                91.12700000000041,
+                84.45120000000315,
+                86.26140000000305,
+                85.07679999999527,
+                90.96719999999914,
+                89.59139999999752,
+                90.9571999999971,
+                86.20120000000315,
+                90.74209999999584,
+                100.15400000000227,
+                90.87249999999767,
+                83.67099999999482,
+                90.38999999999942,
+                89.20739999999932,
+                88.38169999999809,
+                84.62879999999859,
+                93.22609999999986,
+                84.77669999999489,
+                87.84339999999793,
+                82.67379999999685,
+                86.89199999999983,
+                86.31069999999454,
+                87.93359999999666,
+                86.5283999999956,
+                91.59449999999924
+              ],
+              "p50Ms": 87.93359999999666,
+              "p95Ms": 100.15400000000227,
+              "minMs": 82.67379999999685,
+              "maxMs": 111.28369999999995,
+              "retrievalWarnings": [],
+              "truncatedResponses": 30
+            },
+            "B": {
+              "samplesMs": [
+                122.99859999999899,
+                103.67809999999736,
+                103.2332000000024,
+                101.1102000000028,
+                104.31579999999667,
+                96.93499999999767,
+                94.71689999999944,
+                104.17759999999544,
+                108.41670000000158,
+                96.84790000000066,
+                101.93819999999687,
+                104.26060000000143,
+                103.2436000000016,
+                100.71869999999763,
+                110.13200000000506,
+                97.2268999999942,
+                100.66599999999744,
+                100.33410000000003,
+                104.26950000000215,
+                99.5564000000013,
+                102.09930000000168,
+                100.29619999999704,
+                98.24560000000201,
+                104.99590000000171,
+                88.74210000000312,
+                94.76180000000022,
+                101.29300000000512,
+                100.02739999999903,
+                95.2158000000054,
+                103.48809999999503
+              ],
+              "p50Ms": 101.1102000000028,
+              "p95Ms": 110.13200000000506,
+              "minMs": 88.74210000000312,
+              "maxMs": 122.99859999999899,
+              "retrievalWarnings": [],
+              "truncatedResponses": 30
+            },
+            "C": {
+              "samplesMs": [
+                100.65660000000207,
+                99.11490000000049,
+                98.91399999999703,
+                95.9916000000012,
+                95.65499999999884,
+                99.13870000000315,
+                97.19829999999638,
+                100.47650000000431,
+                102.3382999999958,
+                95.34590000000026,
+                99.85870000000432,
+                97.52810000000318,
+                99.86030000000028,
+                98.99279999999999,
+                104.65690000000177,
+                98.97890000000189,
+                103.857600000003,
+                101.48379999999452,
+                96.08640000000014,
+                100.57539999999426,
+                99.45960000000196,
+                95.27299999999377,
+                99.87910000000556,
+                109.84679999999935,
+                94.85780000000523,
+                99.82259999999951,
+                89.1840000000011,
+                87.74539999999979,
+                99.6814000000013,
+                96.3492000000042
+              ],
+              "p50Ms": 99.11490000000049,
+              "p95Ms": 104.65690000000177,
+              "minMs": 87.74539999999979,
+              "maxMs": 109.84679999999935,
+              "retrievalWarnings": [],
+              "truncatedResponses": 30
+            }
+          },
+          "p95Ratio": 1.0449597619665654,
+          "passed": true
+        },
+        {
+          "fragments": 10000,
+          "degree": 64,
+          "verifiedRelations": 64,
+          "repetitions": 30,
+          "warmups": 5,
+          "timing": {
+            "A": {
+              "samplesMs": [
+                99.46800000000803,
+                95.46330000000307,
+                97.09849999999278,
+                103.8816000000079,
+                100.84520000001066,
+                97.86729999999807,
+                101.08199999999488,
+                95.41230000001087,
+                100.33030000000144,
+                96.31990000000224,
+                109.05210000000079,
+                102.26019999998971,
+                105.83610000000044,
+                104.81919999999809,
+                104.0911000000051,
+                100.81479999999283,
+                106.1423000000068,
+                92.42979999999807,
+                104.51489999999467,
+                104.01489999999467,
+                98.12200000000303,
+                93.15679999999702,
+                97.98500000000058,
+                97.69189999999071,
+                104.84519999999611,
+                91.76780000000144,
+                88.02439999999478,
+                108.58919999998761,
+                106.10409999999683,
+                95.6310999999987
+              ],
+              "p50Ms": 100.33030000000144,
+              "p95Ms": 108.58919999998761,
+              "minMs": 88.02439999999478,
+              "maxMs": 109.05210000000079,
+              "retrievalWarnings": [],
+              "truncatedResponses": 30
+            },
+            "B": {
+              "samplesMs": [
+                116.07270000000426,
+                113.65039999999863,
+                111.05680000000575,
+                114.75479999999516,
+                112.04710000001069,
+                111.39029999999912,
+                116.24190000000817,
+                104.30350000000908,
+                109.04630000000179,
+                116.19259999999485,
+                112.95190000000002,
+                114.58650000000489,
+                116.07080000000133,
+                117.16870000000927,
+                120.87399999999616,
+                112.95160000000033,
+                113.66760000000068,
+                122.7329000000027,
+                118.5558999999921,
+                109.38340000000608,
+                103.35409999999683,
+                110.80229999999574,
+                111.71870000001218,
+                114.86250000000291,
+                119.20590000000084,
+                107.70070000000123,
+                110.4488999999885,
+                132.90509999998903,
+                115.5164999999979,
+                108.18270000000484
+              ],
+              "p50Ms": 113.65039999999863,
+              "p95Ms": 122.7329000000027,
+              "minMs": 103.35409999999683,
+              "maxMs": 132.90509999998903,
+              "retrievalWarnings": [],
+              "truncatedResponses": 30
+            },
+            "C": {
+              "samplesMs": [
+                123.15529999999853,
+                108.55340000000433,
+                111.32009999999718,
+                108.738400000002,
+                106.98149999999441,
+                104.36030000000028,
+                108.39650000000256,
+                101.50160000000324,
+                106.06140000000596,
+                106.60090000000491,
+                113.40119999999297,
+                108.4264000000112,
+                109.16839999999502,
+                110.72839999999269,
+                108.70330000000831,
+                107.39690000000701,
+                109.3006999999925,
+                123.2049999999872,
+                102.18050000000221,
+                105.48390000000654,
+                102.25740000000224,
+                110.55599999999686,
+                107.16389999999956,
+                107.73939999999129,
+                114.54499999999825,
+                99.27489999998943,
+                104.6139000000112,
+                114.58170000000973,
+                104.35450000000128,
+                87.48450000000594
+              ],
+              "p50Ms": 107.73939999999129,
+              "p95Ms": 123.15529999999853,
+              "minMs": 87.48450000000594,
+              "maxMs": 123.2049999999872,
+              "retrievalWarnings": [],
+              "truncatedResponses": 30
+            }
+          },
+          "p95Ratio": 1.1341394908518765,
+          "passed": true
+        }
+      ],
+      "passed": true,
+      "cachePolicy": {
+        "response": "bypassed",
+        "compiledStatements": "bounded reuse",
+        "attestations": "bounded reuse only for unchanged proof inputs, durable knowledge revision, schema and source time window; current ACLs checked on every request"
+      },
+      "method": "Response-cache-bypassed paired queries after warmup, rotated A/B/C order, same process/hardware/data; no model generation. Filler populated directly into the index; all measured dependency edges created by the real registration and automatic Task verification path."
+    }
+  },
+  "build": {
+    "node": "v24.15.0",
+    "passed": true,
+    "report": "output/ontology-context-build.log",
+    "warning": "Existing large-bundle warning remains; main JS 584.50 kB."
+  },
+  "limitations": [
+    "Builtin metadata-title interpretation uses finite EN/KO patterns.",
+    "Normal sources with unconsumed prose/headings need semantic verification.",
+    "General Wiki/FAQ/property semantics are outside this relation-specific context policy."
+  ]
+}

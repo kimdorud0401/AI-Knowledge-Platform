@@ -42,11 +42,15 @@ async function fixture(tenantId = 'acme') {
   const relationText = `${names[0]} uses ${names[1]}.`, statementText = `${names[0]} inspection interval is 7 days.`;
   const input = {tenantId, principalId: userId, collectionId, title: `운영 원문 ${userId}`, filename: 'operations.md', mimeType: 'text/markdown',
     actingPrincipal: principal, accessScope: scope, securityLabel: 'internal' as const};
-  const source = await ingestDocument({...input, buffer: Buffer.from(`${relationText}\n\n${statementText}`)});
+  // Builtin relation verification requires an independent assertion; unrelated prose needs semantic review.
+  const source = await ingestDocument({...input, buffer: Buffer.from(relationText)});
+  const statementSource = await ingestDocument({...input, title: input.title+' statement', buffer: Buffer.from(statementText)});
   const proof = db.prepare('SELECT e.id,f.content FROM evidence e JOIN fragments f ON f.id=e.fragment_id WHERE e.document_id=?').get(source.documentId)!;
   const anchor = {evidence_id: proof.id,document_version: 1,content_hash: source.contentHash,quote: proof.content};
-  const review = (edits: Row = {}) => reviewSourceProvenance(principal,scope,source.documentId,{revision: getSourceProvenance(scope,source.documentId)!.revision,
-    reason: '원문 내용과 직접 관측 기록을 대조했습니다.',trust_level: 'verified',source_class: 'primary',content_origin: 'human',...edits});
+  const statementProof = db.prepare('SELECT e.id,f.content FROM evidence e JOIN fragments f ON f.id=e.fragment_id WHERE e.document_id=?').get(statementSource.documentId)!;
+  const statementAnchor = {evidence_id:statementProof.id,document_version:1,content_hash:statementSource.contentHash,quote:statementProof.content};
+  const review = (edits: Row = {}) => [source,statementSource].forEach(item => reviewSourceProvenance(principal,scope,item.documentId,{revision: getSourceProvenance(scope,item.documentId)!.revision,
+    reason: '원문 내용과 직접 관측 기록을 대조했습니다.',trust_level: 'verified',source_class: 'primary',content_origin: 'human',...edits}));
   review();
   if (!getEffectiveOntology(tenantId).properties.includes('inspection_interval')) proposeOntologyExtension(tenantId,principal,
     {scope_type:'tenant',description:'점검 간격 속성',properties:['inspection_interval'],change_kind:'addition'},id('trc'));
@@ -55,18 +59,29 @@ async function fixture(tenantId = 'acme') {
   const relationRule = getGroundingRule(tenantId,'core:USES:1')!;
   const propose = (type: 'relation'|'statement' = 'relation', edits: Row = {}): Row => ({target_type:type,request_key:id('proposal'),
     grounding_rule_id:(type === 'relation' ? relationRule : statementRule).id,grounding_rule_revision:(type === 'relation' ? relationRule : statementRule).revision,
-    claims:[{id:'fact',text:type === 'relation' ? relationText : statementText,evidence:[anchor]}],
+    claims:[{id:'fact',text:type === 'relation' ? relationText : statementText,evidence:[type === 'relation' ? anchor : statementAnchor]}],
     ...(type === 'relation' ? {relation:{source_id:entityIds[0],target_id:entityIds[1],type:'USES'}} : {statement:{subject_id:entityIds[0],predicate:'inspection_interval',object_text:'7 days'}}),...edits});
   const agent = () => {
     const credentials = createAgentConnection(principal,{name:'원격 사실 검증',scopes:['knowledge:read','knowledge:propose']});
     const remote = authenticateAgentToken(credentials.access_token);
     return {...credentials,principal:remote,scope:AuthorizationService.resolveScope(remote)};
   };
-  return {principal,scope,cookie,input,source,anchor,review,names,entityIds,relationText,statementText,propose,statementRule,relationRule,agent};
+  return {principal,scope,cookie,input,source,statementSource,anchor,review,names,entityIds,relationText,statementText,propose,statementRule,relationRule,agent};
 }
 const stored = (type: string, targetId: string) => getDb().prepare(`SELECT * FROM ${type === 'relation' ? 'relations' : 'statements'} WHERE id=?`).get(targetId) as Row;
 
 describe('grounded structured knowledge', () => {
+  it('holds a direct relation proposal when its exact quote leaves surrounding context unresolved',async()=>{
+    const f=await fixture(),source=await ingestDocument({...f.input,title:'Contextual record',buffer:Buffer.from(`The next statement is incorrect.\n${f.relationText}`)});
+    reviewSourceProvenance(f.principal,f.scope,source.documentId,{revision:getSourceProvenance(f.scope,source.documentId)!.revision,
+      trust_level:'verified',source_class:'primary',content_origin:'human',reason:'Reviewed synthetic record.'});
+    const evidence=getDb().prepare('SELECT e.id,f.content FROM evidence e JOIN fragments f ON f.id=e.fragment_id WHERE e.document_id=?').get(source.documentId)!;
+    const proposal=f.propose();proposal.claims[0].evidence=[{evidence_id:evidence.id,document_version:1,content_hash:source.contentHash,quote:evidence.content}];
+    const change=await submitKnowledgeChange(f.principal,f.scope,proposal);
+    expect(change.status).toBe('held');expect(change.verification.claims[0].reasons).toContain('SEMANTIC_REVIEW_REQUIRED');
+    expect(change.target_id).toBeNull();
+  });
+
   it('preserves pre-properties entity bindings while invalidating genuinely changed properties',async()=>{
     const f=await fixture(),change=await submitKnowledgeChange(f.principal,f.scope,f.propose());
     expect(change.status).toBe('applied');
@@ -137,8 +152,8 @@ describe('grounded structured knowledge', () => {
   it('rechecks subject identity, ontology, grammar and account authorization after asynchronous verification', async () => {
     for (const kind of ['entity','ontology','rule','account']) {
       const f = await fixture();
-      const spy = vi.spyOn(factVerifier,'verify').mockImplementationOnce(async (scope,claims,asOf) => {
-        const result = verifyProposedClaims(scope,claims,asOf);
+      const spy = vi.spyOn(factVerifier,'verify').mockImplementationOnce(async (scope,claims,asOf,options) => {
+        const result = verifyProposedClaims(scope,claims,asOf,options);
         if (kind === 'entity') getDb().prepare('UPDATE entities SET name=? WHERE id=?').run('Changed system',f.entityIds[0]);
         if (kind === 'ontology') proposeOntologyExtension('acme',f.principal,{scope_type:'tenant',description:'추가 속성',properties:[id('property')],change_kind:'addition'},id('trc'));
         if (kind === 'rule') saveGroundingRule(f.principal,f.scope,{target_type:'statement',predicate:'inspection_interval',template:f.statementRule.template,cardinality:'one',enabled:false,
@@ -187,8 +202,8 @@ describe('grounded structured knowledge', () => {
   it('rechecks proof expiry at commit for both statement and relation proposals', async () => {
     for (const type of ['statement','relation'] as const) {
       const f = await fixture(), instant = Date.now(); f.review({valid_to:new Date(instant+1000).toISOString()});
-      const spy = vi.spyOn(factVerifier,'verify').mockImplementationOnce(async (scope,claims,asOf) => {
-        const result = verifyProposedClaims(scope,claims,asOf); expect(result.passed).toBe(true);
+      const spy = vi.spyOn(factVerifier,'verify').mockImplementationOnce(async (scope,claims,asOf,options) => {
+        const result = verifyProposedClaims(scope,claims,asOf,options); expect(result.passed).toBe(true);
         vi.useFakeTimers({toFake:['Date']}); vi.setSystemTime(instant+2000); return result;
       });
       try {
@@ -200,10 +215,10 @@ describe('grounded structured knowledge', () => {
 
   it('updates an outdated statement with a newly verified source and restores an expired old version only as deprecated', async () => {
     const f = await fixture(), initial = await submitKnowledgeChange(f.principal,f.scope,f.propose('statement'));
-    const updateSource = await ingestDocument({...f.input,documentId:f.source.documentId,buffer:Buffer.from(`${f.relationText}\n\n${f.statementText.replace('7 days','8 days')}`)});
+    const updateSource = await ingestDocument({...f.input,documentId:f.statementSource.documentId,buffer:Buffer.from(f.statementText.replace('7 days','8 days'))});
     f.review();
     const evidence = getDb().prepare(`SELECT e.id,f.content FROM evidence e JOIN fragments f ON f.id=e.fragment_id
-      JOIN document_versions v ON v.id=f.version_id WHERE e.document_id=? AND v.version=2`).get(f.source.documentId)!;
+      JOIN document_versions v ON v.id=f.version_id WHERE e.document_id=? AND v.version=2`).get(f.statementSource.documentId)!;
     const target = getKnowledgeChangeTarget(f.principal,f.scope,'statement',initial.target_id);
     const proposal = f.propose('statement',{target_id:initial.target_id,base_revision:target.revision,
       statement:{subject_id:f.entityIds[0],predicate:'inspection_interval',object_text:'8 days'},
@@ -220,7 +235,7 @@ describe('grounded structured knowledge', () => {
     const secondCollection = id('second_collection'); f.principal.collectionIds.push(secondCollection);
     getDb().prepare('UPDATE local_users SET collection_ids_json=? WHERE id=?').run(JSON.stringify(f.principal.collectionIds),f.principal.principalId);
     const scope = AuthorizationService.resolveScope(f.principal);
-    const second = await ingestDocument({...f.input,collectionId:secondCollection,accessScope:scope,title:'독립된 두 번째 기록',buffer:Buffer.from(`${f.relationText}\n\n독립 관측 기록.`)});
+    const second = await ingestDocument({...f.input,collectionId:secondCollection,accessScope:scope,title:'독립된 두 번째 기록',buffer:Buffer.from(`${f.relationText}\n`)});
     reviewSourceProvenance(f.principal,scope,second.documentId,{revision:getSourceProvenance(scope,second.documentId)!.revision,trust_level:'verified',source_class:'secondary',content_origin:'human',origin_group:'second-publisher',reason:'독립적으로 작성된 원문을 직접 대조했습니다.'});
     const evidence = getDb().prepare('SELECT e.id,f.content FROM evidence e JOIN fragments f ON f.id=e.fragment_id WHERE e.document_id=?').get(second.documentId)!;
     const proposal = f.propose(); proposal.claims[0].evidence.push({evidence_id:evidence.id,document_version:1,content_hash:second.contentHash,quote:evidence.content});
@@ -271,9 +286,9 @@ describe('grounded structured knowledge', () => {
 
   it('accepts exact decimal values but cannot silently widen a historical fact into the present', async () => {
     const f = await fixture(), at = new Date(Date.now()-60000).toISOString();
-    const updated = await ingestDocument({...f.input,documentId:f.source.documentId,buffer:Buffer.from(f.statementText.replace('7 days','7.5 days'))}); f.review();
+    const updated = await ingestDocument({...f.input,documentId:f.statementSource.documentId,buffer:Buffer.from(f.statementText.replace('7 days','7.5 days'))}); f.review();
     const evidence = getDb().prepare(`SELECT e.id,f.content FROM evidence e JOIN fragments f ON f.id=e.fragment_id JOIN document_versions v ON v.id=f.version_id
-      WHERE e.document_id=? AND v.version=2`).get(f.source.documentId)!;
+      WHERE e.document_id=? AND v.version=2`).get(f.statementSource.documentId)!;
     const change = await submitKnowledgeChange(f.principal,f.scope,f.propose('statement',{as_of:at,statement:{subject_id:f.entityIds[0],predicate:'inspection_interval',object_text:'7.5 days'},
       claims:[{id:'fact',text:f.statementText.replace('7 days','7.5 days'),evidence:[{evidence_id:evidence.id,document_version:2,content_hash:updated.contentHash,quote:evidence.content}]}]}));
     expect(change.status).toBe('applied');

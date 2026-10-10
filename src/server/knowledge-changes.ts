@@ -17,7 +17,7 @@ import { config } from './config.js';
 import { getActiveLocalAccount } from './local-auth.js';
 import { deleteDocumentCascade, ingestDocument, IngestError } from './ingest.js';
 import { copyVerifiedSource, recordVerifiedSource, verifiedSourceState, verifiedSourceVersionReadable } from './source-lineage.js';
-import { parseStructuredProposal, structuredType, structuredSnapshotReadable, structuredState, structuredAttestation,
+import { getGroundingRule, parseStructuredProposal, structuredType, structuredSnapshotReadable, structuredState, structuredAttestation,
   structuredEvidenceIds, verifyStructuredProposal, type StructuredProposal, type StructuredVerification } from './structured-knowledge.js';
 import { bundledWikiChangeReadable, parseBundledWikiReference, prepareBundledWikiChange, recordBundledWikiChange, recordBundledWikiReview, rollbackBundledWikiChange, type BundledWikiReference } from './bundled-wiki-merge.js';
 import { BundledPackReviewError } from './bundled-pack-review.js';
@@ -273,7 +273,8 @@ function verifyAndApplyStructured(principal: Principal, scope: EffectiveScope, c
     const identity = proposal.target_type === 'statement' ? ['subject_id','predicate'] : ['source_id','type'];
     if (before && identity.some(key => before![key] !== value[key])) return hold(changeId, scope, verification, ['STRUCTURED_TARGET_IDENTITY_CHANGED']);
     if (!verification.passed || !initial.passed) return hold(changeId, scope, {...verification, grounding: initial}, initial.reasons);
-    const current = recheckFactVerification(scope, proposal.claims, verification, proposal.as_of);
+    const current = recheckFactVerification(scope, proposal.claims, verification, proposal.as_of,
+      proposal.target_type === 'relation' ? {relationTemplate: getGroundingRule(scope.tenantId, proposal.grounding_rule_id)?.template} : {});
     if (!current.passed || JSON.stringify(current.sources) !== JSON.stringify(verification.sources)) return hold(changeId, scope, current, ['SOURCE_CHANGED_DURING_VERIFICATION']);
     const grounding = verifyStructuredProposal(scope, proposal);
     if (!grounding.passed || JSON.stringify(grounding) !== JSON.stringify(initial)) return hold(changeId, scope, {...current, grounding}, [...grounding.reasons, 'STRUCTURED_CONTEXT_CHANGED']);
@@ -372,7 +373,10 @@ async function verifyAndApply(principal: Principal, scope: EffectiveScope, chang
     return transaction(() => hold(changeId, scope, {rule_version:'fact-gate@1.0.0',claims:[]}, [error.code]));
   }
   let verification: FactVerification;
-  try { verification = await factVerifier.verify(scope, proposal.claims, proposal.as_of, {assertActive: () => {allowed(principal); assertTaskActive();}}); }
+  try { verification = await factVerifier.verify(scope, proposal.claims, proposal.as_of, {
+    assertActive: () => {allowed(principal); assertTaskActive();},
+    ...(proposal.target_type === 'relation' ? {relationTemplate: getGroundingRule(scope.tenantId, proposal.grounding_rule_id!)?.template} : {}),
+  }); }
   catch { return transaction(() => hold(changeId, scope, { rule_version: 'fact-gate@1.0.0', claims: [] }, ['VERIFIER_UNAVAILABLE'])); }
   if (proposal.target_type === 'source') return verifyAndApplySource(principal, scope, changeId, proposal, verification);
   if (grounding) return verifyAndApplyStructured(principal, scope, changeId, proposal as Proposal & StructuredProposal, verification, grounding);

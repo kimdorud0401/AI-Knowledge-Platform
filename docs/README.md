@@ -16,6 +16,8 @@
 | AI 생성과 JSON 문서 팩 일괄 등록 | [AI 문서 팩](DOCUMENT_PACKS.md) |
 | 기존 Codex 로그인으로 Luna/high 사용 | [Codex Luna 연결](CODEX_LUNA.md) |
 | 온톨로지와 검색 경로 | [온톨로지와 검색](ONTOLOGY_AND_SEARCH.md) |
+| 온톨로지 평가 결함·개선 순서·완료 기준 | [온톨로지 기능 개선 계획](ONTOLOGY_IMPROVEMENT_PLAN.md) |
+| 2026-10-10 현재 코드·고정 평가·새 문맥 사례 재점검 | [온톨로지 기능 재점검 결과](ONTOLOGY_RECHECK_2026_10_10.md) |
 | JSON 없이 온톨로지 추가·수정·삭제 | [온톨로지 관리 안내](ONTOLOGY_EDITOR.md) |
 | LLM·Wiki·그래프 범위 | [기능 검수](LLM_WIKI_GRAPH_REVIEW.md) |
 | 모델·로그인 설정 및 남은 과제 완료 | [후속 구현 완료](COMPLETION_2026-09-23.md) |

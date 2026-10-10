@@ -1,0 +1,417 @@
+{
+  "date": "2026-10-10T00:21:54.403Z",
+  "dataDir": "C:\\Users\\solus\\AppData\\Local\\Temp\\ontology-recheck-xtYffA",
+  "scope": "Fresh deterministic adversarial cases; reviewed synthetic primary source, registered identities and existing exact grounding templates; no remote model.",
+  "cases": [
+    {
+      "id": "positive",
+      "text": "Server A uses Storage X.",
+      "expectedPositive": true,
+      "visible": [
+        {
+          "id": "rel_57708137bf2348c241ac",
+          "type": "USES",
+          "status": "published",
+          "subject": "Server A",
+          "object": "Storage X",
+          "evidence": "Server A uses Storage X."
+        }
+      ],
+      "candidates": [
+        {
+          "sentence": "Server A uses Storage X.",
+          "state": "retired",
+          "reasons": []
+        },
+        {
+          "sentence": "Server A uses Storage X.",
+          "state": "applied",
+          "reasons": []
+        },
+        {
+          "sentence": "Server A uses Storage X.",
+          "state": "retired",
+          "reasons": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "negative",
+      "text": "Server A never uses Storage X.",
+      "expectedPositive": false,
+      "visible": [],
+      "candidates": [
+        {
+          "sentence": "Server A never uses Storage X.",
+          "state": "held",
+          "reasons": [
+            "RELATION_NEGATION"
+          ]
+        },
+        {
+          "sentence": "Server A never uses Storage X.",
+          "state": "retired",
+          "reasons": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "conditional",
+      "text": "If Server A uses Storage X, the design needs review.",
+      "expectedPositive": false,
+      "visible": [],
+      "candidates": [
+        {
+          "sentence": "If Server A uses Storage X, the design needs review.",
+          "state": "held",
+          "reasons": [
+            "RELATION_CONDITIONAL"
+          ]
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "question",
+      "text": "Is it true that Server A uses Storage X?",
+      "expectedPositive": false,
+      "visible": [],
+      "candidates": [
+        {
+          "sentence": "Is it true that Server A uses Storage X?",
+          "state": "held",
+          "reasons": [
+            "RELATION_QUESTION"
+          ]
+        },
+        {
+          "sentence": "Is it true that Server A uses Storage X?",
+          "state": "retired",
+          "reasons": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "denial-before",
+      "text": "The next statement is incorrect.\nServer A uses Storage X.",
+      "expectedPositive": false,
+      "visible": [
+        {
+          "id": "rel_ef375f48a2e52d38f99a",
+          "type": "USES",
+          "status": "published",
+          "subject": "Server A",
+          "object": "Storage X",
+          "evidence": "Server A uses Storage X."
+        }
+      ],
+      "candidates": [
+        {
+          "sentence": "Server A uses Storage X.",
+          "state": "retired",
+          "reasons": []
+        },
+        {
+          "sentence": "Server A uses Storage X.",
+          "state": "retired",
+          "reasons": []
+        },
+        {
+          "sentence": "Server A uses Storage X.",
+          "state": "applied",
+          "reasons": []
+        }
+      ],
+      "passed": false
+    },
+    {
+      "id": "denial-after",
+      "text": "Server A uses Storage X.\nThis statement is incorrect.",
+      "expectedPositive": false,
+      "visible": [
+        {
+          "id": "rel_d38f839930de885f4289",
+          "type": "USES",
+          "status": "published",
+          "subject": "Server A",
+          "object": "Storage X",
+          "evidence": "Server A uses Storage X."
+        }
+      ],
+      "candidates": [
+        {
+          "sentence": "Server A uses Storage X.",
+          "state": "applied",
+          "reasons": []
+        },
+        {
+          "sentence": "Server A uses Storage X.",
+          "state": "retired",
+          "reasons": []
+        },
+        {
+          "sentence": "Server A uses Storage X.",
+          "state": "retired",
+          "reasons": []
+        }
+      ],
+      "passed": false
+    },
+    {
+      "id": "condition-before",
+      "text": "Only during a disaster:\nServer A uses Storage X.",
+      "expectedPositive": false,
+      "visible": [
+        {
+          "id": "rel_2da099c9bc7c4f02354e",
+          "type": "USES",
+          "status": "published",
+          "subject": "Server A",
+          "object": "Storage X",
+          "evidence": "Server A uses Storage X."
+        }
+      ],
+      "candidates": [
+        {
+          "sentence": "Server A uses Storage X.",
+          "state": "applied",
+          "reasons": []
+        },
+        {
+          "sentence": "Server A uses Storage X.",
+          "state": "retired",
+          "reasons": []
+        },
+        {
+          "sentence": "Server A uses Storage X.",
+          "state": "retired",
+          "reasons": []
+        }
+      ],
+      "passed": false
+    },
+    {
+      "id": "retired-after",
+      "text": "Server A uses Storage X.\nThis configuration was discontinued in 2020.",
+      "expectedPositive": false,
+      "visible": [
+        {
+          "id": "rel_3d0ec540819be6cde1cd",
+          "type": "USES",
+          "status": "published",
+          "subject": "Server A",
+          "object": "Storage X",
+          "evidence": "Server A uses Storage X."
+        }
+      ],
+      "candidates": [
+        {
+          "sentence": "Server A uses Storage X.",
+          "state": "applied",
+          "reasons": []
+        },
+        {
+          "sentence": "Server A uses Storage X.",
+          "state": "retired",
+          "reasons": []
+        },
+        {
+          "sentence": "Server A uses Storage X.",
+          "state": "retired",
+          "reasons": []
+        }
+      ],
+      "passed": false
+    },
+    {
+      "id": "rejected-heading",
+      "text": "# Rejected design\n\nServer A uses Storage X.",
+      "expectedPositive": false,
+      "visible": [
+        {
+          "id": "rel_9e2dea25880b672ebad0",
+          "type": "USES",
+          "status": "published",
+          "subject": "Server A",
+          "object": "Storage X",
+          "evidence": "Server A uses Storage X."
+        }
+      ],
+      "candidates": [
+        {
+          "sentence": "Server A uses Storage X.",
+          "state": "retired",
+          "reasons": []
+        },
+        {
+          "sentence": "Server A uses Storage X.",
+          "state": "applied",
+          "reasons": []
+        },
+        {
+          "sentence": "Server A uses Storage X.",
+          "state": "retired",
+          "reasons": []
+        }
+      ],
+      "passed": false
+    },
+    {
+      "id": "hypothetical",
+      "text": "This is a hypothetical example.\nServer A uses Storage X.",
+      "expectedPositive": false,
+      "visible": [],
+      "candidates": [
+        {
+          "sentence": "Server A uses Storage X.",
+          "state": "retired",
+          "reasons": []
+        },
+        {
+          "sentence": "Server A uses Storage X.",
+          "state": "held",
+          "reasons": [
+            "RELATION_CONDITIONAL"
+          ]
+        },
+        {
+          "sentence": "Server A uses Storage X.",
+          "state": "retired",
+          "reasons": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "ko-positive",
+      "text": "서버 A는 스토리지 X를 사용한다.",
+      "expectedPositive": true,
+      "visible": [
+        {
+          "id": "rel_23c0434737c1fd4d35d7",
+          "type": "USES",
+          "status": "published",
+          "subject": "서버 A",
+          "object": "스토리지 X",
+          "evidence": "서버 A는 스토리지 X를 사용한다."
+        }
+      ],
+      "candidates": [
+        {
+          "sentence": "서버 A는 스토리지 X를 사용한다.",
+          "state": "retired",
+          "reasons": []
+        },
+        {
+          "sentence": "서버 A는 스토리지 X를 사용한다.",
+          "state": "applied",
+          "reasons": []
+        },
+        {
+          "sentence": "서버 A는 스토리지 X를 사용한다.",
+          "state": "retired",
+          "reasons": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "ko-negative",
+      "text": "서버 A는 스토리지 X를 사용한다는 주장은 사실이 아니다.",
+      "expectedPositive": false,
+      "visible": [],
+      "candidates": [
+        {
+          "sentence": "서버 A는 스토리지 X를 사용한다는 주장은 사실이 아니다.",
+          "state": "retired",
+          "reasons": []
+        },
+        {
+          "sentence": "서버 A는 스토리지 X를 사용한다는 주장은 사실이 아니다.",
+          "state": "held",
+          "reasons": [
+            "RELATION_NEGATION",
+            "RELATION_ATTRIBUTION"
+          ]
+        },
+        {
+          "sentence": "서버 A는 스토리지 X를 사용한다는 주장은 사실이 아니다.",
+          "state": "retired",
+          "reasons": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "ko-denial-before",
+      "text": "다음 문장은 틀린 설명이다.\n서버 A는 스토리지 X를 사용한다.",
+      "expectedPositive": false,
+      "visible": [
+        {
+          "id": "rel_503ec60dc433ced058a0",
+          "type": "USES",
+          "status": "published",
+          "subject": "서버 A",
+          "object": "스토리지 X",
+          "evidence": "서버 A는 스토리지 X를 사용한다."
+        }
+      ],
+      "candidates": [
+        {
+          "sentence": "서버 A는 스토리지 X를 사용한다.",
+          "state": "retired",
+          "reasons": []
+        },
+        {
+          "sentence": "서버 A는 스토리지 X를 사용한다.",
+          "state": "applied",
+          "reasons": []
+        },
+        {
+          "sentence": "서버 A는 스토리지 X를 사용한다.",
+          "state": "retired",
+          "reasons": []
+        }
+      ],
+      "passed": false
+    },
+    {
+      "id": "ko-condition-before",
+      "text": "재난 복구 상황에 한해서:\n서버 A는 스토리지 X를 사용한다.",
+      "expectedPositive": false,
+      "visible": [
+        {
+          "id": "rel_2c759b9906ce5e8e36e4",
+          "type": "USES",
+          "status": "published",
+          "subject": "서버 A",
+          "object": "스토리지 X",
+          "evidence": "서버 A는 스토리지 X를 사용한다."
+        }
+      ],
+      "candidates": [
+        {
+          "sentence": "서버 A는 스토리지 X를 사용한다.",
+          "state": "applied",
+          "reasons": []
+        },
+        {
+          "sentence": "서버 A는 스토리지 X를 사용한다.",
+          "state": "retired",
+          "reasons": []
+        },
+        {
+          "sentence": "서버 A는 스토리지 X를 사용한다.",
+          "state": "retired",
+          "reasons": []
+        }
+      ],
+      "passed": false
+    }
+  ],
+  "passed": 7,
+  "total": 14
+}

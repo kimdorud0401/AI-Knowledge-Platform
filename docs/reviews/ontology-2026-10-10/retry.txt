@@ -1,0 +1,13 @@
+
+> paikp@1.1.0 test
+> vitest run src/server/audit-remediation.test.ts src/server/ontology.test.ts
+
+
+ RUN  v4.1.11 C:/workspace_codex/AI Knowledge Platform
+
+
+ Test Files  2 passed (2)
+      Tests  17 passed (17)
+   Start at  09:37:14
+   Duration  8.53s (transform 2.12s, setup 145ms, import 4.23s, tests 1.85s, environment 0ms)
+

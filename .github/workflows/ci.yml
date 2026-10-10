@@ -41,6 +41,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Production build
+        run: npm run build
       - name: One-million-fragment and graph capacity gate
         run: npm run benchmark:full
       - name: Ingest throughput gate

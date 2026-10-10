@@ -1,0 +1,198 @@
+{
+  "code": "553ca78b9c36866a32271a887a4671c93440897d",
+  "unchanged": true,
+  "dataset": "e9b474bb8574672cb4c7ae4e6d07df8f51fdc81300097fdc5a578cc25c1a298c",
+  "release_ready": false,
+  "relations": {
+    "count": 80,
+    "approved": 25,
+    "correct": 25,
+    "coverage": 1,
+    "supported": 23,
+    "gates": {
+      "precision": true,
+      "coverage": true,
+      "mandatoryFalseApprovals": true,
+      "allCases": true
+    }
+  },
+  "search": {
+    "A": {
+      "relation": {
+        "found": 32,
+        "total": 40,
+        "recall": 0.8
+      },
+      "general": {
+        "found": 16,
+        "total": 18,
+        "recall": 0.8888888888888888
+      },
+      "sourceChecked": {
+        "found": 6,
+        "total": 6,
+        "recall": 1
+      },
+      "synthetic": {
+        "found": 42,
+        "total": 52,
+        "recall": 0.8076923076923077
+      },
+      "development": {
+        "found": 33,
+        "total": 39,
+        "recall": 0.8461538461538461
+      },
+      "holdout": {
+        "found": 15,
+        "total": 19,
+        "recall": 0.7894736842105263
+      }
+    },
+    "B": {
+      "relation": {
+        "found": 34,
+        "total": 40,
+        "recall": 0.85
+      },
+      "general": {
+        "found": 18,
+        "total": 18,
+        "recall": 1
+      },
+      "sourceChecked": {
+        "found": 6,
+        "total": 6,
+        "recall": 1
+      },
+      "synthetic": {
+        "found": 46,
+        "total": 52,
+        "recall": 0.8846153846153846
+      },
+      "development": {
+        "found": 36,
+        "total": 39,
+        "recall": 0.9230769230769231
+      },
+      "holdout": {
+        "found": 16,
+        "total": 19,
+        "recall": 0.8421052631578947
+      }
+    },
+    "C": {
+      "relation": {
+        "found": 40,
+        "total": 40,
+        "recall": 1
+      },
+      "general": {
+        "found": 18,
+        "total": 18,
+        "recall": 1
+      },
+      "sourceChecked": {
+        "found": 6,
+        "total": 6,
+        "recall": 1
+      },
+      "synthetic": {
+        "found": 52,
+        "total": 52,
+        "recall": 1
+      },
+      "development": {
+        "found": 39,
+        "total": 39,
+        "recall": 1
+      },
+      "holdout": {
+        "found": 19,
+        "total": 19,
+        "recall": 1
+      }
+    }
+  },
+  "searchGates": {
+    "sameSnapshot": true,
+    "relationRecall": true,
+    "relationImprovement": true,
+    "generalRegression": true,
+    "aclLeaks": true,
+    "invalidConfirmed": true
+  },
+  "impact": [
+    {
+      "name": "cycle reverse direction",
+      "passed": true
+    },
+    {
+      "name": "depth limit",
+      "passed": true
+    },
+    {
+      "name": "node limit",
+      "passed": true
+    },
+    {
+      "name": "downstream does not reverse into upstream",
+      "passed": true
+    },
+    {
+      "name": "hidden middle cannot be bypassed",
+      "passed": true
+    }
+  ],
+  "performance": [
+    {
+      "fragments": 1000,
+      "degree": 2,
+      "A": 37.518700000000536,
+      "B": 37.31999999999971,
+      "C": 42.79100000000108,
+      "ratio": 1.1405245917369329,
+      "passed": true
+    },
+    {
+      "fragments": 10000,
+      "degree": 2,
+      "A": 47.06359999999404,
+      "B": 50.97230000000127,
+      "C": 52.94930000000022,
+      "ratio": 1.1250584315693428,
+      "passed": true
+    },
+    {
+      "fragments": 1000,
+      "degree": 64,
+      "A": 97.3463000000047,
+      "B": 113.01939999999013,
+      "C": 108.83799999998882,
+      "ratio": 1.1180496844767964,
+      "passed": true
+    },
+    {
+      "fragments": 10000,
+      "degree": 64,
+      "A": 115.85679999999411,
+      "B": 144.49030000000494,
+      "C": 181.18030000000726,
+      "ratio": 1.5638296586822393,
+      "passed": false
+    }
+  ],
+  "pending": [],
+  "evaluated_at": "2026-10-10T00:36:43.244Z",
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "win32",
+    "architecture": "x64",
+    "cpus": "Intel(R) Core(TM) i5-14500",
+    "model": "builtin",
+    "offline": true,
+    "isolated": true
+  },
+  "full_report_sha256": "aba1953853dcf5d0b3130fd1e4f08607f78bbbb62dc123cd4943ccdb16e4b23a",
+  "working_files_sha256": "a32771f03e1a5b09271c0372fefcd19cdbe299059de6a137e53c259bb170993b"
+}

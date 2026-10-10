@@ -1,0 +1,46 @@
+
+> paikp@1.1.0 check
+> tsc -b && tsc -p tsconfig.eval.json && vitest run
+
+
+ RUN  v4.1.11 C:/workspace_codex/AI Knowledge Platform
+
+ ❯ src/server/audit-remediation.test.ts (10 tests | 1 failed) 26333ms
+     × uses the selected object store and rejects backups missing referenced originals 21858ms
+ ❯ src/server/ontology.test.ts (7 tests | 1 failed) 16100ms
+     × protects pack history across collection scopes, tenants, and reader roles 15219ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/server/audit-remediation.test.ts > audit defect regressions > uses the selected object store and rejects backups missing referenced originals
+Error: Test timed out in 15000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/server/audit-remediation.test.ts:95:3
+     93|   });
+     94|
+     95|   it('uses the selected object store and rejects backups missing refer…
+       |   ^
+     96|     const f = fixture(); const base = adapterRegistry.resolve('objectS…
+     97|     const metadata = (key: string) => ({ key, bytes: memory.get(key)!.…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/server/ontology.test.ts > Ontology extensions, versions, temporal knowledge, and timelines > protects pack history across collection scopes, tenants, and reader roles
+Error: Test timed out in 15000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/server/ontology.test.ts:125:3
+    123|
+    124| describe('Ontology extensions, versions, temporal knowledge, and timel…
+    125|   it('protects pack history across collection scopes, tenants, and rea…
+       |   ^
+    126|     const headers = principal('acme');
+    127|     const restricted = { ...headers, 'x-collections': 'col_product' };
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed | 116 passed (118)
+      Tests  2 failed | 814 passed (816)
+   Start at  09:21:01
+   Duration  819.65s (transform 10.95s, setup 4.12s, import 182.00s, tests 552.86s, environment 30.15s)
+

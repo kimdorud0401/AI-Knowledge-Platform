@@ -13,6 +13,7 @@ import { config } from './config.js';
 import { getActiveLocalAccount } from './local-auth.js';
 import {memoKnowledgeRead,memoKnowledgeProof} from './knowledge-read.js';
 import type { FactVerification, ProposedClaim } from './fact-verifier.js';
+import {RELATION_CONTEXT_POLICY, relationContextIndependent} from './relation-context.js';
 
 type Row = Record<string, any>;
 export type StructuredType = 'statement' | 'relation';
@@ -261,11 +262,16 @@ function structuredStateUncached(row: Row, type: StructuredType): {stale: boolea
     })) return {stale: true, reason: 'STRUCTURED_ENTITY_CHANGED'};
     if (!Array.isArray(saved.sources) || !saved.sources.length) return {stale: true, reason: 'SOURCE_LINEAGE_MISSING'};
     for (const source of saved.sources) {
-      const version = prepareRead(`SELECT v.content_hash,v.normalized_content,d.current_version,d.status FROM document_versions v JOIN documents d ON d.tenant_id=v.tenant_id AND d.id=v.document_id
+      const version = prepareRead(`SELECT v.content_hash,v.normalized_content,d.current_version,d.status,d.title FROM document_versions v JOIN documents d ON d.tenant_id=v.tenant_id AND d.id=v.document_id
         JOIN fragments f ON f.tenant_id=v.tenant_id AND f.version_id=v.id JOIN evidence e ON e.tenant_id=f.tenant_id AND e.fragment_id=f.id
         WHERE v.tenant_id=? AND v.id=? AND v.document_id=? AND e.id=?`).get(row.tenant_id, source.version_id, source.document_id, source.evidence_id) as Row | undefined;
       if (!version || version.current_version !== source.version || version.content_hash !== source.content_hash || sha256(version.normalized_content) !== source.normalized_hash
         || !['approved','published','validated'].includes(version.status)) return {stale: true, reason: 'SOURCE_CHANGED'};
+      if (type === 'relation') {
+        if (source.title_hash && sha256(version.title) !== source.title_hash) return {stale: true, reason: 'SOURCE_CONTEXT_CHANGED'};
+        if (saved.context_policy !== RELATION_CONTEXT_POLICY && !relationContextIndependent(row.tenant_id, source.version_id,
+          version.normalized_content, version.title, saved.claim, rule.template)) return {stale: true, reason: 'RELATION_CONTEXT_REVIEW_REQUIRED'};
+      }
       const provenance = prepareRead('SELECT * FROM source_provenance WHERE tenant_id=? AND version_id=?').get(row.tenant_id, source.version_id) as Row | undefined;
       if (!provenance || sha256(JSON.stringify(provenance)) !== source.provenance_revision || provenance.trust_level !== 'verified') return {stale: true, reason: 'SOURCE_TRUST_CHANGED'};
       if (provenance.published_at && provenance.published_at > at || provenance.valid_from && provenance.valid_from > at || provenance.valid_to && provenance.valid_to <= at) return {stale: true, reason: 'SOURCE_TIME_CHANGED'};
@@ -276,7 +282,7 @@ function structuredStateUncached(row: Row, type: StructuredType): {stale: boolea
 export function structuredAttestation(row: Row, type: StructuredType, grounding: StructuredVerification, proof: FactVerification, changeId: string, asOf?: string): string {
   return JSON.stringify({rule_version: 'structured-fact@1.0.0', change_id: changeId, as_of: asOf || null, rule: grounding.rule,
     ontology_revision: grounding.ontology_revision, bindings: grounding.bindings, claim: grounding.rendered,
-    sources: proof.sources, payload_revision: digest(payload(row, type))});
+    sources: proof.sources, context_policy: proof.context_policy, verification_method: proof.method, payload_revision: digest(payload(row, type))});
 }
 /** Relation evidence can influence ranking even when the edge itself is not on the requested page. */
 export function structuredVisibilityRevision(scope: EffectiveScope): string {

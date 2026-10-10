@@ -16,6 +16,7 @@ import { decryptTenantSecret, encryptTenantSecret } from './enterprise.js';
 import { SourceProvenanceError } from './source-provenance.js';
 import type { EffectiveScope } from '../shared/types.js';
 import {entityIdentityKind} from '../shared/entity-identity.js';
+import {RELATION_CONTEXT_POLICY} from './relation-context.js';
 
 type Row = Record<string, any>;
 const normalized = (value: string) => value.normalize('NFKC').replace(/\s+/gu, ' ').trim();
@@ -120,7 +121,7 @@ function process(candidate: Row): void {
   const selection = resolveSemanticModel(scope);
   const model = selection.adapter?.binding(scope,selection.modelId);
   const provenance = db.prepare('SELECT * FROM source_provenance WHERE tenant_id=? AND version_id=?').get(candidate.tenant_id,candidate.version_id);
-  const fingerprint = sha256(JSON.stringify([candidate.version_id,candidate.sentence,candidate.ontology_revision,rule,provenance,
+  const fingerprint = sha256(JSON.stringify([RELATION_CONTEXT_POLICY,source.title,candidate.version_id,candidate.sentence,candidate.ontology_revision,rule,provenance,
     autoRelationRevision(relation),[relation.source_id,relation.target_id].map(entityId => db.prepare('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(candidate.tenant_id,entityId)),
     scope.aclFingerprint,selection.mode,selection.revision,selection.adapterName,model || null]));
   if (task && fingerprint === candidate.fingerprint) {

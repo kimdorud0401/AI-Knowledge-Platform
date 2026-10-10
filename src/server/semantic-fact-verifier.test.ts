@@ -57,6 +57,23 @@ function model(respond: (input: StructuredModelRequest, call: number) => unknown
 }
 
 describe('source-grounded semantic publication', () => {
+  it('reviews full relation context and title in both passes and binds them again at commit',async()=>{
+    const f=await fixture('Server A uses Storage X.\nApplicability requires a separate determination.');
+    const claims=parseProposedClaims([{id:'relation',text:'Server A uses Storage X.',evidence:[f.anchor]}]);
+    const options={relationTemplate:'{subject} uses {object}.'};
+    expect(verifyProposedClaims(f.scope,claims,undefined,options).claims[0].reasons).toContain('SEMANTIC_REVIEW_REQUIRED');
+    const reviewer=model(),result=await factVerifier.verify(f.scope,claims,undefined,options);
+    expect(result.passed).toBe(true);expect(reviewer.requests.length).toBe(2);
+    for(const request of reviewer.requests) {
+      const payload=JSON.parse(request.messages[1].content);
+      expect(JSON.stringify(payload)).toContain('Applicability requires a separate determination.');
+      expect(JSON.stringify(payload)).toContain('작업 지침');
+    }
+    expect(recheckFactVerification(f.scope,claims,result,undefined,options).passed).toBe(true);
+    getDb().prepare("UPDATE documents SET title='Rejected design' WHERE id=?").run(f.source.documentId);
+    expect(recheckFactVerification(f.scope,claims,result,undefined,options).passed).toBe(false);
+  });
+
   it('automatically applies paraphrased Wiki, FAQ and source changes with two reviews, idempotence and rollback', async () => {
     const f = await fixture(), reviewer = model();
     expect(verifyProposedClaims(f.scope, f.claims).claims[0].reasons).toEqual(['SEMANTIC_REVIEW_REQUIRED']);

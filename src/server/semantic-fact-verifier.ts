@@ -13,7 +13,7 @@ export interface SemanticPassage {
 }
 export interface SemanticContext {
   fingerprint: string;
-  documents: Array<{id: string; version: number; text: string}>;
+  documents: Array<{id: string; version: number; title?: string; text: string}>;
   evidence: SemanticPassage[];
   corpus: SemanticPassage[];
   reason?: string;
@@ -27,7 +27,7 @@ export interface SemanticReceipt {
   batches: number;
   rounds: Array<{kind: 'entailment' | 'challenge'; batch: number; request_hash: string; response_hash: string}>;
 }
-export interface FactVerificationOptions { assertActive?: () => void }
+export interface FactVerificationOptions { assertActive?: () => void; relationTemplate?: string }
 
 const promptVersion = 'semantic-fact@1.0.0';
 const dimensions = ['entities', 'numbers_dates_units', 'conditions', 'negation', 'time', 'attribution'] as const;

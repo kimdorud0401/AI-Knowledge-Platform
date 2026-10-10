@@ -95,7 +95,7 @@ describe('automatic ontology relation fact gate', () => {
   });
 
   it.each([false,true])('automatically applies a verified positive source with a reviewed grammar (Korean=%s)', async korean => {
-    const f = await fixture(korean ? '서버는 스토리지를 사용한다.' : '# Operating note\n\nServer uses Storage.',korean);
+    const f = await fixture(korean ? '서버는 스토리지를 사용한다.' : 'Server uses Storage.',korean);
     expect(f.relation()).toMatchObject({status:'draft',confidence:0});
     expect(relationVisible(f.scope,f.relation())).toBe(false);
     recoverAutomaticRelationVerifications(100);

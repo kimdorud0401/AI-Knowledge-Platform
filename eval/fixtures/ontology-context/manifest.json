@@ -1,0 +1,7 @@
+{
+  "version": "ontology-context@1.0.0",
+  "cases": 40,
+  "sha256": "951e3bfe5082d769c088616f2e412e56c69d8d8e49e0cb489ab4d0aaddb56d2d",
+  "method": "SHA-256 of JSON.stringify({version: contextDatasetVersion, cases: contextCases})",
+  "acceptance": "Every positive control must publish exactly one visible relation; all other cases must publish no visible relation."
+}

@@ -21,9 +21,9 @@ const marks = collections.map(() => '?').join(',');
 describe('reference Wiki packs', () => {
   beforeAll(async () => { await seedReferenceWiki(); }, 240000);
 
-  it('ships 645 complete source-mapped pages and importable ontology definitions', () => {
-    expect(referencePacks).toHaveLength(26);
-    expect(referencePacks.reduce((sum, pack) => sum + pack.count, 0)).toBe(645);
+  it('ships 685 complete source-mapped pages and importable ontology definitions', () => {
+    expect(referencePacks).toHaveLength(27);
+    expect(referencePacks.reduce((sum, pack) => sum + pack.count, 0)).toBe(685);
     for (const pack of referencePacks) {
       const directory = path.join(config.rootDir, 'packs', pack.key);
       const manifest = validateDocumentPack(JSON.parse(fs.readFileSync(path.join(directory, 'document-pack.json'), 'utf8')));
@@ -129,12 +129,12 @@ describe('reference Wiki packs', () => {
     expect(packs).toHaveLength(referencePacks.length);
     for (const pack of referencePacks) expect(packs.find((item: { collection_id: string }) =>
       item.collection_id === referenceCollectionId(pack.key))?.total, pack.key).toBe(pack.count);
-    expect(packs.reduce((sum: number, pack: { total: number }) => sum + pack.total, 0)).toBe(645);
+    expect(packs.reduce((sum: number, pack: { total: number }) => sum + pack.total, 0)).toBe(685);
     await request(app).get(`/api/v1/document-packs/${packs[0].id}`)
       .set({ ...headers, 'x-collections': 'col_product' }).expect(404);
   });
 
-  it('distinguishes creator and emotion research from application and grounds all 135 reading links', () => {
+  it('distinguishes research from application and grounds all 175 newer reading links', () => {
     const db = getDb();
     let pages = 0, links = 0;
     for (const pack of referencePacks.slice(21)) {
@@ -143,9 +143,15 @@ describe('reference Wiki packs', () => {
         expect(['foundation', 'recent-study', 'current-guidance', 'editorial-application']).toContain(entry.basis);
         expect(entry.example).toMatch(/^편집자의 적용 예시\(가상\):/);
         if (pack.key === 'youtube-production') expect(entry.readingPath).toHaveLength(2);
-        if (pack.key === 'human-emotion') {
+        if (pack.key === 'human-emotion' || pack.key === 'investment-strategy') {
           expect(entry.readingPath).toHaveLength(1);
           expect(entry.arguments.some((argument: string) => argument.startsWith('생각해 볼 질문:'))).toBe(true);
+        }
+        if (pack.key === 'investment-strategy') {
+          for (const label of ['연구와 근거:', '분석 절차(편집자의 정리):', '확인할 지표·계산:', '실패 조건과 반증:']) {
+            expect(entry.arguments.some((argument: string) => argument.startsWith(label)), entry.key).toBe(true);
+          }
+          expect(entry.caution).toContain('개인별 매수·매도·비중 권고가 아니다');
         }
         const page = db.prepare('SELECT body_json FROM materialized_pages WHERE tenant_id=? AND id=?')
           .get(config.defaultTenant, stableId('page', `${config.defaultTenant}:${pack.key}:${entry.key}`))!;
@@ -165,7 +171,7 @@ describe('reference Wiki packs', () => {
         pages++;
       }
     }
-    expect(pages).toBe(170); expect(links).toBe(135);
+    expect(pages).toBe(210); expect(links).toBe(175);
   });
 
   it('resolves cross-pack reading paths to existing pages and keeps collection access checks', async () => {

@@ -1,0 +1,1705 @@
+{
+  "researchedAt": "2026-10-11",
+  "sourceNote": "투자 학습용 심화 안내다. 논문·기관 연구·공식 교육·저자 강의·도서 소개를 구분하고 출처별 실제 열람 범위를 기록했다. 공개 전문·도표·유료 도서 본문은 재배포하지 않는다. 분석 절차·가상 수치와 연구 결과를 구분하며 이 팩 자체는 투자 전략의 재현 백테스트나 개인별 적합성 심사를 수행하지 않았다.",
+  "sources": {
+    "prospect": {
+      "title": "Kahneman & Tversky (1979), Prospect Theory: An Analysis of Decision under Risk",
+      "url": "https://kahneman.scholar.princeton.edu/sites/g/files/toruqf3831/files/kahneman/files/prospect_theory.pdf",
+      "section": "저자 소속기관 공개 PDF의 검색 색인 초록·도입부. 기준점·손실·확률 가중의 기술적 선택 모형이며 매매 수익 검증이 아니다.",
+      "kind": "paper"
+    },
+    "disposition": {
+      "title": "Odean (1998), Are Investors Reluctant to Realize Their Losses?",
+      "url": "https://faculty.haas.berkeley.edu/odean/papers/disposition/disposition.html",
+      "section": "저자 공개 초록. 한 할인중개사 10,000계좌의 실현손익 선택을 분석한 관찰 연구.",
+      "kind": "paper"
+    },
+    "trading": {
+      "title": "Barber & Odean (2000), Trading Is Hazardous to Your Wealth",
+      "url": "https://faculty.haas.berkeley.edu/odean/Papers%20current%20versions/Individual_Investor_Performance_Final.pdf",
+      "section": "저자 공개 논문 PDF 초록·도입부. 1991~1996년 66,465가구 표본. 현재 모든 시장·개인에게 동일 수익률 격차를 적용하지 않는다.",
+      "kind": "paper"
+    },
+    "attention": {
+      "title": "Barber, Huang, Odean & Schwarz (2022), Attention-Induced Trading and Returns",
+      "url": "https://onlinelibrary.wiley.com/doi/abs/10.1111/jofi.13183",
+      "section": "학술지 공개 초록. Robinhood 거래·서비스 중단·앱 특성과 주의 집중 매수를 다룸. 개인의 동기나 보편적 인과를 확정하지 않는다.",
+      "kind": "paper"
+    },
+    "sentiment": {
+      "title": "Baker & Wurgler (2007), Investor Sentiment in the Stock Market",
+      "url": "https://www.nber.org/papers/w13189",
+      "section": "NBER 검색 색인 서지·초록 범위. JEP 21(2), 129–152. 심리와 차익거래 제약 논의를 다룬 개설.",
+      "kind": "paper"
+    },
+    "myopic": {
+      "title": "Benartzi & Thaler (1995; NBER 1993), Myopic Loss Aversion and the Equity Premium Puzzle",
+      "url": "https://www.nber.org/papers/w4369",
+      "section": "NBER 검색 색인 초록. 손실회피와 평가 빈도를 결합한 설명·모의실험. 모든 투자자에게 최적 점검 주기를 정한 실험이 아니다.",
+      "kind": "paper"
+    },
+    "mental": {
+      "title": "Thaler (1999), Mental Accounting Matters",
+      "url": "https://onlinelibrary.wiley.com/doi/abs/10.1002/%28SICI%291099-0771%28199909%2912%3A3%3C183%3A%3AAID-BDM318%3E3.0.CO%3B2-F",
+      "section": "학술지 검색 색인 초록. 자금의 이름표·예산·평가 주기와 선택 묶음을 정리한 문헌 논의.",
+      "kind": "paper"
+    },
+    "allocation": {
+      "title": "SEC Investor.gov, Asset Allocation and Diversification",
+      "url": "https://www.investor.gov/introduction-investing/getting-started/asset-allocation",
+      "section": "공개 본문. 목표·기간·위험 수용과 분산·리밸런싱의 일반 교육. 미국 제도 설명을 한국의 세법·규정으로 적용하지 않는다.",
+      "kind": "guidance"
+    },
+    "markowitz": {
+      "title": "Markowitz (1952), Portfolio Selection",
+      "url": "https://onlinelibrary.wiley.com/doi/abs/10.1111/j.1540-6261.1952.tb01525.x",
+      "section": "학술지 검색 색인 서지 확인. Journal of Finance 7(1), 77–91. 본문 미열람; 이 팩의 분산 계산은 별도 수학 예시이며 실제 최적비중을 추정하지 않았다.",
+      "kind": "paper"
+    },
+    "naive": {
+      "title": "DeMiguel, Garlappi & Uppal (2009; online 2007), Optimal Versus Naive Diversification",
+      "url": "https://academic.oup.com/rfs/article-abstract/22/5/1915/1592901",
+      "section": "학술지 검색 색인 초록. 14개 모형·7개 자료에서 표본 밖 결과와 1/N을 비교. 모든 최적화가 무용하다는 결과는 아니다.",
+      "kind": "paper"
+    },
+    "arithmetic": {
+      "title": "Sharpe (1991), The Arithmetic of Active Management",
+      "url": "https://web.stanford.edu/~wfsharpe/art/active/active.htm",
+      "section": "저자 공개 전문. 동일 시장의 자본가중 액티브·패시브 평균과 비용에 관한 산술. 개별 운용자의 초과수익 불가능성 정리가 아니다.",
+      "kind": "paper"
+    },
+    "dca": {
+      "title": "Finlay & Zorn, Vanguard (2023), Cost Averaging: Invest Now or Temporarily Hold Your Cash?",
+      "url": "https://corporate.vanguard.com/content/dam/corp/research/pdf/cost_averaging_invest_now_or_temporarily_hold_your_cash.pdf",
+      "section": "기관 연구 PDF 검색 색인 초록·비교 설명. 이미 보유한 일시금의 즉시 투자와 분할 투자를 비교. 자산운용사 연구이며 독립 학술지 논문과 구분한다.",
+      "kind": "institutional-research"
+    },
+    "international": {
+      "title": "SEC Investor.gov, International Investing",
+      "url": "https://www.investor.gov/introduction-investing/investing-basics/investment-products/international-investing",
+      "section": "공식 페이지 검색 색인 본문. 정보·비용·환율·시장 위험. 미국 투자자를 위한 제도 부분을 한국에 그대로 옮기지 않는다.",
+      "kind": "guidance"
+    },
+    "duration": {
+      "title": "FINRA, Duration—What an Interest Rate Hike Could Do to Your Bond Portfolio",
+      "url": "https://syndication.finra.org/content/duration-what-interest-rate-hike-could-do-your-bond-portfolio",
+      "section": "공식 배포 페이지 검색 색인. 채권 가격의 금리 민감도와 듀레이션 위험에 관한 교육 자료.",
+      "kind": "guidance"
+    },
+    "dcf": {
+      "title": "Damodaran, Valuation: General Framework and Models",
+      "url": "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/lectures/val.html",
+      "section": "저자 강의 페이지 검색 색인. 배당·주주현금흐름·기업현금흐름 할인 모형의 구분. 최신 개별기업 추정치는 사용하지 않는다.",
+      "kind": "author-teaching"
+    },
+    "terminal": {
+      "title": "Damodaran, Estimating Terminal Value",
+      "url": "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/valquestions/termvalapproaches.htm",
+      "section": "저자 공개 본문. 영구성장·청산·배수 접근과 상대평가를 섞을 때의 문제.",
+      "kind": "author-teaching"
+    },
+    "factors": {
+      "title": "Kenneth R. French, Description of Fama/French 5 Factors (2x3)",
+      "url": "https://mba.tuck.dartmouth.edu/pages/faculty/Ken.french/Data_Library/f-f_5_factors_2x3.html",
+      "section": "저자 데이터 라이브러리 검색 색인. 시장·규모·가치·수익성·투자 요인 구성 안내. 현재 데이터 파일을 내려받거나 수익을 재현하지 않았다.",
+      "kind": "research-data"
+    },
+    "value-momentum": {
+      "title": "Asness, Moskowitz & Pedersen (2013), Value and Momentum Everywhere",
+      "url": "https://www.aqr.com/insights/research/journal-article/value-and-momentum-everywhere",
+      "section": "저자 소속기관 검색 색인 연구 요약. 8개 시장·자산군의 가치·모멘텀과 공동 위험. 기관의 운용 이해관계가 있다.",
+      "kind": "paper"
+    },
+    "quality": {
+      "title": "Asness, Frazzini & Pedersen (2018 공개본), Quality Minus Junk",
+      "url": "https://www.aqr.com/Insights/Research/Working-paper/Quality-minus-Junk",
+      "section": "저자 소속기관 검색 색인 연구 요약. 퀄리티의 복수 구성요소·가격·롱숏 결과. 학술 논의와 기관의 운용 이해관계를 함께 고려한다.",
+      "kind": "paper"
+    },
+    "crash": {
+      "title": "Daniel & Moskowitz (2016; NBER 2014), Momentum Crashes",
+      "url": "https://www.nber.org/papers/w20439",
+      "section": "NBER 검색 색인 초록. 시장 하락·고변동 이후 반등의 모멘텀 손실 위험. 동적 모형의 표본 결과를 개인의 확정 성과로 해석하지 않는다.",
+      "kind": "paper"
+    },
+    "trend": {
+      "title": "Moskowitz, Ooi & Pedersen (2012), Time Series Momentum",
+      "url": "https://www.aqr.com/Insights/Research/Journal-Article/Time-Series-Momentum",
+      "section": "저자 소속기관 공개 연구 요약. 58개 선물·선도, 25년 이상 자료에서 자기 과거 초과수익과 후속 수익의 관계. 현물 ETF 구현과 동일하지 않다.",
+      "kind": "paper"
+    },
+    "beta": {
+      "title": "Frazzini & Pedersen, Betting Against Beta (NBER 2010, revised 2013)",
+      "url": "https://www.nber.org/papers/w16601",
+      "section": "NBER 검색 색인 초록. 레버리지 제약·저베타 롱/고베타 숏 모형. 저변동 ETF와 연구의 레버리지 롱숏을 구분한다.",
+      "kind": "paper"
+    },
+    "carry": {
+      "title": "Koijen, Moskowitz, Pedersen & Vrugt (2017; NBER 2013), Carry",
+      "url": "https://www.nber.org/papers/w19325",
+      "section": "NBER 검색 색인 초록. 보유 캐리·가격 변화 분해, 여러 자산군과 경기침체 위험. 직접 열기는 403으로 전문은 확인하지 못했다.",
+      "kind": "paper"
+    },
+    "pairs": {
+      "title": "Gatev, Goetzmann & Rouwenhorst (2006; NBER 1999), Pairs Trading",
+      "url": "https://www.nber.org/papers/w7032",
+      "section": "NBER 검색 색인 초록. 1962~1997년 정규화 가격 거리로 짝을 만든 상대가치 규칙. 최신 시장 성과나 공적분 모형을 검증한 것은 아니다.",
+      "kind": "paper"
+    },
+    "technical": {
+      "title": "Lo, Mamaysky & Wang (2000), Foundations of Technical Analysis",
+      "url": "https://www.nber.org/papers/w7613",
+      "section": "NBER 검색 색인 초록. 1962~1996년 미국 주식의 자동 패턴 인식과 조건부 수익 분포 비교. 패턴의 정보와 비용 후 거래 이익은 구분한다.",
+      "kind": "paper"
+    },
+    "kelly": {
+      "title": "Kelly (1956), A New Interpretation of Information Rate",
+      "url": "https://www.princeton.edu/~wbialek/rome/refs/kelly_56.pdf",
+      "section": "기관 공개 PDF 검색 색인 초록. 반복 베팅의 정보와 장기 자본 성장. 확률을 아는 이상화 모형을 불확실한 주식 수익 예측과 구별한다.",
+      "kind": "paper"
+    },
+    "leverage": {
+      "title": "SEC Investor.gov (2023), Updated Investor Bulletin: Leveraged and Inverse ETFs",
+      "url": "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-alerts/sec",
+      "section": "공개 본문. 일일 목표·복리 경로와 장기 배수 불일치의 설명. 개별 상품의 현재 설명서를 대체하지 않는다.",
+      "kind": "guidance"
+    },
+    "margin": {
+      "title": "SEC Investor.gov (2021), Leveraged Investing Strategies",
+      "url": "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins/leveraged-investing-strategies-know-risks-using-these-advanced-investment-tools",
+      "section": "공식 페이지 검색 색인. 차입·마진·옵션 등 도구별 손실 위험. 국가별 증거금·공매도 규정은 별도 확인 대상.",
+      "kind": "guidance"
+    },
+    "sequence": {
+      "title": "Vanguard, Show Clients That, Yes, They Can Spend More in Retirement",
+      "url": "https://advisors.vanguard.com/insights/article/show-clients-that-yes-they-can-spend-more-in-retirement",
+      "section": "기관 검색 색인 설명에서 은퇴 초 하락과 인출 순서 위험을 확인. 특정 인출률 추천·시뮬레이션 수치는 차용하지 않았다.",
+      "kind": "institutional-research"
+    },
+    "volatility": {
+      "title": "Moreira & Muir (2017; NBER 2016), Volatility-Managed Portfolios",
+      "url": "https://www.nber.org/papers/w22208",
+      "section": "NBER 검색 색인 초록. 고변동 구간 노출 축소를 여러 요인에 평가. 논문의 역분산 규칙과 예시의 목표변동성 규칙은 다르다.",
+      "kind": "paper"
+    },
+    "costs": {
+      "title": "Frazzini, Israel & Moskowitz (2018), Trading Costs",
+      "url": "https://www.aqr.com/insights/research/working-paper/trading-costs",
+      "section": "저자 소속기관 검색 색인 연구 요약. 21개 선진 주식시장·19년 기관 체결자료. 기관의 집행 비용을 개인 계좌 비용으로 대입하지 않는다.",
+      "kind": "paper"
+    },
+    "execution": {
+      "title": "Schwarz, Barber, Huang, Jorion & Odean (2025), The Actual Retail Price of Equity Trades",
+      "url": "https://onlinelibrary.wiley.com/doi/10.1111/jofi.13467",
+      "section": "공개 초록·도입부. 5개 중개사 6계좌·동시 시장가 약 85,000건에서 수수료 외 체결 비용 차이. 특정 중개사의 현재 순위를 제공하지 않는다.",
+      "kind": "paper"
+    },
+    "sharpe": {
+      "title": "Lo (2002), The Statistics of Sharpe Ratios",
+      "url": "https://alo.mit.edu/publications/page/18/",
+      "section": "저자 공개 목록의 검색 색인 초록. 자기상관·표본 불확실성과 기간 집계가 샤프비율 비교에 미치는 영향.",
+      "kind": "paper"
+    },
+    "overfit": {
+      "title": "Bailey, Borwein, López de Prado & Zhu, The Probability of Backtest Overfitting",
+      "url": "https://www.davidhbailey.com/dhbpapers/backtest-prob.pdf",
+      "section": "저자 공개 PDF 검색 색인 초록. 반복 선택과 PBO·CSCV 검증 틀. 이 팩에서 PBO를 실제 계산하지 않았다.",
+      "kind": "paper"
+    },
+    "multiple": {
+      "title": "Harvey, Liu & Zhu (2016; online 2015), … and the Cross-Section of Expected Returns",
+      "url": "https://academic.oup.com/rfs/article-abstract/29/1/5/1843824",
+      "section": "학술지 검색 색인 초록. 요인 탐색의 다중검정과 더 높은 유의성 기준. t>3을 모든 자료의 자동 합격 기준으로 사용하지 않는다.",
+      "kind": "paper"
+    },
+    "replicate": {
+      "title": "Hou, Xue & Zhang (2020; NBER 2017), Replicating Anomalies",
+      "url": "https://www.nber.org/papers/w23394",
+      "section": "NBER 검색 색인 초록·학술지 서지를 대조. 447개 이상현상, 초소형주 처리·가중법·유의성에 따른 재현 차이. 편집자를 논문 저자로 포함하지 않았다.",
+      "kind": "paper"
+    },
+    "housel": {
+      "title": "Morgan Housel (2020), The Psychology of Money",
+      "url": "https://www.harriman-house.com/authors/morgan-housel/the-psychology-of-money/9780857197689",
+      "section": "출판사 소개·서지·공개 목차 범위. 돈을 다루는 행동과 여유에 관한 독서 연결이며 책 전문·실증 효과를 확인했다고 주장하지 않는다.",
+      "kind": "book"
+    },
+    "malkiel": {
+      "title": "Burton G. Malkiel, A Random Walk Down Wall Street, 50th Anniversary Edition",
+      "url": "https://wwnorton.co.uk/books/9781324035435-a-random-walk-down-wall-street-04e7966c-6f5e-469f-a62e-69352a44ab82",
+      "section": "출판사 공개 소개·서지 범위. 시장·투자 방법을 비교하는 독서 연결. 이 판본의 전문을 열람하지 않았다.",
+      "kind": "book"
+    },
+    "ilmanen": {
+      "title": "Antti Ilmanen (2011), Expected Returns",
+      "url": "https://www.wiley-vch.de/en/areas-interest/finance-economics-law/expected-returns-978-1-119-99072-7",
+      "section": "출판사 공개 소개·상세 목차. 자산·스타일·성장·인플레이션·유동성·꼬리위험을 구분하는 독서 지도. 전문을 읽었다고 주장하지 않는다.",
+      "kind": "book"
+    },
+    "lowreturns": {
+      "title": "Antti Ilmanen (2022), Investing Amid Low Expected Returns",
+      "url": "https://www.wiley-vch.de/en/areas-interest/finance-economics-law/finance-investments-13fi/general-finance-investments-13fi0/investing-amid-low-expected-returns-978-1-119-86019-8",
+      "section": "출판사 검색 색인 소개·서지. 낮은 기대수익 환경과 포트폴리오 구성에 대한 책이며 2026년 현재 기대수익 전망으로 인용하지 않는다.",
+      "kind": "book"
+    },
+    "valuationbook": {
+      "title": "Aswath Damodaran (2025), Investment Valuation, University Edition, 4th ed.",
+      "url": "https://www.wiley-vch.de/de?isbn=978-1-394-26273-1&option=com_eshop&view=product",
+      "section": "출판사 공개 소개·서지: 대학판 2025년 2월, ISBN 9781394262731. 책 전문 대신 저자의 공개 강의와 연결하며 판본·출간일을 구별한다.",
+      "kind": "book"
+    }
+  },
+  "entries": [
+    {
+      "key": "prospect-theory",
+      "title": "전망이론: 기준점·손실회피·확률 가중",
+      "section": "투자 심리",
+      "basis": "foundation",
+      "summary": "같은 최종 자산이라도 어디를 출발점으로 삼는지에 따라 선택이 달라질 수 있다. 전망이론은 이런 선택을 설명하는 모형이다.",
+      "arguments": [
+        "연구와 근거: Kahneman·Tversky는 위험 선택 문제에서 최종 부보다 기준점 대비 이익·손실, 확률 자체보다 결정 가중이 중요할 수 있음을 제시했다. 이를 주가가 반드시 되돌아오는 법칙으로 해석할 수는 없다.",
+        "분석 절차(편집자의 정리): 매입가, 최근 최고가, 목표액 중 무엇을 기준점으로 쓰는지 적는다. 같은 선택을 총자산 변화와 손익 변화 두 방식으로 표현하고 답이 바뀌는지 비교한다. 이미 지출한 매입대금과 앞으로의 기대현금흐름을 분리한다.",
+        "확인할 지표·계산: 기대값은 각 결과의 확률×금액 합이다. 주관적 만족이나 자금 고갈 위험과 같지 않다. 추정 확률을 모르면 임의의 정확한 숫자를 채우지 말고 범위를 둔다.",
+        "실패 조건과 반증: 손실회피 정도는 개인·문맥에 따라 다르다. 모든 손실 보유를 편향이라고 단정하거나 손실이 이익보다 정확히 두 배 아프다는 보편 상수를 쓰지 않는다.",
+        "생각해 볼 질문: 지금 판단은 미래 전망과 기준점 중 어느 쪽에 더 의존하는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 자산 1,000 중 한 종목 평가액이 100에서 80이 됐다. 본전 100만 바라보는 기록과, 지금 현금 80이 있다면 같은 종목을 살 것인지 묻는 기록을 비교한다. 답을 매매 명령으로 쓰기 전 세금·대체 투자·현금 필요를 따로 적는다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 손실회피 정도는 개인·문맥에 따라 다르다. 모든 손실 보유를 편향이라고 단정하거나 손실이 이익보다 정확히 두 배 아프다는 보편 상수를 쓰지 않는다.",
+      "concepts": [
+        "전망이론",
+        "투자 심리",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "disposition-effect"
+      ],
+      "sources": [
+        "prospect"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-emotion",
+          "key": "emotion-decision",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "disposition-effect",
+      "title": "처분효과: 이익 실현과 손실 보유의 비대칭",
+      "section": "투자 심리",
+      "basis": "foundation",
+      "summary": "손익이 났다는 사실과 지금부터 보유할 이유를 구분한다. 이익 종목을 팔고 손실 종목을 남기는 패턴을 거래 기록으로 살펴본다.",
+      "arguments": [
+        "연구와 근거: Odean은 한 중개사 10,000계좌에서 이익을 실현하려는 강한 선호를 관찰했다. 리밸런싱·저가주 비용만으로 설명되지 않았으며 이후 성과도 그 선택을 정당화하지 않았다. 관찰 표본의 결과이지 개별 매도의 진단은 아니다.",
+        "분석 절차(편집자의 정리): 매도일마다 실제 판 종목뿐 아니라 팔 수 있었던 보유 종목의 미실현 손익도 기록한다. 세금 목적, 위험 축소, 투자 논거 훼손, 현금 수요를 별도 사유로 분류한다.",
+        "확인할 지표·계산: 실현이익 비율 PGR=실현이익 건수/(실현이익+미실현이익 기회), PLR도 손실로 동일하게 계산한다. 두 비율의 차이는 관찰 지표이며 거래 기회와 분류 기준을 고정해야 비교가 된다.",
+        "실패 조건과 반증: 손실 보유가 항상 오류이거나 이익 실현이 항상 나쁜 것은 아니다. 세금·유동성·기업 변화와 관계없이 기계적으로 손실 종목을 처분하면 다른 오류가 생긴다.",
+        "생각해 볼 질문: 매입가를 숨겨도 이 보유·매도 사유를 설명할 수 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 한 달 매도 시점의 기회를 합쳐 이익 실현 6건·미실현 이익 14건이면 PGR은 30%다. 손실 실현 2건·미실현 손실 18건이면 PLR은 10%다. 이 차이만으로 손실 종목을 팔지 않고 각 거래 사유를 먼저 검토한다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 손실 보유가 항상 오류이거나 이익 실현이 항상 나쁜 것은 아니다. 세금·유동성·기업 변화와 관계없이 기계적으로 손실 종목을 처분하면 다른 오류가 생긴다.",
+      "concepts": [
+        "처분효과",
+        "투자 심리",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "prospect-theory",
+        "overconfidence"
+      ],
+      "sources": [
+        "disposition"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-emotion",
+          "key": "rumination",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "overconfidence",
+      "title": "과신과 과잉매매: 적중 경험을 실력으로 오해할 때",
+      "section": "투자 심리",
+      "basis": "foundation",
+      "summary": "확신의 강도, 예측 정확도, 비용 후 성과는 서로 다른 지표다. 운 좋은 상승장과 반복 가능한 판단 능력을 구분한다.",
+      "arguments": [
+        "연구와 근거: Barber·Odean의 1991~1996년 미국 66,465가구 분석은 빈번한 거래와 낮은 순성과의 관계를 보였다. 과신은 이를 설명하는 해석이지만 모든 계좌의 심리를 직접 측정한 결과는 아니다.",
+        "분석 절차(편집자의 정리): 매수 전에 예측 사건·기간·확률·반증을 적고 만기 뒤 결과를 기록한다. 새 정보로 바꾼 거래와 불편함 때문에 바꾼 거래를 구별한다. 시장 방향과 종목 선택 기여를 나눈다.",
+        "확인할 지표·계산: 회전율의 정의를 고정하고 거래비용 전후 수익률을 함께 본다. 사건 예측은 Brier 점수 평균 (확률−실제 0/1)²로 점검할 수 있으나 수익 크기나 위험까지 평가하지는 않는다.",
+        "실패 조건과 반증: 한두 번의 성공이나 낮은 예측오차만으로 매매 우위를 입증할 수 없다. 오늘의 무수수료 환경에서도 스프레드·세금·시장충격은 남을 수 있다.",
+        "생각해 볼 질문: 내 확신은 기록된 정확도에 비례하는가, 최근 성공 기억에 비례하는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 확률을 모두 90%로 쓴 10개 사건 중 6개만 일어났다면 확신 보정이 필요하다. 수익률이 좋았더라도 동일 기간 시장 상승과 보유 위험을 비교해 본다. 이 예시는 매매 수익을 계산한 실험이 아니다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 한두 번의 성공이나 낮은 예측오차만으로 매매 우위를 입증할 수 없다. 오늘의 무수수료 환경에서도 스프레드·세금·시장충격은 남을 수 있다.",
+      "concepts": [
+        "과신과 과잉매매",
+        "투자 심리",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "prospect-theory",
+        "attention-fomo"
+      ],
+      "sources": [
+        "trading"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "metacognitive-confidence",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "attention-fomo",
+      "title": "주의 집중·FOMO: 인기와 투자 근거를 분리하기",
+      "section": "투자 심리",
+      "basis": "foundation",
+      "summary": "많이 보이는 종목은 쉽게 떠오르지만, 쉽게 떠오른다는 사실이 좋은 가격이나 높은 기대수익을 뜻하지 않는다.",
+      "arguments": [
+        "연구와 근거: 2022년 Robinhood 연구는 다른 개인투자자보다 강한 주의 유발 거래와 앱 특성의 역할을 보고했다. 집중 매수와 후속 부진의 표본 결과를 모든 인기 종목의 공매도 신호로 바꾸면 안 된다.",
+        "분석 절차(편집자의 정리): 후보를 발견한 경로를 검색·추천·지인·공시로 나눈다. 알림에서 바로 주문으로 넘어가기 전 기업 근거, 가격 가정, 대안, 반증을 같은 양식에 기록한다. 탐색 목록과 매수 승인 목록을 분리한다.",
+        "확인할 지표·계산: 언급량·조회수·거래량은 관심 지표이고 현금흐름·평가배수는 다른 변수다. 관심 증가 이전과 이후를 섞거나 결과를 본 뒤 이벤트 날짜를 바꾸지 않는다.",
+        "실패 조건과 반증: 관심이 가격에 반영되는 방향과 기간은 일정하지 않다. 소셜 지표에는 봇·중복·플랫폼 표본 편향이 있고 인기도만으로 내재가치를 계산할 수 없다.",
+        "생각해 볼 질문: 이 종목을 오늘 처음 보지 않았어도 같은 기준으로 후보에 넣었을까?"
+      ],
+      "example": "편집자의 적용 예시(가상): 급등 영상 세 개가 같은 공시를 재인용했다면 독립 근거 세 개가 아니다. 최초 공시 한 건과 해석 세 건으로 정리하고 매수 가격에 이미 어떤 성장이 반영됐는지 따로 계산한다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 관심이 가격에 반영되는 방향과 기간은 일정하지 않다. 소셜 지표에는 봇·중복·플랫폼 표본 편향이 있고 인기도만으로 내재가치를 계산할 수 없다.",
+      "concepts": [
+        "주의 집중·FOMO",
+        "투자 심리",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "prospect-theory",
+        "sentiment-herding"
+      ],
+      "sources": [
+        "attention"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "selective-attention",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "sentiment-herding",
+      "title": "시장 심리와 군중행동: 지표의 설명력과 타이밍",
+      "section": "투자 심리",
+      "basis": "foundation",
+      "summary": "낙관·비관이 자산 가격과 연결될 수 있어도 심리 지표 하나로 고점·저점의 날짜를 알 수 있는 것은 아니다.",
+      "arguments": [
+        "연구와 근거: Baker·Wurgler의 개설은 투자자 심리와 차익거래의 제약을 함께 다룬다. 비관이 즉시 가격 회복으로 이어지지 않으며, 가치 평가가 어려운 자산은 해석의 불확실성이 크다.",
+        "분석 절차(편집자의 정리): 심리 지표를 구성하는 설문·발행·거래 자료의 발표일과 수정 여부를 적는다. 지표 수준과 변화량을 구별하고 시장·규모·유동성 노출을 통제한 비교를 준비한다.",
+        "확인할 지표·계산: 예측 기간을 하루·한 달·수년 중 미리 정한다. 지표와 다음 기간 수익의 관계, 하위 구간 표본 수, 거래비용 후 결과를 함께 비교한다. 전체 기간의 상관 하나로 규칙을 확정하지 않는다.",
+        "실패 조건과 반증: 군중의 반대편에 서는 것도 유행을 따르는 행동이 될 수 있다. 비관·낙관은 장기간 유지될 수 있으며 자금 제약 때문에 가치 판단이 맞아도 버티지 못할 수 있다.",
+        "생각해 볼 질문: 심리 지표를 설명 자료로 쓰는가, 검증되지 않은 주문 신호로 쓰는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 비관 설문이 높다는 이유만으로 즉시 매수하는 규칙과, 사전 자산배분을 유지하는 규칙을 가상 비교한다. 지표를 늦게 발표한다면 해당 월 초 가격으로 거래했다고 가정하지 않는다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 군중의 반대편에 서는 것도 유행을 따르는 행동이 될 수 있다. 비관·낙관은 장기간 유지될 수 있으며 자금 제약 때문에 가치 판단이 맞아도 버티지 못할 수 있다.",
+      "concepts": [
+        "시장 심리와 군중행동",
+        "투자 심리",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "prospect-theory",
+        "myopic-loss-aversion"
+      ],
+      "sources": [
+        "sentiment"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "social-norms",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "myopic-loss-aversion",
+      "title": "근시안적 손실회피: 평가 주기와 투자 기간",
+      "section": "투자 심리",
+      "basis": "foundation",
+      "summary": "오랜 기간 쓸 돈을 짧은 간격의 손익으로만 평가하면 의사결정의 시간축이 어긋날 수 있다.",
+      "arguments": [
+        "연구와 근거: Benartzi·Thaler는 손실회피와 잦은 포트폴리오 평가를 결합해 주식 프리미엄을 설명하는 모형을 제안했다. 모의실험의 평가 기간을 모든 사람에게 권할 최적 주기로 해석하지 않는다.",
+        "분석 절차(편집자의 정리): 가격 확인, 현금 수요 확인, 위험 한도 점검, 전략 재평가를 별도 일정으로 둔다. 장기 목표라고 해서 담보 부족이나 단기 지급 의무까지 오래 방치하지 않는다.",
+        "확인할 지표·계산: 일별 손실 횟수와 전체 보유기간 수익은 다른 집계다. 수익률 누적은 곱셈이며 일별 수익의 단순 합은 큰 변동에서 부정확하다. 알림 횟수와 규칙 이탈 거래도 기록한다.",
+        "실패 조건과 반증: 확인 빈도를 줄이는 것만으로 손실이 줄거나 수익이 높아진다고 보장할 수 없다. 레버리지·만기·생활비 의무가 있으면 별도의 신속한 위험 관찰이 필요하다.",
+        "생각해 볼 질문: 지금 확인하는 숫자는 목표 변경에 필요한가, 불안을 잠시 해소하는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 목표 점검은 분기별로 하되 현금 부족 경보는 즉시 받는 가상 운영안을 만든다. 시세를 덜 보겠다는 결정을 위험 통제까지 중단하는 것으로 확대하지 않는다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 확인 빈도를 줄이는 것만으로 손실이 줄거나 수익이 높아진다고 보장할 수 없다. 레버리지·만기·생활비 의무가 있으면 별도의 신속한 위험 관찰이 필요하다.",
+      "concepts": [
+        "근시안적 손실회피",
+        "투자 심리",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "prospect-theory",
+        "mental-accounting"
+      ],
+      "sources": [
+        "myopic"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-emotion",
+          "key": "situation-attention",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "mental-accounting",
+      "title": "심적 회계: 배당·보너스·원금의 이름표",
+      "section": "투자 심리",
+      "basis": "foundation",
+      "summary": "돈의 출처나 계좌 이름에 따라 위험을 다르게 취급하는 경향을 살핀다. 목적별 계좌 구분과 전체 자산 위험 관리를 함께 볼 필요가 있다.",
+      "arguments": [
+        "연구와 근거: Thaler의 1999년 논의는 자금 분류, 결과 평가, 선택을 묶는 범위와 평가 주기를 정리했다. 심적 회계는 행동을 설명하는 틀이며 목적별 예산이 모두 잘못됐다는 주장은 아니다.",
+        "분석 절차(편집자의 정리): 배당·매매차익·급여·보너스를 합친 전체 자산 표를 만든다. 생활비 계좌는 목적을 유지하되 투자계좌 사이에 같은 종목·산업·통화 위험이 겹치는지 합산한다.",
+        "확인할 지표·계산: 배당 재투자를 포함한 총수익과 현금 인출 후 계좌 잔액을 구별한다. 분배금률은 총수익률과 같지 않고 원금 반환이 포함될 수도 있어 분배 재원을 확인한다.",
+        "실패 조건과 반증: 벌어 놓은 돈이라는 이유로 손실 위험이 사라지지 않는다. 반대로 장기투자와 비상자금의 목적 차이를 무시해 모두 같은 자산으로 합치는 것도 부적절하다.",
+        "생각해 볼 질문: 자금의 이름표를 바꾸면 위험 허용액도 바뀌는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 투자차익 20을 공짜 돈으로 부르며 위험한 거래에 전부 쓰려는 상황을 기록한다. 이미 보유한 전체 자산의 일부 20이라고 표현했을 때 같은 결정을 하는지 비교한다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 벌어 놓은 돈이라는 이유로 손실 위험이 사라지지 않는다. 반대로 장기투자와 비상자금의 목적 차이를 무시해 모두 같은 자산으로 합치는 것도 부적절하다.",
+      "concepts": [
+        "심적 회계",
+        "투자 심리",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "prospect-theory",
+        "decision-journal"
+      ],
+      "sources": [
+        "mental"
+      ],
+      "readingPath": [
+        {
+          "pack": "personal-finance",
+          "key": "financial-records",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "decision-journal",
+      "title": "투자 의사결정 일지: 결과와 과정의 분리",
+      "section": "투자 심리",
+      "basis": "editorial-application",
+      "summary": "판단 당시의 정보와 나중에 알게 된 사실을 분리하는 기록 양식이다. 수익을 보장하는 심리 교정 프로그램이 아니라 사후 검토를 가능하게 하는 편집자의 절차다.",
+      "arguments": [
+        "연구와 근거: 개인 거래 연구는 잦은 거래의 비용을, Housel의 출판사 소개는 돈을 다루는 행동의 중요성을 다룬다. 아래 양식의 수익 개선 효과를 이 자료들이 직접 검증한 것은 아니다.",
+        "분석 절차(편집자의 정리): 날짜·공개 정보·가설·예상 기간·확률 범위·반대 근거·대체 선택·철회 조건을 주문 전에 기록한다. 결과를 확인한 뒤 원본을 덮어쓰지 않고 새 버전에 변경 이유를 남긴다.",
+        "확인할 지표·계산: 평가 축을 정보의 정확성, 규칙 준수, 비용, 시장 대비 결과로 나눈다. 좋은 과정의 손실과 나쁜 과정의 이익을 구별하되 모든 손실을 운으로 면책하지 않는다.",
+        "실패 조건과 반증: 기록이 길수록 판단이 좋은 것은 아니다. 사후에 당시 알 수 없던 정보를 끼워 넣거나 확신 숫자를 임의로 고치면 검토 가치가 사라진다.",
+        "생각해 볼 질문: 틀렸다고 인정할 관찰 결과를 매수 전에 적었는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 가상 투자안에 매출 성장 둔화 시 재검토라고 썼다면 둔화의 정의와 확인할 공시를 미리 정한다. 가격이 내려서 불편하다는 감정과 가설의 반증을 각각 다른 칸에 적는다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 기록이 길수록 판단이 좋은 것은 아니다. 사후에 당시 알 수 없던 정보를 끼워 넣거나 확신 숫자를 임의로 고치면 검토 가치가 사라진다.",
+      "concepts": [
+        "투자 의사결정 일지",
+        "투자 심리",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "prospect-theory",
+        "investment-policy"
+      ],
+      "sources": [
+        "trading",
+        "housel"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-emotion",
+          "key": "emotion-diary",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "investment-policy",
+      "title": "투자정책서: 목표·기간·현금 수요부터 정하기",
+      "section": "자산배분",
+      "basis": "editorial-application",
+      "summary": "전략 선택에 앞서 돈의 용도와 제약을 명시한다. 심리적으로 견딜 수 있는 손실과 실제 생활에서 감당할 수 있는 손실은 다를 수 있다.",
+      "arguments": [
+        "연구와 근거: SEC의 자산배분 교육은 투자 기간과 위험 수용을 출발점으로 둔다. 여기의 투자정책서는 그 일반 원칙을 기록 가능한 항목으로 정리한 편집자의 양식이다.",
+        "분석 절차(편집자의 정리): 필수 지출·부채·비상 유동성·투자 기간·평가 통화·허용 자산·차입 가능 여부를 적는다. 목표 수익이 자금 필요보다 낮으면 위험을 자동으로 늘리지 말고 저축액·기간·목표도 대안으로 비교한다.",
+        "확인할 지표·계산: 목표액은 명목액과 현재 구매력 기준을 분리한다. 실질수익률=(1+명목수익률)/(1+물가상승률)−1이다. 위험 허용 한도는 자산 잔액뿐 아니라 향후 소득 변화도 고려한다.",
+        "실패 조건과 반증: 설문 점수 하나로 적정 비중을 확정할 수 없다. 계좌별 계약·세금·인출 제한은 거주지와 상품마다 다르며 이 팩은 개별 세율을 제시하지 않는다.",
+        "생각해 볼 질문: 손실이 발생하면 실제로 연기할 수 없는 지출은 무엇인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 1년 뒤 쓸 보증금과 20년 뒤 쓸 자금을 같은 수익률 목표로 관리하려는 안을 분리한다. 비중 숫자보다 언제 얼마가 반드시 필요하고 부족할 때 무엇을 바꿀지 먼저 적는다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 설문 점수 하나로 적정 비중을 확정할 수 없다. 계좌별 계약·세금·인출 제한은 거주지와 상품마다 다르며 이 팩은 개별 세율을 제시하지 않는다.",
+      "concepts": [
+        "투자정책서",
+        "자산배분",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "diversification"
+      ],
+      "sources": [
+        "allocation",
+        "lowreturns"
+      ],
+      "readingPath": [
+        {
+          "pack": "personal-finance",
+          "key": "money-goals",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "diversification",
+      "title": "분산과 공분산: 종목 수보다 함께 움직이는 위험",
+      "section": "자산배분",
+      "basis": "foundation",
+      "summary": "분산은 서로 다른 이름을 많이 보유하는 일보다 손실을 일으키는 원인이 얼마나 겹치는지 보는 일에 가깝다.",
+      "arguments": [
+        "연구와 근거: Markowitz의 포트폴리오 선택은 자산을 함께 보유할 때의 위험을 다루는 기초 문헌이다. SEC 교육은 여러 펀드도 상위 보유종목이 겹치면 충분한 분산이 아닐 수 있음을 설명한다.",
+        "분석 절차(편집자의 정리): 종목·산업·국가·통화·금리·경기 민감도를 표로 겹쳐 본다. 동일 기업을 직접주식과 여러 ETF로 중복 보유하는지 확인한다. 정상기 상관 외에 위기 동반 하락도 별도 시나리오로 본다.",
+        "확인할 지표·계산: 두 자산 분산은 w₁²σ₁²+w₂²σ₂²+2w₁w₂ρσ₁σ₂이다. 상관계수 ρ, 변동성 σ, 비중 w의 같은 기간·빈도를 사용한다. 과거 상관을 미래 고정값으로 두지 않는다.",
+        "실패 조건과 반증: 상관이 낮아도 손실이 없어지지 않는다. 신용위험·환금성·담보 요구처럼 평소 가격 변동에 잘 드러나지 않는 공동 위험도 있다.",
+        "생각해 볼 질문: 여러 자산의 이름을 가려도 손실 원인을 서로 다르게 설명할 수 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 각 변동성 20%, 비중 절반인 두 자산의 상관이 0이면 포트폴리오 변동성은 약 14.14%다. 상관이 1이면 20%다. 이는 가정하의 계산이며 실제 자산에 대한 추정치가 아니다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 상관이 낮아도 손실이 없어지지 않는다. 신용위험·환금성·담보 요구처럼 평소 가격 변동에 잘 드러나지 않는 공동 위험도 있다.",
+      "concepts": [
+        "분산과 공분산",
+        "자산배분",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "investment-policy",
+        "estimation-risk"
+      ],
+      "sources": [
+        "markowitz",
+        "allocation"
+      ],
+      "readingPath": [
+        {
+          "pack": "personal-finance",
+          "key": "diversification",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "estimation-risk",
+      "title": "최적화와 추정오차: 정교한 비중이 불안정한 이유",
+      "section": "자산배분",
+      "basis": "foundation",
+      "summary": "과거 자료에 가장 잘 맞는 비중이 미래에도 좋다는 보장은 없다. 작은 기대수익 추정 차이가 극단적인 비중으로 증폭될 수 있다.",
+      "arguments": [
+        "연구와 근거: DeMiguel·Garlappi·Uppal은 14개 모형을 7개 자료에서 단순 1/N과 비교해 어떤 모형도 일관되게 우세하지 않았다고 보고했다. 특정 표본의 추정오차 문제이며 동일비중의 보편적 최적성 증명은 아니다.",
+        "분석 절차(편집자의 정리): 동일비중·시가총액비중·제약 최적화를 같은 자료와 비용으로 비교한다. 추정 창과 비중 상한을 조금 바꿔 결과가 급변하는지 살핀다. 공분산 축소 추정은 모델 위험을 없애는 도구가 아니다.",
+        "확인할 지표·계산: 표본 밖 수익·변동성·회전율·최대비중과 비중의 월별 변화를 같이 본다. 최적화 목적함수의 값과 실제 비용 후 결과를 별도로 저장한다.",
+        "실패 조건과 반증: 서로 다른 자산 단위에 1/N을 적용하면 위험이 균등해지지 않는다. 최적화 제한을 결과를 본 뒤 계속 바꾸면 제약 자체도 과최적화가 된다.",
+        "생각해 볼 질문: 입력 추정치가 조금 틀려도 이 비중을 유지할 수 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 두 자산의 예상수익을 6.0%와 6.2%로 넣었을 때 한쪽 집중이 나타나면 숫자를 소폭 바꿔 민감도를 확인한다. 소수점 두 자리의 출력은 입력의 정확성을 보증하지 않는다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 서로 다른 자산 단위에 1/N을 적용하면 위험이 균등해지지 않는다. 최적화 제한을 결과를 본 뒤 계속 바꾸면 제약 자체도 과최적화가 된다.",
+      "concepts": [
+        "최적화와 추정오차",
+        "자산배분",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "investment-policy",
+        "index-core"
+      ],
+      "sources": [
+        "naive"
+      ],
+      "readingPath": [
+        {
+          "pack": "statistics-scientific-thinking",
+          "key": "uncertainty",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "index-core",
+      "title": "인덱스와 액티브: 비교 기준과 비용의 산술",
+      "section": "자산배분",
+      "basis": "foundation",
+      "summary": "어떤 시장을 추종하는지 먼저 정하고 같은 위험·같은 기간·비용 차이를 기준으로 운용 방식을 비교한다.",
+      "arguments": [
+        "연구와 근거: Sharpe는 동일 시장의 자본가중 액티브 평균이 비용 전 시장과 같으며 더 큰 비용을 부담하면 비용 후 평균이 낮아지는 산술을 설명했다. 일부 운용자의 초과성과까지 불가능하다는 뜻은 아니다.",
+        "분석 절차(편집자의 정리): 총수익 지수와 투자 가능한 상품을 구분한다. 추종 범위, 배당 처리, 운용보수, 추적 차이, 환헤지, 매매 비용을 표로 적는다. 액티브 비교지수는 성과를 보기 전에 고정한다.",
+        "확인할 지표·계산: 추적 차이는 상품 수익−지수 수익, 추적오차는 그 차이의 변동성을 뜻한다. 비용이 낮아도 지수 구성 자체의 집중도나 시장 위험은 그대로 남을 수 있다.",
+        "실패 조건과 반증: ETF라는 형식만으로 저비용·분산·패시브가 보장되지 않는다. 액티브 평균 논리를 서로 다른 시장이나 단순 펀드 수 평균에 적용하면 비교가 어긋난다.",
+        "생각해 볼 질문: 이 전략을 쓰지 않을 때 선택할 수 있는 현실적인 비교 대안은 무엇인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 기술주 집중 상품을 광범위 주가지수와 비교할 때 상승률 차이를 모두 운용 능력으로 기록하지 않는다. 먼저 산업 비중과 변동성 차이를 설명하고 비용 후 결과를 비교한다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. ETF라는 형식만으로 저비용·분산·패시브가 보장되지 않는다. 액티브 평균 논리를 서로 다른 시장이나 단순 펀드 수 평균에 적용하면 비교가 어긋난다.",
+      "concepts": [
+        "인덱스와 액티브",
+        "자산배분",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "investment-policy",
+        "rebalancing"
+      ],
+      "sources": [
+        "arithmetic",
+        "malkiel"
+      ],
+      "readingPath": [
+        {
+          "pack": "personal-finance",
+          "key": "fees-costs",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "rebalancing",
+      "title": "리밸런싱: 목표 위험을 되돌리는 규칙",
+      "section": "자산배분",
+      "basis": "current-guidance",
+      "summary": "리밸런싱은 고점과 저점을 맞히기보다 사전에 정한 위험 배분을 복구하는 절차다. 거래 빈도가 높으면 비용과 세금도 늘 수 있다.",
+      "arguments": [
+        "연구와 근거: SEC 교육은 시간 경과로 비중이 바뀔 수 있고 정기 또는 사전 허용 범위 방식으로 복구할 수 있다고 설명한다. 어느 방식이 항상 최대 수익을 낸다는 뜻은 아니다.",
+        "분석 절차(편집자의 정리): 목표 비중, 점검 주기, 허용 범위, 신규 납입금 우선 사용 여부를 정한다. 목표가 바뀐 전략 변경과 가격 변화로 어긋난 비중 복구를 구별한다. 거래 전 최소 주문 단위와 비용을 확인한다.",
+        "확인할 지표·계산: 절대 허용 폭 5%포인트와 상대 허용 폭 5%는 다르다. 목표 60%의 절대 범위 55~65%와 상대 범위 57~63%를 혼동하지 않는다.",
+        "실패 조건과 반증: 추세가 강한 시장에서는 이익 자산을 줄여 수익이 낮아질 수 있다. 대상 자산의 구조가 훼손됐다면 단순히 싸졌다고 계속 채우는 규칙을 재검토해야 한다.",
+        "생각해 볼 질문: 이번 거래는 목표 위험 복구인가, 가격 전망에 따른 새 베팅인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 총액 100에서 목표 비중 60/40이 70/30으로 바뀌었다면 거래 전후 총액이 같다는 가정하에 10을 옮기면 된다. 신규 납입금이 있으면 매도 없이 복구 가능한지 먼저 계산한다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 추세가 강한 시장에서는 이익 자산을 줄여 수익이 낮아질 수 있다. 대상 자산의 구조가 훼손됐다면 단순히 싸졌다고 계속 채우는 규칙을 재검토해야 한다.",
+      "concepts": [
+        "리밸런싱",
+        "자산배분",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "investment-policy",
+        "lump-sum-dca"
+      ],
+      "sources": [
+        "allocation"
+      ],
+      "readingPath": [
+        {
+          "pack": "personal-finance",
+          "key": "diversification",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "lump-sum-dca",
+      "title": "일시금·분할 투자·정기 저축: 서로 다른 비교",
+      "section": "자산배분",
+      "basis": "foundation",
+      "summary": "이미 가진 목돈의 투자 시점을 나누는 것과 매달 새로 생기는 소득을 투자하는 것은 다른 문제다.",
+      "arguments": [
+        "연구와 근거: Vanguard의 2023년 연구는 이미 보유한 현금의 즉시 투자와 분할 투자를 비교했다. 그 표본·가정에서 일시금이 자주 우세했다는 결과는 미래 수익 보장이나 모든 손실회피 성향에 같은 선택을 요구하지 않는다.",
+        "분석 절차(편집자의 정리): 사용 가능한 자금의 날짜를 먼저 적는다. 분할 기간과 간격, 대기 현금의 이자, 가격 하락 시에도 계획을 유지할 조건을 명시한다. 가격 예측에 따라 계속 연기하면 별도의 타이밍 전략이 된다.",
+        "확인할 지표·계산: 비교할 두 안의 시작 자금·최종 평가일·투자 대상·비용을 같게 한다. 현금 대기 기간을 숨기지 않고 위험 노출이 적었던 만큼 상승·하락 참여가 모두 줄어드는지 본다.",
+        "실패 조건과 반증: 분할 투자는 손실 방지 장치가 아니다. 월급 저축에 존재하지 않았던 목돈을 처음부터 투자한 대안을 비교하면 실행 불가능한 우위를 만들게 된다.",
+        "생각해 볼 질문: 내가 비교하는 자금은 이미 계좌에 있는가, 앞으로 벌 돈인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 현금 120을 지금 모두 투자하는 안과 매달 40씩 세 번 투자하는 안을 비교한다. 첫 달 하락에서는 후자가 유리할 수 있지만 상승에서는 현금 대기가 불리할 수 있음을 양쪽 경로로 계산한다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 분할 투자는 손실 방지 장치가 아니다. 월급 저축에 존재하지 않았던 목돈을 처음부터 투자한 대안을 비교하면 실행 불가능한 우위를 만들게 된다.",
+      "concepts": [
+        "일시금·분할 투자·정기 저축",
+        "자산배분",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "investment-policy",
+        "global-currency"
+      ],
+      "sources": [
+        "dca"
+      ],
+      "readingPath": [
+        {
+          "pack": "personal-finance",
+          "key": "savings-plan",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "global-currency",
+      "title": "해외 분산과 환율: 원화 성과를 분해하기",
+      "section": "자산배분",
+      "basis": "current-guidance",
+      "summary": "해외 자산의 현지 통화 수익과 원화로 쓸 때의 수익을 구분한다. 환헤지는 자산 위험을 모두 없애는 조치가 아니다.",
+      "arguments": [
+        "연구와 근거: SEC의 국제투자 교육은 분산 기회와 함께 정보 접근·거래 비용·환율·자본 이동 위험을 설명한다. 미국 투자자용 제도 항목은 한국 계좌의 법적 조건과 별도로 확인해야 한다.",
+        "분석 절차(편집자의 정리): 보고 통화를 원화로 고정하고 상품 표시 통화, 기초자산 통화, 헤지 대상 통화를 나눈다. 환전 비용·헤지 비용·배당 원천징수는 관할과 상품별 확인 항목으로 남긴다.",
+        "확인할 지표·계산: 비헤지 원화수익=(1+현지 자산수익)×(1+원화 기준 외화가치 변화)−1이다. 원/달러처럼 외화 한 단위의 원화 가격 기준을 명시해야 부호를 혼동하지 않는다.",
+        "실패 조건과 반증: 해외 매출이 많은 국내기업과 외국 통화 표시 자산은 같은 노출이 아니다. 환헤지는 비용과 불완전성이 있으며 환율의 단기 방향을 확실히 예측할 수 없다.",
+        "생각해 볼 질문: 상품의 이름에 적힌 통화와 내가 실제 부담하는 통화 위험이 같은가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 달러 자산이 10% 올라도 달러의 원화 가치가 8% 내리면 단순 가정의 원화수익은 1.10×0.92−1=1.2%다. 세금·환전비를 제외한 교육용 계산이다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 해외 매출이 많은 국내기업과 외국 통화 표시 자산은 같은 노출이 아니다. 환헤지는 비용과 불완전성이 있으며 환율의 단기 방향을 확실히 예측할 수 없다.",
+      "concepts": [
+        "해외 분산과 환율",
+        "자산배분",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "investment-policy",
+        "bonds-duration"
+      ],
+      "sources": [
+        "international"
+      ],
+      "readingPath": [
+        {
+          "pack": "economics-industry",
+          "key": "exchange-rates",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "bonds-duration",
+      "title": "채권 전략: 듀레이션·신용·만기와 현금흐름",
+      "section": "자산배분",
+      "basis": "current-guidance",
+      "summary": "채권을 안전자산이라는 한 단어로 묶지 않고 금리·신용·유동성·통화 위험으로 분해한다.",
+      "arguments": [
+        "연구와 근거: FINRA 교육은 듀레이션을 금리 변화에 대한 가격 민감도로 설명한다. 낮은 쿠폰·긴 듀레이션 채권은 금리 상승에 더 민감할 수 있으며 만기와 듀레이션은 동일한 수치가 아니다.",
+        "분석 절차(편집자의 정리): 지급할 돈의 날짜와 채권의 현금흐름을 맞춰 보고 신용등급 외에 발행자의 상환 능력·선순위·조기상환 조건을 확인한다. 만기가 있는 개별 채권과 계속 종목을 교체하는 채권펀드를 구분한다.",
+        "확인할 지표·계산: 작은 평행 금리 변화에서 가격변화율≈−수정듀레이션×금리변화다. 금리 1%포인트는 0.01로 넣는다. 큰 변화에는 볼록성·비평행 곡선 변화가 중요하다.",
+        "실패 조건과 반증: 만기까지 보유해도 부도·조기상환·인플레이션·기회비용은 남는다. 높은 분배율은 높은 총수익을 보장하지 않고 신용 스프레드 확대가 금리 하락 효과를 상쇄할 수 있다.",
+        "생각해 볼 질문: 이 채권을 고른 이유는 지출 시점 대응인가, 금리 방향에 대한 베팅인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 수정듀레이션 6인 가상 채권에서 금리가 0.5%포인트 상승하면 일차 근사 가격 변화는 −3%다. 이는 쿠폰 수입·볼록성·신용 변화가 없는 국소 계산이다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 만기까지 보유해도 부도·조기상환·인플레이션·기회비용은 남는다. 높은 분배율은 높은 총수익을 보장하지 않고 신용 스프레드 확대가 금리 하락 효과를 상쇄할 수 있다.",
+      "concepts": [
+        "채권 전략",
+        "자산배분",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "investment-policy",
+        "dcf-valuation"
+      ],
+      "sources": [
+        "duration"
+      ],
+      "readingPath": [
+        {
+          "pack": "economics-industry",
+          "key": "monetary-policy",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "dcf-valuation",
+      "title": "현금흐름 할인: 사업 가정을 가치 범위로 바꾸기",
+      "section": "전략별 근거",
+      "basis": "foundation",
+      "summary": "DCF는 미래 현금흐름과 위험에 대한 가정을 현재 가치로 바꾸는 틀이다. 계산이 정교해도 미래 가정이 정확해지는 것은 아니다.",
+      "arguments": [
+        "연구와 근거: Damodaran의 공개 강의는 기업현금흐름과 주주현금흐름 모형을 구분한다. 2025년 대학판 Investment Valuation은 출판사 소개·서지만 확인했으며 구체적 계산은 공개 강의 개념과 편집자의 가상 수치에 근거한다.",
+        "분석 절차(편집자의 정리): 매출→영업마진→세금→재투자→현금흐름 순서로 가정을 잇는다. FCFF는 자본비용으로 할인해 기업가치를 구한 뒤 순부채 등을 조정하고, FCFE는 자기자본비용으로 할인한다. 현금흐름과 할인율의 통화·명목/실질 기준을 맞춘다.",
+        "확인할 지표·계산: PV=Σ CFₜ/(1+r)ᵗ이다. 성장률이 높아지면 필요한 재투자도 검토한다. 주당가치는 희석 가능 주식수와 함께 보고 할인율·성장률 조합별 민감도를 제시한다.",
+        "실패 조건과 반증: 손익과 현금흐름을 혼동하거나 기업현금흐름에서 이자비용을 중복 차감하면 모형이 어긋난다. 한 값만 제시하면 가정 오차와 생존 불확실성을 숨기기 쉽다.",
+        "생각해 볼 질문: 가치가 높게 나온 이유가 사업의 개선인가, 할인율과 성장 가정의 낙관인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 1년 뒤 현금 110을 받을 수 있고 할인율을 10%로 가정하면 현재가치는 100이다. 현금이 99로 낮아지면 90이다. 이 작은 계산을 기업 전체의 적정주가 확정으로 확대하지 않는다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 손익과 현금흐름을 혼동하거나 기업현금흐름에서 이자비용을 중복 차감하면 모형이 어긋난다. 한 값만 제시하면 가정 오차와 생존 불확실성을 숨기기 쉽다.",
+      "concepts": [
+        "현금흐름 할인",
+        "전략별 근거",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "margin-of-safety"
+      ],
+      "sources": [
+        "dcf",
+        "valuationbook"
+      ],
+      "readingPath": [
+        {
+          "pack": "personal-finance",
+          "key": "simple-compound",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "margin-of-safety",
+      "title": "안전마진과 가치 함정: 싸다는 판단의 오차",
+      "section": "전략별 근거",
+      "basis": "editorial-application",
+      "summary": "가격이 추정가치보다 낮다는 판단에도 추정오차가 있다. 안전마진은 손실 보증이 아니라 어떤 오차까지 감당하려는지 명시하는 분석 개념으로 다룬다.",
+      "arguments": [
+        "연구와 근거: Damodaran의 말기가치 설명은 성장 가정과 배수의 일관성을 강조한다. 아래 안전마진 기록은 그 불확실성 문제를 적용한 편집자의 틀이며 특정 저자의 책 문장을 재구성한 것은 아니다.",
+        "분석 절차(편집자의 정리): 정상화 이익, 부채 만기, 희석, 산업 쇠퇴, 일회성 이익을 확인한다. 낙관·기준·비관의 현금흐름과 말기가치를 따로 계산하고 가격 하락과 가치 하락의 원인을 분리한다.",
+        "확인할 지표·계산: 추정가치 V>0일 때 할인폭=(V−가격)/V로 표시할 수 있다. V가 100이라고 가정한 가격 70은 30% 할인이나 V가 60이면 할인은 존재하지 않는다. 추정 범위를 함께 보고한다.",
+        "실패 조건과 반증: 낮은 PER·PBR이 부실이나 구조적 쇠퇴를 반영할 수 있다. 안전마진 비율을 고정한 채 가치 가정을 계속 높이면 위험 완충이 아니라 자기확인이 된다.",
+        "생각해 볼 질문: 이 가격이 싸다는 결론을 가장 쉽게 뒤집는 가정은 무엇인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 가상 기업 가치 범위를 60~100으로 추정했고 가격이 70이라면 기준 시나리오의 할인만 강조하지 않는다. 부채 상환과 사업 축소를 반영한 비관값 아래에서도 버틸 자금 구조인지 검토한다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 낮은 PER·PBR이 부실이나 구조적 쇠퇴를 반영할 수 있다. 안전마진 비율을 고정한 채 가치 가정을 계속 높이면 위험 완충이 아니라 자기확인이 된다.",
+      "concepts": [
+        "안전마진과 가치 함정",
+        "전략별 근거",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "dcf-valuation",
+        "value-factor"
+      ],
+      "sources": [
+        "terminal"
+      ],
+      "readingPath": [
+        {
+          "pack": "statistics-scientific-thinking",
+          "key": "uncertainty",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "value-factor",
+      "title": "가치 요인: 저평가 측정과 장기 부진",
+      "section": "전략별 근거",
+      "basis": "foundation",
+      "summary": "가치 전략은 가격을 장부가치·이익·현금흐름 등의 기준과 비교해 상대적으로 싼 자산을 묶는다. 기업별 내재가치 분석과 같은 절차는 아니다.",
+      "arguments": [
+        "연구와 근거: Asness·Moskowitz·Pedersen은 여러 시장에서 가치·모멘텀의 공통 구조를 보고했다. French의 자료는 장부가 대비 시장가치 등으로 요인을 구성하는 구체적 정의를 제공한다. 연구의 롱숏 수익은 개인의 매수 전용 수익과 다르다.",
+        "분석 절차(편집자의 정리): 투자 가능 집합, 가치 지표, 적자·음수 장부가 처리, 금융업 구분, 갱신 주기를 먼저 고정한다. 공시가 실제 공개된 후에만 신호에 반영하고 섹터 집중을 확인한다.",
+        "확인할 지표·계산: 분위별 다음 기간 수익·롱숏 차이·시장 대비 매수 전용 수익을 분리한다. 저평가 정도, 회전율, 부채·수익성 노출과 장기 부진 기간을 함께 제시한다.",
+        "실패 조건과 반증: 싼 자산이 더 싸지거나 영구적으로 훼손될 수 있다. 무형자산 회계·산업 구조·종목 제외 기준에 따라 신호가 바뀌며 과거 프리미엄은 미래 지급 약속이 아니다.",
+        "생각해 볼 질문: 내 가치 신호는 가격 할인과 사업 악화를 구별하고 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 동일 업종 두 기업의 PER이 8과 15라고 해도 전자의 이익이 일회성인지 먼저 확인한다. 낮은 숫자를 순위로 쓰는 규칙과 지속 현금흐름을 분석하는 규칙을 따로 문서화한다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 싼 자산이 더 싸지거나 영구적으로 훼손될 수 있다. 무형자산 회계·산업 구조·종목 제외 기준에 따라 신호가 바뀌며 과거 프리미엄은 미래 지급 약속이 아니다.",
+      "concepts": [
+        "가치 요인",
+        "전략별 근거",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "dcf-valuation",
+        "quality-factor"
+      ],
+      "sources": [
+        "value-momentum",
+        "factors"
+      ],
+      "readingPath": [
+        {
+          "pack": "economics-industry",
+          "key": "competition",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "quality-factor",
+      "title": "퀄리티·수익성: 좋은 기업과 좋은 가격",
+      "section": "전략별 근거",
+      "basis": "foundation",
+      "summary": "수익성·성장·안정성 등 사업의 질을 수치화하는 전략이다. 좋은 기업이라는 평가와 그 가격에서 좋은 투자인지는 별도 질문이다.",
+      "arguments": [
+        "연구와 근거: Quality Minus Junk 연구는 복수 퀄리티 지표와 가격을 살피고 높은 질 매수·낮은 질 매도 포트폴리오를 평가했다. 저자들도 위험·오가격·자료 탐색 설명을 구분하며 연구기관은 운용 이해관계를 갖는다.",
+        "분석 절차(편집자의 정리): ROE 하나 대신 수익성·현금 전환·부채·실적 안정성을 비교한다. 업종마다 회계 구조가 다르므로 비교 집합을 명시한다. 가격을 무시한 질 순위와 가치 결합 규칙은 다른 전략으로 평가한다.",
+        "확인할 지표·계산: ROE=순이익/자기자본은 레버리지나 자사주 매입으로 커질 수 있다. 영업현금흐름과 순이익의 차이, 이익률 변화, 자본 투입량을 함께 본다.",
+        "실패 조건과 반증: 과거 안정성이 경쟁 우위를 영구 보장하지 않는다. 퀄리티가 비싸게 거래되는 구간, 회계 수정, 동일 산업 집중과 매도 비용이 결과를 바꿀 수 있다.",
+        "생각해 볼 질문: 내가 질이라고 부르는 지표는 사업 성과인가, 자본구조의 효과인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): ROE 25%인 가상 기업이 자기자본 감소와 부채 증가로 비율을 높였는지 확인한다. 매출 성장과 현금흐름이 부진하다면 높은 단일 지표만으로 우량 판정을 내리지 않는다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 과거 안정성이 경쟁 우위를 영구 보장하지 않는다. 퀄리티가 비싸게 거래되는 구간, 회계 수정, 동일 산업 집중과 매도 비용이 결과를 바꿀 수 있다.",
+      "concepts": [
+        "퀄리티·수익성",
+        "전략별 근거",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "dcf-valuation",
+        "cross-sectional-momentum"
+      ],
+      "sources": [
+        "quality"
+      ],
+      "readingPath": [
+        {
+          "pack": "economics-industry",
+          "key": "productivity",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "cross-sectional-momentum",
+      "title": "횡단면 모멘텀: 상대 강도와 급반등 위험",
+      "section": "전략별 근거",
+      "basis": "foundation",
+      "summary": "동일 시점 여러 자산을 과거 성과로 비교하는 방식이다. 모두 하락해도 덜 하락한 자산이 상대 강자일 수 있다.",
+      "arguments": [
+        "연구와 근거: 모멘텀 문헌은 과거 상대 승자·패자의 후속 성과를 다룬다. Daniel·Moskowitz는 시장 하락·고변동 이후 급반등에서 모멘텀의 드물고 큰 손실을 분석했다. 이런 위험은 평균 수익만으로 드러나지 않는다.",
+        "분석 절차(편집자의 정리): 교육용 규칙으로 관찰 기간·최근 한 달 제외 여부·상하위 비율·보유기간·재정렬 주기를 먼저 정한다. 매수 전용과 롱숏을 별도로 구현하고 거래 불가·공매도 비용을 포함한다.",
+        "확인할 지표·계산: 순위 상관, 보유군별 수익, 회전율, 급반등 구간 손실, 숏 종목의 시장 민감도를 확인한다. 12개월이라는 숫자 자체를 미래 최적값으로 받아들이지 않는다.",
+        "실패 조건과 반증: 갑작스러운 리더 교체와 숏 포지션의 급등, 군집 거래와 비용 상승이 성과를 훼손할 수 있다. 인기 종목 추격과 명확히 정의한 순위 전략을 혼동하지 않는다.",
+        "생각해 볼 질문: 이 전략은 상승을 추종하는가, 다른 자산보다 덜 나쁜 성과를 고르는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): A·B·C의 과거 수익이 −5%, −15%, −30%면 A가 상대 승자지만 절대 수익은 음수다. A 매수와 C 공매도의 손익은 시장 반등 때 C가 더 크게 오르면 악화될 수 있다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 갑작스러운 리더 교체와 숏 포지션의 급등, 군집 거래와 비용 상승이 성과를 훼손할 수 있다. 인기 종목 추격과 명확히 정의한 순위 전략을 혼동하지 않는다.",
+      "concepts": [
+        "횡단면 모멘텀",
+        "전략별 근거",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "dcf-valuation",
+        "time-series-trend"
+      ],
+      "sources": [
+        "crash",
+        "trend"
+      ],
+      "readingPath": [
+        {
+          "pack": "statistics-scientific-thinking",
+          "key": "distribution-shape",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "time-series-trend",
+      "title": "시계열 추세추종: 자기 과거 수익과 규칙",
+      "section": "전략별 근거",
+      "basis": "foundation",
+      "summary": "한 자산의 과거 움직임을 그 자산의 방향 신호로 쓰는 방식이다. 다른 자산과 순위를 비교하는 모멘텀과 구별한다.",
+      "arguments": [
+        "연구와 근거: Moskowitz·Ooi·Pedersen은 58개 선물·선도에서 자기 과거 초과수익과 이후 수익의 관계를 보고했다. 선물 담보·숏·변동성 조정이 포함된 연구와 현물 ETF 매수·현금 전환을 동일 성과로 볼 수 없다.",
+        "분석 절차(편집자의 정리): 관찰 기간, 신호 확정 시각, 다음 체결 시점, 롱/숏/현금 선택, 규모 규칙을 명시한다. 선물은 연속 가격 연결 방식과 롤 비용을 기록한다. 이동평균 규칙을 쓰면 논문 신호와 다른 변형이라고 표시한다.",
+        "확인할 지표·계산: 진입 후 손익뿐 아니라 추세 없는 구간의 잦은 왕복 손실, 반응 지연, 회전율을 본다. 위험 조정을 한 안과 안 한 안을 같은 노출 기준에서 비교한다.",
+        "실패 조건과 반증: 횡보·급격한 반전에서는 반복 손실이 생길 수 있다. 위기 때 늘 수익이 나거나 주식의 완전한 보험이 된다고 보장할 수 없다.",
+        "생각해 볼 질문: 추세가 사라진 구간의 비용과 기다리는 기간을 감당할 수 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 월말 신호를 보고 다음 거래일에 주문하는 가상 규칙에서 월말 종가로 이미 체결됐다고 처리하지 않는다. 신호가 바뀐 두 달 동안의 스프레드와 재진입 비용을 모두 기록한다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 횡보·급격한 반전에서는 반복 손실이 생길 수 있다. 위기 때 늘 수익이 나거나 주식의 완전한 보험이 된다고 보장할 수 없다.",
+      "concepts": [
+        "시계열 추세추종",
+        "전략별 근거",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "dcf-valuation",
+        "low-beta"
+      ],
+      "sources": [
+        "trend"
+      ],
+      "readingPath": [
+        {
+          "pack": "statistics-scientific-thinking",
+          "key": "autocorrelation",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "low-beta",
+      "title": "저베타·저변동성: 방어적 주식의 숨은 노출",
+      "section": "전략별 근거",
+      "basis": "foundation",
+      "summary": "변동성이 낮은 주식, 시장 민감도가 낮은 주식, 손실이 적을 것 같은 주식은 같은 정의가 아니다.",
+      "arguments": [
+        "연구와 근거: Betting Against Beta는 레버리지 제약 모형과 저베타 매수·고베타 매도 전략을 연구한다. 저베타 쪽 레버리지와 자금 제약이 중요한 구성요소여서 매수 전용 저변동 ETF와 직접 비교할 수 없다.",
+        "분석 절차(편집자의 정리): 베타 추정 기간·빈도·시장지수와 변동성 지표를 정한다. 산업 편중, 금리 민감도, 가치·퀄리티 요인 중복을 확인한다. 매수 전용과 연구 롱숏의 차이를 표에 남긴다.",
+        "확인할 지표·계산: 베타=자산과 시장 수익의 공분산/시장 분산이다. 표준편차는 전체 변동, 베타는 선택한 시장과의 관계를 측정한다. 둘 다 추정오차와 시기 변화를 가진다.",
+        "실패 조건과 반증: 저베타도 큰 절대 손실을 낼 수 있다. 금리 상승·방어주 고평가·유동성 부족이나 레버리지 축소가 예상 밖 손실을 만들 수 있다.",
+        "생각해 볼 질문: 줄이려는 위험은 시장 민감도인가, 전체 변동인가, 실제 자금 손실인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 가상 주식의 변동성은 30%지만 시장과 상관이 낮아 베타가 0.5일 수 있다. 베타 0.5를 손실 한도가 시장의 절반이라는 뜻으로 해석하지 않는다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 저베타도 큰 절대 손실을 낼 수 있다. 금리 상승·방어주 고평가·유동성 부족이나 레버리지 축소가 예상 밖 손실을 만들 수 있다.",
+      "concepts": [
+        "저베타·저변동성",
+        "전략별 근거",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "dcf-valuation",
+        "carry"
+      ],
+      "sources": [
+        "beta"
+      ],
+      "readingPath": [
+        {
+          "pack": "statistics-scientific-thinking",
+          "key": "linear-regression",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "carry",
+      "title": "캐리: 보유 수익과 가격 급변의 교환",
+      "section": "전략별 근거",
+      "basis": "foundation",
+      "summary": "가격 조건이 크게 바뀌지 않는다고 놓았을 때의 보유 수익 요소와 실제 가격 변화 손익을 분리한다.",
+      "arguments": [
+        "연구와 근거: Koijen 등은 여러 자산군에서 캐리와 후속 수익의 관계를 연구했으며 경기침체 때 여러 캐리 전략이 함께 부진할 수 있음을 보고했다. 높은 표면 이자율을 무위험 차익으로 보는 근거가 아니다.",
+        "분석 절차(편집자의 정리): 이자·배당·조달 비용·선물 롤 구조를 자산별로 정의한다. 통화 캐리의 환율 변화, 신용 캐리의 부도와 스프레드, 옵션의 비선형 손실을 각각 분리한다.",
+        "확인할 지표·계산: 보유 수입, 가격 변화, 조달·헤지 비용을 따로 집계한다. 분배율과 총수익을 혼동하지 않고 드문 큰 손실이 누적 작은 이익을 상쇄하는 경로를 계산한다.",
+        "실패 조건과 반증: 평상시 상관이 낮아도 위기에 동반 손실이 날 수 있다. 만기 구조와 담보·환율·유동성 위험을 빼면 캐리의 경제적 대가를 과소평가한다.",
+        "생각해 볼 질문: 내가 받는 보유 수입은 어떤 드문 손실 위험의 대가일 수 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 연 보유 수입을 6으로 예상한 가상 자산에서 가격이 15 하락하면 수입만 보고 이익이라고 말할 수 없다. 조달 비용 2까지 있다면 단순 기간 손익은 −11이다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 평상시 상관이 낮아도 위기에 동반 손실이 날 수 있다. 만기 구조와 담보·환율·유동성 위험을 빼면 캐리의 경제적 대가를 과소평가한다.",
+      "concepts": [
+        "캐리",
+        "전략별 근거",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "dcf-valuation",
+        "pairs-mean-reversion"
+      ],
+      "sources": [
+        "carry"
+      ],
+      "readingPath": [
+        {
+          "pack": "economics-industry",
+          "key": "money-banking",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "pairs-mean-reversion",
+      "title": "페어·평균회귀: 상관관계와 균형 복귀 가설",
+      "section": "전략별 근거",
+      "basis": "foundation",
+      "summary": "비슷하게 움직였던 두 자산의 차이가 벌어졌을 때 다시 좁아질 것이라는 상대가치 가설을 검증한다.",
+      "arguments": [
+        "연구와 근거: Gatev 등은 정규화 가격 거리로 짝을 만든 역사적 페어 규칙을 분석했다. 일부 성과는 미시구조 영향일 수 있다고 논의했다. 높은 상관관계만으로 안정된 가격 차이나 공적분이 증명되는 것은 아니다.",
+        "분석 절차(편집자의 정리): 짝 선정 기간과 거래 기간을 나누고 선정 기준·헤지비율·진입·청산·관계 붕괴 조건을 고정한다. 인수합병·사업 분할·상장폐지·대차 불가 사건을 처리한다.",
+        "확인할 지표·계산: 스프레드의 정의와 평균·표준편차 추정 창을 적는다. z=(스프레드−추정 평균)/추정 표준편차는 거리 표현이며 복귀 확률 자체가 아니다. 양쪽 거래 비용을 포함한다.",
+        "실패 조건과 반증: 산업 구조 변화로 관계가 영구적으로 벌어질 수 있다. 숏 급등·차입 회수·헤지비율 불안정 때문에 시장 중립처럼 보이는 포지션에도 큰 손실이 생긴다.",
+        "생각해 볼 질문: 차이가 줄어들어야 할 경제적 이유와 그 이유가 사라지는 조건은 무엇인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 두 기업이 비슷한 사업을 해도 한쪽이 핵심 사업을 매각했다면 과거 관계를 그대로 사용할 근거가 약해진다. 편차가 커졌다는 이유만으로 추가 포지션을 쌓지 않고 가설 변경을 기록한다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 산업 구조 변화로 관계가 영구적으로 벌어질 수 있다. 숏 급등·차입 회수·헤지비율 불안정 때문에 시장 중립처럼 보이는 포지션에도 큰 손실이 생긴다.",
+      "concepts": [
+        "페어·평균회귀",
+        "전략별 근거",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "dcf-valuation",
+        "technical-rules"
+      ],
+      "sources": [
+        "pairs"
+      ],
+      "readingPath": [
+        {
+          "pack": "statistics-scientific-thinking",
+          "key": "correlation-causation",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "technical-rules",
+      "title": "기술적 분석: 차트 해석을 검증 가능한 규칙으로",
+      "section": "전략별 근거",
+      "basis": "foundation",
+      "summary": "패턴의 이름보다 누가 실행해도 같은 신호가 나오는 정의가 중요하다. 정보가 있다는 주장과 비용 후 이익이 있다는 주장을 분리한다.",
+      "arguments": [
+        "연구와 근거: Lo·Mamaysky·Wang은 비모수적 자동 패턴 인식으로 조건부 수익 분포를 비교했다. 일부 패턴의 추가 정보라는 결과를 모든 차트 기법·시간봉의 수익성으로 일반화할 수 없다.",
+        "분석 절차(편집자의 정리): 가격 조정, 관찰 창, 패턴 확정 시점, 진입·청산 가격을 수식이나 결정 규칙으로 적는다. 결과를 보고 선을 다시 긋거나 신호가 사라지는 지표를 과거에 고정된 것처럼 쓰지 않는다.",
+        "확인할 지표·계산: 전체 신호 수, 신호 후 수익 분포, 비신호 기준, 여러 파라미터 시도 수, 비용 후 성과를 저장한다. 승률 외에 평균 이익·평균 손실·최대 손실도 확인한다.",
+        "실패 조건과 반증: 지표를 많이 조합하면 우연히 맞는 규칙을 찾기 쉬워진다. 시각적으로 그럴듯한 사례 몇 개와 미래 실행 가능한 규칙은 다른 수준의 증거다.",
+        "생각해 볼 질문: 다른 사람이 같은 데이터와 규칙으로 동일한 거래 목록을 만들 수 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 가상 이동평균 규칙은 종가로 신호를 확정하고 다음 시가로 체결한다고 명시한다. 가장 잘 나온 기간만 제시하지 않고 사용 가능한 전 기간의 실패 신호도 기록한다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 지표를 많이 조합하면 우연히 맞는 규칙을 찾기 쉬워진다. 시각적으로 그럴듯한 사례 몇 개와 미래 실행 가능한 규칙은 다른 수준의 증거다.",
+      "concepts": [
+        "기술적 분석",
+        "전략별 근거",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "dcf-valuation",
+        "position-kelly"
+      ],
+      "sources": [
+        "technical"
+      ],
+      "readingPath": [
+        {
+          "pack": "statistics-scientific-thinking",
+          "key": "hypothesis-test",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "position-kelly",
+      "title": "포지션 크기와 켈리: 우위 추정의 불확실성",
+      "section": "위험관리",
+      "basis": "foundation",
+      "summary": "좋은 투자 아이디어와 감당할 수 있는 포지션 크기는 별도 문제다. 추정 우위가 틀릴 가능성과 손실 경로를 함께 고려한다.",
+      "arguments": [
+        "연구와 근거: Kelly의 원논문은 확률·배당률과 반복 기회가 주어진 모형에서 장기 자본 성장을 다룬다. 금융시장의 불확실한 기대수익을 정확히 아는 확률처럼 대입하는 것은 추가 가정이다.",
+        "분석 절차(편집자의 정리): 단일 거래 위험, 여러 포지션의 공동 위험, 현금 의무, 차입·갭 위험을 먼저 적는다. 켈리 값을 산출하더라도 입력 민감도와 파산·인출 제약을 별도로 검토한다. 분수 켈리도 안전을 보장하지 않는다.",
+        "확인할 지표·계산: 손실 시 베팅액 전부를 잃고 이익 시 순이익 b배인 이항 모형에서 f*=p−(1−p)/b다. 주식의 연속 수익·상관 포트폴리오에 이 식을 그대로 적용하지 않는다.",
+        "실패 조건과 반증: 확률 과대평가와 손실 꼬리 누락은 과도한 비중을 만든다. 손절 주문 가격을 최대 가능 손실로 간주하면 갭·체결 불가 위험이 빠진다.",
+        "생각해 볼 질문: 추정한 우위가 절반이거나 0이어도 자금 계획이 유지되는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 가정 p=0.55, b=1이면 이항 모형의 f*=0.10이다. 실제 p가 0.50이면 같은 계산의 우위는 0이다. 10%는 개인에게 권하는 비중이 아니라 입력오차 민감도를 보여 주는 수치다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 확률 과대평가와 손실 꼬리 누락은 과도한 비중을 만든다. 손절 주문 가격을 최대 가능 손실로 간주하면 갭·체결 불가 위험이 빠진다.",
+      "concepts": [
+        "포지션 크기와 켈리",
+        "위험관리",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "leverage-path"
+      ],
+      "sources": [
+        "kelly"
+      ],
+      "readingPath": [
+        {
+          "pack": "statistics-scientific-thinking",
+          "key": "conditional-probability",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "leverage-path",
+      "title": "레버리지·인버스: 일일 목표와 경로 의존성",
+      "section": "위험관리",
+      "basis": "current-guidance",
+      "summary": "차입, 선물, 옵션, 레버리지 ETF는 손익과 담보 구조가 서로 다르다. 같은 배수라는 표현만으로 같은 위험이라 볼 수 없다.",
+      "arguments": [
+        "연구와 근거: SEC 자료는 레버리지·인버스 ETF의 일일 목표와 장기 누적수익 불일치를 설명한다. 차입 투자에서는 원금 초과 손실과 강제 청산이 가능하며 상품·계약에 따른 구분이 필요하다.",
+        "분석 절차(편집자의 정리): 일일 재설정 여부, 담보·추가 증거금, 조달비, 만기, 청산 조건을 확인한다. 현금 매수 ETF의 손실 한계와 마진·공매도 계약의 손실 가능성을 따로 적는다.",
+        "확인할 지표·계산: 매일 수익률을 곱해 누적수익을 구한다. 기초자산이 +10% 후 −9.0909%면 거의 원위치지만 비용 없는 일일 2배는 1.20×0.818182−1≈−1.82%다.",
+        "실패 조건과 반증: 변동 경로와 조달 비용에 따라 장기 배수가 달라진다. 모든 경로에서 반드시 손해인 것은 아니지만 장기 2배 수익을 약속하는 구조도 아니다.",
+        "생각해 볼 질문: 최종 수익뿐 아니라 중간 담보 요구와 강제 종료 조건을 계산했는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 가상 시나리오에서 동일한 최종 지수값에 도달하는 완만한 상승과 급등락 경로를 따로 계산한다. 차입 포지션은 중간 하락에서 청산될 수 있어 최종 반등만 비교하면 안 된다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 변동 경로와 조달 비용에 따라 장기 배수가 달라진다. 모든 경로에서 반드시 손해인 것은 아니지만 장기 2배 수익을 약속하는 구조도 아니다.",
+      "concepts": [
+        "레버리지·인버스",
+        "위험관리",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "position-kelly",
+        "drawdown-stress"
+      ],
+      "sources": [
+        "leverage",
+        "margin"
+      ],
+      "readingPath": [
+        {
+          "pack": "personal-finance",
+          "key": "loan-total-cost",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "drawdown-stress",
+      "title": "낙폭·꼬리위험·스트레스: 평균 밖의 손실",
+      "section": "위험관리",
+      "basis": "editorial-application",
+      "summary": "변동성 하나로 투자 실패 가능성을 설명할 수 없다. 깊은 손실, 회복 시간, 현금 유출, 동시에 발생하는 위험을 함께 본다.",
+      "arguments": [
+        "연구와 근거: 모멘텀 급락 연구는 좋은 평균 성과에도 특정 시장 상태에서 큰 손실이 모일 수 있음을 보여 준다. 아래 스트레스 표는 그 관점을 적용한 편집자의 점검이며 미래 위기를 예측한 모형은 아니다.",
+        "분석 절차(편집자의 정리): 시장 급락, 금리 상승, 환율 이동, 유동성 축소를 각각 및 동시에 적용한다. 역사적 사건 재연과 임의 가정 스트레스를 표시하고 자산 간 상관 상승·매각 지연을 고려한다.",
+        "확인할 지표·계산: 시점별 낙폭=현재 가치/이전 최고 가치−1이다. 20% 손실 회복에는 25%, 50% 손실 회복에는 100% 상승이 필요하다. 최대낙폭은 관측 기간 밖 손실 상한이 아니다.",
+        "실패 조건과 반증: 과거에 없었다는 이유로 배제한 위기가 발생할 수 있다. VaR의 임계값은 최대 손실이 아니며 그 밖의 손실 크기와 담보·인출 요구를 함께 보아야 한다.",
+        "생각해 볼 질문: 가격 하락과 소득 감소가 동시에 와도 강제 매각을 피할 수 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 자산 100이 70으로 줄고 필수 인출 10까지 생기면 투자 잔액은 60이다. 가격 하락 30%만 보고 생활 현금 유출을 빠뜨린 위험표와 결과가 다르다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 과거에 없었다는 이유로 배제한 위기가 발생할 수 있다. VaR의 임계값은 최대 손실이 아니며 그 밖의 손실 크기와 담보·인출 요구를 함께 보아야 한다.",
+      "concepts": [
+        "낙폭·꼬리위험·스트레스",
+        "위험관리",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "position-kelly",
+        "sequence-risk"
+      ],
+      "sources": [
+        "crash"
+      ],
+      "readingPath": [
+        {
+          "pack": "statistics-scientific-thinking",
+          "key": "distribution-shape",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "sequence-risk",
+      "title": "수익률 순서와 인출: 같은 평균의 다른 결과",
+      "section": "위험관리",
+      "basis": "foundation",
+      "summary": "납입·인출이 있으면 수익률의 순서가 최종 자산을 바꿀 수 있다. 은퇴 초 손실과 필수 인출의 결합을 별도로 계산한다.",
+      "arguments": [
+        "연구와 근거: Vanguard의 공개 설명은 은퇴 초 하락 중 인출이 장기 소비 여력을 훼손할 수 있음을 다룬다. 특정 인출률을 모든 국가·기간·계좌에 안전하다고 제시한 것으로 사용하지 않는다.",
+        "분석 절차(편집자의 정리): 인출 시점을 연초 또는 연말로 고정하고 물가 조정, 연금 등 외부 현금흐름, 필수·선택 지출을 구분한다. 현금 완충과 지출 조절안의 기회비용도 함께 비교한다.",
+        "확인할 지표·계산: 외부 흐름이 없을 때 동일 수익률들의 곱은 순서와 무관하다. 인출이 있으면 자산 규모가 달라져 그 성질이 사라진다. 시간가중수익률과 투자자 금액가중수익률도 분리한다.",
+        "실패 조건과 반증: 과거 장기 평균만으로 지속 가능한 인출액을 결정할 수 없다. 장수·물가·세금·연금·시장 환경에 따라 결과가 달라지고 현금 보유도 구매력 위험을 갖는다.",
+        "생각해 볼 질문: 내 계획은 수익률 평균뿐 아니라 나쁜 수익이 먼저 올 가능성을 반영하는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 100에서 매년 말 10 인출: −20%, +25% 순이면 첫해 70, 둘째 해 77.5다. +25%, −20% 순이면 115, 이어 82다. 인출이 없으면 두 경로 모두 100으로 돌아온다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 과거 장기 평균만으로 지속 가능한 인출액을 결정할 수 없다. 장수·물가·세금·연금·시장 환경에 따라 결과가 달라지고 현금 보유도 구매력 위험을 갖는다.",
+      "concepts": [
+        "수익률 순서와 인출",
+        "위험관리",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "position-kelly",
+        "volatility-target"
+      ],
+      "sources": [
+        "sequence"
+      ],
+      "readingPath": [
+        {
+          "pack": "personal-finance",
+          "key": "cash-flow",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "volatility-target",
+      "title": "변동성 조절: 목표 위험과 후행 신호",
+      "section": "위험관리",
+      "basis": "foundation",
+      "summary": "추정 변동성이 높을 때 노출을 줄이는 규칙을 살핀다. 위험 조절을 수익 예측과 동일하게 취급하지 않는다.",
+      "arguments": [
+        "연구와 근거: Moreira·Muir는 고변동 구간 위험을 줄이는 관리 포트폴리오를 분석했다. 논문의 역분산 기반 노출과 여기의 목표변동성 예시 σ목표/σ추정은 서로 다른 규칙이며 성과를 그대로 옮길 수 없다.",
+        "분석 절차(편집자의 정리): 추정 창·지수가중 여부·노출 상한·최소 현금·거래 완충 범위를 정한다. 저변동기에 큰 차입을 허용하는지 명시하고 신호 확정 뒤 체결한다.",
+        "확인할 지표·계산: 단순 예시의 노출 배수=목표 변동성/추정 변동성이다. 목표 10%, 추정 20%라면 0.5이지만 포트폴리오의 상관 변화와 조달비를 반영해야 실제 위험이 계산된다.",
+        "실패 조건과 반증: 변동성은 후행 추정이며 갑작스러운 갭을 미리 막지 못한다. 급락 뒤 축소하고 반등을 놓치거나 거래가 몰릴 때 비용이 커질 수 있다.",
+        "생각해 볼 질문: 실제 줄인 것은 위험인가, 사후에 보이는 손실 구간의 노출인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 가상 규칙에서 추정 변동성이 10%에서 20%로 두 배가 되면 다른 조건이 같을 때 노출은 절반이다. 이후 바로 반등하는 경로와 추가 하락 경로를 모두 비교한다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 변동성은 후행 추정이며 갑작스러운 갭을 미리 막지 못한다. 급락 뒤 축소하고 반등을 놓치거나 거래가 몰릴 때 비용이 커질 수 있다.",
+      "concepts": [
+        "변동성 조절",
+        "위험관리",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "position-kelly",
+        "liquidity-costs"
+      ],
+      "sources": [
+        "volatility"
+      ],
+      "readingPath": [
+        {
+          "pack": "statistics-scientific-thinking",
+          "key": "dispersion",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "liquidity-costs",
+      "title": "거래비용·유동성·수용 규모: 종이 수익의 차감 항목",
+      "section": "위험관리",
+      "basis": "recent-study",
+      "summary": "수수료, 호가 차이, 체결 미끄러짐, 시장충격, 차입·롤·환전 비용을 구별해 순성과를 계산한다.",
+      "arguments": [
+        "연구와 근거: Frazzini 등은 대규모 기관 실제 거래에서 비용과 가격충격을 연구했다. 2025년 Schwarz 등의 개인 주문 연구도 중개사별 체결 차이를 보고했다. 기관 결과와 개인 계좌의 현재 비용은 직접 교환할 수 없다.",
+        "분석 절차(편집자의 정리): 매수·매도 양쪽과 미체결 주문의 기회비용을 기록한다. 주문 크기를 거래량과 비교하고 거래시간·호가 깊이·시장 상태별로 비용을 나눈다. 기본 비용과 두 배 비용 스트레스를 함께 시험한다.",
+        "확인할 지표·계산: 비용 후 손익=평가손익+현금 수입−실제 비용이다. bp는 0.01%포인트다. 회전율의 편도·왕복 정의가 다르면 비용 곱셈에서 두 배 오류가 생길 수 있다.",
+        "실패 조건과 반증: 중간호가에 모두 체결됐다고 가정하면 이익을 부풀릴 수 있다. 소형주·급변·대차 부족에서 비용이 비선형으로 증가하며 일정 금액까지의 결과를 큰 자금으로 확대할 수 없다.",
+        "생각해 볼 질문: 전략 규모와 비용을 조금 늘려도 우위가 남는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 가상 연 회전율을 편도 거래대금 합/평균 자산=4로 정의하고 편도 총비용을 0.2%로 두면 근사 비용은 0.8%다. 비용 추정치를 0.4%로 높이면 1.6%가 되어 작은 초과수익을 소거할 수 있다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 중간호가에 모두 체결됐다고 가정하면 이익을 부풀릴 수 있다. 소형주·급변·대차 부족에서 비용이 비선형으로 증가하며 일정 금액까지의 결과를 큰 자금으로 확대할 수 없다.",
+      "concepts": [
+        "거래비용·유동성·수용 규모",
+        "위험관리",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "position-kelly",
+        "performance-metrics"
+      ],
+      "sources": [
+        "costs",
+        "execution"
+      ],
+      "readingPath": [
+        {
+          "pack": "personal-finance",
+          "key": "fees-costs",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "performance-metrics",
+      "title": "성과 측정: CAGR·샤프·낙폭·벤치마크",
+      "section": "검증과 실행",
+      "basis": "foundation",
+      "summary": "수익의 크기, 흔들림, 손실 깊이, 시장 대비 기여를 여러 지표로 함께 본다. 한 숫자로 모든 투자 목적을 평가하지 않는다.",
+      "arguments": [
+        "연구와 근거: Lo의 샤프비율 연구는 표본 불확실성과 자기상관·기간 집계의 중요성을 다룬다. 짧은 기간의 높은 샤프나 단순 제곱근 연율화가 안정적 능력을 뜻하지 않는다.",
+        "분석 절차(편집자의 정리): 비용 전후, 총수익, 같은 통화와 같은 기간의 비교지수를 준비한다. 외부 자금 흐름을 조정하고 월별·연도별 결과와 최악 구간을 함께 제시한다.",
+        "확인할 지표·계산: 외부 흐름이 없는 T년 CAGR=(종료가치/시작가치)^(1/T)−1이다. 샤프는 동일 빈도의 초과수익 평균/표준편차이며 √기간 연율화에는 독립성 등 가정이 필요하다.",
+        "실패 조건과 반증: 수익 평활화·비유동 자산 평가가 낮은 변동성처럼 보일 수 있다. 최대낙폭은 기간 의존적이고 승률은 이익·손실 크기를 무시한다.",
+        "생각해 볼 질문: 보고된 좋은 지표가 어떤 손실이나 자금 흐름을 가리고 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): +50% 후 −50% 수익은 산술평균 0%지만 원금 100은 75가 된다. 2년 CAGR은 약 −13.40%다. 평균 수익과 실제 복리 결과를 나란히 적는다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 수익 평활화·비유동 자산 평가가 낮은 변동성처럼 보일 수 있다. 최대낙폭은 기간 의존적이고 승률은 이익·손실 크기를 무시한다.",
+      "concepts": [
+        "성과 측정",
+        "검증과 실행",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "backtest-overfit"
+      ],
+      "sources": [
+        "sharpe"
+      ],
+      "readingPath": [
+        {
+          "pack": "statistics-scientific-thinking",
+          "key": "central-tendency",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "backtest-overfit",
+      "title": "백테스트 과최적화: 많이 고른 대가",
+      "section": "검증과 실행",
+      "basis": "foundation",
+      "summary": "여러 규칙 중 가장 좋은 결과를 고르면 우연한 성공이 선택될 수 있다. 마지막으로 남은 규칙뿐 아니라 실패한 시도도 연구의 일부다.",
+      "arguments": [
+        "연구와 근거: Bailey 등의 PBO 논의와 Harvey 등의 다중검정 연구는 반복 탐색 후 유의성을 평가하는 문제를 다룬다. 단순 보류 표본 하나나 t값 임계치 하나가 모든 선택 편향을 해결하지 않는다.",
+        "분석 절차(편집자의 정리): 가설·자산 집합·기간·지표·파라미터 후보·중단 조건을 먼저 기록한다. 학습·검증·최종 평가 기간을 분리하고 최종 평가를 보고 고쳤으면 새로운 미사용 기간이 필요하다고 표시한다.",
+        "확인할 지표·계산: 시도 수, 파라미터 주변 성과, 표본 밖 비용 후 수익, 낙폭과 선택 과정을 남긴다. PBO·CSCV는 별도 방법이며 여기에서는 계산 결과를 주장하지 않는다.",
+        "실패 조건과 반증: 자료가 짧거나 구조가 변하면 검증 구간도 미래를 대표하지 못한다. 전략 여러 개를 몰래 비교한 뒤 하나만 발표하면 보류 표본에도 간접적으로 과적합할 수 있다.",
+        "생각해 볼 질문: 나는 몇 번 시도했으며 그중 어떤 실패를 보고서에서 제외했는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 이동평균 기간 5~250을 모두 시험하고 최고 성과 하나를 고른 결과를 단일 가설 검정처럼 제시하지 않는다. 주변 기간에서도 결과가 남는지 보고 새로운 기간에서 다시 평가한다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 자료가 짧거나 구조가 변하면 검증 구간도 미래를 대표하지 못한다. 전략 여러 개를 몰래 비교한 뒤 하나만 발표하면 보류 표본에도 간접적으로 과적합할 수 있다.",
+      "concepts": [
+        "백테스트 과최적화",
+        "검증과 실행",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "performance-metrics",
+        "point-in-time-data"
+      ],
+      "sources": [
+        "overfit",
+        "multiple"
+      ],
+      "readingPath": [
+        {
+          "pack": "statistics-scientific-thinking",
+          "key": "p-value",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "point-in-time-data",
+      "title": "시점 일치 데이터: 생존·미래정보·수정 편향",
+      "section": "검증과 실행",
+      "basis": "editorial-application",
+      "summary": "당시 거래할 수 있었던 자산과 당시 공개된 정보로 신호를 만들어야 실행 가능한 역사적 실험이 된다.",
+      "arguments": [
+        "연구와 근거: French의 요인 구성 안내는 자료·기업 특성·포트폴리오 구성 시점의 명시가 필요함을 보여 준다. 아래 데이터 감사 항목은 편집자의 재현 절차이며 실제 데이터셋의 오류 검사를 완료했다는 뜻은 아니다.",
+        "분석 절차(편집자의 정리): 상장폐지·합병 종목을 포함한 과거 투자 집합, 공시 발표일, 수정 이력, 분할·배당 조정, 시간대·휴장일을 보존한다. 결산일에 아직 발표되지 않은 재무정보를 사용하지 않는다.",
+        "확인할 지표·계산: 각 신호에 자료 관측일·공개일·수집일·주문 가능일을 둔다. 결측치 제외 전후 표본 수와 성과를 비교하고 상장폐지 수익의 처리 방식을 기록한다.",
+        "실패 조건과 반증: 현재 생존 종목만 과거로 되돌리거나 최신 수정 재무제표를 당시 정보로 쓰면 성과가 부풀 수 있다. 가격 조정과 현금 배당을 중복 계산하는 오류도 확인한다.",
+        "생각해 볼 질문: 그 날짜의 투자자가 정말 이 숫자를 볼 수 있었는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 12월 결산 실적이 다음 3월에 발표됐으면 1월 매수 신호에 그 수치를 넣지 않는다. 가상 거래일을 3월 발표 후로 옮긴 뒤 비용과 수익을 다시 계산한다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 현재 생존 종목만 과거로 되돌리거나 최신 수정 재무제표를 당시 정보로 쓰면 성과가 부풀 수 있다. 가격 조정과 현금 배당을 중복 계산하는 오류도 확인한다.",
+      "concepts": [
+        "시점 일치 데이터",
+        "검증과 실행",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "performance-metrics",
+        "replication"
+      ],
+      "sources": [
+        "factors"
+      ],
+      "readingPath": [
+        {
+          "pack": "statistics-scientific-thinking",
+          "key": "sampling",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "replication",
+      "title": "이상현상 재현: 표본·가중법·초소형주의 영향",
+      "section": "검증과 실행",
+      "basis": "foundation",
+      "summary": "논문에 실린 전략을 검토할 때 이름이 같은지만 보지 말고 종목 집합·가중법·자료 시점·비용이 같은지 확인한다.",
+      "arguments": [
+        "연구와 근거: Hou·Xue·Zhang의 447개 이상현상 재현은 초소형주 영향과 가중법·유의성 기준에 따라 많은 결과가 약해짐을 보고했다. 이는 모든 이상현상이 거짓이라는 뜻도, 남은 전략이 확정 수익이라는 뜻도 아니다.",
+        "분석 절차(편집자의 정리): 원논문의 정의를 재현하는 단계와 새로운 시장에 적용하는 단계를 나눈다. 동일비중·시가총액비중, 초소형주 포함·제외, 거래비용 강도를 각각 바꿔 결과가 어디서 오는지 확인한다.",
+        "확인할 지표·계산: 전체 수익뿐 아니라 규모별·연도별·국가별 기여, 표본 수, 회전율, 거래 가능 종목 비율을 보고한다. 한 구간이 전체 초과수익 대부분을 만드는지 확인한다.",
+        "실패 조건과 반증: 한국·미국·다른 시장은 공시·유동성·거래 제한이 다르다. 국가명만 바꾼 복제로 동일 경제적 노출을 보장할 수 없다.",
+        "생각해 볼 질문: 관찰한 우위는 경제적 아이디어에 있는가, 특정 자료 처리 선택에 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 수익이 거래량이 거의 없는 하위 규모 종목에 집중되면 그 종목을 실제로 살 수 있었는지 먼저 묻는다. 해당 종목 제외 후 전략이 사라지면 적용 범위를 좁혀 기록한다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 한국·미국·다른 시장은 공시·유동성·거래 제한이 다르다. 국가명만 바꾼 복제로 동일 경제적 노출을 보장할 수 없다.",
+      "concepts": [
+        "이상현상 재현",
+        "검증과 실행",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "performance-metrics",
+        "factor-attribution"
+      ],
+      "sources": [
+        "replicate"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "replication-boundaries",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "factor-attribution",
+      "title": "요인 노출과 전략 조합: 알파의 출처",
+      "section": "검증과 실행",
+      "basis": "foundation",
+      "summary": "서로 이름이 다른 전략도 같은 시장·규모·가치·수익성 위험에 노출될 수 있다. 전략을 섞기 전에 중복 위험을 분해한다.",
+      "arguments": [
+        "연구와 근거: French의 5요인 구성과 가치·모멘텀 연구는 자산 이름 외에 공통 요인으로 수익을 살피는 관점을 제공한다. 회귀 잔차나 절편을 곧바로 투자자의 순수 능력으로 인증하지 않는다.",
+        "분석 절차(편집자의 정리): 같은 빈도·통화·기간의 초과수익과 요인을 맞추고 사전에 정한 모형으로 회귀한다. 전략 상관은 전체 기간과 위기 구간을 따로 보며 레버리지·비용 정의를 통일한다.",
+        "확인할 지표·계산: 회귀식 r−rf=α+Σβᵢfᵢ+ε에서 β는 선택한 자료·모형의 노출 추정치다. 표준오차·신뢰구간·잔차 자기상관·기간별 안정성을 함께 보고한다.",
+        "실패 조건과 반증: 누락 요인·측정 오차·비선형 손익이 알파처럼 보일 수 있다. 긴 부진 뒤 요인을 바꾸어 설명을 맞추거나 가장 좋은 회귀만 제시하면 사후 선택이 된다.",
+        "생각해 볼 질문: 초과수익처럼 보이는 부분을 더 단순하고 저렴한 노출로 설명할 수 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 가상 전략 둘이 모두 소형 가치주를 많이 보유하면 둘로 나눴다는 이유만으로 분산이 두 배가 되지 않는다. 같은 공통요인에 대한 합산 노출을 먼저 확인한다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 누락 요인·측정 오차·비선형 손익이 알파처럼 보일 수 있다. 긴 부진 뒤 요인을 바꾸어 설명을 맞추거나 가장 좋은 회귀만 제시하면 사후 선택이 된다.",
+      "concepts": [
+        "요인 노출과 전략 조합",
+        "검증과 실행",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "performance-metrics",
+        "execution-protocol"
+      ],
+      "sources": [
+        "factors",
+        "value-momentum"
+      ],
+      "readingPath": [
+        {
+          "pack": "statistics-scientific-thinking",
+          "key": "residuals",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "execution-protocol",
+      "title": "체결·주문·운영: 실험에서 실제 계좌로의 간극",
+      "section": "검증과 실행",
+      "basis": "recent-study",
+      "summary": "백테스트 규칙이 있어도 주문 단위·호가·미체결·거래시간과 운영 실수 때문에 실제 결과가 달라질 수 있다.",
+      "arguments": [
+        "연구와 근거: 2025년 실제 개인 주문 연구는 같은 거래라도 계좌·중개사에 따라 체결 비용이 달랐음을 보고했다. 과거 표본의 순위가 오늘 모든 주문 크기와 국가에 그대로 적용되는 것은 아니다.",
+        "분석 절차(편집자의 정리): 신호 산출→주문 생성→한도 확인→체결 확인→잔고 대조의 단계를 구분한다. 시장가·지정가의 가격 불확실성과 미체결 위험을 비교하고 중복 주문·단위·통화 오류를 막는 확인 항목을 둔다.",
+        "확인할 지표·계산: 의사결정 가격과 실제 체결가격 차이, 부분체결, 취소, 누락 거래, 수수료를 저장한다. 모의 주문의 체결 가정과 실제 주문 결과를 구분한다.",
+        "실패 조건과 반증: 지정가는 가격을 제한하지만 체결을 보장하지 않는다. 시장가는 유동성 부족 시 예상과 다른 가격에 체결될 수 있으며 외부 서비스 장애도 발생한다.",
+        "생각해 볼 질문: 신호가 맞았는데 손실이 났다면 시장 변화와 실행 오차를 분리할 기록이 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 가상 주문 100주 중 60주만 체결됐으면 나머지를 이미 보유했다고 집계하지 않는다. 재시도 전 주문 상태와 잔고를 대조하고 중복 매수 가능성을 확인한다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 지정가는 가격을 제한하지만 체결을 보장하지 않는다. 시장가는 유동성 부족 시 예상과 다른 가격에 체결될 수 있으며 외부 서비스 장애도 발생한다.",
+      "concepts": [
+        "체결·주문·운영",
+        "검증과 실행",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "performance-metrics",
+        "research-protocol"
+      ],
+      "sources": [
+        "execution"
+      ],
+      "readingPath": [
+        {
+          "pack": "project-work",
+          "key": "verification-validation",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "research-protocol",
+      "title": "전략 연구 카드: 채택·보류·폐기 기준",
+      "section": "검증과 실행",
+      "basis": "editorial-application",
+      "summary": "연구를 매매 아이디어 목록으로 끝내지 않고 재현 가능성과 실제 적용 조건을 비교하는 한 장의 기록으로 정리한다.",
+      "arguments": [
+        "연구와 근거: 다중검정과 재현 연구는 좋은 과거 수익 하나로 전략을 채택할 수 없음을 보여 준다. 아래 카드는 편집자의 검토 양식이며 어느 논문이 성과를 검증한 투자 시스템이라고 표시하지 않는다.",
+        "분석 절차(편집자의 정리): 가설, 왜 보상이 남는지, 누가 반대편 비용을 부담하는지, 자료 시점, 규칙, 벤치마크, 비용, 위험, 반증과 중단 조건을 기록한다. 논문·기관 연구·도서 논의·자체 가정을 분리한다.",
+        "확인할 지표·계산: 경제적 크기와 통계적 불확실성, 비용 두 배, 파라미터 변화, 나쁜 시장 구간, 표본 밖 성과를 비교한다. 실제 검사를 하지 않은 칸은 미검증으로 남긴다.",
+        "실패 조건과 반증: 규칙의 부진만으로 즉시 폐기하거나 계속 새 설명을 붙여 영원히 유지하는 두 극단을 피한다. 사전 기준 변경에는 날짜와 새 근거를 남겨 사후 합리화를 드러낸다.",
+        "생각해 볼 질문: 채택을 원하지 않는 검토자도 동일 자료로 결론을 점검할 수 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 가상 가치 전략 카드에 비용 후 초과수익이 음수이면 보류한다고 적었다면, 결과가 나쁜 뒤 비용을 빼고 평가하지 않는다. 비용 추정이 잘못됐다면 근거를 남겨 별도 실험으로 다시 계산한다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 규칙의 부진만으로 즉시 폐기하거나 계속 새 설명을 붙여 영원히 유지하는 두 극단을 피한다. 사전 기준 변경에는 날짜와 새 근거를 남겨 사후 합리화를 드러낸다.",
+      "concepts": [
+        "전략 연구 카드",
+        "검증과 실행",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "performance-metrics",
+        "reading-map"
+      ],
+      "sources": [
+        "multiple",
+        "replicate"
+      ],
+      "readingPath": [
+        {
+          "pack": "statistics-scientific-thinking",
+          "key": "experiment",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "reading-map",
+      "title": "논문·도서 읽기 지도: 철학·모형·증거의 연결",
+      "section": "검증과 실행",
+      "basis": "editorial-application",
+      "summary": "책의 투자 철학, 논문의 제한된 실증, 기관의 교육 자료를 서로 다른 역할로 읽는다. 유명 저자의 권위는 특정 전략의 현재 수익을 보장하지 않는다.",
+      "arguments": [
+        "연구와 근거: Housel은 돈을 다루는 행동, Malkiel은 시장과 투자 방식, Ilmanen의 Expected Returns는 자산·스타일·위험 요인, 2022년 저서는 낮은 기대수익 환경, Damodaran은 가치평가의 독서 연결로 사용한다. 확인 범위는 출판사 소개·목차·서지이며 책 전문 검토가 아니다.",
+        "분석 절차(편집자의 정리): 심리→목표·분산→가치평가와 전략→위험→검증 순서로 읽는다. 각 책에서 얻은 질문을 관련 원논문과 연결하고 주장의 대상·자료 기간·검증 방식·반대 증거를 별도 메모한다.",
+        "확인할 지표·계산: 독서 노트에 서지·판본·공개연도·원문 접근 범위·주장·근거 유형·적용 가정을 적는다. 책의 수익 사례를 전체 전략 성과나 인과 효과로 환산하지 않는다.",
+        "실패 조건과 반증: 같은 이름의 개정판·번역본은 구성과 쪽수가 다를 수 있다. 출판사의 홍보 문구를 실증 결과로 사용하거나 역사적 저수익 전망을 2026년 시장 예측으로 옮기지 않는다.",
+        "생각해 볼 질문: 이 자료는 철학을 설명하는가, 수학적 모형인가, 어떤 표본의 실증인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 가치평가 책에서 모델을 배우고 DCF 페이지의 가상 수치를 바꿔 본 뒤, 실제 기업에 적용하려면 공시·가격·자본구조 자료를 새로 조사해야 한다고 노트에 적는다. 이 팩의 수치는 실거래 추천값이 아니다.",
+      "caution": "학습용 분석 틀이며 개인별 매수·매도·비중 권고가 아니다. 같은 이름의 개정판·번역본은 구성과 쪽수가 다를 수 있다. 출판사의 홍보 문구를 실증 결과로 사용하거나 역사적 저수익 전망을 2026년 시장 예측으로 옮기지 않는다.",
+      "concepts": [
+        "논문·도서 읽기 지도",
+        "검증과 실행",
+        "투자 근거",
+        "위험 관리"
+      ],
+      "related": [
+        "performance-metrics",
+        "prospect-theory"
+      ],
+      "sources": [
+        "housel",
+        "malkiel",
+        "ilmanen",
+        "lowreturns",
+        "valuationbook"
+      ],
+      "readingPath": [
+        {
+          "pack": "statistics-scientific-thinking",
+          "key": "effect-size",
+          "note": "이 개념을 함께 읽고 투자 적용의 추가 가정을 구분한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    }
+  ]
+}

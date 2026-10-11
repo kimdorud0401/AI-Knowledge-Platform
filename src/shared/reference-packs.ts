@@ -26,6 +26,7 @@ export const referencePacks = [
   { key: 'audiovisual-theory', name: '영상학·시청자 인지', count: 30, topic: 'AudiovisualTopic', concept: 'AudiovisualConcept' },
   { key: 'youtube-production', name: '유튜브 영상 제작·분석', count: 40, topic: 'YoutubeProductionTopic', concept: 'YoutubeProductionConcept' },
   { key: 'human-emotion', name: '인간 감정·관계 심리', count: 40, topic: 'EmotionPsychologyTopic', concept: 'EmotionPsychologyConcept' },
+  { key: 'investment-strategy', name: '투자 심리·기법·전략', count: 40, topic: 'InvestmentStrategyTopic', concept: 'InvestmentStrategyConcept' },
 ] as const;
 
 export function referenceCollectionId(key: string): string { return `col_${key.replaceAll('-', '_')}`; }

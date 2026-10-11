@@ -1,6 +1,6 @@
 # 운영 배포 방법
 
-최종 확인: 2026-10-11 11:02:11 KST. `https://graph.cratos112.com`의 현재 배포는 `practical-5ee51e6-20261011-014847`, 소스 커밋은 `5ee51e6`이다. 시간·장소·수량, 생활 보안, 학습, 업무, 개인 금융, 건강정보, 생활 법령, 기초 과학을 순서대로 총 170편 추가해 참고 자료는 15개 팩·350편이 됐다. Linux 121개 파일·881개 검사와 제품/평가 타입·빌드, 실제 OCR 필수 검사를 생략 없이 통과했다. 운영 백업 사본의 최초 등록·재실행과 기존 문서/버전 483개·Wiki 482개·계정·실행 설정·인증 마운트 보존을 확인했다. 공개 HTTPS 자료 목록·근거·검색·자산 검사도 통과했고 임시 세션은 폐기했다. 결과와 복구 경로는 [실용 자료팩 배포 기록](../docs/reviews/practical-packs-production-2026-10-11.json)에 있다. 기존 Codex 인증과 모델 설정은 유지한다. 아래 명령은 실행 위치를 구분해서 사용하며 실패하면 다음 단계로 넘어가지 않는다.
+최종 확인: 2026-10-11 12:04:58 KST. `https://graph.cratos112.com`의 현재 배포는 `expansion-087ca8c-20261011-024852`, 소스 커밋은 `087ca8c`이다. 표·데이터 정리 20편, 기초 수학 25편, 기존 자료 읽기 안내 10편, 정보 판별 15편, 재난 안전 15편을 추가해 참고 자료는 20개 팩·435편이 됐다. 읽기 안내의 40개 분야 간 Wiki 링크와 원문 참조 관계도 반영됐다. Linux 121개 파일·882개 검사와 타입·빌드·실제 OCR 필수 검사를 통과했다. 운영 사본의 최초 등록·재실행과 기존 문서/버전 653개·Wiki 652개·계정·실행 설정·인증 마운트 보존을 확인했다. 공개 HTTPS 자료·검색·근거·읽기 링크·자산 확인도 통과했다. 결과와 복구 경로는 [추가 기초 자료 배포 기록](../docs/reviews/expansion-packs-production-2026-10-11.json)에 있다. 기존 Codex 인증과 모델 설정을 유지한다. 아래 명령은 실패하면 다음 단계로 넘어가지 않는다.
 
 ## 운영 환경
 
@@ -33,7 +33,7 @@ npm run build
 if ($LASTEXITCODE -ne 0) { throw '빌드 실패: 배포를 중단합니다.' }
 ```
 
-고대철학 편집 원본을 바꿨다면 검사 전에 `npm run pack:ancient-philosophy`로 Markdown과 `packs/ancient-philosophy/document-pack.json`을 재생성한다. 기본 참고 자료팩 편집 원본을 바꿨다면 `npm run pack:references`로 7개 자료팩과 Markdown을 재생성한다. Docker 빌드는 서버에서 다시 수행하므로 로컬 `dist`, `dist-server`, `node_modules`를 전송할 필요는 없다.
+고대철학 편집 원본을 바꿨다면 검사 전에 `npm run pack:ancient-philosophy`로 Markdown과 `packs/ancient-philosophy/document-pack.json`을 재생성한다. 기본 참고 자료팩 편집 원본을 바꿨다면 `npm run pack:references`로 등록된 자료팩과 Markdown을 재생성한다. Docker 빌드는 서버에서 다시 수행하므로 로컬 `dist`, `dist-server`, `node_modules`를 전송할 필요는 없다.
 
 검증한 변경을 먼저 검토·커밋한 뒤 해당 커밋으로 배포 묶음을 만든다. 아래 명령은 미커밋 변경이 있으면 중단하며, Git 커밋의 파일만 압축한다. `output`, 비밀 설정, 실행 데이터와 빌드 산출물은 커밋하지 않는다.
 
@@ -337,3 +337,21 @@ Compose는 인증 디렉터리를 `/home/node/.codex`에 연결하고 `CODEX_HOM
 - 상세 기록: [실용 자료팩 운영 배포 기록](../docs/reviews/practical-packs-production-2026-10-11.json)
 
 추가 팩 8개는 순서대로 15·20·20·20·20·20·25·30편이다. 신규 문서·Wiki 170개와 온톨로지 8개를 확인했다. 기존 문서/버전 483개·Wiki 482개·계정은 해시가 동일하며 실행 설정과 Codex 인증 마운트도 유지됐다. 운영 원문 누락은 없고 백업 검증은 정상이다. 로컬 개발 DB의 기존 테스트 테넌트 원문 누락 101건은 [로컬 설치 기록](../docs/reviews/practical-packs-local-2026-10-11.json)에 별도로 남겼으며 acme 원문 누락은 없다. 브라우저 직접 조작·실제 운영 롤백·새 외부 모델 호출은 수행하지 않았다.
+
+## 2026-10-11 추가 기초 자료·읽기 안내 배포 기록
+
+- 배포 시각: 2026-10-11 12:04:58 KST
+- 릴리스 / 이미지: `expansion-087ca8c-20261011-024852` / `paikp:expansion-087ca8c-20261011-024852`
+- 소스 커밋: `087ca8c5016bcf5db078b38801c833d5be3f59be`
+- 전송 파일 SHA-256: `da2eb37d0e8a2ebcdec326311e370574f60f2a96ac587619cfb07252ded24558`
+- 이전 이미지: `paikp:practical-5ee51e6-20261011-014847`
+- 서버 manifest: `/opt/paikp/release-expansion-087ca8c-20261011-024852.json`
+- 소스 백업: `/opt/paikp/app-before-expansion-087ca8c-20261011-024852`
+- Compose 백업: `/opt/paikp/compose-before-expansion-087ca8c-20261011-024852.yaml`
+- 데이터 백업: `/opt/paikp/data-before-expansion-087ca8c-20261011-024852.tar.gz`
+- 데이터 백업 SHA-256: `46d6e2403cca7900dc80b7935d25dce8d68f2c27aa55bd92feae3e0b9dd6b8bf`
+- 이전 이미지 별칭: `paikp:before-expansion-087ca8c-20261011-024852`
+- 검사 결과: 121개 파일·882개 검사 통과, 생략 없음, 실제 OCR 포함
+- 상세 기록: [추가 기초 자료 운영 배포 기록](../docs/reviews/expansion-packs-production-2026-10-11.json)
+
+신규 문서·Wiki 85개와 온톨로지 5개, 읽기 안내의 40개 분야 간 링크·원문 참조 관계를 확인했다. 기존 문서/버전 653개·Wiki 652개·계정·실행 설정·Codex 인증 마운트를 보존했다. 운영 원문 누락은 없고 백업 검증도 정상이다. 로컬 개발 DB의 기존 테스트 테넌트 원문 누락은 [로컬 설치 기록](../docs/reviews/expansion-packs-local-2026-10-11.json)에 분리했다. 브라우저 직접 조작·실제 운영 롤백·새 외부 모델 호출은 수행하지 않았다. 안전 자료는 실제 사용 시 최신 공식 경보와 현장 안내를 확인한다.

@@ -1,0 +1,285 @@
+{
+  "status": "deployed",
+  "deployedAt": "2026-10-11T03:04:58Z",
+  "deployedAtKst": "2026-10-11 12:04:58 KST",
+  "origin": "https://graph.cratos112.com",
+  "release": "expansion-087ca8c-20261011-024852",
+  "sourceCommit": "087ca8c5016bcf5db078b38801c833d5be3f59be",
+  "image": "paikp:expansion-087ca8c-20261011-024852",
+  "imageId": "sha256:331564d58bc870531c9c7426d2968baee6e3687e57ba3d3ff0ab426874a3653f",
+  "archiveSha256": "da2eb37d0e8a2ebcdec326311e370574f60f2a96ac587619cfb07252ded24558",
+  "previousImage": "paikp:practical-5ee51e6-20261011-014847",
+  "added": {
+    "documents": 85,
+    "wikiPages": 85,
+    "activeOntologyProfiles": 5,
+    "packs": [
+      {
+        "key": "data-organization",
+        "expected": 20,
+        "documents": 20,
+        "pages": 20,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 20,
+        "evidenceMissing": 0
+      },
+      {
+        "key": "basic-mathematics",
+        "expected": 25,
+        "documents": 25,
+        "pages": 25,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 25,
+        "evidenceMissing": 0
+      },
+      {
+        "key": "connected-reading",
+        "expected": 10,
+        "documents": 10,
+        "pages": 10,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 10,
+        "evidenceMissing": 0
+      },
+      {
+        "key": "media-literacy",
+        "expected": 15,
+        "documents": 15,
+        "pages": 15,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 15,
+        "evidenceMissing": 0
+      },
+      {
+        "key": "disaster-safety",
+        "expected": 15,
+        "documents": 15,
+        "pages": 15,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 15,
+        "evidenceMissing": 0
+      }
+    ],
+    "readingGuides": 10,
+    "crossPackWikiLinks": 40,
+    "explicitDocumentReferenceRelations": 40
+  },
+  "referenceTotals": {
+    "packs": 20,
+    "documents": 435,
+    "wikiPages": 435,
+    "activeOntologyProfiles": 20
+  },
+  "existing": {
+    "legacyDocuments": 653,
+    "legacyVersions": 653,
+    "legacyPages": 652
+  },
+  "preserved": {
+    "legacyDocuments": true,
+    "legacyDocumentHash": true,
+    "legacyVersions": true,
+    "legacyVersionHash": true,
+    "legacyPages": true,
+    "legacyPageHash": true,
+    "accountHash": true,
+    "runtimeSettingsAndMounts": true
+  },
+  "backup": {
+    "path": "/opt/paikp/data-before-expansion-087ca8c-20261011-024852.tar.gz",
+    "sha256": "46d6e2403cca7900dc80b7935d25dce8d68f2c27aa55bd92feae3e0b9dd6b8bf",
+    "source": "/opt/paikp/app-before-expansion-087ca8c-20261011-024852",
+    "compose": "/opt/paikp/compose-before-expansion-087ca8c-20261011-024852.yaml",
+    "previousImageAlias": "paikp:before-expansion-087ca8c-20261011-024852",
+    "rehearsalBackupId": "2026-10-11T02-50-32-081Z-bf9045ce",
+    "rehearsalVerified": true
+  },
+  "research": {
+    "researchedAt": "2026-10-11",
+    "sourceRecordsIncludingGuideMappings": 81,
+    "sourceIndex": "docs/wiki/REFERENCE_PACKS.md",
+    "scope": "Original Korean introductions, hypothetical examples and editorial reading paths; source indexes distinguish alternative sources and older Korean cold-wave guidance.",
+    "safety": "Not live alerts. Korean official guidance takes priority; NWS/CDC are general supplementary principles. No medical treatment or rescue procedures supplied."
+  },
+  "validation": {
+    "productAndEvaluationTypes": "passed",
+    "build": "passed",
+    "linuxTestFiles": 121,
+    "testsPassed": 882,
+    "testsSkipped": 0,
+    "realOcr": "passed, required",
+    "targetedTestsPassed": 26,
+    "publicAssetSensitivityCheck": "passed",
+    "productionCopySeed": "passed",
+    "productionCopyRepeatSync": "passed",
+    "integrity": "ok",
+    "missingSourceObjects": 0,
+    "https": {
+      "status": "passed",
+      "origin": "https://graph.cratos112.com",
+      "checks": [
+        {
+          "key": "statistics-scientific-thinking",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "computer-ai-foundations",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "knowledge-organization",
+          "categoryPages": 10,
+          "packItems": 10,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "modern-philosophy",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "korean-history",
+          "categoryPages": 40,
+          "packItems": 40,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "economics-industry",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "climate-energy",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "everyday-context",
+          "categoryPages": 15,
+          "packItems": 15,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "digital-safety",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "learning-memory",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "project-work",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "personal-finance",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "health-literacy",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "everyday-law",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "natural-science",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "data-organization",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "basic-mathematics",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "connected-reading",
+          "categoryPages": 10,
+          "packItems": 10,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "media-literacy",
+          "categoryPages": 15,
+          "packItems": 15,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "disaster-safety",
+          "categoryPages": 15,
+          "packItems": 15,
+          "ontology": "active",
+          "search": "passed"
+        }
+      ],
+      "health": 200,
+      "home": 200,
+      "assets": [
+        "/assets/index-D21OBq-P.js",
+        "/assets/index-BMFQJpdy.css"
+      ],
+      "readingGuides": 10,
+      "crossPackLinks": 40,
+      "temporarySessionRevoked": true
+    },
+    "serverLogs": "/opt/paikp/check-expansion-087ca8c-20261011-024852"
+  },
+  "serverManifest": "/opt/paikp/release-expansion-087ca8c-20261011-024852.json",
+  "limitations": [
+    "Browser click-through, new live external AI calls and a live production rollback were not performed.",
+    "Disaster guidance requires current local alerts, facility conditions and individual needs. Editorial reading paths are not prerequisite or causal assertions.",
+    "The local development backup still reports preexisting test-tenant missing source objects; acme integrity/objects and production backup were verified."
+  ]
+}

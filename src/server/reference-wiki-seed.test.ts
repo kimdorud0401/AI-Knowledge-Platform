@@ -214,7 +214,7 @@ describe('reference Wiki packs', () => {
     expect(crossEdges.every(edge => String(edge.content).includes(`pkp://document/${edge.external_id}`))).toBe(true);
   });
 
-  // Rechecking all reference packs can exceed the default 15 seconds on CI.
+  // Rechecking 685 reference pages takes over a minute on slower hosts.
   it('does not duplicate versions, revisions or relations on repeated synchronization', async () => {
     const counts = () => getDb().prepare(`SELECT
       (SELECT count(*) FROM document_versions WHERE document_id IN
@@ -228,7 +228,7 @@ describe('reference Wiki packs', () => {
     const before = counts();
     await seedReferenceWiki();
     expect(counts()).toEqual(before);
-  }, 60000);
+  }, 90000);
 
   it('preserves a user-edited Wiki and an explicitly deleted source on startup', async () => {
     const db = getDb();
@@ -241,5 +241,5 @@ describe('reference Wiki packs', () => {
     await seedReferenceWiki();
     expect(db.prepare('SELECT title FROM materialized_pages WHERE id=?').get(entries[0].page_id)?.title).toBe('검수자가 수정한 제목');
     expect(db.prepare('SELECT status FROM documents WHERE id=?').get(entries[1].document_id)?.status).toBe('deleted');
-  }, 60000);
+  }, 90000);
 });

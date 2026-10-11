@@ -1,0 +1,263 @@
+{
+  "status": "deployed",
+  "deployedAt": "2026-10-11T03:44:12Z",
+  "deployedAtKst": "2026-10-11 12:44:12 KST",
+  "origin": "https://graph.cratos112.com",
+  "release": "scholarly-e4f8d29-20261011-032631",
+  "sourceCommit": "e4f8d296e1ed075c1449b34e2f0372ee18e81023",
+  "image": "paikp:scholarly-e4f8d29-20261011-032631",
+  "imageId": "sha256:f59cde003df7badb30c0bc7df5246dac1d5de6cb2d846dbbf1921045d3e3e944",
+  "archiveSha256": "a3b0ac5593f67bc7367d0ab6af06b96a7b6e29ece5343a6530940d9e5627346f",
+  "previousImage": "paikp:expansion-087ca8c-20261011-024852",
+  "added": {
+    "documents": 40,
+    "wikiPages": 40,
+    "activeOntologyProfiles": 1,
+    "packs": [
+      {
+        "key": "scholarly-thinking",
+        "expected": 40,
+        "documents": 40,
+        "pages": 40,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 40,
+        "evidenceMissing": 0
+      }
+    ],
+    "scholars": 30,
+    "fields": 10,
+    "feynmanPages": 8,
+    "editorialGuides": 2,
+    "foundationLinks": 10
+  },
+  "referenceTotals": {
+    "packs": 21,
+    "documents": 475,
+    "wikiPages": 475,
+    "activeOntologyProfiles": 21
+  },
+  "existing": {
+    "legacyDocuments": 738,
+    "legacyVersions": 738,
+    "legacyPages": 737
+  },
+  "preserved": {
+    "legacyDocuments": true,
+    "legacyDocumentHash": true,
+    "legacyVersions": true,
+    "legacyVersionHash": true,
+    "legacyPages": true,
+    "legacyPageHash": true,
+    "accountHash": true,
+    "runtimeSettingsAndMounts": true
+  },
+  "backup": {
+    "path": "/opt/paikp/data-before-scholarly-e4f8d29-20261011-032631.tar.gz",
+    "sha256": "f3f247b3d52940c95d6ac87a19d6b7ce43774cf4dd81418f87266fa3b74128be",
+    "source": "/opt/paikp/app-before-scholarly-e4f8d29-20261011-032631",
+    "compose": "/opt/paikp/compose-before-scholarly-e4f8d29-20261011-032631.yaml",
+    "previousImageAlias": "paikp:before-scholarly-e4f8d29-20261011-032631",
+    "rehearsalBackupId": "2026-10-11T03-28-17-484Z-2343c922",
+    "rehearsalVerified": true
+  },
+  "research": {
+    "researchedAt": "2026-10-11",
+    "sourceRecords": 42,
+    "sourceIndex": "docs/wiki/scholarly-thinking/SOURCES.md",
+    "scope": "Primary works, author lectures, institutional excerpts and scholarly interpretation are distinguished; search-index-only access is identified per source. Applications are editorial hypothetical examples.",
+    "attribution": "No claim that Feynman authored the popular four-step learning technique. Stationary action and shared QED credit are explicit. No claims about private thoughts or universal effectiveness."
+  },
+  "validation": {
+    "productAndEvaluationTypes": "passed",
+    "build": "passed",
+    "linuxTestFiles": 121,
+    "testsPassed": 883,
+    "testsSkipped": 0,
+    "realOcr": "passed, required",
+    "targetedTestsPassed": 13,
+    "productionCopySeed": "passed",
+    "productionCopyRepeatSync": "passed",
+    "integrity": "ok",
+    "missingSourceObjects": 0,
+    "https": {
+      "status": "passed",
+      "origin": "https://graph.cratos112.com",
+      "checks": [
+        {
+          "key": "statistics-scientific-thinking",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "computer-ai-foundations",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "knowledge-organization",
+          "categoryPages": 10,
+          "packItems": 10,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "modern-philosophy",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "korean-history",
+          "categoryPages": 40,
+          "packItems": 40,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "economics-industry",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "climate-energy",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "everyday-context",
+          "categoryPages": 15,
+          "packItems": 15,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "digital-safety",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "learning-memory",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "project-work",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "personal-finance",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "health-literacy",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "everyday-law",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "natural-science",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "data-organization",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "basic-mathematics",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "connected-reading",
+          "categoryPages": 10,
+          "packItems": 10,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "media-literacy",
+          "categoryPages": 15,
+          "packItems": 15,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "disaster-safety",
+          "categoryPages": 15,
+          "packItems": 15,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "scholarly-thinking",
+          "categoryPages": 40,
+          "packItems": 40,
+          "ontology": "active",
+          "search": "passed"
+        }
+      ],
+      "health": 200,
+      "home": 200,
+      "assets": [
+        "/assets/index-D21OBq-P.js",
+        "/assets/index-BMFQJpdy.css"
+      ],
+      "scholarlyPages": 40,
+      "feynmanPages": 8,
+      "scholarlyFoundationLinks": 10,
+      "readingGuides": 10,
+      "crossPackLinks": 40,
+      "temporarySessionRevoked": true,
+      "graph": {
+        "status": "passed",
+        "pages": 40,
+        "groundedCrossPackReferences": 10,
+        "referenceEvidenceRecords": 11,
+        "resolvedWikiLinks": 100
+      }
+    },
+    "serverLogs": "/opt/paikp/check-scholarly-e4f8d29-20261011-032631"
+  },
+  "serverManifest": "/opt/paikp/release-scholarly-e4f8d29-20261011-032631.json",
+  "limitations": [
+    "Browser click-through, new external AI calls and a live production rollback were not performed.",
+    "Some sources were only accessible through indexed excerpts or scholarly interpretation; full-text reading and independent validation are not claimed.",
+    "The local backup has preexisting test-tenant missing source objects; acme source objects/integrity and production backup were verified."
+  ]
+}

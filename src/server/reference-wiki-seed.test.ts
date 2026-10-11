@@ -21,9 +21,9 @@ const marks = collections.map(() => '?').join(',');
 describe('reference Wiki packs', () => {
   beforeAll(async () => { await seedReferenceWiki(); }, 240000);
 
-  it('ships 435 complete source-mapped pages and importable ontology definitions', () => {
-    expect(referencePacks).toHaveLength(20);
-    expect(referencePacks.reduce((sum, pack) => sum + pack.count, 0)).toBe(435);
+  it('ships 475 complete source-mapped pages and importable ontology definitions', () => {
+    expect(referencePacks).toHaveLength(21);
+    expect(referencePacks.reduce((sum, pack) => sum + pack.count, 0)).toBe(475);
     for (const pack of referencePacks) {
       const directory = path.join(config.rootDir, 'packs', pack.key);
       const manifest = validateDocumentPack(JSON.parse(fs.readFileSync(path.join(directory, 'document-pack.json'), 'utf8')));
@@ -64,6 +64,36 @@ describe('reference Wiki packs', () => {
       ('Event','TemporalInstant','MeasuredQuantity')`).get(referenceCollectionId('everyday-context'))?.n).toBe(0);
   });
 
+  it('ships attributed scholar coverage and resolves its ten foundation links with document evidence', () => {
+    const catalog = JSON.parse(fs.readFileSync(path.join(config.rootDir, 'docs/wiki/scholarly-thinking/catalog.json'), 'utf8'));
+    const scholars = catalog.entries.filter((entry: { scholar?: string }) => entry.scholar);
+    expect(new Set(scholars.map((entry: { scholar: string }) => entry.scholar)).size).toBe(30);
+    expect(new Set(scholars.map((entry: { field: string }) => entry.field)).size).toBe(10);
+    expect(scholars.filter((entry: { scholar: string }) => entry.scholar === '리처드 파인만')).toHaveLength(8);
+    const db = getDb();
+    let links = 0;
+    for (const entry of catalog.entries) {
+      expect(entry.example).toMatch(/^편집자의 적용 예시\(가상\):/);
+      for (const step of entry.readingPath || []) {
+        const id = stableId('doc', `${config.defaultTenant}:scholarly-thinking:${entry.key}`);
+        const target = stableId('doc', `${config.defaultTenant}:${step.pack}:${step.key}`);
+        const page = db.prepare('SELECT body_json FROM materialized_pages WHERE tenant_id=? AND id=?')
+          .get(config.defaultTenant, stableId('page', `${config.defaultTenant}:scholarly-thinking:${entry.key}`))!;
+        expect(page.body_json).toContain(`pkp://wiki/${stableId('page', `${config.defaultTenant}:${step.pack}:${step.key}`)}`);
+        expect(page.body_json).not.toMatch(/\]\(\.\.\//);
+        const reference = db.prepare(`SELECT f.content FROM relations r
+          JOIN evidence e ON e.id=r.evidence_id AND e.tenant_id=r.tenant_id
+          JOIN fragments f ON f.id=e.fragment_id AND f.tenant_id=e.tenant_id
+          JOIN entities t ON t.id=r.target_id AND t.tenant_id=r.tenant_id
+          WHERE r.tenant_id=? AND e.document_id=? AND t.external_id=? AND r.type='REFERENCES' AND r.status='approved'`)
+          .get(config.defaultTenant, id, target);
+        expect(reference?.content).toContain(`pkp://document/${target}`);
+        links++;
+      }
+    }
+    expect(links).toBe(10);
+  });
+
   it('installs searchable Wiki, source-backed graphs and ACL-scoped pack records', async () => {
     const db = getDb();
     for (const pack of referencePacks) {
@@ -99,7 +129,7 @@ describe('reference Wiki packs', () => {
     expect(packs).toHaveLength(referencePacks.length);
     for (const pack of referencePacks) expect(packs.find((item: { collection_id: string }) =>
       item.collection_id === referenceCollectionId(pack.key))?.total, pack.key).toBe(pack.count);
-    expect(packs.reduce((sum: number, pack: { total: number }) => sum + pack.total, 0)).toBe(435);
+    expect(packs.reduce((sum: number, pack: { total: number }) => sum + pack.total, 0)).toBe(475);
     await request(app).get(`/api/v1/document-packs/${packs[0].id}`)
       .set({ ...headers, 'x-collections': 'col_product' }).expect(404);
   });
@@ -144,7 +174,7 @@ describe('reference Wiki packs', () => {
     expect(crossEdges.every(edge => String(edge.content).includes(`pkp://document/${edge.external_id}`))).toBe(true);
   });
 
-  // Rechecking all 20 packs can exceed the default 15 seconds on CI.
+  // Rechecking all reference packs can exceed the default 15 seconds on CI.
   it('does not duplicate versions, revisions or relations on repeated synchronization', async () => {
     const counts = () => getDb().prepare(`SELECT
       (SELECT count(*) FROM document_versions WHERE document_id IN

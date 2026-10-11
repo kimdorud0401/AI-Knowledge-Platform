@@ -20,6 +20,7 @@ export const referencePacks = [
   { key: 'connected-reading', name: '분야별 읽기·용어 연결', count: 10, topic: 'ConnectedReadingTopic', concept: 'ConnectedReadingConcept' },
   { key: 'media-literacy', name: '미디어·정보 판별', count: 15, topic: 'MediaLiteracyTopic', concept: 'MediaLiteracyConcept' },
   { key: 'disaster-safety', name: '재난·생활 안전', count: 15, topic: 'DisasterSafetyTopic', concept: 'DisasterSafetyConcept' },
+  { key: 'scholarly-thinking', name: '석학의 이론·사고방식', count: 40, topic: 'ScholarlyThinkingTopic', concept: 'ScholarlyThinkingConcept' },
 ] as const;
 
 export function referenceCollectionId(key: string): string { return `col_${key.replaceAll('-', '_')}`; }

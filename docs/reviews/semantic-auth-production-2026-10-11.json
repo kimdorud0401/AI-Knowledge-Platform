@@ -1,0 +1,344 @@
+{
+  "status": "deployed",
+  "deployed_at": "2026-10-11T01:02:02Z",
+  "deployed_at_kst": "2026-10-11 10:02:02 KST",
+  "source_commit": "ae541d05c596cfd0681f20f11b59e181ddad2888",
+  "release": "semantic-auth-20261011",
+  "image": "paikp:semantic-auth-20261011",
+  "image_id": "sha256:d5df47eabfa642d0e5621675f2343ab984a683823a9a3b783a2d5e52c06de29f",
+  "archive_sha256": "81f328a1f12b68f6fd10968159f87d2530d4ec9fdc4608713e4721a79cee3547",
+  "previous_image": "paikp:reference-cfeb271-20261010-124704",
+  "backup": {
+    "path": "/opt/paikp/data-before-semantic-auth-20261011.tar.gz",
+    "sha256": "104a6139376f78c43940b3a73e00b8ce14aca10283522bf480732fc01b80345b",
+    "source": "/opt/paikp/app-before-semantic-auth-20261011",
+    "compose": "/opt/paikp/compose-before-semantic-auth-20261011.yaml"
+  },
+  "preserved": {
+    "documents": true,
+    "document_state_hash": true,
+    "document_versions": true,
+    "document_versions_hash": true,
+    "pages": true,
+    "page_content_hash": true,
+    "collections": true,
+    "accounts": true
+  },
+  "knowledge_snapshot": {
+    "integrity": {
+      "integrity_check": "ok"
+    },
+    "documents": 483,
+    "document_state_hash": "236b919a6fbd4ca3880e5f004b744f8e62ce3beeb6fbadc19389c86865c36509",
+    "document_versions": 483,
+    "document_versions_hash": "04ee022e5e0e24b359a52fc1375aaeaca166e5c86956b126b34732b9c2ceb23b",
+    "pages": 482,
+    "page_content_hash": "1778186c2fb43f41ddbe9decba623e25e40571a4b9ebf4530f80b6c18a09393b",
+    "collections": [
+      {
+        "collection_id": "col_ancient_philosophy",
+        "status": "published",
+        "n": 50
+      },
+      {
+        "collection_id": "col_climate_energy",
+        "status": "published",
+        "n": 25
+      },
+      {
+        "collection_id": "col_computer_ai_foundations",
+        "status": "published",
+        "n": 30
+      },
+      {
+        "collection_id": "col_economics_industry",
+        "status": "published",
+        "n": 25
+      },
+      {
+        "collection_id": "col_knowledge_organization",
+        "status": "published",
+        "n": 10
+      },
+      {
+        "collection_id": "col_korean_history",
+        "status": "published",
+        "n": 40
+      },
+      {
+        "collection_id": "col_modern_philosophy",
+        "status": "published",
+        "n": 30
+      },
+      {
+        "collection_id": "col_semiconductor_processes",
+        "status": "published",
+        "n": 29
+      },
+      {
+        "collection_id": "col_solaris112_oracle11g",
+        "status": "deleted",
+        "n": 1
+      },
+      {
+        "collection_id": "col_solaris112_oracle11g",
+        "status": "published",
+        "n": 23
+      },
+      {
+        "collection_id": "col_statistics_scientific_thinking",
+        "status": "published",
+        "n": 20
+      },
+      {
+        "collection_id": "col_world_classics",
+        "status": "published",
+        "n": 100
+      },
+      {
+        "collection_id": "col_world_history",
+        "status": "published",
+        "n": 100
+      }
+    ],
+    "accounts": [
+      {
+        "status": "active",
+        "n": 1
+      },
+      {
+        "status": "disabled",
+        "n": 1
+      }
+    ]
+  },
+  "semantic_configuration": {
+    "codex_probe": "passed",
+    "model": "gpt-6-luna",
+    "reasoning": "high",
+    "readiness": "ready",
+    "fallback_readiness": "not_configured",
+    "revision": 1,
+    "model_id": "mdl_4bd4406f4b5d0d0bbc95"
+  },
+  "authentication": {
+    "source": "User-authorized existing PC ChatGPT Codex authentication",
+    "directory": "/opt/paikp/codex-service",
+    "directory_mode": "0700",
+    "file_mode": "0600",
+    "owner_uid": 1000,
+    "in_repository_or_image": false
+  },
+  "tls_fix": "Install ca-certificates in runtime; verified actual CLI connectivity without TLS bypass",
+  "verification": {
+    "tests": {
+      "files": 121,
+      "passed": 880,
+      "failed": 0,
+      "skipped": 0,
+      "report_sha256": "0e56328fba2d629233961d5f21a8f08489380accd9666f819d9757f7aa03c4a0"
+    },
+    "build": true,
+    "evaluation_typecheck": true,
+    "required_ocr_tests_passed": 5,
+    "server_live": {
+      "report_sha256": "dd1b290c0dd9a607e1f4e01734a23fb7c33bdb563c05da41445ccfafba00cb83",
+      "report": {
+        "evaluated_at": "2026-10-11T00:54:42.191Z",
+        "synthetic_sources": true,
+        "answer_adapter": "builtin",
+        "verifier_model_id": "mdl_4bd4406f4b5d0d0bbc95",
+        "usage": [
+          {
+            "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+            "calls": 3
+          }
+        ],
+        "results": [
+          {
+            "case": "faithful-paraphrase",
+            "expected": "applied",
+            "actual": "applied",
+            "reasons": [],
+            "semantic": {
+              "prompt_version": "semantic-fact@1.0.0",
+              "input_hash": "0ee3d58710aead6cec762314a5f0331e19e579e1e731a347caea1a703f39fb69",
+              "adapter": "codex",
+              "model": {
+                "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+                "revision": "938290070db527b8c3990db9349ac49af7dc0d50b64e39a18340a9d78d9f8277"
+              },
+              "selection": {
+                "mode": "model",
+                "revision": 1
+              },
+              "batches": 1,
+              "rounds": [
+                {
+                  "kind": "entailment",
+                  "batch": 1,
+                  "request_hash": "094cf4804971f90dcd0dc0fe3d82e4b5dc402210e7b38081f56a4bed0b5b6621",
+                  "response_hash": "04b1c7066a9d75c4780e79fad821dc8703d85442868ded9e38ba2178bf7aef9f"
+                },
+                {
+                  "kind": "challenge",
+                  "batch": 1,
+                  "request_hash": "514a9f4b9d596bb0726bd1142d1572689f54cda0611942e9f3365a2f4ff22142",
+                  "response_hash": "04b1c7066a9d75c4780e79fad821dc8703d85442868ded9e38ba2178bf7aef9f"
+                }
+              ]
+            },
+            "comparisons": []
+          },
+          {
+            "case": "current-conflict",
+            "expected": "held",
+            "actual": "held",
+            "reasons": [
+              "SEMANTIC_NOT_ENTAILED",
+              "SEMANTIC_SOURCE_CONFLICT"
+            ],
+            "semantic": {
+              "prompt_version": "semantic-fact@1.0.0",
+              "input_hash": "1ddcd9916deaefe3ecc06e874c7cd319681faf7a05a2a840b6c46a94269e662e",
+              "adapter": "codex",
+              "model": {
+                "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+                "revision": "938290070db527b8c3990db9349ac49af7dc0d50b64e39a18340a9d78d9f8277"
+              },
+              "selection": {
+                "mode": "model",
+                "revision": 1
+              },
+              "batches": 1,
+              "rounds": [
+                {
+                  "kind": "entailment",
+                  "batch": 1,
+                  "request_hash": "b125c7962248290c81a77a07800081566f4a8846a2075eb9a98fa425bceefe01",
+                  "response_hash": "4a92636b785d052e10e9aa9559a9be4d80364a052cf08d9a402a4a274b054727"
+                }
+              ]
+            },
+            "comparisons": [
+              {
+                "state": "current",
+                "evidence_id": "evd_674b7dcc13218c67a339",
+                "document_id": "doc_ba42fc0278944e4d8881",
+                "title": "합성 현장 지침 real_fact_collection_d268c51134024f61b3c5",
+                "document_version": 1,
+                "content_hash": "81f325778427c153120bf4a0f8d943b267338b7b0935f5a55e43e2c846249ab3",
+                "current_version": 1,
+                "text": "# 합성 현장 지침 real_fact_collection_d268c51134024f61b3c5 정기 점검은 매달 한 번 시행한다."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "production_http": {
+    "settings_http": 200,
+    "unauthenticated": 401,
+    "candidates_http": 200,
+    "readiness": "ready",
+    "fallback_readiness": "not_configured",
+    "mode": "model",
+    "revision": 1,
+    "assets": [
+      {
+        "path": "/assets/index-D21OBq-P.js",
+        "sha256": "611d354ce71ea97adc3f42ab9b70cf39fde3e9313edd799c40117e18c11c22c0"
+      },
+      {
+        "path": "/assets/index-BMFQJpdy.css",
+        "sha256": "aa1f0838fc338dee835b3fc6f0520d5c55a3b1a0445304069b066f90f85fe4be"
+      }
+    ],
+    "knowledge_preserved": true,
+    "temporary_session_revoked": true
+  },
+  "rehearsal": {
+    "status": "passed",
+    "candidate_preserved": {
+      "documents": true,
+      "document_state_hash": true,
+      "document_versions": true,
+      "document_versions_hash": true,
+      "pages": true,
+      "page_content_hash": true,
+      "collections": true,
+      "accounts": true
+    },
+    "rollback_preserved": {
+      "documents": true,
+      "document_state_hash": true,
+      "document_versions": true,
+      "document_versions_hash": true,
+      "pages": true,
+      "page_content_hash": true,
+      "collections": true,
+      "accounts": true
+    },
+    "context_acceptance": {
+      "status": "passed",
+      "runtime": "v24.21.0",
+      "context_policy": "relation-context@1.0.0",
+      "cases": [
+        {
+          "id": "positive",
+          "status": "passed",
+          "state": "applied",
+          "title_change_hides_proof": true
+        },
+        {
+          "id": "denial-before",
+          "status": "passed",
+          "state": "held"
+        },
+        {
+          "id": "denial-after",
+          "status": "passed",
+          "state": "held"
+        },
+        {
+          "id": "condition",
+          "status": "passed",
+          "state": "held"
+        },
+        {
+          "id": "title",
+          "status": "passed",
+          "state": "held"
+        }
+      ],
+      "scope": "Isolated production backup; runtime image over MCP HTTP; no external model"
+    },
+    "dependency_acceptance": {
+      "status": "passed",
+      "transport": "MCP HTTP on isolated production copy",
+      "unreviewed_held": true,
+      "reviewed_identities_applied": 2,
+      "stable_request_replay": true,
+      "identity_kind": "instance",
+      "named_relation_published": true,
+      "dependency_reverse_direction": true,
+      "dependency_evidence_paths": true,
+      "related_default_preserved": true,
+      "rest_mcp_parity": true,
+      "node_limit": true,
+      "revocation_hides_entity_and_relation": true,
+      "rollback_preserves_stale_proof": true
+    }
+  },
+  "limitations": [
+    "OpenAI API fallback is implemented and mock-tested but not configured or live-tested: a separate API key is required.",
+    "Browser click-through and a live production rollback were not performed."
+  ],
+  "ci": {
+    "url": "https://github.com/kimdorud0401/AI-Knowledge-Platform/actions/runs/38099920272",
+    "conclusion": "success",
+    "verify": "success",
+    "scheduled_capacity": "skipped"
+  }
+}

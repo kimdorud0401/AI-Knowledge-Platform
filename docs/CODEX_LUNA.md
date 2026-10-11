@@ -62,6 +62,6 @@ npm start
 
 4. 사실 검증 설정에서 **검증용 모델 별도 지정 → Codex 모델**, **연결 실패 시 예비 모델 → 등록한 OpenAI 모델**을 선택하고 변경 이유와 함께 저장합니다. API로는 기존 `PATCH /api/v1/fact-verifier/settings`에 `model_id`와 `fallback_model_id`를 지정합니다. 설정 저장은 공급자 실호출을 수행하지 않습니다.
 
-2026-10-10 개발 검증에서 실제 Codex Luna/high는 합성 자료의 충실한 재서술을 반영하고 상충 자료가 있는 경우 보류했습니다. OpenAI Responses 요청 형식과 전환·보류·설정 변경 방어는 모의 공급자로 검증했습니다. Node 24.21.0에서 전체 876개 검사와 제품 빌드·평가 타입 검사가 통과했습니다. [검증 기록](reviews/semantic-fallback-2026-10-10.json)에 실호출 결과와 보고서 해시를 저장했습니다. 2026-10-11에는 사용자 승인으로 현재 PC의 ChatGPT 인증을 서버 서비스 전용 디렉터리에 전달했습니다. 인증서가 제공된 격리 컨테이너에서 실제 Codex 연결이 성공했으며, 런타임 이미지의 인증서 누락을 수정했습니다. 운영 활성화 결과는 별도 배포 기록으로 남깁니다. OpenAI API 키는 별도 등록이 필요하며 API 예비 연결의 실호출은 아직 검증하지 않았습니다.
+2026-10-10 개발 검증에서 실제 Codex Luna/high는 합성 자료의 충실한 재서술을 반영하고 상충 자료가 있는 경우 보류했습니다. OpenAI Responses 요청 형식과 전환·보류·설정 변경 방어는 모의 공급자로 검증했습니다. Node 24.21.0에서 전체 876개 검사와 제품 빌드·평가 타입 검사가 통과했습니다. [검증 기록](reviews/semantic-fallback-2026-10-10.json)에 실호출 결과와 보고서 해시를 저장했습니다. 2026-10-11에는 사용자 승인으로 현재 PC의 ChatGPT 인증을 서버 서비스 전용 디렉터리에 전달했습니다. 인증서가 제공된 격리 컨테이너에서 실제 Codex 연결이 성공했으며, 런타임 이미지의 인증서 누락을 수정했습니다. 운영 의미 검증을 Codex Luna/high로 활성화했으며, 서버의 실제 합성 자료 검증과 운영 자료 보존을 확인했습니다. [운영 배포 기록](reviews/semantic-auth-production-2026-10-11.json)에 결과를 남겼습니다. OpenAI API 키는 별도 등록이 필요하며 API 예비 연결의 실호출은 아직 검증하지 않았습니다.
 
 공식 API 근거: [구조화 출력](https://developers.openai.com/api/docs/guides/structured-outputs), [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create).

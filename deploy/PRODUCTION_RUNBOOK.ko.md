@@ -1,6 +1,6 @@
 # 운영 배포 방법
 
-최종 확인: 2026-10-10 22:18:48 KST. `https://graph.cratos112.com`의 배포 절차다. 현재 배포는 `reference-cfeb271-20261010-124704`, 소스 커밋은 `cfeb271`이다. 기본 참고 자료팩 7개·문서/Wiki 180개·활성 온톨로지 7개를 적용했다. 제품/평가 타입·빌드와 Linux 검사 861개를 통과했다(전체 실행 860개 + Git 검사 환경 보완 후 평가 1개 재검사, 선택적 실제 OCR 4개 생략). 운영 백업 사본의 최초 등록·재실행과 실제 교체 후 기존 문서/버전 303개·Wiki 302개·계정의 해시 보존을 확인했다. 공개 HTTPS 카테고리·지식팩·온톨로지·출처 근거·검색·배포 자산 검사도 통과했고 임시 인증 세션은 폐기했다. 결과·백업 해시·검사 한계는 [기본 자료팩 운영 배포 기록](../docs/reviews/reference-packs-production-2026-10-10.json)에 있다. 아래 명령은 실행 위치를 구분해서 사용하며 실패하면 다음 단계로 넘어가지 않는다.
+최종 확인: 2026-10-11 10:02:02 KST. 현재 배포는 `semantic-auth-20261011`, 소스 커밋은 `ae541d0`이다. 현재 PC의 승인된 인증으로 Codex CLI Luna/high 의미 검증을 활성화했다. 전체 880개 검사와 서버의 실제 합성 자료 검증이 통과했으며 문서/버전 483개와 Wiki 482개의 해시를 보존했다. OpenAI API 예비 연결은 별도 API 키 등록 전까지 비활성 상태다. [배포 기록](../docs/reviews/semantic-auth-production-2026-10-11.json)에 백업·검증 결과와 한계를 기록했다. 아래 명령은 실행 위치를 구분해서 사용하며 실패하면 다음 단계로 넘어가지 않는다.
 
 ## 운영 환경
 
@@ -307,3 +307,14 @@ PY
 - 검증 결과: [기본 자료팩 운영 배포 기록](../docs/reviews/reference-packs-production-2026-10-10.json)
 
 운영 자료팩은 통계·과학적 사고 20개, 컴퓨터·AI 기초 30개, 지식 조직 10개, 근현대 철학 30개, 한국사 40개, 경제·산업 25개, 기후·에너지 25개다. 문서와 Wiki는 각각 총 180개이며 출처 근거와 활성 온톨로지 7개를 확인했다. 기존 문서/버전 303개와 Wiki 302개, 계정은 해시가 동일하다. SQLite 무결성은 정상이며 누락된 원문 객체는 없다. 브라우저 직접 조작·실제 OCR 4개·운영 서버의 실제 롤백은 이번 검증에 포함하지 않았다.
+
+## 2026-10-11 Codex 의미 검증 활성화
+
+- 릴리스 / 소스: `semantic-auth-20261011` / `ae541d05c596cfd0681f20f11b59e181ddad2888`
+- 이전 이미지: `paikp:reference-cfeb271-20261010-124704`
+- 데이터 백업: `/opt/paikp/data-before-semantic-auth-20261011.tar.gz`
+- 백업 SHA-256: `104a6139376f78c43940b3a73e00b8ce14aca10283522bf480732fc01b80345b`
+- Compose 백업: `/opt/paikp/compose-before-semantic-auth-20261011.yaml`
+- 인증 디렉터리: `/opt/paikp/codex-service` (0700, UID/GID 1000), 인증 파일 0600. 코드·이미지에 포함하지 않는다.
+
+Compose는 인증 디렉터리를 `/home/node/.codex`에 연결하고 `CODEX_HOME`을 지정한다. `PAIKP_OFFLINE=false`, `PAIKP_CODEX_ENABLED=true`, `PAIKP_MODEL_ADAPTER=builtin`으로 의미 검증 연결을 활성화하고 기존 답변기는 유지한다. ChatGPT 로그인은 OpenAI API 키를 대신하지 않는다. API 예비 연결은 [설정 문서](../docs/CODEX_LUNA.md)에 따라 별도 등록한다. 복구 시 위 Compose 백업을 함께 복원해야 기존 오프라인 설정으로 돌아간다. 인증 자료는 애플리케이션 데이터 백업과 별도로 보호한다.

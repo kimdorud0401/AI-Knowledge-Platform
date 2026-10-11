@@ -1,0 +1,1202 @@
+{
+  "status": "deployed",
+  "deployed_at": "2026-10-11T10:39:17Z",
+  "deployed_at_kst": "2026-10-11 19:39:17 KST",
+  "source_commit": "531ea41d1299a2b172aa972384519400fa8f74e7",
+  "release": "ontology-graph-20261011",
+  "image": "paikp:ontology-graph-20261011",
+  "image_id": "sha256:699e7d3d1c6b4eb54137b7cc893c6fa33a5be98a12edebc75e439c6847090b14",
+  "archive_sha256": "26cbce4831d774f4c5d808a211d7db9768d27dc8c91a4aec86338dcc1353e777",
+  "previous_image": "paikp:investment-19c0196-20261011-072045",
+  "backup": {
+    "data": "/opt/paikp/data-before-ontology-graph-20261011.tar.gz",
+    "sha256": "15d83a1708b2ba864960d245a361796fab60d7d4de05051b3a0303d86febb6c7",
+    "source": "/opt/paikp/app-before-ontology-graph-20261011",
+    "compose": "/opt/paikp/compose-before-ontology-graph-20261011.yaml"
+  },
+  "validation": {
+    "focused_ui_tests": 24,
+    "typecheck": "passed",
+    "build": "passed",
+    "local_browser": "desktop and 390px responsive layout, selection, search, zoom and pack switching passed",
+    "ci": {
+      "conclusion": "success",
+      "jobs": [
+        {
+          "completedAt": "2026-10-11T10:32:26Z",
+          "conclusion": "success",
+          "databaseId": 114446797368,
+          "name": "verify",
+          "startedAt": "2026-10-11T10:20:01Z",
+          "status": "completed",
+          "steps": [
+            {
+              "completedAt": "2026-10-11T10:20:03Z",
+              "conclusion": "success",
+              "name": "Set up job",
+              "number": 1,
+              "startedAt": "2026-10-11T10:20:02Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-10-11T10:20:05Z",
+              "conclusion": "success",
+              "name": "Run actions/checkout@v4",
+              "number": 2,
+              "startedAt": "2026-10-11T10:20:03Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-10-11T10:20:08Z",
+              "conclusion": "success",
+              "name": "Run actions/setup-node@v4",
+              "number": 3,
+              "startedAt": "2026-10-11T10:20:05Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-10-11T10:20:15Z",
+              "conclusion": "success",
+              "name": "Run npm ci",
+              "number": 4,
+              "startedAt": "2026-10-11T10:20:08Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-10-11T10:26:18Z",
+              "conclusion": "success",
+              "name": "Type, contract, ACL and integration tests",
+              "number": 5,
+              "startedAt": "2026-10-11T10:20:15Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-10-11T10:26:21Z",
+              "conclusion": "success",
+              "name": "Production build",
+              "number": 6,
+              "startedAt": "2026-10-11T10:26:18Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-10-11T10:32:23Z",
+              "conclusion": "success",
+              "name": "Core domain coverage gate",
+              "number": 7,
+              "startedAt": "2026-10-11T10:26:21Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-10-11T10:32:23Z",
+              "conclusion": "success",
+              "name": "Dependency vulnerability gate",
+              "number": 8,
+              "startedAt": "2026-10-11T10:32:23Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-10-11T10:32:23Z",
+              "conclusion": "success",
+              "name": "Post Run actions/setup-node@v4",
+              "number": 15,
+              "startedAt": "2026-10-11T10:32:23Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-10-11T10:32:23Z",
+              "conclusion": "success",
+              "name": "Post Run actions/checkout@v4",
+              "number": 16,
+              "startedAt": "2026-10-11T10:32:23Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-10-11T10:32:23Z",
+              "conclusion": "success",
+              "name": "Complete job",
+              "number": 17,
+              "startedAt": "2026-10-11T10:32:23Z",
+              "status": "completed"
+            }
+          ],
+          "url": "https://github.com/kimdorud0401/AI-Knowledge-Platform/actions/runs/38131566350/job/114446797368"
+        },
+        {
+          "completedAt": "2026-10-11T10:19:59Z",
+          "conclusion": "skipped",
+          "databaseId": 114446797969,
+          "name": "capacity",
+          "startedAt": "2026-10-11T10:19:59Z",
+          "status": "completed",
+          "steps": [],
+          "url": "https://github.com/kimdorud0401/AI-Knowledge-Platform/actions/runs/38131566350/job/114446797969"
+        }
+      ],
+      "status": "completed",
+      "url": "https://github.com/kimdorud0401/AI-Knowledge-Platform/actions/runs/38131566350"
+    }
+  },
+  "preserved": {
+    "documents": true,
+    "document_state_hash": true,
+    "document_versions": true,
+    "document_versions_hash": true,
+    "pages": true,
+    "page_content_hash": true,
+    "collections": true,
+    "accounts": true,
+    "account_hash": true,
+    "verifier_hash": true
+  },
+  "rehearsal": {
+    "backup": "/opt/paikp/data-rehearsal-ontology-graph-20261011.tar.gz",
+    "backup_sha256": "938288eb5e06bab4b1b64c947af58b680bb8c09dfc59ee09c7d221f4a1d51262",
+    "before": {
+      "integrity": {
+        "integrity_check": "ok"
+      },
+      "documents": 988,
+      "document_state_hash": "6c3191031fd20de3e8daa74b600afab26342db44bc835cd9963fc52d825fe6b5",
+      "document_versions": 988,
+      "document_versions_hash": "74a0e3e1cf201bed17ae65eb278a7246a61510cd41dd82d84ef39292a92ed33a",
+      "pages": 987,
+      "page_content_hash": "0430604b4db9ee3924970ec386b16dca85c6f82c7c77e0d8c095efcbe5898963",
+      "collections": [
+        {
+          "collection_id": "col_ancient_philosophy",
+          "status": "published",
+          "n": 50
+        },
+        {
+          "collection_id": "col_audiovisual_theory",
+          "status": "published",
+          "n": 30
+        },
+        {
+          "collection_id": "col_basic_mathematics",
+          "status": "published",
+          "n": 25
+        },
+        {
+          "collection_id": "col_climate_energy",
+          "status": "published",
+          "n": 25
+        },
+        {
+          "collection_id": "col_computer_ai_foundations",
+          "status": "published",
+          "n": 30
+        },
+        {
+          "collection_id": "col_connected_reading",
+          "status": "published",
+          "n": 10
+        },
+        {
+          "collection_id": "col_data_organization",
+          "status": "published",
+          "n": 20
+        },
+        {
+          "collection_id": "col_digital_safety",
+          "status": "published",
+          "n": 20
+        },
+        {
+          "collection_id": "col_disaster_safety",
+          "status": "published",
+          "n": 15
+        },
+        {
+          "collection_id": "col_economics_industry",
+          "status": "published",
+          "n": 25
+        },
+        {
+          "collection_id": "col_everyday_context",
+          "status": "published",
+          "n": 15
+        },
+        {
+          "collection_id": "col_everyday_law",
+          "status": "published",
+          "n": 25
+        },
+        {
+          "collection_id": "col_health_literacy",
+          "status": "published",
+          "n": 20
+        },
+        {
+          "collection_id": "col_human_emotion",
+          "status": "published",
+          "n": 40
+        },
+        {
+          "collection_id": "col_human_psychology",
+          "status": "published",
+          "n": 30
+        },
+        {
+          "collection_id": "col_investment_strategy",
+          "status": "published",
+          "n": 40
+        },
+        {
+          "collection_id": "col_knowledge_organization",
+          "status": "published",
+          "n": 10
+        },
+        {
+          "collection_id": "col_korean_history",
+          "status": "published",
+          "n": 40
+        },
+        {
+          "collection_id": "col_learning_memory",
+          "status": "published",
+          "n": 20
+        },
+        {
+          "collection_id": "col_marketing_science",
+          "status": "published",
+          "n": 30
+        },
+        {
+          "collection_id": "col_media_literacy",
+          "status": "published",
+          "n": 15
+        },
+        {
+          "collection_id": "col_modern_philosophy",
+          "status": "published",
+          "n": 30
+        },
+        {
+          "collection_id": "col_natural_science",
+          "status": "published",
+          "n": 30
+        },
+        {
+          "collection_id": "col_personal_finance",
+          "status": "published",
+          "n": 20
+        },
+        {
+          "collection_id": "col_project_work",
+          "status": "published",
+          "n": 20
+        },
+        {
+          "collection_id": "col_scholarly_thinking",
+          "status": "published",
+          "n": 40
+        },
+        {
+          "collection_id": "col_semiconductor_processes",
+          "status": "published",
+          "n": 29
+        },
+        {
+          "collection_id": "col_solaris112_oracle11g",
+          "status": "deleted",
+          "n": 1
+        },
+        {
+          "collection_id": "col_solaris112_oracle11g",
+          "status": "published",
+          "n": 23
+        },
+        {
+          "collection_id": "col_statistics_scientific_thinking",
+          "status": "published",
+          "n": 20
+        },
+        {
+          "collection_id": "col_world_classics",
+          "status": "published",
+          "n": 100
+        },
+        {
+          "collection_id": "col_world_history",
+          "status": "published",
+          "n": 100
+        },
+        {
+          "collection_id": "col_youtube_production",
+          "status": "published",
+          "n": 40
+        }
+      ],
+      "accounts": [
+        {
+          "status": "active",
+          "n": 1
+        },
+        {
+          "status": "disabled",
+          "n": 1
+        }
+      ],
+      "account_hash": "52fb933104bf1d88ea402da9ef66a38a21d49d2c2b6e0ee518b5d761abecc147",
+      "verifier_hash": "799d08964ae2edeeb4bb45dbf00b2d9f0c62c8a71a9da4098f85ca8762f215d1"
+    },
+    "candidate": {
+      "health": "ok",
+      "revision_triggers": 42,
+      "snapshot": {
+        "integrity": {
+          "integrity_check": "ok"
+        },
+        "documents": 988,
+        "document_state_hash": "6c3191031fd20de3e8daa74b600afab26342db44bc835cd9963fc52d825fe6b5",
+        "document_versions": 988,
+        "document_versions_hash": "74a0e3e1cf201bed17ae65eb278a7246a61510cd41dd82d84ef39292a92ed33a",
+        "pages": 987,
+        "page_content_hash": "0430604b4db9ee3924970ec386b16dca85c6f82c7c77e0d8c095efcbe5898963",
+        "collections": [
+          {
+            "collection_id": "col_ancient_philosophy",
+            "status": "published",
+            "n": 50
+          },
+          {
+            "collection_id": "col_audiovisual_theory",
+            "status": "published",
+            "n": 30
+          },
+          {
+            "collection_id": "col_basic_mathematics",
+            "status": "published",
+            "n": 25
+          },
+          {
+            "collection_id": "col_climate_energy",
+            "status": "published",
+            "n": 25
+          },
+          {
+            "collection_id": "col_computer_ai_foundations",
+            "status": "published",
+            "n": 30
+          },
+          {
+            "collection_id": "col_connected_reading",
+            "status": "published",
+            "n": 10
+          },
+          {
+            "collection_id": "col_data_organization",
+            "status": "published",
+            "n": 20
+          },
+          {
+            "collection_id": "col_digital_safety",
+            "status": "published",
+            "n": 20
+          },
+          {
+            "collection_id": "col_disaster_safety",
+            "status": "published",
+            "n": 15
+          },
+          {
+            "collection_id": "col_economics_industry",
+            "status": "published",
+            "n": 25
+          },
+          {
+            "collection_id": "col_everyday_context",
+            "status": "published",
+            "n": 15
+          },
+          {
+            "collection_id": "col_everyday_law",
+            "status": "published",
+            "n": 25
+          },
+          {
+            "collection_id": "col_health_literacy",
+            "status": "published",
+            "n": 20
+          },
+          {
+            "collection_id": "col_human_emotion",
+            "status": "published",
+            "n": 40
+          },
+          {
+            "collection_id": "col_human_psychology",
+            "status": "published",
+            "n": 30
+          },
+          {
+            "collection_id": "col_investment_strategy",
+            "status": "published",
+            "n": 40
+          },
+          {
+            "collection_id": "col_knowledge_organization",
+            "status": "published",
+            "n": 10
+          },
+          {
+            "collection_id": "col_korean_history",
+            "status": "published",
+            "n": 40
+          },
+          {
+            "collection_id": "col_learning_memory",
+            "status": "published",
+            "n": 20
+          },
+          {
+            "collection_id": "col_marketing_science",
+            "status": "published",
+            "n": 30
+          },
+          {
+            "collection_id": "col_media_literacy",
+            "status": "published",
+            "n": 15
+          },
+          {
+            "collection_id": "col_modern_philosophy",
+            "status": "published",
+            "n": 30
+          },
+          {
+            "collection_id": "col_natural_science",
+            "status": "published",
+            "n": 30
+          },
+          {
+            "collection_id": "col_personal_finance",
+            "status": "published",
+            "n": 20
+          },
+          {
+            "collection_id": "col_project_work",
+            "status": "published",
+            "n": 20
+          },
+          {
+            "collection_id": "col_scholarly_thinking",
+            "status": "published",
+            "n": 40
+          },
+          {
+            "collection_id": "col_semiconductor_processes",
+            "status": "published",
+            "n": 29
+          },
+          {
+            "collection_id": "col_solaris112_oracle11g",
+            "status": "deleted",
+            "n": 1
+          },
+          {
+            "collection_id": "col_solaris112_oracle11g",
+            "status": "published",
+            "n": 23
+          },
+          {
+            "collection_id": "col_statistics_scientific_thinking",
+            "status": "published",
+            "n": 20
+          },
+          {
+            "collection_id": "col_world_classics",
+            "status": "published",
+            "n": 100
+          },
+          {
+            "collection_id": "col_world_history",
+            "status": "published",
+            "n": 100
+          },
+          {
+            "collection_id": "col_youtube_production",
+            "status": "published",
+            "n": 40
+          }
+        ],
+        "accounts": [
+          {
+            "status": "active",
+            "n": 1
+          },
+          {
+            "status": "disabled",
+            "n": 1
+          }
+        ],
+        "account_hash": "52fb933104bf1d88ea402da9ef66a38a21d49d2c2b6e0ee518b5d761abecc147",
+        "verifier_hash": "799d08964ae2edeeb4bb45dbf00b2d9f0c62c8a71a9da4098f85ca8762f215d1"
+      },
+      "preserved": {
+        "documents": true,
+        "document_state_hash": true,
+        "document_versions": true,
+        "document_versions_hash": true,
+        "pages": true,
+        "page_content_hash": true,
+        "collections": true,
+        "accounts": true,
+        "account_hash": true,
+        "verifier_hash": true
+      }
+    },
+    "rollback": {
+      "health": "ok",
+      "revision_triggers": 42,
+      "snapshot": {
+        "integrity": {
+          "integrity_check": "ok"
+        },
+        "documents": 988,
+        "document_state_hash": "6c3191031fd20de3e8daa74b600afab26342db44bc835cd9963fc52d825fe6b5",
+        "document_versions": 988,
+        "document_versions_hash": "74a0e3e1cf201bed17ae65eb278a7246a61510cd41dd82d84ef39292a92ed33a",
+        "pages": 987,
+        "page_content_hash": "0430604b4db9ee3924970ec386b16dca85c6f82c7c77e0d8c095efcbe5898963",
+        "collections": [
+          {
+            "collection_id": "col_ancient_philosophy",
+            "status": "published",
+            "n": 50
+          },
+          {
+            "collection_id": "col_audiovisual_theory",
+            "status": "published",
+            "n": 30
+          },
+          {
+            "collection_id": "col_basic_mathematics",
+            "status": "published",
+            "n": 25
+          },
+          {
+            "collection_id": "col_climate_energy",
+            "status": "published",
+            "n": 25
+          },
+          {
+            "collection_id": "col_computer_ai_foundations",
+            "status": "published",
+            "n": 30
+          },
+          {
+            "collection_id": "col_connected_reading",
+            "status": "published",
+            "n": 10
+          },
+          {
+            "collection_id": "col_data_organization",
+            "status": "published",
+            "n": 20
+          },
+          {
+            "collection_id": "col_digital_safety",
+            "status": "published",
+            "n": 20
+          },
+          {
+            "collection_id": "col_disaster_safety",
+            "status": "published",
+            "n": 15
+          },
+          {
+            "collection_id": "col_economics_industry",
+            "status": "published",
+            "n": 25
+          },
+          {
+            "collection_id": "col_everyday_context",
+            "status": "published",
+            "n": 15
+          },
+          {
+            "collection_id": "col_everyday_law",
+            "status": "published",
+            "n": 25
+          },
+          {
+            "collection_id": "col_health_literacy",
+            "status": "published",
+            "n": 20
+          },
+          {
+            "collection_id": "col_human_emotion",
+            "status": "published",
+            "n": 40
+          },
+          {
+            "collection_id": "col_human_psychology",
+            "status": "published",
+            "n": 30
+          },
+          {
+            "collection_id": "col_investment_strategy",
+            "status": "published",
+            "n": 40
+          },
+          {
+            "collection_id": "col_knowledge_organization",
+            "status": "published",
+            "n": 10
+          },
+          {
+            "collection_id": "col_korean_history",
+            "status": "published",
+            "n": 40
+          },
+          {
+            "collection_id": "col_learning_memory",
+            "status": "published",
+            "n": 20
+          },
+          {
+            "collection_id": "col_marketing_science",
+            "status": "published",
+            "n": 30
+          },
+          {
+            "collection_id": "col_media_literacy",
+            "status": "published",
+            "n": 15
+          },
+          {
+            "collection_id": "col_modern_philosophy",
+            "status": "published",
+            "n": 30
+          },
+          {
+            "collection_id": "col_natural_science",
+            "status": "published",
+            "n": 30
+          },
+          {
+            "collection_id": "col_personal_finance",
+            "status": "published",
+            "n": 20
+          },
+          {
+            "collection_id": "col_project_work",
+            "status": "published",
+            "n": 20
+          },
+          {
+            "collection_id": "col_scholarly_thinking",
+            "status": "published",
+            "n": 40
+          },
+          {
+            "collection_id": "col_semiconductor_processes",
+            "status": "published",
+            "n": 29
+          },
+          {
+            "collection_id": "col_solaris112_oracle11g",
+            "status": "deleted",
+            "n": 1
+          },
+          {
+            "collection_id": "col_solaris112_oracle11g",
+            "status": "published",
+            "n": 23
+          },
+          {
+            "collection_id": "col_statistics_scientific_thinking",
+            "status": "published",
+            "n": 20
+          },
+          {
+            "collection_id": "col_world_classics",
+            "status": "published",
+            "n": 100
+          },
+          {
+            "collection_id": "col_world_history",
+            "status": "published",
+            "n": 100
+          },
+          {
+            "collection_id": "col_youtube_production",
+            "status": "published",
+            "n": 40
+          }
+        ],
+        "accounts": [
+          {
+            "status": "active",
+            "n": 1
+          },
+          {
+            "status": "disabled",
+            "n": 1
+          }
+        ],
+        "account_hash": "52fb933104bf1d88ea402da9ef66a38a21d49d2c2b6e0ee518b5d761abecc147",
+        "verifier_hash": "799d08964ae2edeeb4bb45dbf00b2d9f0c62c8a71a9da4098f85ca8762f215d1"
+      },
+      "preserved": {
+        "documents": true,
+        "document_state_hash": true,
+        "document_versions": true,
+        "document_versions_hash": true,
+        "pages": true,
+        "page_content_hash": true,
+        "collections": true,
+        "accounts": true,
+        "account_hash": true,
+        "verifier_hash": true
+      }
+    },
+    "status": "passed"
+  },
+  "production": {
+    "packs": [
+      {
+        "id": "opk_3db55dc02004dbeb6fdb",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_7b5f3110d6a905863ba0",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_78091a3461e84e81c6cc",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_e5d3486af05d33889fd9",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_344b4fb62e07c63ae77a",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_42838d45d718814cd5d1",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_cade3cf5df84e618a0e7",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_ff97061497c38283fb19",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_42c65c5cef4cfa40e32b",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_78a20f69f90ff1f2ea14",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_52196a80eb01892b324a",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_2a75e7160ac0ed6e5fdd",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_ea9ee7e287540c7f6abf",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_41a338fadeb8dc3d7f68",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_d7f892d3052d3bc03c53",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_2a398b88b74e60f6eda5",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_83098cfed496ef55ca7a",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_fb8e4ae6a8a3a6740f0a",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_46e7fdaa1793ddadd7ce",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_782464e49db7b530ca5b",
+        "classes": 23,
+        "relations": 21,
+        "properties": 4
+      },
+      {
+        "id": "opk_25e67471916ea61f12b9",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_65e4317e980bd3c9dde6",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_a0f0b9e45de181de35dc",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_c3e455b7baefa4778abe",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_7b37212bdee4d4739ec7",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_8722ff01cac64ae039ab",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_a2b450e66070c07155e8",
+        "classes": 18,
+        "relations": 17,
+        "properties": 0
+      },
+      {
+        "id": "opk_21633043bfdd482fa7cb",
+        "classes": 30,
+        "relations": 29,
+        "properties": 19
+      },
+      {
+        "id": "opk_4aec293eae4bf060e047",
+        "classes": 23,
+        "relations": 22,
+        "properties": 0
+      },
+      {
+        "id": "opk_2e33fdfed16fd095fb83",
+        "classes": 22,
+        "relations": 21,
+        "properties": 1
+      },
+      {
+        "id": "ontology_world_history_v1",
+        "classes": 21,
+        "relations": 16,
+        "properties": 3
+      },
+      {
+        "id": "opk_9d005292071b4c408de0",
+        "classes": 42,
+        "relations": 32,
+        "properties": 12
+      }
+    ],
+    "unauthenticated": 401,
+    "verifier_readiness": "ready",
+    "fallback_readiness": "not_configured",
+    "runtime_verification": {
+      "compose_changed_fields": [
+        "image"
+      ],
+      "env_file_preserved": true,
+      "container_env_matches_compose": true
+    },
+    "data_baseline": "Immediately before deployment; initial preflight account hash changed before activation.",
+    "assets": [
+      {
+        "path": "/assets/index-Df8qCcgi.js",
+        "sha256": "a8bd55081759230c77efee3f282411d3ba1ed1e0cb554387d170ebf020827d45"
+      },
+      {
+        "path": "/assets/index-BrVSPLz5.css",
+        "sha256": "8c3b9578a57da0b88a1c67d48bea6524ae06479aec6f8f9923122eb41e26bd6c"
+      }
+    ],
+    "state": {
+      "image": "paikp:ontology-graph-20261011",
+      "image_id": "sha256:699e7d3d1c6b4eb54137b7cc893c6fa33a5be98a12edebc75e439c6847090b14",
+      "health": "healthy",
+      "environment": {
+        "NODE_ENV": "production",
+        "PAIKP_AUTH_MODE": "local",
+        "PAIKP_SEED_DEMO": "false",
+        "PAIKP_MODEL_ADAPTER": "builtin",
+        "PAIKP_OFFLINE": "false",
+        "PAIKP_CODEX_ENABLED": "true",
+        "PAIKP_OCR_ADAPTER": "tesseract",
+        "PAIKP_PUBLIC_ORIGIN": "https://graph.cratos112.com"
+      },
+      "master_key_present": true,
+      "key_registry_present": true,
+      "data_snapshot": {
+        "integrity": {
+          "integrity_check": "ok"
+        },
+        "documents": 988,
+        "document_state_hash": "6c3191031fd20de3e8daa74b600afab26342db44bc835cd9963fc52d825fe6b5",
+        "document_versions": 988,
+        "document_versions_hash": "74a0e3e1cf201bed17ae65eb278a7246a61510cd41dd82d84ef39292a92ed33a",
+        "pages": 987,
+        "page_content_hash": "0430604b4db9ee3924970ec386b16dca85c6f82c7c77e0d8c095efcbe5898963",
+        "collections": [
+          {
+            "collection_id": "col_ancient_philosophy",
+            "status": "published",
+            "n": 50
+          },
+          {
+            "collection_id": "col_audiovisual_theory",
+            "status": "published",
+            "n": 30
+          },
+          {
+            "collection_id": "col_basic_mathematics",
+            "status": "published",
+            "n": 25
+          },
+          {
+            "collection_id": "col_climate_energy",
+            "status": "published",
+            "n": 25
+          },
+          {
+            "collection_id": "col_computer_ai_foundations",
+            "status": "published",
+            "n": 30
+          },
+          {
+            "collection_id": "col_connected_reading",
+            "status": "published",
+            "n": 10
+          },
+          {
+            "collection_id": "col_data_organization",
+            "status": "published",
+            "n": 20
+          },
+          {
+            "collection_id": "col_digital_safety",
+            "status": "published",
+            "n": 20
+          },
+          {
+            "collection_id": "col_disaster_safety",
+            "status": "published",
+            "n": 15
+          },
+          {
+            "collection_id": "col_economics_industry",
+            "status": "published",
+            "n": 25
+          },
+          {
+            "collection_id": "col_everyday_context",
+            "status": "published",
+            "n": 15
+          },
+          {
+            "collection_id": "col_everyday_law",
+            "status": "published",
+            "n": 25
+          },
+          {
+            "collection_id": "col_health_literacy",
+            "status": "published",
+            "n": 20
+          },
+          {
+            "collection_id": "col_human_emotion",
+            "status": "published",
+            "n": 40
+          },
+          {
+            "collection_id": "col_human_psychology",
+            "status": "published",
+            "n": 30
+          },
+          {
+            "collection_id": "col_investment_strategy",
+            "status": "published",
+            "n": 40
+          },
+          {
+            "collection_id": "col_knowledge_organization",
+            "status": "published",
+            "n": 10
+          },
+          {
+            "collection_id": "col_korean_history",
+            "status": "published",
+            "n": 40
+          },
+          {
+            "collection_id": "col_learning_memory",
+            "status": "published",
+            "n": 20
+          },
+          {
+            "collection_id": "col_marketing_science",
+            "status": "published",
+            "n": 30
+          },
+          {
+            "collection_id": "col_media_literacy",
+            "status": "published",
+            "n": 15
+          },
+          {
+            "collection_id": "col_modern_philosophy",
+            "status": "published",
+            "n": 30
+          },
+          {
+            "collection_id": "col_natural_science",
+            "status": "published",
+            "n": 30
+          },
+          {
+            "collection_id": "col_personal_finance",
+            "status": "published",
+            "n": 20
+          },
+          {
+            "collection_id": "col_project_work",
+            "status": "published",
+            "n": 20
+          },
+          {
+            "collection_id": "col_scholarly_thinking",
+            "status": "published",
+            "n": 40
+          },
+          {
+            "collection_id": "col_semiconductor_processes",
+            "status": "published",
+            "n": 29
+          },
+          {
+            "collection_id": "col_solaris112_oracle11g",
+            "status": "deleted",
+            "n": 1
+          },
+          {
+            "collection_id": "col_solaris112_oracle11g",
+            "status": "published",
+            "n": 23
+          },
+          {
+            "collection_id": "col_statistics_scientific_thinking",
+            "status": "published",
+            "n": 20
+          },
+          {
+            "collection_id": "col_world_classics",
+            "status": "published",
+            "n": 100
+          },
+          {
+            "collection_id": "col_world_history",
+            "status": "published",
+            "n": 100
+          },
+          {
+            "collection_id": "col_youtube_production",
+            "status": "published",
+            "n": 40
+          }
+        ],
+        "accounts": [
+          {
+            "status": "active",
+            "n": 1
+          },
+          {
+            "status": "disabled",
+            "n": 1
+          }
+        ],
+        "account_hash": "d311531226075d45bbdf86fb2bcc0d8dcb11bd0aa4c9c606749b776cfc0d2ad3",
+        "verifier_hash": "799d08964ae2edeeb4bb45dbf00b2d9f0c62c8a71a9da4098f85ca8762f215d1"
+      },
+      "runtime_hash": "fdac265957a8ff9daf298f3a2baa7af1b85ea2fa5afbac4aecc58f1144cc5693"
+    },
+    "data_and_runtime_preserved": true,
+    "temporary_session_revoked": true
+  },
+  "limitations": [
+    "No live production rollback or new external model call was performed.",
+    "Production page assets and authenticated APIs were checked; browser interactions were tested locally before deployment."
+  ],
+  "source_and_ci": {
+    "release": "ontology-graph-20261011",
+    "commit": "531ea41d1299a2b172aa972384519400fa8f74e7",
+    "archive_sha256": "26cbce4831d774f4c5d808a211d7db9768d27dc8c91a4aec86338dcc1353e777",
+    "ci_commit": "8404ac149dac55132e25ef7951bcc638d526460e",
+    "ci_only_difference": [
+      ".github/workflows/ci.yml"
+    ],
+    "previous_ci": {
+      "run": 38130568420,
+      "reason": "15-minute job timeout during coverage; integration suite passed 885, optional OCR skipped 4"
+    }
+  }
+}

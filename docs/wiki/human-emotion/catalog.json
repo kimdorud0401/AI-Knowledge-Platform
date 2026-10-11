@@ -1,0 +1,1554 @@
+{
+  "researchedAt": "2026-10-11",
+  "sourceNote": "감정의 이해·조절·관계를 다루는 교육용 개설이다. 기초 이론·최근 연구·편집자의 관찰 틀을 구분한다. 초록·검색 색인·공개 본문의 실제 확인 범위와 권호·온라인 연도 차이를 출처별로 기록했다. 실험 자극·척도 문항·원문 도표를 복제하지 않는다. 예시는 가상이며 개인 진단·치료·성격 유형 판정·감정 자동 추론을 수행하지 않는다. 기존 인간 심리 팩을 보완하며 내용이나 사용자 수정본을 덮어쓰지 않는다.",
+  "sources": {
+    "functions": {
+      "title": "Hwang & Matsumoto: Functions of Emotions",
+      "url": "https://nobaproject.com/modules/functions-of-emotions",
+      "section": "공개 본문: 개인·관계·문화에서 감정의 기능과 표현 규칙. 집단 설명으로 개인의 감정을 판정하지 않는다.",
+      "publishedYear": null
+    },
+    "experience": {
+      "title": "Barrett et al.: The Experience of Emotion (2007)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1934613/",
+      "section": "검색 색인 본문: 쾌·불쾌, 활성화와 상황적 의미. 직접 접근은 브라우저 확인 화면에 막혀 색인 범위만 확인했다.",
+      "publishedYear": 2007
+    },
+    "appraisal": {
+      "title": "Scherer: Studying appraisal-driven emotion processes (2019 권호)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30152269/",
+      "section": "검색 색인 초록: 다수준 평가와 감정 성분의 동기화에 관한 이론·쟁점. 온라인 공개는 2018년이며 권호는 2019년이다.",
+      "publishedYear": 2019
+    },
+    "construction": {
+      "title": "Barrett: The theory of constructed emotion (2017)",
+      "url": "https://academic.oup.com/scan/article/12/1/1/2823712",
+      "section": "공개 본문: 내수용감각·예측·범주화에 관한 구성된 감정 이론. 학계의 유일한 확정 설명으로 제시하지 않는다.",
+      "publishedYear": 2017
+    },
+    "interoception": {
+      "title": "Khalsa et al.: Interoception and Mental Health — A Roadmap (2018)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29884281/",
+      "section": "검색 색인 초록: 몸 내부 신호의 감지·해석·통합과 연구 과제. 신체 증상의 원인을 감정으로 단정하는 근거가 아니다.",
+      "publishedYear": 2018
+    },
+    "mixed": {
+      "title": "Berrios et al.: Eliciting mixed emotions (2015)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4397957/",
+      "section": "검색 색인 본문·초록: 혼합 감정 유발 실험의 메타분석. 직접 접근 제한으로 색인 범위만 확인했다.",
+      "publishedYear": 2015
+    },
+    "granularity": {
+      "title": "Ozomaro et al.: Emotional granularity in health and psychopathology (2025)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/40816203/",
+      "section": "공개 초록: 98개 연구의 범위 문헌고찰. 감정 세분화의 연관·측정·개발 과제를 다루며 개인 진단이나 훈련 효과를 확정하지 않는다.",
+      "publishedYear": 2025
+    },
+    "measurement": {
+      "title": "Mauss & Robinson: Measures of emotion — A review (2009)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/19809584/",
+      "section": "검색 색인 초록: 경험·생리·행동 측정의 불완전한 일치와 단일 표준 지표의 부재.",
+      "publishedYear": 2009
+    },
+    "anger": {
+      "title": "Carver & Harmon-Jones: Anger is an approach-related affect (2009)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/19254075/",
+      "section": "검색 색인 초록: 분노와 접근 동기, 쾌·불쾌와 동기 방향의 구분. 공격 행동을 정당화하지 않는다.",
+      "publishedYear": 2009
+    },
+    "anxiety": {
+      "title": "Grupe & Nitschke: Uncertainty and Anticipation in Anxiety (2013)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4276319/",
+      "section": "검색 색인 본문: 불확실한 위협의 예상과 불안에 관한 통합적 검토. 특정 개인의 질환 판정에 사용하지 않는다.",
+      "publishedYear": 2013
+    },
+    "grief": {
+      "title": "Avis et al.: Stages of Grief Portrayed on the Internet (2021)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8675126/",
+      "section": "검색 색인 본문: 인터넷의 애도 단계 설명을 분석한 연구와 비판적 검토. 고정 순서·일정한 회복 시간을 처방하지 않는다.",
+      "publishedYear": 2021
+    },
+    "shame": {
+      "title": "Tangney et al.: Moral Emotions and Moral Behavior (2007)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3083636/",
+      "section": "검색 색인 본문: 수치심·죄책감·당혹감과 자기평가·행동의 구분. 감정만으로 도덕성이나 책임을 판정하지 않는다.",
+      "publishedYear": 2007
+    },
+    "envy": {
+      "title": "Parrott & Smith: Distinguishing the experiences of envy and jealousy (1993)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/8326472/",
+      "section": "검색 색인 초록: 기억 회상·이야기 실험에서의 부러움과 관계 상실 위협의 차이. 언어·개인별 경계는 달라질 수 있다.",
+      "publishedYear": 1993
+    },
+    "positive": {
+      "title": "Quoidbach et al.: Positive interventions — An emotion regulation perspective (2015)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/25621978/",
+      "section": "검색 색인 초록: 긍정 감정의 전·중·후 조절 전략에 관한 검토. 모든 긍정 활동이 같은 효과를 낸다는 뜻은 아니다.",
+      "publishedYear": 2015
+    },
+    "gratitude": {
+      "title": "Choi et al.: Gratitude interventions on well-being across cultures (2025)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12280877/",
+      "section": "검색 색인 본문·초록: 145편·28개국 메타분석의 작은 평균 효과와 국가·측정·설계 차이. 직접 접근 제한으로 색인만 확인했다.",
+      "publishedYear": 2025
+    },
+    "awe": {
+      "title": "Stellar et al.: Culture and Awe — Understanding Awe as a Mixed Emotion (2024)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/39050041/",
+      "section": "검색 색인 초록: 미국·중국 표본의 일기와 유발 실험. 경외감의 두려움·긍정 감정 비율 차이를 모든 문화·개인에게 일반화하지 않는다.",
+      "publishedYear": 2024
+    },
+    "loneliness": {
+      "title": "Hawkley & Cacioppo: Loneliness Matters (2010)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3874845/",
+      "section": "검색 색인 본문: 지각된 사회적 고립과 인지·정서·행동의 관계에 대한 검토. 객관적 고립과 주관적 외로움을 구분한다.",
+      "publishedYear": 2010
+    },
+    "process": {
+      "title": "Fernandez, Jazaieri & Gross: Emotion Regulation — A Transdiagnostic Perspective (2016)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4979607/",
+      "section": "공개 본문: 식별·전략 선택·실행·모니터링의 확장된 과정 모형. 여기서는 일반 개념만 설명하며 진단·치료 프로토콜을 제공하지 않는다.",
+      "publishedYear": 2016
+    },
+    "gross": {
+      "title": "Gross: Emotion regulation — Affective, cognitive, and social consequences (2002)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/12212647/",
+      "section": "공개 초록: 재평가와 표현 억제의 실험·개인차 연구 검토. 전략의 순위를 모든 상황에 고정하지 않는다.",
+      "publishedYear": 2002
+    },
+    "acceptance": {
+      "title": "Ford et al.: The Psychological Health Benefits of Accepting Negative Emotions and Thoughts (2018 권호)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5767148/",
+      "section": "검색 색인 본문: 실험실·일기·종단 자료에서 비판단적 수용과 정서 반응. 최초 온라인 공개는 2017년이며 권호는 2018년이다.",
+      "publishedYear": 2018
+    },
+    "distancing": {
+      "title": "Guo: Reflect on emotional events from an observer’s perspective (2022)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/36256910/",
+      "section": "검색 색인 초록: 자기 거리두기 실험 메타분석의 작은 평균 효과와 구현 방식의 차이.",
+      "publishedYear": 2022
+    },
+    "rumination": {
+      "title": "Watkins: Constructive and Unconstructive Repetitive Thought (2008)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2672052/",
+      "section": "검색 색인 본문: 반복 사고의 내용·맥락·추상성에 따른 차이. 생각의 반복을 그 자체로 병리화하지 않는다.",
+      "publishedYear": 2008
+    },
+    "flexibility": {
+      "title": "Werner et al.: Regulatory Flexibility and Psychological Health — Is More Always Better? (2026 권호)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12857431/",
+      "section": "검색 색인 본문: 목표 추구 영역과 심리적 결과별로 다른 조절 유연성의 연관. 2025-12 온라인 공개·2026-04 권호. 직접 접근 제한으로 색인만 확인했다.",
+      "publishedYear": 2026
+    },
+    "attention": {
+      "title": "Wadlinger & Isaacowitz: Fixing our focus — Training attention to regulate emotion (2011 권호)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2970710/",
+      "section": "검색 색인 본문: 주의 배치와 감정 조절의 관계·훈련 연구 검토. 온라인 공개와 최종 권호 시점에 차이가 있다.",
+      "publishedYear": 2011
+    },
+    "empathy": {
+      "title": "Singer & Klimecki: Empathy and compassion (2014)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/25247366/",
+      "section": "검색 색인 초록: 관점 이해·감정 공유·자기와 타인의 구분. 공감을 상대의 마음을 정확히 안다는 뜻으로 쓰지 않는다.",
+      "publishedYear": 2014
+    },
+    "compassion": {
+      "title": "Goetz et al.: Compassion — An evolutionary analysis and empirical review (2010)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/20438142/",
+      "section": "검색 색인 초록: 타인의 고통과 돌봄 동기의 구분을 다루는 이론·경험적 검토.",
+      "publishedYear": 2010
+    },
+    "contagion": {
+      "title": "Michalec et al.: A scoping review of emotional contagion research (2025)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/40519824/",
+      "section": "검색 색인 초록: 277개 논문의 감정 전염 개념·유발·측정 검토. 대학생·백인 표본 편중과 측정 타당도 문제를 명시한다.",
+      "publishedYear": 2025
+    },
+    "attachment": {
+      "title": "Fraley: Attachment Through the Life Course",
+      "url": "https://nobaproject.com/modules/attachment-through-the-life-course",
+      "section": "공개 본문: 애착의 발달·성인 관계·변화 가능성. 짧은 행동으로 고정 유형을 진단하지 않는다.",
+      "publishedYear": null
+    },
+    "support": {
+      "title": "Feeney & Collins: New Look at Social Support (2015 권호)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5480897/",
+      "section": "검색 색인 본문: 역경에서의 지지와 성장 지원, 필요·자율성에 맞춘 반응성. 온라인 공개는 2014년이며 권호는 2015년이다.",
+      "publishedYear": 2015
+    },
+    "validation": {
+      "title": "Kuo et al.: The who and what of validation (2022)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9116024/",
+      "section": "검색 색인 본문·초록: 거절 장면 실험에서 감정·조절 특성에 따라 달랐던 반응. 직접 접근 제한으로 색인만 확인했다.",
+      "publishedYear": 2022
+    },
+    "interpersonal": {
+      "title": "Niven & López-Pérez: Interpersonal emotion regulation (2025)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/39928486/",
+      "section": "검색 색인 초록: 사회적 상호작용을 통한 자신·타인의 감정 조절에 관한 다학제 검토.",
+      "publishedYear": 2025
+    },
+    "decision": {
+      "title": "Lerner et al.: Emotion and decision making (2015)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/25251484/",
+      "section": "검색 색인 초록: 감정이 판단·선택에 기여하거나 방해하는 과정의 통합 모형.",
+      "publishedYear": 2015
+    },
+    "sleep": {
+      "title": "Palmer et al.: Sleep loss and emotion (2024)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38127505/",
+      "section": "검색 색인 초록: 154개 수면 감소 실험 메타분석. 긍정 정서·불안·반응성 결과가 지표별로 달라짐을 구분한다.",
+      "publishedYear": 2024
+    },
+    "label": {
+      "title": "Givon et al.: The process of affect labeling (2026 권호)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/41109773/",
+      "section": "검색 색인 초록: 감정 명명을 증거 축적·지각적 의사결정으로 보는 이론적 검토. 온라인 공개 2025-10, 권호 2026-05. 직접 페이지는 초록을 반환하지 않았다.",
+      "publishedYear": 2026
+    },
+    "self-compassion": {
+      "title": "Neff: Self-Compassion — Theory, Method, Research, and Intervention (2023)",
+      "url": "https://self-compassion.org/wp-content/uploads/2023/01/Neff-2023.pdf",
+      "section": "검색 색인 저자 PDF 초록: 자기친절·보편적 인간성·마음챙김과 반대되는 성분, 연구·측정 쟁점.",
+      "publishedYear": 2023
+    },
+    "compassion-meta": {
+      "title": "Han & Kim: Effects of Self-Compassion Interventions (2023)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/37362192/",
+      "section": "검색 색인 초록: 56개 무작위시험 메타분석. 평균 효과와 함께 높은 비뚤림 위험·능동 대조 연구 부족을 명시한다.",
+      "publishedYear": 2023
+    },
+    "art": {
+      "title": "Menninghaus et al.: The Distancing-Embracing model (2017)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/28215214/",
+      "section": "검색 색인 초록: 예술에서 불쾌 감정과 감상의 관계를 설명하는 이론적 모형. 유튜브 시청 성과 실험이 아니다.",
+      "publishedYear": 2017
+    }
+  },
+  "entries": [
+    {
+      "key": "emotion-components",
+      "title": "감정은 느낌·몸·행동이 함께 움직이는 과정",
+      "summary": "감정은 개인에게 의미 있는 사건과 연결된 경험·신체 반응·행동 경향으로 살펴볼 수 있다.",
+      "arguments": [
+        "느끼는 감정, 겉으로 드러난 표현, 실제 행동은 서로 다른 관찰 대상이다.",
+        "감정에는 개인의 대응과 관계 소통을 돕는 기능이 있지만, 감정이 생겼다고 행동을 그대로 따라야 하는 것은 아니다.",
+        "생각해 볼 질문: 지금 느끼는 것, 몸에서 알아차린 것, 하려는 행동을 각각 말할 수 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 회의에서 얼굴이 달아오르고 말이 빨라졌다면, 당황이라는 느낌과 반박하고 싶은 충동을 따로 적어 본다.",
+      "caution": "반응 하나만으로 본인이나 다른 사람의 상태를 진단하지 않는다.",
+      "concepts": [
+        "감정 성분",
+        "주관적 경험",
+        "신체 반응",
+        "행동 경향"
+      ],
+      "sources": [
+        "measurement",
+        "functions"
+      ],
+      "basis": "foundation",
+      "related": [
+        "emotion-measurement",
+        "valence-arousal"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "emotion-regulation",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "valence-arousal",
+      "title": "쾌·불쾌와 활성화: 감정을 두 축으로 살펴보기",
+      "summary": "감정 경험을 쾌·불쾌와 활성화 정도로 기술하면 비슷해 보이는 느낌의 차이를 찾는 데 도움이 된다.",
+      "arguments": [
+        "기분 좋음에도 차분한 만족과 들뜬 기쁨처럼 활성화가 다른 경험이 있다.",
+        "두 축은 요약 도구다. 같은 불쾌·높은 활성화에도 분노와 두려움은 의미와 행동 경향이 다르다.",
+        "생각해 볼 질문: 느낌의 좋고 나쁨과 몸·마음의 들뜸 정도를 따로 말하면 무엇이 달라지는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 발표 전 긴장을 불쾌함과 높은 활성화로 기록한 뒤, 어떤 결과를 예상했는지도 적는다.",
+      "caution": "두 점수로 감정 전체를 설명하거나 사람을 유형화하지 않는다.",
+      "concepts": [
+        "정서가",
+        "활성화",
+        "핵심 정동",
+        "상황 의미"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "basis": "foundation",
+      "related": [
+        "emotion-components",
+        "appraisal"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "individual-differences",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "appraisal",
+      "title": "평가 이론: 사건이 내게 어떤 의미인가",
+      "summary": "평가 이론은 사건 자체와 그 사건이 나에게 갖는 의미를 구분해 감정의 전개를 설명한다.",
+      "arguments": [
+        "Scherer의 성분 과정 모형은 여러 수준의 평가와 표현·몸·행동·느낌의 관계를 연구한다.",
+        "여기서 평가는 느리고 의식적인 생각만을 뜻하지 않는다. 성분이 얼마나 함께 변하는지는 연구 쟁점이다.",
+        "생각해 볼 질문: 같은 사건을 다른 사람이 다르게 느낀다면 어떤 해석 차이가 있을까?"
+      ],
+      "example": "편집자의 적용 예시(가상): 답장이 늦은 일을 무시라고 해석했는지, 바쁜 상황이라고 해석했는지 비교하고 실제 이유는 확인한다.",
+      "caution": "다른 해석을 찾는 일이 실제 손해나 부당함을 없던 일로 만드는 것은 아니다.",
+      "concepts": [
+        "평가 이론",
+        "사건 의미",
+        "성분 과정 모형",
+        "해석"
+      ],
+      "sources": [
+        "appraisal"
+      ],
+      "basis": "foundation",
+      "related": [
+        "valence-arousal",
+        "constructed-emotion"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "motivated-reasoning",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "constructed-emotion",
+      "title": "구성된 감정 이론: 몸·예측·개념의 만남",
+      "summary": "Barrett의 구성된 감정 이론은 몸 내부 신호, 과거 경험, 상황과 개념을 통해 감정이 구성된다고 설명한다.",
+      "arguments": [
+        "이 관점에서는 같은 감정 이름에 항상 동일한 신체·뇌 패턴이 있어야 한다고 가정하지 않는다.",
+        "평가 이론 등과 비교할 수 있는 학술 모형이며 모든 쟁점이 해결된 단일 정답은 아니다.",
+        "생각해 볼 질문: 같은 몸의 들뜸에 붙인 이름이 상황에 따라 달라진 적이 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 운동 뒤와 발표 직전의 빠른 심장박동을 비교하되, 상황·기대·표현한 감정의 차이를 기록한다.",
+      "caution": "감정이 구성된다는 말은 감정이 가짜이거나 마음대로 선택된다는 뜻이 아니다.",
+      "concepts": [
+        "구성된 감정",
+        "예측",
+        "범주화",
+        "내수용감각"
+      ],
+      "sources": [
+        "construction"
+      ],
+      "basis": "foundation",
+      "related": [
+        "appraisal",
+        "interoception"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "predictive-processing",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "interoception",
+      "title": "내수용감각: 몸 안의 신호와 감정 해석",
+      "summary": "내수용감각은 신경계가 몸 내부의 신호를 감지하고 해석·통합하는 과정을 가리킨다.",
+      "arguments": [
+        "몸의 변화를 알아차리는 일과 그 의미를 정확히 판단하는 일은 구분할 필요가 있다.",
+        "몸의 상태는 감정 경험의 한 단서이며 상황·생각과 함께 살펴볼 수 있다.",
+        "생각해 볼 질문: 관찰한 몸의 변화와 그 변화에 붙인 설명을 구분할 수 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 손에 땀이 났다는 관찰과 반드시 실패할 것이라는 예측을 두 줄로 나누어 기록한다.",
+      "caution": "신체 증상을 감정 탓으로 단정하거나 필요한 건강 평가를 대신하지 않는다.",
+      "concepts": [
+        "내수용감각",
+        "몸 신호",
+        "감지",
+        "해석"
+      ],
+      "sources": [
+        "interoception"
+      ],
+      "basis": "foundation",
+      "related": [
+        "constructed-emotion",
+        "mixed-emotions"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "emotion-context",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "mixed-emotions",
+      "title": "혼합 감정: 기쁨과 슬픔이 함께 있을 때",
+      "summary": "서로 반대되는 감정이 함께 보고될 수 있으며, 혼합 감정 연구는 이를 어떻게 유발·측정하는지 다룬다.",
+      "arguments": [
+        "긍정과 부정의 한 점수만 묻는 방식은 함께 존재하는 경험을 놓칠 수 있다.",
+        "동시에 느끼는지 빠르게 오가는지도 측정 방식과 시간 간격에 따라 구분해야 한다.",
+        "생각해 볼 질문: 이 사건에서 반가운 부분과 아쉬운 부분은 각각 무엇인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 새 직장으로 옮기며 기대와 이전 동료에 대한 아쉬움을 따로 적는다.",
+      "caution": "혼합된 느낌을 모순이나 우유부단함의 증거로 단정하지 않는다.",
+      "concepts": [
+        "혼합 감정",
+        "양가감정",
+        "동시성",
+        "시간 간격"
+      ],
+      "sources": [
+        "mixed"
+      ],
+      "basis": "foundation",
+      "related": [
+        "interoception",
+        "granularity"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "self-identity",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "granularity",
+      "title": "감정 세분화: 비슷한 느낌을 구체적으로 구별하기",
+      "summary": "감정 세분화는 비슷한 정서 경험을 더 구체적인 감정 범주로 구별하고 표현하는 능력을 다룬다.",
+      "arguments": [
+        "2025년 범위 문헌고찰은 세분화와 여러 기능 지표의 연관을 정리했다.",
+        "관찰된 연관만으로 어휘를 많이 외우면 건강이 좋아진다거나 개인의 질환을 판별할 수 있다고 말할 수 없다.",
+        "생각해 볼 질문: 막연한 불편함 안에 실망·서운함·당황 중 무엇이 가까운가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 약속 취소 뒤 화난다고만 쓰지 않고 계획이 무너진 실망과 배려받지 못한 서운함을 비교한다.",
+      "caution": "맞는 감정 이름을 찾는 일에 정답 시험이나 진단 점수를 부여하지 않는다.",
+      "concepts": [
+        "감정 세분화",
+        "정서 명료성",
+        "감정 어휘",
+        "측정"
+      ],
+      "sources": [
+        "granularity"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "mixed-emotions",
+        "emotion-measurement"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "metacognitive-confidence",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "emotion-measurement",
+      "title": "감정 측정: 자기보고·표현·생리 지표의 차이",
+      "summary": "자기보고, 행동 표현, 생리 반응은 감정의 서로 다른 측면을 포착한다.",
+      "arguments": [
+        "Mauss와 Robinson의 검토는 측정 간 일치가 제한적이며 단일한 최적 지표를 가정하기 어렵다고 설명한다.",
+        "눈에 보이는 표정과 실제 느낀 감정을 같은 자료로 취급하지 않는다.",
+        "생각해 볼 질문: 측정한 것은 느낌 자체인가, 표현인가, 신체 반응인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 영상 시청 뒤 감정에 관한 질문과 끝까지 본 비율을 별도로 기록하고, 시청 완료를 감동의 증거로 바꾸지 않는다.",
+      "caution": "표정·목소리·심박 하나로 감정을 확정하거나 개인 프로필을 만들지 않는다.",
+      "concepts": [
+        "자기보고",
+        "행동 측정",
+        "생리 측정",
+        "구성 타당도"
+      ],
+      "sources": [
+        "measurement"
+      ],
+      "basis": "foundation",
+      "related": [
+        "granularity",
+        "emotion-components"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "replication-boundaries",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "anger",
+      "title": "분노: 불쾌함과 접근 동기를 구분하기",
+      "summary": "분노는 불쾌한 감정이면서도 상황에 다가가 바꾸려는 접근 동기와 연결될 수 있다.",
+      "arguments": [
+        "Carver와 Harmon-Jones는 감정의 쾌·불쾌와 접근·회피 방향을 구분하는 근거를 검토했다.",
+        "분노를 느끼는 것, 문제를 제기하는 것, 공격하는 것은 같은 행동이 아니다.",
+        "생각해 볼 질문: 내가 바꾸고 싶은 구체적인 상황과 선택할 행동은 무엇인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 업무 분담이 불공정하다고 느끼면 인격 비난 대신 실제 분담 내역과 조정 요청을 준비한다.",
+      "caution": "접근 동기에 관한 설명은 위협·폭력·괴롭힘의 정당화가 아니다.",
+      "concepts": [
+        "분노",
+        "접근 동기",
+        "행동 선택",
+        "공정성"
+      ],
+      "sources": [
+        "anger"
+      ],
+      "basis": "foundation",
+      "related": [
+        "loneliness",
+        "fear-anxiety"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "psychological-reactance",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "fear-anxiety",
+      "title": "두려움과 불안: 위협과 불확실성의 역할",
+      "summary": "두려움과 불안은 위협에 대응하는 경험으로 겹치며, 불안 연구에서는 불확실한 위험의 예상이 중요하게 다뤄진다.",
+      "arguments": [
+        "예상한 위험의 크기와 실제로 확인된 정보가 다를 수 있다.",
+        "대비 행동이 어떤 정보를 확인하려는 것인지, 반복 확인만 늘리는지도 구분해 본다.",
+        "생각해 볼 질문: 확실히 아는 사실과 아직 모르는 사실은 각각 무엇인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 결과 발표를 기다리며 확인 가능한 발표 일정과 상상한 최악의 결과를 나누어 적는다.",
+      "caution": "이 구분만으로 불안장애를 판단하거나 치료법을 선택하지 않는다.",
+      "concepts": [
+        "두려움",
+        "불안",
+        "위협 예상",
+        "불확실성"
+      ],
+      "sources": [
+        "anxiety"
+      ],
+      "basis": "foundation",
+      "related": [
+        "anger",
+        "sadness-grief"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "selective-attention",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "sadness-grief",
+      "title": "슬픔과 애도: 정해진 순서가 없는 상실 경험",
+      "summary": "상실 뒤의 슬픔과 애도는 사람·관계·시점에 따라 달라지며 고정된 단계 순서를 요구하기 어렵다.",
+      "arguments": [
+        "애도 단계의 온라인 설명을 검토한 연구는 단계 모형을 처방처럼 쓰는 문제를 지적한다.",
+        "슬픈 날과 평소 활동을 하는 날이 함께 있어도 그 자체로 애도가 잘못됐다는 뜻은 아니다.",
+        "생각해 볼 질문: 지금 필요한 것은 이야기할 시간인가, 일상 도움인가, 조용히 있을 여유인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 이별을 겪은 친구에게 어느 단계인지 묻는 대신 오늘 어떤 도움이 필요한지 확인한다.",
+      "caution": "정해진 기간 안에 회복하라고 압박하거나 일반 안내로 개인의 임상적 상태를 판단하지 않는다.",
+      "concepts": [
+        "슬픔",
+        "애도",
+        "상실",
+        "비선형 변화"
+      ],
+      "sources": [
+        "grief"
+      ],
+      "basis": "foundation",
+      "related": [
+        "fear-anxiety",
+        "shame-guilt"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "individual-differences",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "shame-guilt",
+      "title": "수치심과 죄책감: 나 전체와 특정 행동의 평가",
+      "summary": "수치심과 죄책감 연구는 자신 전체에 대한 부정적 평가와 특정 행동에 대한 평가의 차이를 다룬다.",
+      "arguments": [
+        "Tangney 등의 검토는 두 감정이 관계·책임 행동과 맺는 차이를 설명하면서 맥락도 고려한다.",
+        "감정의 이름만으로 실제 잘못의 크기나 사람의 도덕성을 판단할 수는 없다.",
+        "생각해 볼 질문: 문제가 된 구체적 행동과 앞으로 바로잡을 부분을 말할 수 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 약속을 잊은 뒤 나는 나쁜 사람이라는 결론보다 놓친 약속, 상대의 불편, 수정할 행동을 적는다.",
+      "caution": "죄책감을 유발해 복종을 얻거나 모든 수치심을 개인 결함으로 취급하지 않는다.",
+      "concepts": [
+        "수치심",
+        "죄책감",
+        "자기평가",
+        "책임 행동"
+      ],
+      "sources": [
+        "shame"
+      ],
+      "basis": "foundation",
+      "related": [
+        "sadness-grief",
+        "envy-jealousy"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "self-identity",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "envy-jealousy",
+      "title": "부러움과 질투: 비교와 관계 상실의 차이",
+      "summary": "Parrott와 Smith의 실험은 타인의 유리함을 원하는 경험과 소중한 관계를 잃을까 우려하는 경험을 구분했다.",
+      "arguments": [
+        "부러움에는 열등감·갈망이, 질투에는 상실 우려·불신·불안 등이 함께 나타날 수 있었다.",
+        "두 경험이 함께 생기거나 일상 언어에서 같은 말로 표현되기도 한다.",
+        "생각해 볼 질문: 내가 원하는 것은 상대의 성취인가, 관계의 안정인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 동료의 승진을 보며 자신도 성장하고 싶은 마음과 팀에서 소외될 걱정을 각각 적는다.",
+      "caution": "감정은 감시·통제·사생활 침해를 정당화하지 않는다. 실험의 구분을 모든 사람에게 고정하지 않는다.",
+      "concepts": [
+        "부러움",
+        "질투",
+        "사회 비교",
+        "관계 상실"
+      ],
+      "sources": [
+        "envy"
+      ],
+      "basis": "foundation",
+      "related": [
+        "shame-guilt",
+        "joy-savoring"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "social-norms",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "joy-savoring",
+      "title": "기쁨과 음미하기: 좋은 경험에 머무는 주의",
+      "summary": "긍정 감정 연구는 좋은 사건의 전·중·후에 어떤 주의와 해석을 사용하는지 살펴본다.",
+      "arguments": [
+        "Quoidbach 등의 검토는 긍정 경험을 준비하고 알아차리고 되돌아보는 활동을 조절 과정과 연결했다.",
+        "활동의 이름만 같아도 시점·방식·결과 지표에 따라 효과가 달라질 수 있다.",
+        "생각해 볼 질문: 즐거웠던 순간에서 구체적으로 무엇을 알아차렸는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 산책 뒤 좋았다는 한마디에 더해 빛·바람·대화 중 기억에 남은 한 장면을 기록한다.",
+      "caution": "좋은 감정을 유지해야 한다는 의무를 만들거나 불편한 감정을 실패로 여기지 않는다.",
+      "concepts": [
+        "기쁨",
+        "음미",
+        "긍정 정서",
+        "주의"
+      ],
+      "sources": [
+        "positive"
+      ],
+      "basis": "foundation",
+      "related": [
+        "envy-jealousy",
+        "gratitude"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "selective-attention",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "gratitude",
+      "title": "감사: 작은 평균 효과와 적용 맥락",
+      "summary": "2025년 메타분석은 감사 활동과 안녕감의 평균 변화가 작고 국가·측정·설계에 따라 달랐다고 보고했다.",
+      "arguments": [
+        "감사 일기 같은 활동의 평균 효과는 누구에게나 같은 효과가 있다는 보장이 아니다.",
+        "지원받은 일을 알아차리는 것과 부당한 일을 참고 감사해야 한다는 요구는 구분한다.",
+        "생각해 볼 질문: 내게 도움이 된 구체적인 행동은 무엇이었는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 동료가 검토 시간을 내준 일을 기억하고 어떤 도움을 받았는지 짧게 표현한다.",
+      "caution": "감사를 강요하거나 어려움을 축소하는 방식으로 쓰지 않는다.",
+      "concepts": [
+        "감사",
+        "안녕감",
+        "메타분석",
+        "맥락 차이"
+      ],
+      "sources": [
+        "gratitude"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "joy-savoring",
+        "awe"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "replication-boundaries",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "awe",
+      "title": "경외감: 놀라움·압도감·두려움의 혼합",
+      "summary": "경외감은 큰 자연이나 새로운 관점 앞에서 느끼는 경험을 다루며 긍정 감정만으로 설명되지 않을 수 있다.",
+      "arguments": [
+        "2024년 미국·중국 표본 연구에서는 경외감에 동반되는 두려움과 긍정 감정의 양상이 달랐다.",
+        "집단의 평균 차이를 특정 개인이 무엇을 느낄지 예측하는 규칙으로 쓰지 않는다.",
+        "생각해 볼 질문: 압도된 경험에서 아름다움과 두려움이 함께 있었는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 우주 다큐를 보고 감탄과 작아지는 느낌을 각각 표현하며 시청자의 다양한 반응을 남긴다.",
+      "caution": "문화 비교 결과를 국민성이나 보편적인 감동 공식으로 바꾸지 않는다.",
+      "concepts": [
+        "경외감",
+        "혼합 감정",
+        "문화 맥락",
+        "압도감"
+      ],
+      "sources": [
+        "awe"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "gratitude",
+        "loneliness"
+      ],
+      "readingPath": [
+        {
+          "pack": "audiovisual-theory",
+          "key": "point-of-view",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "loneliness",
+      "title": "외로움: 혼자 있음과 연결 부족의 차이",
+      "summary": "외로움은 원하는 연결과 실제 느끼는 연결 사이의 간격을 다루는 주관적 경험이다.",
+      "arguments": [
+        "혼자 지내는 시간, 만나는 사람 수, 외로움의 정도는 동일한 지표가 아니다.",
+        "Hawkley와 Cacioppo의 검토는 지각된 고립과 인지·감정·행동의 관련 과정을 정리했다.",
+        "생각해 볼 질문: 지금 부족한 것은 사람 수인가, 이해받는 대화인가, 함께할 활동인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 모임에 많이 참석해도 외롭다면 편안하게 이야기할 상대와 나누고 싶은 내용을 구체화한다.",
+      "caution": "외로움을 성격 결함이나 단순한 사교 노력 부족으로 해석하지 않는다.",
+      "concepts": [
+        "외로움",
+        "지각된 고립",
+        "사회적 연결",
+        "관계의 질"
+      ],
+      "sources": [
+        "loneliness"
+      ],
+      "basis": "foundation",
+      "related": [
+        "awe",
+        "anger"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "parasocial-relations",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "regulation-process",
+      "title": "감정 조절 과정: 목표·선택·실행·점검",
+      "summary": "확장된 과정 모형은 조절할 필요의 식별, 전략 선택, 실행, 결과 모니터링을 구분한다.",
+      "arguments": [
+        "조절 목표는 항상 기분을 좋게 만드는 것만은 아니다. 대화 유지나 중요한 행동을 위한 목표도 생각할 수 있다.",
+        "전략을 썼는지와 목표에 도움이 됐는지는 따로 확인한다.",
+        "생각해 볼 질문: 무엇을 위해 어떤 감정의 어떤 측면을 바꾸려는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 회의 중 잠시 쉬기로 했다면 이후 차분함뿐 아니라 필요한 의견을 전달했는지도 점검한다.",
+      "caution": "모형은 이해를 위한 구분이다. 모든 사람이 같은 순서로 움직여야 하는 처방이 아니다.",
+      "concepts": [
+        "감정 조절",
+        "목표",
+        "전략 선택",
+        "모니터링"
+      ],
+      "sources": [
+        "process"
+      ],
+      "basis": "foundation",
+      "related": [
+        "situation-attention",
+        "reappraisal"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "emotion-regulation",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "reappraisal",
+      "title": "재평가: 상황에 대한 해석을 다시 검토하기",
+      "summary": "재평가는 상황을 이해하는 방식을 바꿔 감정에 영향을 주려는 전략이다.",
+      "arguments": [
+        "재평가를 연구한 결과와 표현 억제의 결과는 구분되며, 어느 전략이 나은지는 목표·맥락을 고려해야 한다.",
+        "새로운 해석은 확인 가능한 정보와 모순되지 않아야 한다.",
+        "생각해 볼 질문: 현재 해석 외에 사실과 양립하는 설명이 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 피드백을 능력 전체에 대한 부정으로 받아들였다면 어떤 작업의 어느 부분을 고치라는 말인지 다시 읽는다.",
+      "caution": "억지 긍정이나 현실의 문제를 부정하는 말로 재평가를 대신하지 않는다.",
+      "concepts": [
+        "재평가",
+        "해석",
+        "인지 변화",
+        "사실 확인"
+      ],
+      "sources": [
+        "gross"
+      ],
+      "basis": "foundation",
+      "related": [
+        "regulation-process",
+        "acceptance"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "emotion-regulation",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "acceptance",
+      "title": "수용: 감정에 대한 이차적인 판단 알아차리기",
+      "summary": "비판단적 수용은 불편한 생각·감정이 있다는 사실을 곧바로 나쁘다고 재단하지 않는 태도를 다룬다.",
+      "arguments": [
+        "Ford 등의 연구는 이런 수용과 스트레스 상황의 정서 반응·심리적 결과의 연관을 살폈다.",
+        "감정의 존재를 인정하는 것과 외부 상황에 동의하거나 행동을 포기하는 것은 다르다.",
+        "생각해 볼 질문: 느낌 자체 외에 이런 감정을 느끼면 안 된다는 판단을 더하고 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 긴장한 자신을 비난하는 대신 긴장이 있음을 적고 준비해 둔 한 가지 행동을 선택한다.",
+      "caution": "짧은 예시를 치료법의 대체물로 쓰거나 어떤 상황도 참아야 한다는 뜻으로 해석하지 않는다.",
+      "concepts": [
+        "수용",
+        "비판단",
+        "이차 감정",
+        "행동 선택"
+      ],
+      "sources": [
+        "acceptance"
+      ],
+      "basis": "foundation",
+      "related": [
+        "reappraisal",
+        "distancing"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "emotion-context",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "distancing",
+      "title": "자기 거리두기: 관찰자의 관점에서 돌아보기",
+      "summary": "자기 거리두기는 사건을 다시 볼 때 몰입한 시점 외의 관점을 시도하는 전략이다.",
+      "arguments": [
+        "실험 메타분석은 감정 반응 완화의 작은 평균 효과와 구현 방식별 차이를 보고했다.",
+        "거리를 두어 보는 것과 문제를 계속 회피하는 일은 구분해야 한다.",
+        "생각해 볼 질문: 같은 일을 겪은 지인에게 상황을 어떻게 설명하겠는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 실수한 장면을 짧게 적고 관찰자가 확인할 사실과 다음 행동을 덧붙인다.",
+      "caution": "불편한 기억을 억지로 상세히 떠올리게 하는 훈련으로 사용하지 않는다.",
+      "concepts": [
+        "자기 거리두기",
+        "관찰자 관점",
+        "반성",
+        "회피"
+      ],
+      "sources": [
+        "distancing"
+      ],
+      "basis": "foundation",
+      "related": [
+        "acceptance",
+        "rumination"
+      ],
+      "readingPath": [
+        {
+          "pack": "scholarly-thinking",
+          "key": "kahneman-judgment",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "rumination",
+      "title": "반추와 성찰: 같은 생각이 돌아올 때",
+      "summary": "반복 사고는 내용·맥락·사고 방식에 따라 도움이 되거나 부담이 될 수 있다.",
+      "arguments": [
+        "Watkins의 검토는 반복 여부만이 아니라 추상적 자기평가와 구체적인 문제 처리의 차이를 다룬다.",
+        "생각한 시간이 길어졌다는 것과 문제에 관한 정보가 늘었다는 것은 다르다.",
+        "생각해 볼 질문: 지금 생각으로 새롭게 알게 된 점이나 가능한 행동이 생겼는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 왜 나는 늘 이럴까가 반복된다면 언제 어떤 일이 있었고 다음에 무엇을 바꿀지 짧게 정리한다.",
+      "caution": "반복 생각 하나로 질환을 판정하거나 생각을 즉시 멈춰야 한다고 요구하지 않는다.",
+      "concepts": [
+        "반추",
+        "반복 사고",
+        "구체성",
+        "문제 해결"
+      ],
+      "sources": [
+        "rumination"
+      ],
+      "basis": "foundation",
+      "related": [
+        "distancing",
+        "suppression"
+      ],
+      "readingPath": [
+        {
+          "pack": "learning-memory",
+          "key": "error-log",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "suppression",
+      "title": "표현 억제: 보이는 반응과 느끼는 감정",
+      "summary": "표현 억제는 이미 생긴 감정의 겉모습을 드러내지 않으려는 전략이다.",
+      "arguments": [
+        "Gross의 검토에서 표현 감소와 주관적 경험 감소는 일치하지 않았으며 인지·사회적 비용도 연구됐다.",
+        "적절한 표현 여부는 관계·역할·시점·안전과 함께 판단해야 한다.",
+        "생각해 볼 질문: 표정을 감춘 뒤에도 감정이나 몸의 반응은 남아 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 고객 응대 중 표현을 조절한 뒤, 쉬는 시간에 자신의 상태와 필요한 지원을 확인한다.",
+      "caution": "모든 절제가 해롭다거나 감정을 항상 즉시 드러내야 한다고 단정하지 않는다.",
+      "concepts": [
+        "표현 억제",
+        "주관적 경험",
+        "표현 규칙",
+        "맥락"
+      ],
+      "sources": [
+        "gross"
+      ],
+      "basis": "foundation",
+      "related": [
+        "rumination",
+        "flexibility"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "social-norms",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "flexibility",
+      "title": "조절 유연성: 전략의 수보다 상황과 결과",
+      "summary": "조절 유연성은 전략을 바꾸는 횟수만이 아니라 목표·상황·피드백과의 관계에서 생각할 필요가 있다.",
+      "arguments": [
+        "2026년 권호 연구는 목표 추구 영역과 결과 지표에 따라 유연성의 연관이 다르게 나타남을 보고했다.",
+        "이 연구를 감정 조절 훈련의 치료 효과나 전략을 많이 쓸수록 좋다는 증명으로 바꾸지 않는다.",
+        "생각해 볼 질문: 지금 전략을 유지하거나 바꾸려는 근거는 무엇인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 대화를 쉬어도 해결이 진전되지 않으면 재개할 시각과 전달할 요청을 정해 보고 결과를 비교한다.",
+      "caution": "상관 연구와 실제 개입 효과를 구분한다. 목표 추구 연구의 범위를 명시한다.",
+      "concepts": [
+        "조절 유연성",
+        "목표 영역",
+        "피드백",
+        "일반화"
+      ],
+      "sources": [
+        "flexibility"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "suppression",
+        "situation-attention"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "goals-motivation",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "situation-attention",
+      "title": "상황과 주의 조절: 감정이 생기는 조건 살펴보기",
+      "summary": "주의를 어디에 두는지는 감정 조절의 한 경로로 연구되어 왔다.",
+      "arguments": [
+        "불편한 신호에서 잠시 주의를 옮기는 방식과 문제 자체를 바꾸는 방식은 구분할 수 있다.",
+        "잠깐의 전환이 도움이 됐는지, 필요한 대응이 계속 미뤄졌는지도 확인한다.",
+        "생각해 볼 질문: 바꿀 수 있는 상황 조건과 지금 주의를 둘 대상은 무엇인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 작업 중 알림 때문에 초조하다면 확인할 시간을 정하고 현재 마칠 작은 작업을 정한다.",
+      "caution": "주의 전환을 모든 문제의 해법으로 쓰지 않으며 실제 위험 신호를 무시하지 않는다.",
+      "concepts": [
+        "주의 배치",
+        "상황 조건",
+        "주의 전환",
+        "대응"
+      ],
+      "sources": [
+        "attention"
+      ],
+      "basis": "editorial-application",
+      "related": [
+        "flexibility",
+        "regulation-process"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "attention-switching",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "empathy-perspective",
+      "title": "공감과 관점 이해: 느끼기와 추론하기",
+      "summary": "타인의 감정을 함께 느끼는 일과 그 사람의 관점을 추론하는 일은 관련되지만 같은 능력은 아니다.",
+      "arguments": [
+        "Singer와 Klimecki는 공감에서 자신과 타인을 구분하는 점을 강조한다.",
+        "내가 비슷하게 느낀다는 사실만으로 상대의 감정을 정확히 알아냈다고 할 수 없다.",
+        "생각해 볼 질문: 내가 느낀 반응과 상대가 직접 말한 경험은 일치하는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 친구가 속상하다고 하면 자신의 경험으로 결론 내리기 전에 어떤 부분이 힘들었는지 확인한다.",
+      "caution": "공감을 독심술이나 상대를 설득할 권한으로 해석하지 않는다.",
+      "concepts": [
+        "공감",
+        "관점 수용",
+        "자기 타인 구분",
+        "확인 질문"
+      ],
+      "sources": [
+        "empathy"
+      ],
+      "basis": "foundation",
+      "related": [
+        "conflict-repair",
+        "compassion"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "metacognitive-confidence",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "compassion",
+      "title": "연민과 돌봄: 고통을 알아차리고 도움을 생각하기",
+      "summary": "연민 연구는 타인의 고통을 알아차리고 돌보려는 동기를 감정적 고통의 공유와 구분한다.",
+      "arguments": [
+        "Goetz 등의 검토는 고통에 대한 접근·돌봄 반응의 이론과 경험적 근거를 다룬다.",
+        "도움의 크기보다 상대에게 필요한 도움인지 확인하는 것이 실제 적용의 출발점이다.",
+        "생각해 볼 질문: 내가 함께 괴로워하는 것과 상대에게 도움이 되는 행동은 어떻게 다른가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 힘든 동료에게 조언부터 하기보다 들어 주기와 일정 조정 중 어떤 도움이 필요한지 묻는다.",
+      "caution": "상대의 선택을 대신 결정하거나 일방적인 도움을 강요하지 않는다.",
+      "concepts": [
+        "연민",
+        "돌봄 동기",
+        "공감적 고통",
+        "지원"
+      ],
+      "sources": [
+        "compassion"
+      ],
+      "basis": "foundation",
+      "related": [
+        "empathy-perspective",
+        "contagion"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "self-determination",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "contagion",
+      "title": "감정 전염: 함께 변하는 감정과 측정의 한계",
+      "summary": "감정 전염 연구는 상호작용 중 표현·목소리·움직임과 감정이 함께 변하는 현상을 다룬다.",
+      "arguments": [
+        "2025년 범위 검토는 개념·유발 방식·측정의 다양성과 표본 편중을 지적했다.",
+        "같은 공간에서 비슷한 감정을 느꼈다는 사실만으로 감정이 한 사람에게서 옮았다고 확정할 수 없다.",
+        "생각해 볼 질문: 공통 사건의 영향과 서로의 반응이 준 영향을 구분할 수 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 팀 전체가 초조할 때 한 사람을 원인으로 지목하기 전에 마감·업무량·대화 방식도 함께 살핀다.",
+      "caution": "감정이 자동으로 모두에게 똑같이 퍼진다는 주장이나 집단 일반화를 피한다.",
+      "concepts": [
+        "감정 전염",
+        "동조",
+        "공통 원인",
+        "측정 타당도"
+      ],
+      "sources": [
+        "contagion"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "compassion",
+        "attachment"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "observational-learning",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "attachment",
+      "title": "애착: 관계에서 안정과 도움을 찾는 방식",
+      "summary": "애착 이론은 가까운 사람과 맺는 정서적 유대와 안정·지원의 역할을 설명한다.",
+      "arguments": [
+        "Fraley의 개설은 발달과 성인 관계를 연결하면서 관계 경험과 변화 가능성을 다룬다.",
+        "한 번의 연락 방식이나 갈등을 보고 자신·상대를 고정된 애착 유형으로 확정할 수 없다.",
+        "생각해 볼 질문: 불편할 때 어떤 반응을 기대하고 실제로 무엇을 요청하는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 답장이 늦어 불안하다면 유형 이름을 붙이기보다 연락 가능 시간과 기대를 대화한다.",
+      "caution": "짧은 자가검사로 진단하거나 어린 시절 하나로 현재 관계 전체를 설명하지 않는다.",
+      "concepts": [
+        "애착",
+        "안정감",
+        "관계 기대",
+        "변화 가능성"
+      ],
+      "sources": [
+        "attachment"
+      ],
+      "basis": "foundation",
+      "related": [
+        "contagion",
+        "support-responsiveness"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "individual-differences",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "support-responsiveness",
+      "title": "사회적 지지: 필요한 도움과 제공한 도움 맞추기",
+      "summary": "관계의 지지는 어려울 때 버티게 하는 도움과 새로운 목표를 추구하도록 돕는 지원을 함께 포함한다.",
+      "arguments": [
+        "Feeney와 Collins의 모형은 상황과 필요에 맞는 반응성·민감성을 강조한다.",
+        "도움을 주려는 의도와 상대가 이해받고 자율성을 존중받았다고 느끼는 결과는 다를 수 있다.",
+        "생각해 볼 질문: 지금 상대가 원하는 것은 경청·정보·실제 작업 지원 중 무엇인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 이직 고민을 들을 때 바로 결론을 권하기보다 정리할 상대가 필요한지 자료가 필요한지 묻는다.",
+      "caution": "관계의 질을 한 번의 반응으로 평가하거나 지원을 빚으로 만들지 않는다.",
+      "concepts": [
+        "사회적 지지",
+        "반응성",
+        "민감성",
+        "자율성"
+      ],
+      "sources": [
+        "support"
+      ],
+      "basis": "foundation",
+      "related": [
+        "attachment",
+        "validation"
+      ],
+      "readingPath": [
+        {
+          "pack": "scholarly-thinking",
+          "key": "vygotsky-supported-learning",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "validation",
+      "title": "감정 인정: 경험을 이해하려는 응답",
+      "summary": "감정 인정은 그 사람이 그 상황에서 그런 느낌을 가질 수 있음을 이해하려는 응답이다.",
+      "arguments": [
+        "2022년 실험은 인정·무효화의 반응이 감정 종류와 개인 특성에 따라 달라질 수 있음을 보여 줬다.",
+        "느낌의 존재를 인정하는 것과 모든 해석·주장·행동이 옳다고 동의하는 것은 다르다.",
+        "생각해 볼 질문: 상대의 느낌을 확인하면서 사실에 관한 판단은 보류할 수 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 그 말이 서운하게 들렸구나라고 확인한 뒤, 실제 의도와 앞으로 원하는 대화를 함께 묻는다.",
+      "caution": "이 문구를 쓰면 상대가 반드시 진정한다는 공식으로 제시하지 않는다.",
+      "concepts": [
+        "감정 인정",
+        "무효화",
+        "경험 이해",
+        "사실 판단"
+      ],
+      "sources": [
+        "validation"
+      ],
+      "basis": "foundation",
+      "related": [
+        "support-responsiveness",
+        "co-regulation"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "psychological-reactance",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "co-regulation",
+      "title": "대인 감정 조절: 서로의 감정에 관여하는 과정",
+      "summary": "대인 감정 조절은 상호작용을 통해 자신이나 다른 사람의 감정·표현에 영향을 주려는 과정을 말한다.",
+      "arguments": [
+        "2025년 검토는 과정·결과·발달을 여러 분야의 연구와 연결한다.",
+        "상대가 나를 편하게 만들 의무가 있다는 뜻은 아니며 목표와 도움의 범위를 협의할 수 있다.",
+        "생각해 볼 질문: 누구의 어떤 감정을 위해 어떤 도움을 요청하는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 발표 전에 친구에게 조언보다 한 번 들어 주기를 부탁하고 가능한 시간을 먼저 확인한다.",
+      "caution": "자신의 감정 책임을 모두 상대에게 넘기거나 조절을 명분으로 통제하지 않는다.",
+      "concepts": [
+        "대인 감정 조절",
+        "공동 조절",
+        "도움 요청",
+        "관계 목표"
+      ],
+      "sources": [
+        "interpersonal"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "validation",
+        "conflict-repair"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "comb-behavior",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "conflict-repair",
+      "title": "갈등 뒤 대화: 감정·사실·요청을 분리하기",
+      "summary": "감정 인정과 반응성 있는 지지의 개념을 갈등 뒤 대화에 적용해 보는 편집자의 정리다.",
+      "arguments": [
+        "관찰한 사건, 느낀 감정, 상대 의도에 대한 추론, 원하는 행동을 구분해 적어 본다.",
+        "상대의 설명을 들은 뒤 바뀐 이해와 합의한 다음 행동을 확인한다.",
+        "생각해 볼 질문: 상대가 실제로 해 줄 수 있는 구체적인 요청인가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 회의에서 말이 끊긴 사실, 당황한 느낌, 다음에는 발언을 마칠 시간을 달라는 요청을 나누어 전달한다.",
+      "caution": "검증된 치료 절차나 모든 갈등의 해결 공식은 아니다. 안전하지 않은 상황에서 대화를 강요하지 않는다.",
+      "concepts": [
+        "갈등 회복",
+        "관찰과 해석",
+        "감정 표현",
+        "구체적 요청"
+      ],
+      "sources": [
+        "validation",
+        "support"
+      ],
+      "basis": "editorial-application",
+      "related": [
+        "co-regulation",
+        "empathy-perspective"
+      ],
+      "readingPath": [
+        {
+          "pack": "learning-memory",
+          "key": "feedback",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "emotion-decision",
+      "title": "감정과 판단: 느낌이 선택에 들어오는 경로",
+      "summary": "감정은 판단과 선택을 돕기도 하고 편향시키기도 하며, 이성과 분리된 단순한 방해물로만 볼 수 없다.",
+      "arguments": [
+        "Lerner 등의 검토는 감정 연구와 선택 이론을 연결하는 통합 모형을 제안했다.",
+        "현재 선택의 대상과 관련된 감정인지 다른 일에서 이어진 느낌인지 나누어 볼 수 있다.",
+        "생각해 볼 질문: 이 느낌은 지금 결정의 어떤 정보와 관련되어 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 기분이 상한 날 계약 제안을 검토한다면 조건을 별도로 정리하고 나중에 같은 기준으로 다시 비교한다.",
+      "caution": "기분이 나쁘면 모든 판단이 틀리거나 기분이 좋으면 옳다는 뜻은 아니다.",
+      "concepts": [
+        "감정과 선택",
+        "판단",
+        "맥락",
+        "정보 분리"
+      ],
+      "sources": [
+        "decision"
+      ],
+      "basis": "foundation",
+      "related": [
+        "story-emotion",
+        "sleep-emotion"
+      ],
+      "readingPath": [
+        {
+          "pack": "scholarly-thinking",
+          "key": "simon-bounded-choice",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "sleep-emotion",
+      "title": "수면과 감정: 하루의 조건을 함께 보기",
+      "summary": "2024년 메타분석은 실험적으로 수면을 줄인 연구들을 종합해 정서 기능의 변화를 살폈다.",
+      "arguments": [
+        "긍정 정서 감소 등 비교적 일관된 결과와 수면 감소 방식에 따라 달라지는 결과를 구분해야 한다.",
+        "일상에서 감정을 해석할 때 전날 수면 같은 조건을 함께 기록할 수 있다.",
+        "생각해 볼 질문: 비슷한 사건에 다르게 반응한 날의 생활 조건은 무엇이었는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 평소보다 예민했던 날의 수면·일정과 실제 대화 내용을 함께 적고 하루로 성격을 판단하지 않는다.",
+      "caution": "개별 수면 질환의 진단·치료나 감정 문제의 단일 원인 설명을 제공하지 않는다.",
+      "concepts": [
+        "수면",
+        "정서 기능",
+        "생활 조건",
+        "실험 연구"
+      ],
+      "sources": [
+        "sleep"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "emotion-decision",
+        "affect-labeling"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "attention-switching",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "affect-labeling",
+      "title": "감정 명명: 지금의 느낌에 말을 붙이는 과정",
+      "summary": "감정 명명은 경험에 이름을 붙이는 과정이며 느낌을 구별하고 다른 사람과 공유하는 방식에 관여한다.",
+      "arguments": [
+        "2026년 권호의 검토는 명명 과정을 단서를 모아 판단하는 지각적 의사결정과 연결해 설명한다.",
+        "이름을 붙이는 일의 효과와 어떤 이름을 어떻게 선택했는지는 별도 질문이다.",
+        "생각해 볼 질문: 내가 선택한 단어는 어떤 상황·몸·생각의 단서에 근거했는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 불편함을 바로 분노로 확정하지 않고 긴장·서운함 등 가까운 후보와 이유를 적어 본다.",
+      "caution": "감정을 말하면 반드시 가라앉거나 정확한 단어가 하나만 있다고 주장하지 않는다.",
+      "concepts": [
+        "감정 명명",
+        "증거 축적",
+        "감정 어휘",
+        "불확실성"
+      ],
+      "sources": [
+        "label"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "sleep-emotion",
+        "emotion-diary"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "metacognitive-confidence",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "emotion-diary",
+      "title": "감정 관찰 기록: 사건·느낌·행동·결과",
+      "summary": "감정 측정과 세분화 개념을 개인의 관찰에 적용한 간단한 기록 틀이다.",
+      "arguments": [
+        "사건, 느낀 감정, 강도에 대한 자기평가, 선택한 행동과 이후 결과를 나누어 적는다.",
+        "며칠의 기록에서 반복을 찾아도 상관을 원인으로 확정하지 않고 빠진 맥락을 확인한다.",
+        "생각해 볼 질문: 기록에서 실제 관찰과 나중의 해석을 구분할 수 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 발표 전 긴장과 준비 행동을 짧게 남기고, 끝난 뒤 예상과 실제 결과의 차이를 덧붙인다.",
+      "caution": "공인 척도나 진단 도구가 아니다. 불필요한 타인의 사적 정보를 기록·공유하지 않는다.",
+      "concepts": [
+        "감정 기록",
+        "자기보고",
+        "관찰과 해석",
+        "반복 관찰"
+      ],
+      "sources": [
+        "measurement",
+        "granularity"
+      ],
+      "basis": "editorial-application",
+      "related": [
+        "affect-labeling",
+        "self-compassion"
+      ],
+      "readingPath": [
+        {
+          "pack": "learning-memory",
+          "key": "error-log",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "self-compassion",
+      "title": "자기연민: 자신을 대하는 말과 책임 행동",
+      "summary": "Neff의 자기연민 모형은 자기친절·보편적 인간성·마음챙김과 과도한 자기판단·고립·동일시의 관계를 다룬다.",
+      "arguments": [
+        "자신의 어려움을 인정하는 일과 실수의 책임을 피하는 일은 구분할 수 있다.",
+        "개입 메타분석에서 평균 효과가 보고됐지만 높은 비뚤림 위험과 능동 대조 연구 부족도 제시됐다.",
+        "생각해 볼 질문: 같은 어려움을 겪은 사람에게 할 말을 자신에게도 할 수 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 실수 뒤 힘들 수 있다는 문장을 적고, 사과나 수정처럼 책임질 다음 행동도 함께 정한다.",
+      "caution": "이 예시는 임상 개입이나 치료를 대신하지 않으며 효과를 보장하지 않는다.",
+      "concepts": [
+        "자기연민",
+        "자기친절",
+        "보편적 인간성",
+        "마음챙김"
+      ],
+      "sources": [
+        "self-compassion",
+        "compassion-meta"
+      ],
+      "basis": "foundation",
+      "related": [
+        "emotion-diary",
+        "culture-expression"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "self-efficacy",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "culture-expression",
+      "title": "문화와 표현 규칙: 감정의 겉모습 읽기",
+      "summary": "사회적 상황과 문화에서 배운 표현 규칙은 감정을 드러내는 방식에 관여한다.",
+      "arguments": [
+        "공적인 자리와 사적인 자리에서 같은 감정을 다르게 표현할 수 있다.",
+        "표현이 작다는 이유로 느낌이 없다고 보거나 집단 평균으로 개인을 설명하지 않는다.",
+        "생각해 볼 질문: 표현 방식이 달라졌을 때 관계·역할·장소도 달라졌는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 회의에서 조용했던 동료에게 동의했다고 추측하기보다 의견을 말할 다른 통로를 제공한다.",
+      "caution": "국적·성별·세대를 고정적인 감정 유형으로 분류하지 않는다.",
+      "concepts": [
+        "표현 규칙",
+        "문화 맥락",
+        "역할",
+        "개인 차이"
+      ],
+      "sources": [
+        "functions"
+      ],
+      "basis": "foundation",
+      "related": [
+        "self-compassion",
+        "story-emotion"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "social-norms",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    },
+    {
+      "key": "story-emotion",
+      "title": "이야기 속 감정: 슬픈 장면을 감상하는 이유",
+      "summary": "거리두기–수용 모형은 예술을 볼 때 불편한 감정도 의미 있고 흥미로운 경험이 될 수 있는 이유를 설명한다.",
+      "arguments": [
+        "허구·표상이라는 인식과 관람을 중단할 수 있다는 조건은 실제 위험과 다른 심리적 거리를 만든다.",
+        "이는 예술 감상에 관한 이론이며 강한 부정 감정을 넣으면 영상 성과가 높아진다는 실험적 공식이 아니다.",
+        "생각해 볼 질문: 시청자가 인물의 감정을 이해할 맥락과 감상 거리를 갖고 있는가?"
+      ],
+      "example": "편집자의 적용 예시(가상): 인물의 실패 장면에서 충격적인 표정만 늘리기보다 목표·상실·다음 선택을 보여 주는 대안을 기획한다.",
+      "caution": "심리적 취약성을 이용하거나 자극의 강도를 감동의 크기로 등치하지 않는다.",
+      "concepts": [
+        "서사 감정",
+        "예술 감상",
+        "심리적 거리",
+        "의미 형성"
+      ],
+      "sources": [
+        "art"
+      ],
+      "basis": "foundation",
+      "related": [
+        "culture-expression",
+        "emotion-decision"
+      ],
+      "readingPath": [
+        {
+          "pack": "youtube-production",
+          "key": "narrative-script",
+          "note": "기존 개념과 비교하며 적용 조건을 확인한다. 편집상 연결이며 인과 관계가 아니다."
+        }
+      ]
+    }
+  ]
+}

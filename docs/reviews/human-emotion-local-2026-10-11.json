@@ -1,0 +1,21 @@
+{
+  "status": "installed",
+  "installedAt": "2026-10-11T06:02:01.148Z",
+  "tenant": "acme",
+  "addedDocuments": 40,
+  "addedWikiPages": 40,
+  "preserved": true,
+  "repeatSync": "passed",
+  "integrity": "ok",
+  "missingTenantObjects": 0,
+  "packs": [
+    {
+      "key": "human-emotion",
+      "documents": 40,
+      "pages": 40
+    }
+  ],
+  "backupId": "2026-10-11T05-59-01-820Z-e806f872",
+  "backupVerified": false,
+  "backupNote": "Existing test-tenant missing source objects; acme objects and SQLite integrity passed. No unrelated records repaired."
+}

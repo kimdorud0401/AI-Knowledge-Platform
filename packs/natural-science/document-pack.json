@@ -1,0 +1,160 @@
+{
+  "format": "document-pack@1",
+  "name": "물리·화학·생명 기초 Wiki (30편)",
+  "mode": "import",
+  "collection_id": "col_natural_science",
+  "category_id": "cat_natural_science",
+  "security_label": "public",
+  "documents": [
+    {
+      "key": "motion",
+      "title": "위치·속도·가속도",
+      "markdown": "---\ntitle: \"위치·속도·가속도\"\ndomain: \"natural_science\"\nconcepts: [\"위치\",\"속도\",\"가속도\"]\nkeywords: [\"위치·속도·가속도\",\"위치\",\"속도\",\"가속도\"]\nsources: [\"MIT OCW: Classical Mechanics, 2016\"]\n---\n\n# 위치·속도·가속도\n\n## 개요\n\n운동은 위치의 시간 변화이며 속도와 가속도는 서로 다른 변화를 나타낸다.\n\n## 핵심 설명\n\n- 속도는 위치의 변화율이고 가속도는 속도의 변화율이다.\n- 방향이 바뀌면 빠르기가 일정해도 속도가 변할 수 있다.\n\n## 예시와 적용\n\n일정한 빠르기로 원을 도는 물체에서 방향 변화와 가속도를 구분한다.\n\n## 적용 조건과 쟁점\n\n기준 좌표와 시간 단위를 정하지 않은 숫자로 운동을 비교하지 않는다.\n\n## 주요 개념\n\n위치 · 속도 · 가속도\n\n## 함께 읽기\n\n[힘과 운동의 변화](./force.md)\n\n## 참고 자료\n\n- [MIT OCW: Classical Mechanics, 2016](https://ocw.mit.edu/courses/8-01sc-classical-mechanics-fall-2016/pages/online-textbook/) — 운동·힘·일과 에너지·운동량·회전의 공개 교재 구성\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "force",
+      "title": "힘과 운동의 변화",
+      "markdown": "---\ntitle: \"힘과 운동의 변화\"\ndomain: \"natural_science\"\nconcepts: [\"힘\",\"질량\",\"합력\"]\nkeywords: [\"힘과 운동의 변화\",\"힘\",\"질량\",\"합력\"]\nsources: [\"MIT OCW: Classical Mechanics, 2016\"]\n---\n\n# 힘과 운동의 변화\n\n## 개요\n\n고전 역학에서 물체에 작용하는 합력은 질량과 가속도에 연결된다.\n\n## 핵심 설명\n\n- 여러 힘의 방향과 합을 구분해 살핀다.\n- 일정한 속도의 운동은 합력이 없는 경우와 양립할 수 있다.\n\n## 예시와 적용\n\n책상 위 물체를 생각하며 중력과 지지력, 수평 방향 힘을 따로 표시한다.\n\n## 적용 조건과 쟁점\n\n고전적 근사가 성립하는 범위를 벗어난 현상에 그대로 적용하지 않는다.\n\n## 주요 개념\n\n힘 · 질량 · 합력\n\n## 함께 읽기\n\n[위치·속도·가속도](./motion.md)\n\n## 참고 자료\n\n- [MIT OCW: Classical Mechanics, 2016](https://ocw.mit.edu/courses/8-01sc-classical-mechanics-fall-2016/pages/online-textbook/) — 운동·힘·일과 에너지·운동량·회전의 공개 교재 구성\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "work-energy",
+      "title": "일과 에너지",
+      "markdown": "---\ntitle: \"일과 에너지\"\ndomain: \"natural_science\"\nconcepts: [\"일\",\"운동 에너지\",\"위치 에너지\"]\nkeywords: [\"일과 에너지\",\"일\",\"운동 에너지\",\"위치 에너지\"]\nsources: [\"MIT OCW: Classical Mechanics, 2016\"]\n---\n\n# 일과 에너지\n\n## 개요\n\n일은 힘과 이동의 관계로 에너지 전달을 설명하는 물리량이다.\n\n## 핵심 설명\n\n- 운동 에너지와 위치 에너지 등 형태를 구분할 수 있다.\n- 보존을 적용하려면 계의 경계와 외부 전달을 정한다.\n\n## 예시와 적용\n\n가상 물체를 들어 올릴 때 힘·이동·에너지 변화를 함께 설명한다.\n\n## 적용 조건과 쟁점\n\n일상에서 힘들다는 느낌과 물리학의 일을 같은 의미로 계산하지 않는다.\n\n## 주요 개념\n\n일 · 운동 에너지 · 위치 에너지\n\n## 함께 읽기\n\n[운동량과 충격량](./momentum.md)\n\n## 참고 자료\n\n- [MIT OCW: Classical Mechanics, 2016](https://ocw.mit.edu/courses/8-01sc-classical-mechanics-fall-2016/pages/online-textbook/) — 운동·힘·일과 에너지·운동량·회전의 공개 교재 구성\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "momentum",
+      "title": "운동량과 충격량",
+      "markdown": "---\ntitle: \"운동량과 충격량\"\ndomain: \"natural_science\"\nconcepts: [\"운동량\",\"충격량\",\"충돌\"]\nkeywords: [\"운동량과 충격량\",\"운동량\",\"충격량\",\"충돌\"]\nsources: [\"MIT OCW: Classical Mechanics, 2016\"]\n---\n\n# 운동량과 충격량\n\n## 개요\n\n운동량은 질량과 속도에 관련된 벡터량이며 충격량은 그 변화와 연결된다.\n\n## 핵심 설명\n\n- 충돌 분석에서는 계와 외부 힘을 확인한다.\n- 접촉 시간과 평균 힘을 구분해 볼 수 있다.\n\n## 예시와 적용\n\n가상 공을 멈추는 상황에서 같은 운동량 변화라도 멈추는 시간이 다른 경우를 비교한다.\n\n## 적용 조건과 쟁점\n\n모든 충돌에서 운동 에너지가 보존된다고 가정하지 않는다.\n\n## 주요 개념\n\n운동량 · 충격량 · 충돌\n\n## 함께 읽기\n\n[일과 에너지](./work-energy.md)\n\n## 참고 자료\n\n- [MIT OCW: Classical Mechanics, 2016](https://ocw.mit.edu/courses/8-01sc-classical-mechanics-fall-2016/pages/online-textbook/) — 운동·힘·일과 에너지·운동량·회전의 공개 교재 구성\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "rotation",
+      "title": "회전과 돌림힘",
+      "markdown": "---\ntitle: \"회전과 돌림힘\"\ndomain: \"natural_science\"\nconcepts: [\"회전\",\"돌림힘\",\"회전축\"]\nkeywords: [\"회전과 돌림힘\",\"회전\",\"돌림힘\",\"회전축\"]\nsources: [\"MIT OCW: Classical Mechanics, 2016\"]\n---\n\n# 회전과 돌림힘\n\n## 개요\n\n회전 운동에서는 힘뿐 아니라 작용 위치와 회전축도 중요하다.\n\n## 핵심 설명\n\n- 돌림힘은 힘이 회전을 바꾸는 효과를 설명한다.\n- 질량이 회전축 주변에 어떻게 분포하는지도 영향을 준다.\n\n## 예시와 적용\n\n문을 경첩 가까이 미는 경우와 손잡이에서 미는 경우를 비교한다.\n\n## 적용 조건과 쟁점\n\n병진 운동 식의 기호만 바꿔 모든 회전 상황에 적용하지 않는다.\n\n## 주요 개념\n\n회전 · 돌림힘 · 회전축\n\n## 함께 읽기\n\n[힘과 운동의 변화](./force.md)\n\n## 참고 자료\n\n- [MIT OCW: Classical Mechanics, 2016](https://ocw.mit.edu/courses/8-01sc-classical-mechanics-fall-2016/pages/online-textbook/) — 운동·힘·일과 에너지·운동량·회전의 공개 교재 구성\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "heat-temperature",
+      "title": "온도와 열의 차이",
+      "markdown": "---\ntitle: \"온도와 열의 차이\"\ndomain: \"natural_science\"\nconcepts: [\"온도\",\"열\",\"에너지 전달\"]\nkeywords: [\"온도와 열의 차이\",\"온도\",\"열\",\"에너지 전달\"]\nsources: [\"MIT OCW: Principles of Chemical Science, 2014\"]\n---\n\n# 온도와 열의 차이\n\n## 개요\n\n온도는 상태를 설명하는 양이고 열은 온도 차이와 관련된 에너지 전달이다.\n\n## 핵심 설명\n\n- 열을 물체가 가진 물질처럼 다루지 않는다.\n- 같은 에너지 전달에도 물질과 양에 따라 온도 변화가 다를 수 있다.\n\n## 예시와 적용\n\n같은 온도의 작은 물과 큰 물을 데우는 데 필요한 조건을 비교한다.\n\n## 적용 조건과 쟁점\n\n온도 수치만으로 전체 내부 에너지나 화상 위험을 판정하지 않는다.\n\n## 주요 개념\n\n온도 · 열 · 에너지 전달\n\n## 함께 읽기\n\n[일과 에너지](./work-energy.md)\n\n## 참고 자료\n\n- [MIT OCW: Principles of Chemical Science, 2014](https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/) — 원자·주기성·결합·열역학·평형·산화환원·속도론\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "waves",
+      "title": "진동·파장·진동수",
+      "markdown": "---\ntitle: \"진동·파장·진동수\"\ndomain: \"natural_science\"\nconcepts: [\"파동\",\"파장\",\"진동수\"]\nkeywords: [\"진동·파장·진동수\",\"파동\",\"파장\",\"진동수\"]\nsources: [\"MIT OCW: Physics III Vibrations and Waves, 2016\"]\n---\n\n# 진동·파장·진동수\n\n## 개요\n\n파동은 공간과 시간에 따라 퍼지는 변화를 설명한다.\n\n## 핵심 설명\n\n- 파장과 진동수는 공간적 반복과 시간적 반복을 구분한다.\n- 중첩으로 파동의 변화가 더해지거나 일부 상쇄될 수 있다.\n\n## 예시와 적용\n\n서로 다른 주파수의 가상 소리를 파형으로 비교한다.\n\n## 적용 조건과 쟁점\n\n매질의 입자가 파동과 함께 끝까지 이동한다고 일반화하지 않는다.\n\n## 주요 개념\n\n파동 · 파장 · 진동수\n\n## 함께 읽기\n\n[전하와 전기장](./electric-field.md)\n\n## 참고 자료\n\n- [MIT OCW: Physics III Vibrations and Waves, 2016](https://ocw.mit.edu/courses/8-03sc-physics-iii-vibrations-and-waves-fall-2016/) — 진동·파동·진동수·중첩\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "electric-field",
+      "title": "전하와 전기장",
+      "markdown": "---\ntitle: \"전하와 전기장\"\ndomain: \"natural_science\"\nconcepts: [\"전하\",\"전기장\",\"전기력\"]\nkeywords: [\"전하와 전기장\",\"전하\",\"전기장\",\"전기력\"]\nsources: [\"MIT OCW: Physics II Electricity and Magnetism, 2019\"]\n---\n\n# 전하와 전기장\n\n## 개요\n\n전하의 상호작용은 전기장과 힘으로 설명할 수 있다.\n\n## 핵심 설명\n\n- 전기장은 위치에 따른 힘의 관계를 나타낸다.\n- 전기장과 자기장은 서로 관련되지만 같은 개념은 아니다.\n\n## 예시와 적용\n\n가상 시험 전하의 위치에 따라 힘 방향이 어떻게 달라지는지 생각한다.\n\n## 적용 조건과 쟁점\n\n실제 고전압 장치나 전기 실험을 이 기초 설명만으로 수행하지 않는다.\n\n## 주요 개념\n\n전하 · 전기장 · 전기력\n\n## 함께 읽기\n\n[전압·전류·저항](./voltage-current.md)\n\n## 참고 자료\n\n- [MIT OCW: Physics II Electricity and Magnetism, 2019](https://ocw.mit.edu/courses/8-02-physics-ii-electricity-and-magnetism-spring-2019/) — 전하·전기장·전위·전류·회로·자기장\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "voltage-current",
+      "title": "전압·전류·저항",
+      "markdown": "---\ntitle: \"전압·전류·저항\"\ndomain: \"natural_science\"\nconcepts: [\"전압\",\"전류\",\"저항\"]\nkeywords: [\"전압·전류·저항\",\"전압\",\"전류\",\"저항\"]\nsources: [\"MIT OCW: Physics II Electricity and Magnetism, 2019\"]\n---\n\n# 전압·전류·저항\n\n## 개요\n\n전압은 전위 차이이고 전류는 전하 흐름을 나타내며 저항은 관계를 설명하는 요소다.\n\n## 핵심 설명\n\n- 저항성 요소의 단순 모형에서는 전압·전류·저항을 연결해 계산한다.\n- 부품과 동작 조건에 따라 같은 단순 관계가 성립하지 않을 수 있다.\n\n## 예시와 적용\n\n가상 저항 회로에서 전압을 바꾸며 전류 변화 조건을 설명한다.\n\n## 적용 조건과 쟁점\n\n옴의 법칙을 모든 부품·온도·동작 범위의 보편 법칙으로 적용하지 않는다.\n\n## 주요 개념\n\n전압 · 전류 · 저항\n\n## 함께 읽기\n\n[자기장과 전자기 연결](./magnetic-field.md)\n\n## 참고 자료\n\n- [MIT OCW: Physics II Electricity and Magnetism, 2019](https://ocw.mit.edu/courses/8-02-physics-ii-electricity-and-magnetism-spring-2019/) — 전하·전기장·전위·전류·회로·자기장\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "magnetic-field",
+      "title": "자기장과 전자기 연결",
+      "markdown": "---\ntitle: \"자기장과 전자기 연결\"\ndomain: \"natural_science\"\nconcepts: [\"자기장\",\"전류\",\"전자기 유도\"]\nkeywords: [\"자기장과 전자기 연결\",\"자기장\",\"전류\",\"전자기 유도\"]\nsources: [\"MIT OCW: Physics II Electricity and Magnetism, 2019\"]\n---\n\n# 자기장과 전자기 연결\n\n## 개요\n\n자기장은 전류와 움직이는 전하, 자성체와 관련된 현상을 설명한다.\n\n## 핵심 설명\n\n- 전류 방향과 공간 배치가 자기장에 영향을 준다.\n- 시간에 따라 변하는 전자기 현상은 유도와 연결될 수 있다.\n\n## 예시와 적용\n\n가상 코일과 자석의 상대 변화가 회로에 미치는 영향을 개념적으로 설명한다.\n\n## 적용 조건과 쟁점\n\n자석·전류의 관계를 실제 전기 설비의 안전 설계로 대체하지 않는다.\n\n## 주요 개념\n\n자기장 · 전류 · 전자기 유도\n\n## 함께 읽기\n\n[전하와 전기장](./electric-field.md)\n\n## 참고 자료\n\n- [MIT OCW: Physics II Electricity and Magnetism, 2019](https://ocw.mit.edu/courses/8-02-physics-ii-electricity-and-magnetism-spring-2019/) — 전하·전기장·전위·전류·회로·자기장\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "atoms",
+      "title": "원자·원소·동위원소",
+      "markdown": "---\ntitle: \"원자·원소·동위원소\"\ndomain: \"natural_science\"\nconcepts: [\"원자\",\"원소\",\"동위원소\"]\nkeywords: [\"원자·원소·동위원소\",\"원자\",\"원소\",\"동위원소\"]\nsources: [\"MIT OCW: Principles of Chemical Science, 2014\"]\n---\n\n# 원자·원소·동위원소\n\n## 개요\n\n원자는 원자핵과 전자 구조로 설명하며 원소는 양성자 수로 구분된다.\n\n## 핵심 설명\n\n- 같은 원소라도 중성자 수가 다른 동위원소가 있을 수 있다.\n- 이온은 전자 수 변화로 전하를 띤 상태와 관련된다.\n\n## 예시와 적용\n\n같은 원소의 동위원소와 전하가 다른 이온을 별도 개념으로 분류한다.\n\n## 적용 조건과 쟁점\n\n원자를 작은 태양계 그림 그대로 움직이는 입자로 단정하지 않는다.\n\n## 주요 개념\n\n원자 · 원소 · 동위원소\n\n## 함께 읽기\n\n[주기율표와 성질의 경향](./periodic-table.md)\n\n## 참고 자료\n\n- [MIT OCW: Principles of Chemical Science, 2014](https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/) — 원자·주기성·결합·열역학·평형·산화환원·속도론\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "periodic-table",
+      "title": "주기율표와 성질의 경향",
+      "markdown": "---\ntitle: \"주기율표와 성질의 경향\"\ndomain: \"natural_science\"\nconcepts: [\"주기율표\",\"전자 구조\",\"주기성\"]\nkeywords: [\"주기율표와 성질의 경향\",\"주기율표\",\"전자 구조\",\"주기성\"]\nsources: [\"MIT OCW: Principles of Chemical Science, 2014\"]\n---\n\n# 주기율표와 성질의 경향\n\n## 개요\n\n주기율표는 원소를 원자 번호와 성질의 반복 경향에 따라 배열한다.\n\n## 핵심 설명\n\n- 전자 구조는 결합과 반응 성질의 경향을 이해하는 데 쓰인다.\n- 같은 족의 공통점과 개별 원소의 차이를 함께 살핀다.\n\n## 예시와 적용\n\n주기율표의 위치를 이용해 비슷한 성질을 예상하고 실제 조건을 확인한다.\n\n## 적용 조건과 쟁점\n\n주기 경향을 예외나 조건 없이 정확한 수치 예측으로 사용하지 않는다.\n\n## 주요 개념\n\n주기율표 · 전자 구조 · 주기성\n\n## 함께 읽기\n\n[화학 결합과 분자 구조](./bonding.md)\n\n## 참고 자료\n\n- [MIT OCW: Principles of Chemical Science, 2014](https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/) — 원자·주기성·결합·열역학·평형·산화환원·속도론\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "bonding",
+      "title": "화학 결합과 분자 구조",
+      "markdown": "---\ntitle: \"화학 결합과 분자 구조\"\ndomain: \"natural_science\"\nconcepts: [\"화학 결합\",\"분자 구조\",\"전자\"]\nkeywords: [\"화학 결합과 분자 구조\",\"화학 결합\",\"분자 구조\",\"전자\"]\nsources: [\"MIT OCW: Principles of Chemical Science, 2014\"]\n---\n\n# 화학 결합과 분자 구조\n\n## 개요\n\n화학 결합은 원자 사이의 상호작용과 전자 구조를 설명하는 모형이다.\n\n## 핵심 설명\n\n- 공유·이온·금속 결합은 다른 특성을 설명하는 출발점이다.\n- 분자의 모양과 분자 사이 상호작용도 물질 성질에 영향을 준다.\n\n## 예시와 적용\n\n같은 종류의 원자로 구성된 물질에서도 연결과 구조가 달라질 수 있음을 살핀다.\n\n## 적용 조건과 쟁점\n\n결합 분류를 완전히 분리된 상자로 보고 실제 결합의 연속적 성격을 놓치지 않는다.\n\n## 주요 개념\n\n화학 결합 · 분자 구조 · 전자\n\n## 함께 읽기\n\n[순물질·혼합물·분자 구분](./substances-mixtures.md)\n\n## 참고 자료\n\n- [MIT OCW: Principles of Chemical Science, 2014](https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/) — 원자·주기성·결합·열역학·평형·산화환원·속도론\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "substances-mixtures",
+      "title": "순물질·혼합물·분자 구분",
+      "markdown": "---\ntitle: \"순물질·혼합물·분자 구분\"\ndomain: \"natural_science\"\nconcepts: [\"순물질\",\"혼합물\",\"분자\"]\nkeywords: [\"순물질·혼합물·분자 구분\",\"순물질\",\"혼합물\",\"분자\"]\nsources: [\"MIT OCW: Principles of Chemical Science, 2014\"]\n---\n\n# 순물질·혼합물·분자 구분\n\n## 개요\n\n물질의 조성과 입자 표현은 구분해 읽어야 한다.\n\n## 핵심 설명\n\n- 혼합물은 여러 성분을 포함하며 분자는 입자 구조를 설명한다.\n- 모든 순물질이 독립된 분자로만 이루어지는 것은 아니다.\n\n## 예시와 적용\n\n소금물의 성분과 물 분자의 구조를 서로 다른 수준에서 설명한다.\n\n## 적용 조건과 쟁점\n\n눈에 균일해 보인다는 이유만으로 순물질이라고 판단하지 않는다.\n\n## 주요 개념\n\n순물질 · 혼합물 · 분자\n\n## 함께 읽기\n\n[용액과 농도 표기](./solution-concentration.md)\n\n## 참고 자료\n\n- [MIT OCW: Principles of Chemical Science, 2014](https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/) — 원자·주기성·결합·열역학·평형·산화환원·속도론\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "mole",
+      "title": "몰과 물질량",
+      "markdown": "---\ntitle: \"몰과 물질량\"\ndomain: \"natural_science\"\nconcepts: [\"몰\",\"물질량\",\"몰질량\"]\nkeywords: [\"몰과 물질량\",\"몰\",\"물질량\",\"몰질량\"]\nsources: [\"BIPM: SI Brochure, 2026 갱신\",\"MIT OCW: Principles of Chemical Science, 2014\"]\n---\n\n# 몰과 물질량\n\n## 개요\n\n몰은 입자 수와 연결해 물질량을 표현하는 SI 단위다.\n\n## 핵심 설명\n\n- 질량과 몰수는 같은 양이 아니며 성분의 몰질량이 필요하다.\n- 분자·원자·이온 중 무엇을 세는지 명시한다.\n\n## 예시와 적용\n\n가상 시료에서 물의 몰수와 질량을 연결하되 단위와 몰질량을 확인한다.\n\n## 적용 조건과 쟁점\n\n같은 질량의 모든 물질에 같은 수의 입자가 있다고 가정하지 않는다.\n\n## 주요 개념\n\n몰 · 물질량 · 몰질량\n\n## 함께 읽기\n\n[반응식과 물질 수지](./reaction-balance.md)\n\n## 참고 자료\n\n- [BIPM: SI Brochure, 2026 갱신](https://www.bipm.org/en/publications/si-brochure) — 물리량과 단위·물질량\n- [MIT OCW: Principles of Chemical Science, 2014](https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/) — 원자·주기성·결합·열역학·평형·산화환원·속도론\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "solution-concentration",
+      "title": "용액과 농도 표기",
+      "markdown": "---\ntitle: \"용액과 농도 표기\"\ndomain: \"natural_science\"\nconcepts: [\"용액\",\"농도\",\"분모\"]\nkeywords: [\"용액과 농도 표기\",\"용액\",\"농도\",\"분모\"]\nsources: [\"MIT OCW: Principles of Chemical Science, 2014\"]\n---\n\n# 용액과 농도 표기\n\n## 개요\n\n농도는 용액 속 성분의 양을 무엇에 대한 비율로 나타냈는지 확인해야 한다.\n\n## 핵심 설명\n\n- 질량 비율과 부피당 물질량은 다른 표현이다.\n- 분모가 용액 전체인지 용매인지도 구분한다.\n\n## 예시와 적용\n\n가상 용액의 표시에서 퍼센트 농도의 기준과 단위를 함께 적는다.\n\n## 적용 조건과 쟁점\n\n농도 숫자만으로 실제 화학물질의 위험이나 사용법을 판단하지 않는다.\n\n## 주요 개념\n\n용액 · 농도 · 분모\n\n## 함께 읽기\n\n[몰과 물질량](./mole.md)\n\n## 참고 자료\n\n- [MIT OCW: Principles of Chemical Science, 2014](https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/) — 원자·주기성·결합·열역학·평형·산화환원·속도론\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "reaction-balance",
+      "title": "반응식과 물질 수지",
+      "markdown": "---\ntitle: \"반응식과 물질 수지\"\ndomain: \"natural_science\"\nconcepts: [\"반응식\",\"계수\",\"물질 수지\"]\nkeywords: [\"반응식과 물질 수지\",\"반응식\",\"계수\",\"물질 수지\"]\nsources: [\"MIT OCW: Principles of Chemical Science, 2014\"]\n---\n\n# 반응식과 물질 수지\n\n## 개요\n\n반응식은 반응 전후의 성분과 비율을 나타내며 원자 수와 전하를 맞춰 읽는다.\n\n## 핵심 설명\n\n- 계수는 물질량 비율과 연결되고 원자의 종류를 바꾸는 기호가 아니다.\n- 반응물 중 제한되는 성분이 실제 생성 가능한 양에 영향을 준다.\n\n## 예시와 적용\n\n가상 반응식의 양쪽 원자 수를 먼저 맞춘 뒤 몰 비율을 살핀다.\n\n## 적용 조건과 쟁점\n\n반응식이 맞는다는 사실만으로 실제 반응 속도나 완전 반응을 보장하지 않는다.\n\n## 주요 개념\n\n반응식 · 계수 · 물질 수지\n\n## 함께 읽기\n\n[반응 속도와 평형](./reaction-equilibrium.md)\n\n## 참고 자료\n\n- [MIT OCW: Principles of Chemical Science, 2014](https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/) — 원자·주기성·결합·열역학·평형·산화환원·속도론\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "reaction-equilibrium",
+      "title": "반응 속도와 평형",
+      "markdown": "---\ntitle: \"반응 속도와 평형\"\ndomain: \"natural_science\"\nconcepts: [\"반응 속도\",\"동적 평형\",\"촉매\"]\nkeywords: [\"반응 속도와 평형\",\"반응 속도\",\"동적 평형\",\"촉매\"]\nsources: [\"MIT OCW: Principles of Chemical Science, 2014\"]\n---\n\n# 반응 속도와 평형\n\n## 개요\n\n반응이 얼마나 빨리 진행되는지와 어느 상태에 도달하는지는 다른 질문이다.\n\n## 핵심 설명\n\n- 평형에서는 정반응과 역반응의 속도가 같아 조성이 유지될 수 있다.\n- 촉매는 속도 경로에 영향을 주지만 평형 조성을 임의로 바꾸는 수단은 아니다.\n\n## 예시와 적용\n\n가상 반응에서 빨리 도달하는 것과 더 많은 생성물이 생기는 것을 구분한다.\n\n## 적용 조건과 쟁점\n\n평형을 모든 분자의 움직임과 반응이 멈춘 상태로 설명하지 않는다.\n\n## 주요 개념\n\n반응 속도 · 동적 평형 · 촉매\n\n## 함께 읽기\n\n[효소와 활성화 에너지](./enzymes.md)\n\n## 참고 자료\n\n- [MIT OCW: Principles of Chemical Science, 2014](https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/) — 원자·주기성·결합·열역학·평형·산화환원·속도론\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "acids-bases",
+      "title": "산·염기와 pH",
+      "markdown": "---\ntitle: \"산·염기와 pH\"\ndomain: \"natural_science\"\nconcepts: [\"산\",\"염기\",\"pH\"]\nkeywords: [\"산·염기와 pH\",\"산\",\"염기\",\"pH\"]\nsources: [\"MIT OCW: Principles of Chemical Science, 2014\"]\n---\n\n# 산·염기와 pH\n\n## 개요\n\n산·염기는 정의 모형과 용액 조건에 따라 설명하며 pH는 수소 이온 활동도와 관련된다.\n\n## 핵심 설명\n\n- 산의 세기와 용액 농도는 다른 질문이다.\n- 로그 척도의 수치 차이는 단순한 선형 비율과 다르다.\n\n## 예시와 적용\n\n가상 두 용액에서 농도가 같은지와 산의 성질이 같은지를 별도로 확인한다.\n\n## 적용 조건과 쟁점\n\n맛보기·피부 접촉 같은 방식으로 산·염기를 확인하거나 혼합 실험을 하지 않는다.\n\n## 주요 개념\n\n산 · 염기 · pH\n\n## 함께 읽기\n\n[용액과 농도 표기](./solution-concentration.md)\n\n## 참고 자료\n\n- [MIT OCW: Principles of Chemical Science, 2014](https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/) — 원자·주기성·결합·열역학·평형·산화환원·속도론\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "redox",
+      "title": "산화·환원과 전자 전달",
+      "markdown": "---\ntitle: \"산화·환원과 전자 전달\"\ndomain: \"natural_science\"\nconcepts: [\"산화\",\"환원\",\"전자 전달\"]\nkeywords: [\"산화·환원과 전자 전달\",\"산화\",\"환원\",\"전자 전달\"]\nsources: [\"MIT OCW: Principles of Chemical Science, 2014\"]\n---\n\n# 산화·환원과 전자 전달\n\n## 개요\n\n산화·환원은 전자 이동이나 산화수 변화로 함께 설명하는 반응이다.\n\n## 핵심 설명\n\n- 한 성분의 산화와 다른 성분의 환원을 연결해 살핀다.\n- 산화가 항상 산소와 직접 결합하는 반응만을 뜻하지는 않는다.\n\n## 예시와 적용\n\n가상 전지의 두 반응을 전자의 이동과 전하 보존 관점에서 설명한다.\n\n## 적용 조건과 쟁점\n\n기초 개념을 실제 전지 제작·폐기·화학물질 취급 지침으로 사용하지 않는다.\n\n## 주요 개념\n\n산화 · 환원 · 전자 전달\n\n## 함께 읽기\n\n[자기장과 전자기 연결](./magnetic-field.md) · [대사와 에너지 연결](./metabolism.md)\n\n## 참고 자료\n\n- [MIT OCW: Principles of Chemical Science, 2014](https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/) — 원자·주기성·결합·열역학·평형·산화환원·속도론\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "cells",
+      "title": "세포와 생물의 구성",
+      "markdown": "---\ntitle: \"세포와 생물의 구성\"\ndomain: \"natural_science\"\nconcepts: [\"세포\",\"조직\",\"생물\"]\nkeywords: [\"세포와 생물의 구성\",\"세포\",\"조직\",\"생물\"]\nsources: [\"MIT OCW: Fundamentals of Biology, 2011\"]\n---\n\n# 세포와 생물의 구성\n\n## 개요\n\n세포는 생물의 구조와 기능을 설명하는 기본 단위다.\n\n## 핵심 설명\n\n- 생물은 세포 구성과 조직 방식이 다양하다.\n- 세포 수준의 설명과 개체 전체의 기능은 구분된다.\n\n## 예시와 적용\n\n한 세포의 역할과 여러 세포가 함께 만든 조직의 역할을 따로 적는다.\n\n## 적용 조건과 쟁점\n\n모든 세포와 생물이 같은 구조나 대사 조건을 가진다고 단정하지 않는다.\n\n## 주요 개념\n\n세포 · 조직 · 생물\n\n## 함께 읽기\n\n[세포막과 물질 이동](./membranes.md)\n\n## 참고 자료\n\n- [MIT OCW: Fundamentals of Biology, 2011](https://ocw.mit.edu/courses/7-01sc-fundamentals-of-biology-fall-2011/) — 세포 구성·생체분자·DNA·발현·대사·유전\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "membranes",
+      "title": "세포막과 물질 이동",
+      "markdown": "---\ntitle: \"세포막과 물질 이동\"\ndomain: \"natural_science\"\nconcepts: [\"세포막\",\"확산\",\"수송\"]\nkeywords: [\"세포막과 물질 이동\",\"세포막\",\"확산\",\"수송\"]\nsources: [\"MIT OCW: Fundamentals of Biology, 2011\"]\n---\n\n# 세포막과 물질 이동\n\n## 개요\n\n세포막은 내부와 외부를 구분하며 물질 이동에 선택성이 있다.\n\n## 핵심 설명\n\n- 막의 성질과 수송 단백질은 어떤 물질이 어떻게 이동하는지에 영향을 준다.\n- 확산과 에너지가 필요한 이동은 구분해 설명한다.\n\n## 예시와 적용\n\n가상 세포에서 성분의 농도 차이와 막 통과 조건을 함께 표시한다.\n\n## 적용 조건과 쟁점\n\n일상 필터의 비유를 모든 세포막 작용과 동일한 구조로 해석하지 않는다.\n\n## 주요 개념\n\n세포막 · 확산 · 수송\n\n## 함께 읽기\n\n[대사와 에너지 연결](./metabolism.md)\n\n## 참고 자료\n\n- [MIT OCW: Fundamentals of Biology, 2011](https://ocw.mit.edu/courses/7-01sc-fundamentals-of-biology-fall-2011/) — 세포 구성·생체분자·DNA·발현·대사·유전\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "dna-replication",
+      "title": "DNA 구조와 복제",
+      "markdown": "---\ntitle: \"DNA 구조와 복제\"\ndomain: \"natural_science\"\nconcepts: [\"DNA\",\"염기 서열\",\"복제\"]\nkeywords: [\"DNA 구조와 복제\",\"DNA\",\"염기 서열\",\"복제\"]\nsources: [\"MIT OCW: Fundamentals of Biology, 2011\",\"NHGRI: Mutation\"]\n---\n\n# DNA 구조와 복제\n\n## 개요\n\nDNA는 염기 서열로 유전 정보를 담고 복제 과정에서 사본이 만들어진다.\n\n## 핵심 설명\n\n- 염기쌍의 관계는 구조와 복제를 설명하는 데 중요하다.\n- 복제·수선 과정에도 오류와 변화가 생길 수 있다.\n\n## 예시와 적용\n\n가상 서열의 상보 관계를 표시하고 복제와 발현을 구분한다.\n\n## 적용 조건과 쟁점\n\nDNA를 읽었다는 사실만으로 생물의 모든 형질을 예측할 수 있다고 설명하지 않는다.\n\n## 주요 개념\n\nDNA · 염기 서열 · 복제\n\n## 함께 읽기\n\n[전사·번역과 유전자 발현](./gene-expression.md)\n\n## 참고 자료\n\n- [MIT OCW: Fundamentals of Biology, 2011](https://ocw.mit.edu/courses/7-01sc-fundamentals-of-biology-fall-2011/) — 세포 구성·생체분자·DNA·발현·대사·유전\n- [NHGRI: Mutation](https://www.genome.gov/genetics-glossary/Mutation) — DNA 서열 변화·생식세포와 체세포 변이\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "gene-expression",
+      "title": "전사·번역과 유전자 발현",
+      "markdown": "---\ntitle: \"전사·번역과 유전자 발현\"\ndomain: \"natural_science\"\nconcepts: [\"전사\",\"번역\",\"발현 조절\"]\nkeywords: [\"전사·번역과 유전자 발현\",\"전사\",\"번역\",\"발현 조절\"]\nsources: [\"MIT OCW: Fundamentals of Biology, 2011\"]\n---\n\n# 전사·번역과 유전자 발현\n\n## 개요\n\n유전자 발현은 유전 정보가 기능을 수행하는 산물로 연결되는 과정이다.\n\n## 핵심 설명\n\n- 전사와 번역은 서로 다른 단계이며 모든 RNA가 단백질로 번역되는 것은 아니다.\n- 발현 조절은 세포의 상태와 조건에 따라 달라진다.\n\n## 예시와 적용\n\n같은 유전 정보를 가진 세포도 발현하는 산물과 기능이 다를 수 있음을 설명한다.\n\n## 적용 조건과 쟁점\n\n유전자 하나와 형질 하나를 항상 일대일 관계로 등록하지 않는다.\n\n## 주요 개념\n\n전사 · 번역 · 발현 조절\n\n## 함께 읽기\n\n[단백질의 구조와 기능](./proteins.md)\n\n## 참고 자료\n\n- [MIT OCW: Fundamentals of Biology, 2011](https://ocw.mit.edu/courses/7-01sc-fundamentals-of-biology-fall-2011/) — 세포 구성·생체분자·DNA·발현·대사·유전\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "proteins",
+      "title": "단백질의 구조와 기능",
+      "markdown": "---\ntitle: \"단백질의 구조와 기능\"\ndomain: \"natural_science\"\nconcepts: [\"단백질\",\"아미노산\",\"입체 구조\"]\nkeywords: [\"단백질의 구조와 기능\",\"단백질\",\"아미노산\",\"입체 구조\"]\nsources: [\"MIT OCW: Fundamentals of Biology, 2011\"]\n---\n\n# 단백질의 구조와 기능\n\n## 개요\n\n단백질의 아미노산 서열과 접힌 구조는 기능과 관계된다.\n\n## 핵심 설명\n\n- 단백질은 촉매·구조·수송 등 다양한 역할을 한다.\n- 환경 변화로 구조와 작용이 달라질 수 있다.\n\n## 예시와 적용\n\n가상 단백질에서 서열·구조·작용을 별도 항목으로 설명한다.\n\n## 적용 조건과 쟁점\n\n단백질의 양만으로 실제 기능과 건강 효과를 확정하지 않는다.\n\n## 주요 개념\n\n단백질 · 아미노산 · 입체 구조\n\n## 함께 읽기\n\n[효소와 활성화 에너지](./enzymes.md)\n\n## 참고 자료\n\n- [MIT OCW: Fundamentals of Biology, 2011](https://ocw.mit.edu/courses/7-01sc-fundamentals-of-biology-fall-2011/) — 세포 구성·생체분자·DNA·발현·대사·유전\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "enzymes",
+      "title": "효소와 활성화 에너지",
+      "markdown": "---\ntitle: \"효소와 활성화 에너지\"\ndomain: \"natural_science\"\nconcepts: [\"효소\",\"촉매\",\"활성화 에너지\"]\nkeywords: [\"효소와 활성화 에너지\",\"효소\",\"촉매\",\"활성화 에너지\"]\nsources: [\"MIT OCW: Biochemical Reactions, Enzymes and ATP\"]\n---\n\n# 효소와 활성화 에너지\n\n## 개요\n\n효소는 생화학 반응의 경로와 속도에 관여하는 촉매다.\n\n## 핵심 설명\n\n- 효소는 반응의 활성화 장벽을 낮추는 경로를 제공할 수 있다.\n- 작용은 기질·환경·조절 조건과 함께 살핀다.\n\n## 예시와 적용\n\n가상 반응에서 효소가 있는 경우의 도달 속도와 평형 상태를 구분한다.\n\n## 적용 조건과 쟁점\n\n효소가 에너지를 공짜로 만들거나 불가능한 모든 반응을 가능하게 한다고 설명하지 않는다.\n\n## 주요 개념\n\n효소 · 촉매 · 활성화 에너지\n\n## 함께 읽기\n\n[반응 속도와 평형](./reaction-equilibrium.md)\n\n## 참고 자료\n\n- [MIT OCW: Biochemical Reactions, Enzymes and ATP](https://ocw.mit.edu/courses/7-01sc-fundamentals-of-biology-fall-2011/pages/biochemistry/biochemical-reactions-enzymes-and-atp/) — 효소·활성화 에너지·ATP 연결 반응\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "metabolism",
+      "title": "대사와 에너지 연결",
+      "markdown": "---\ntitle: \"대사와 에너지 연결\"\ndomain: \"natural_science\"\nconcepts: [\"대사\",\"ATP\",\"연결 반응\"]\nkeywords: [\"대사와 에너지 연결\",\"대사\",\"ATP\",\"연결 반응\"]\nsources: [\"MIT OCW: Fundamentals of Biology, 2011\",\"MIT OCW: Biochemical Reactions, Enzymes and ATP\"]\n---\n\n# 대사와 에너지 연결\n\n## 개요\n\n대사는 생물에서 일어나는 물질 변화와 에너지 관련 반응의 연결이다.\n\n## 핵심 설명\n\n- 물질을 분해하는 경로와 합성하는 경로는 조절되며 연결될 수 있다.\n- ATP 연결 반응은 에너지 전달을 설명하는 주요 사례다.\n\n## 예시와 적용\n\n가상 대사 경로에서 입력 물질·생성물·에너지 연결을 나눠 표시한다.\n\n## 적용 조건과 쟁점\n\n먹은 성분이 같은 모양으로 몸의 부품이 된다는 단순 비유에 머물지 않는다.\n\n## 주요 개념\n\n대사 · ATP · 연결 반응\n\n## 함께 읽기\n\n[세포막과 물질 이동](./membranes.md)\n\n## 참고 자료\n\n- [MIT OCW: Fundamentals of Biology, 2011](https://ocw.mit.edu/courses/7-01sc-fundamentals-of-biology-fall-2011/) — 세포 구성·생체분자·DNA·발현·대사·유전\n- [MIT OCW: Biochemical Reactions, Enzymes and ATP](https://ocw.mit.edu/courses/7-01sc-fundamentals-of-biology-fall-2011/pages/biochemistry/biochemical-reactions-enzymes-and-atp/) — 효소·활성화 에너지·ATP 연결 반응\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "cell-division",
+      "title": "세포 주기와 분열",
+      "markdown": "---\ntitle: \"세포 주기와 분열\"\ndomain: \"natural_science\"\nconcepts: [\"세포 주기\",\"DNA 복제\",\"분열\"]\nkeywords: [\"세포 주기와 분열\",\"세포 주기\",\"DNA 복제\",\"분열\"]\nsources: [\"NHGRI: Cell Cycle\"]\n---\n\n# 세포 주기와 분열\n\n## 개요\n\n세포 주기에는 성장·DNA 복제·분열 준비와 분열 과정이 포함된다.\n\n## 핵심 설명\n\n- 복제된 유전 물질을 다음 세포로 분배하는 과정이 필요하다.\n- 분열 방식과 목적은 세포와 생물의 상황에 따라 구분한다.\n\n## 예시와 적용\n\n가상 세포의 DNA 복제 시점과 실제 세포 수 증가 시점을 따로 표시한다.\n\n## 적용 조건과 쟁점\n\n모든 세포가 같은 주기로 계속 분열한다고 설명하지 않는다.\n\n## 주요 개념\n\n세포 주기 · DNA 복제 · 분열\n\n## 함께 읽기\n\n[DNA 구조와 복제](./dna-replication.md)\n\n## 참고 자료\n\n- [NHGRI: Cell Cycle](https://www.genome.gov/genetics-glossary/Cell-Cycle) — 세포 성장·DNA 복제·분열 과정\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "inheritance-variation",
+      "title": "유전과 변이",
+      "markdown": "---\ntitle: \"유전과 변이\"\ndomain: \"natural_science\"\nconcepts: [\"유전\",\"변이\",\"환경\"]\nkeywords: [\"유전과 변이\",\"유전\",\"변이\",\"환경\"]\nsources: [\"MIT OCW: Fundamentals of Biology, 2011\",\"NHGRI: Mutation\"]\n---\n\n# 유전과 변이\n\n## 개요\n\n유전은 세대 사이 정보 전달을, 변이는 서열이나 형질의 차이를 설명한다.\n\n## 핵심 설명\n\n- 생식세포와 체세포의 변화는 다음 세대 전달 여부가 다를 수 있다.\n- 형질에는 여러 유전자와 환경이 함께 관계될 수 있다.\n\n## 예시와 적용\n\n가상 가족의 형질을 설명할 때 단순 유전 모형과 환경 조건을 구분한다.\n\n## 적용 조건과 쟁점\n\n변이를 모두 질병·이상이나 반드시 유리한 변화로 해석하지 않는다.\n\n## 주요 개념\n\n유전 · 변이 · 환경\n\n## 함께 읽기\n\n[자연선택과 집단의 변화](./natural-selection.md)\n\n## 참고 자료\n\n- [MIT OCW: Fundamentals of Biology, 2011](https://ocw.mit.edu/courses/7-01sc-fundamentals-of-biology-fall-2011/) — 세포 구성·생체분자·DNA·발현·대사·유전\n- [NHGRI: Mutation](https://www.genome.gov/genetics-glossary/Mutation) — DNA 서열 변화·생식세포와 체세포 변이\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "natural-selection",
+      "title": "자연선택과 집단의 변화",
+      "markdown": "---\ntitle: \"자연선택과 집단의 변화\"\ndomain: \"natural_science\"\nconcepts: [\"자연선택\",\"집단\",\"번식 성공\"]\nkeywords: [\"자연선택과 집단의 변화\",\"자연선택\",\"집단\",\"번식 성공\"]\nsources: [\"UC Berkeley Understanding Evolution: Natural Selection\"]\n---\n\n# 자연선택과 집단의 변화\n\n## 개요\n\n자연선택은 유전되는 차이와 번식 성공 차이가 집단의 구성 변화에 연결되는 과정이다.\n\n## 핵심 설명\n\n- 진화는 자연선택 외에도 변이·이동·유전적 부동과 같은 과정과 관련된다.\n- 유리함은 환경과 번식 조건에 따라 달라질 수 있다.\n\n## 예시와 적용\n\n가상 집단에서 유전되는 특성과 번식 성공의 차이가 다음 세대 비율에 미치는 영향을 설명한다.\n\n## 적용 조건과 쟁점\n\n개체가 필요해서 의도적으로 진화하거나 진화가 정해진 완성을 향한다고 설명하지 않는다.\n\n## 주요 개념\n\n자연선택 · 집단 · 번식 성공\n\n## 함께 읽기\n\n[유전과 변이](./inheritance-variation.md)\n\n## 참고 자료\n\n- [UC Berkeley Understanding Evolution: Natural Selection](https://evolution.berkeley.edu/evolution-101/mechanisms-the-processes-of-evolution/natural-selection/) — 변이·유전·번식 성공 차이와 집단 변화\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    }
+  ]
+}

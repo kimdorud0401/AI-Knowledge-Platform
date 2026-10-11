@@ -1,0 +1,490 @@
+{
+  "researchedAt": "2026-10-11",
+  "sourceNote": "개인 금융의 일반 개념을 설명하며 상품·수익률·자산 비중을 추천하지 않는다. CFPB·SEC의 미국 법적 권리와 APR 제도는 한국 제도와 구분한다. 숫자는 가상 계산 예시이며 실제 금리·세율·보호 한도는 넣지 않았다.",
+  "sources": {
+    "toolkit": {
+      "title": "CFPB: Your Money, Your Goals Toolkit",
+      "url": "https://www.consumerfinance.gov/consumer-tools/educator-tools/your-money-your-goals/toolkit/",
+      "section": "목표·수입·지출·납부·현금흐름·부채·신용의 교육 도구"
+    },
+    "emergency": {
+      "title": "CFPB: An Essential Guide to Building an Emergency Fund",
+      "url": "https://www.consumerfinance.gov/an-essential-guide-to-building-an-emergency-fund/",
+      "section": "비상 저축의 목적·규모 판단·보관과 사용"
+    },
+    "compound": {
+      "title": "SEC Investor.gov: Compound Interest Calculator",
+      "url": "https://www.investor.gov/financial-tools-calculators/calculators/compound-interest-calculator",
+      "section": "초기 금액·납입·기간·금리·복리 횟수"
+    },
+    "apr": {
+      "title": "CFPB: Mortgage Interest Rate and APR",
+      "url": "https://www.consumerfinance.gov/ask-cfpb/what-is-the-difference-between-a-mortgage-interest-rate-and-an-apr-en-135/",
+      "section": "금리와 차입 비용 비교의 차이; 미국 제도 설명"
+    },
+    "risk": {
+      "title": "SEC Investor.gov: Investment Products",
+      "url": "https://www.investor.gov/introduction-investing/investing-basics/investment-products",
+      "section": "투자 위험·유동성·상품별 차이"
+    },
+    "diversification": {
+      "title": "SEC Investor.gov: Asset Allocation and Diversification",
+      "url": "https://www.investor.gov/introduction-investing/getting-started/asset-allocation",
+      "section": "분산·투자 기간·위험 감수"
+    },
+    "fees": {
+      "title": "SEC Investor.gov: How Fees and Expenses Affect Your Portfolio",
+      "url": "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins/updated",
+      "section": "수수료와 장기 결과의 차이"
+    }
+  },
+  "entries": [
+    {
+      "key": "money-goals",
+      "title": "금융 목표와 사용 시점",
+      "summary": "돈을 모으는 목적·필요 시점·예상 금액을 구분하면 선택 기준을 만들 수 있다.",
+      "arguments": [
+        "같은 금액이라도 곧 쓸 돈과 장기 목표의 돈은 조건이 다르다.",
+        "상황이 바뀌면 목표와 계획을 함께 다시 살핀다."
+      ],
+      "example": "이사 준비금의 필요 날짜와 예상 항목을 적어 월별 계획에 연결한다.",
+      "caution": "계획은 예측이며 미래 수입이나 가격을 보장하지 않는다.",
+      "concepts": [
+        "금융 목표",
+        "사용 시점",
+        "계획"
+      ],
+      "sources": [
+        "toolkit"
+      ],
+      "related": [
+        "cash-flow"
+      ]
+    },
+    {
+      "key": "income-record",
+      "title": "수입의 금액과 입금 시점",
+      "summary": "수입은 총액뿐 아니라 실제 쓸 수 있는 금액과 들어오는 시점이 중요하다.",
+      "arguments": [
+        "정기 수입과 불규칙한 수입을 구분한다.",
+        "공제·변동·입금 지연 조건을 기록하면 납부 계획을 세우기 쉽다."
+      ],
+      "example": "급여 명목 금액과 계좌 입금액을 구분해 월별 기록을 만든다.",
+      "caution": "미확정 성과급이나 예상 매출을 이미 받은 돈으로 계산하지 않는다.",
+      "concepts": [
+        "수입",
+        "실수령액",
+        "입금 시점"
+      ],
+      "sources": [
+        "toolkit"
+      ],
+      "related": [
+        "irregular-income"
+      ]
+    },
+    {
+      "key": "spending-record",
+      "title": "지출 기록과 분류",
+      "summary": "지출 기록은 어디에 얼마나 썼는지 확인하기 위한 자료다.",
+      "arguments": [
+        "항목별 금액과 결제일을 함께 살핀다.",
+        "고정적으로 반복되는 비용과 변동 비용을 구별할 수 있다."
+      ],
+      "example": "교통·식비·구독료를 기록해 예상과 실제 지출의 차이를 확인한다.",
+      "caution": "분류는 관리 목적에 맞추며 소비 항목만으로 개인의 책임을 단정하지 않는다.",
+      "concepts": [
+        "지출",
+        "고정 비용",
+        "변동 비용"
+      ],
+      "sources": [
+        "toolkit"
+      ],
+      "related": [
+        "bills-calendar"
+      ]
+    },
+    {
+      "key": "bills-calendar",
+      "title": "납부 일정과 반복 청구",
+      "summary": "납부 일정은 청구·납부일과 필요한 자금을 연결하는 도구다.",
+      "arguments": [
+        "자동 납부도 금액 변경과 잔액 부족을 확인해야 한다.",
+        "구독·연간 청구처럼 놓치기 쉬운 반복 비용을 별도로 표시한다."
+      ],
+      "example": "월세와 카드 대금의 납부일을 급여 입금일과 함께 달력에 적는다.",
+      "caution": "자동 납부 등록이 모든 청구가 정확하다는 뜻은 아니다.",
+      "concepts": [
+        "납부일",
+        "반복 청구",
+        "자동 납부"
+      ],
+      "sources": [
+        "toolkit"
+      ],
+      "related": [
+        "cash-flow"
+      ]
+    },
+    {
+      "key": "cash-flow",
+      "title": "월 예산과 현금흐름",
+      "summary": "월 합계가 맞더라도 입금과 지출 시점이 어긋나면 중간에 자금이 부족할 수 있다.",
+      "arguments": [
+        "예산은 계획이고 현금흐름은 기간별 들어오고 나가는 돈의 흐름이다.",
+        "주별·일정별 잔액을 함께 보면 시점 문제를 확인할 수 있다."
+      ],
+      "example": "월 총수입이 충분해도 급여 전 납부일에 필요한 금액을 별도로 확인한다.",
+      "caution": "대출 가능액을 자신의 실제 소득이나 저축으로 합산하지 않는다.",
+      "concepts": [
+        "예산",
+        "현금흐름",
+        "잔액"
+      ],
+      "sources": [
+        "toolkit"
+      ],
+      "related": [
+        "income-record",
+        "bills-calendar"
+      ]
+    },
+    {
+      "key": "irregular-income",
+      "title": "불규칙한 수입과 지출 준비",
+      "summary": "변동 수입을 관리할 때는 평균뿐 아니라 적게 들어오는 기간도 살핀다.",
+      "arguments": [
+        "미확정 수입과 이미 받은 수입을 구분한다.",
+        "반복 비용과 비정기 비용의 납부 조건을 함께 정리한다."
+      ],
+      "example": "프로젝트 대금이 늦어질 때 필요한 고정 지출을 별도로 표시한다.",
+      "caution": "과거 최고 수입이 앞으로 반복될 것이라고 가정하지 않는다.",
+      "concepts": [
+        "변동 수입",
+        "비정기 지출",
+        "자금 계획"
+      ],
+      "sources": [
+        "toolkit"
+      ],
+      "related": [
+        "emergency-fund"
+      ]
+    },
+    {
+      "key": "emergency-fund",
+      "title": "비상 자금의 목적",
+      "summary": "비상 자금은 예상하지 못한 지출이나 수입 중단에 대응하기 위한 저축이다.",
+      "arguments": [
+        "필요 규모는 생활비·수입 안정성·가족 상황 등 조건에 따라 다르다.",
+        "빨리 쓸 수 있는지와 보관 위험·비용을 함께 확인한다."
+      ],
+      "example": "기기 고장으로 생길 비용과 수입 공백을 고려해 별도 저축 목표를 세운다.",
+      "caution": "특정 개월 수나 금액을 모든 사람의 정답으로 제시하지 않는다.",
+      "concepts": [
+        "비상 자금",
+        "유동성",
+        "수입 중단"
+      ],
+      "sources": [
+        "emergency"
+      ],
+      "related": [
+        "savings-plan"
+      ]
+    },
+    {
+      "key": "savings-plan",
+      "title": "저축 계획과 진행 점검",
+      "summary": "저축 계획은 목표에 도달할 금액과 납입 일정, 진행 확인을 연결한다.",
+      "arguments": [
+        "소액이어도 반복 납입과 예상 밖 지출을 함께 고려한다.",
+        "자동 이체는 편의를 주지만 계좌 잔액과 수수료를 확인해야 한다."
+      ],
+      "example": "필요한 금액을 남은 기간에 나눠 보되 수입 변동에 따라 계획을 조정한다.",
+      "caution": "계획된 저축을 실제 잔액으로 표시하지 않는다.",
+      "concepts": [
+        "저축",
+        "납입 일정",
+        "진행 점검"
+      ],
+      "sources": [
+        "toolkit",
+        "emergency"
+      ],
+      "related": [
+        "money-goals"
+      ]
+    },
+    {
+      "key": "account-conditions",
+      "title": "계좌와 상품 조건 읽기",
+      "summary": "계좌나 금융상품의 명칭보다 비용·인출 조건·보호 범위를 읽는 것이 중요하다.",
+      "arguments": [
+        "최소 잔액·출금 제한·수수료 조건을 비교한다.",
+        "관할 지역과 상품 유형에 따라 보호와 권리가 다를 수 있다."
+      ],
+      "example": "새 계좌를 만들기 전 유지 비용과 돈을 꺼내는 조건을 적는다.",
+      "caution": "미국의 계좌 권리나 한국의 현재 보호 한도를 확인 없이 옮기지 않는다.",
+      "concepts": [
+        "계좌 조건",
+        "출금",
+        "상품 안내"
+      ],
+      "sources": [
+        "toolkit"
+      ],
+      "related": [
+        "fees-costs"
+      ]
+    },
+    {
+      "key": "simple-compound",
+      "title": "단리와 복리의 차이",
+      "summary": "단리는 원금에 대한 이자이고 복리는 발생한 이자도 다음 계산의 바탕에 포함하는 방식이다.",
+      "arguments": [
+        "계산에는 금리뿐 아니라 기간과 이자 반영 주기가 필요하다.",
+        "세금·수수료·추가 납입은 실제 결과를 바꾼다."
+      ],
+      "example": "가상으로 100에 연 10%를 두 번 적용하면 단리는 120, 연 복리는 121이다.",
+      "caution": "예시 금리는 실제 상품 수익률이나 추천을 뜻하지 않으며 변동 수익을 고정 금리처럼 계산하지 않는다.",
+      "concepts": [
+        "단리",
+        "복리",
+        "원금"
+      ],
+      "sources": [
+        "compound"
+      ],
+      "related": [
+        "interest-period"
+      ]
+    },
+    {
+      "key": "interest-period",
+      "title": "금리의 기간과 계산 조건",
+      "summary": "금리를 비교할 때는 연·월 기준과 이자 계산 방식이 같은지 확인해야 한다.",
+      "arguments": [
+        "같은 숫자라도 기간이 다르면 비용이나 수익 의미가 다르다.",
+        "복리 횟수와 납입 시점도 결과에 영향을 줄 수 있다."
+      ],
+      "example": "월 단위 금리와 연 금리의 숫자만 나란히 두지 않고 계산 조건을 확인한다.",
+      "caution": "단순히 월 금리에 12를 곱한 값이 모든 실제 연 비용과 같다고 단정하지 않는다.",
+      "concepts": [
+        "금리",
+        "계산 기간",
+        "복리 주기"
+      ],
+      "sources": [
+        "compound",
+        "apr"
+      ],
+      "related": [
+        "simple-compound"
+      ]
+    },
+    {
+      "key": "loan-total-cost",
+      "title": "대출 금리와 총비용",
+      "summary": "차입 비용은 표시 금리 외에 수수료·상환 조건 등도 포함해 확인해야 한다.",
+      "arguments": [
+        "월 납입액이 작아도 기간이 길면 총 부담이 커질 수 있다.",
+        "미국 APR은 비용 비교 지표이며 한국 계약에는 해당 안내 기준을 확인한다."
+      ],
+      "example": "두 대출의 월 납입뿐 아니라 기간·총 납입·추가 비용을 적어 비교한다.",
+      "caution": "APR의 포함 비용이나 계산 규칙을 모든 국가·상품에 동일하게 적용하지 않는다.",
+      "concepts": [
+        "차입 비용",
+        "표시 금리",
+        "총 납입"
+      ],
+      "sources": [
+        "apr",
+        "toolkit"
+      ],
+      "related": [
+        "repayment"
+      ]
+    },
+    {
+      "key": "repayment",
+      "title": "원금·이자와 상환 일정",
+      "summary": "상환액은 원금 감소와 이자·비용 지급이 어떻게 나뉘는지 확인해야 한다.",
+      "arguments": [
+        "상환 방식과 기간에 따라 월 납입과 잔액 경로가 달라진다.",
+        "중도 상환·연체 조건은 실제 계약에서 확인한다."
+      ],
+      "example": "상환표에서 이번 납입 중 원금과 이자가 차지하는 부분을 따로 읽는다.",
+      "caution": "일부 납입을 했다는 사실만으로 전체 채무가 줄었다고 추정하지 않는다.",
+      "concepts": [
+        "상환",
+        "원금 잔액",
+        "이자"
+      ],
+      "sources": [
+        "toolkit",
+        "apr"
+      ],
+      "related": [
+        "loan-total-cost"
+      ]
+    },
+    {
+      "key": "debt-list",
+      "title": "부채 목록과 확인 항목",
+      "summary": "부채는 채권자·잔액·비용·납부일·연체 상태를 함께 정리할 수 있다.",
+      "arguments": [
+        "누락된 청구나 서로 다른 조건을 먼저 확인한다.",
+        "상환 대안을 비교하기 전에 실제 계약과 잔액을 파악한다."
+      ],
+      "example": "카드와 대출의 잔액·최소 납입·납부일을 한 목록에 기록한다.",
+      "caution": "특정 상환 순서를 모든 상황의 최선으로 정하지 않으며 분쟁 채무는 별도 확인한다.",
+      "concepts": [
+        "부채 목록",
+        "납부 조건",
+        "잔액"
+      ],
+      "sources": [
+        "toolkit"
+      ],
+      "related": [
+        "repayment"
+      ]
+    },
+    {
+      "key": "credit-record",
+      "title": "신용 정보와 오류 확인",
+      "summary": "신용 정보는 차입과 상환 관련 기록을 반영하며 기관별 제도와 산정 방식이 다르다.",
+      "arguments": [
+        "본인의 기록에 잘못된 항목이나 모르는 거래가 있는지 확인할 수 있다.",
+        "오류 정정은 해당 기관의 공식 절차를 따른다."
+      ],
+      "example": "모르는 계정이 기록에 있으면 일자와 근거를 확보해 조회 기관에 문의한다.",
+      "caution": "미국의 신용 보고서·점수 규칙을 한국 점수 변화 공식으로 소개하지 않는다.",
+      "concepts": [
+        "신용 정보",
+        "기록 오류",
+        "정정"
+      ],
+      "sources": [
+        "toolkit"
+      ],
+      "related": [
+        "financial-records"
+      ]
+    },
+    {
+      "key": "fees-costs",
+      "title": "수수료와 반복 비용",
+      "summary": "작은 비용도 반복되면 장기 결과에 영향을 줄 수 있다.",
+      "arguments": [
+        "거래 시 비용과 보유·관리 기간의 비용을 구분한다.",
+        "수익률을 비교할 때 비용을 반영했는지 확인한다."
+      ],
+      "example": "가상 상품의 가입비와 연 관리비를 각각 적고 실제 남는 금액을 계산한다.",
+      "caution": "낮은 수수료 하나만으로 상품의 위험이나 적합성을 판단하지 않는다.",
+      "concepts": [
+        "수수료",
+        "반복 비용",
+        "비용 반영"
+      ],
+      "sources": [
+        "fees",
+        "toolkit"
+      ],
+      "related": [
+        "account-conditions"
+      ]
+    },
+    {
+      "key": "risk-liquidity",
+      "title": "위험·수익·유동성",
+      "summary": "금융 선택에는 손실 가능성·예상 결과·필요할 때 돈을 꺼낼 수 있는지가 함께 중요하다.",
+      "arguments": [
+        "예상 수익은 확정 수익과 다르다.",
+        "매도 가능하더라도 가격 하락이나 비용이 생길 수 있다."
+      ],
+      "example": "곧 필요한 생활비와 장기적으로 보유할 수 있는 돈의 조건을 구분한다.",
+      "caution": "높은 과거 수익이나 기관 명칭만으로 원금 보장을 추정하지 않는다.",
+      "concepts": [
+        "위험",
+        "예상 수익",
+        "유동성"
+      ],
+      "sources": [
+        "risk"
+      ],
+      "related": [
+        "diversification"
+      ]
+    },
+    {
+      "key": "diversification",
+      "title": "분산의 의미와 한계",
+      "summary": "분산은 서로 다른 위험 특성을 가진 대상에 나눠 집중 위험을 줄이려는 방법이다.",
+      "arguments": [
+        "대상 개수가 많아도 같은 위험에 노출될 수 있다.",
+        "분산은 모든 손실을 막거나 수익을 보장하지 않는다."
+      ],
+      "example": "같은 산업의 여러 상품에 나누는 것과 위험 특성이 다른 대상에 나누는 것을 구분한다.",
+      "caution": "개인 상황에 맞는 비중을 이 안내에서 임의로 추천하지 않는다.",
+      "concepts": [
+        "분산",
+        "집중 위험",
+        "위험 특성"
+      ],
+      "sources": [
+        "diversification"
+      ],
+      "related": [
+        "risk-liquidity"
+      ]
+    },
+    {
+      "key": "money-fraud",
+      "title": "금융 사칭과 비정상 요청",
+      "summary": "금융 거래에서 비밀·긴급 결제·계정 정보 제공 요구는 독립 확인 대상이다.",
+      "arguments": [
+        "보호나 환급을 빌미로 추가 송금을 요구할 수 있다.",
+        "정상 기관의 공식 연락 경로에서 요청을 확인한다."
+      ],
+      "example": "대출 승인 수수료를 낯선 개인 계좌로 먼저 보내라는 요청을 재확인한다.",
+      "caution": "기관 로고나 수익 후기만으로 거래 상대를 신뢰하지 않는다.",
+      "concepts": [
+        "금융 사칭",
+        "송금 요청",
+        "거래 확인"
+      ],
+      "sources": [
+        "toolkit"
+      ],
+      "related": [
+        "financial-records"
+      ]
+    },
+    {
+      "key": "financial-records",
+      "title": "계약·명세·거래 증빙",
+      "summary": "계약 조건과 실제 거래 기록은 비용·오류·분쟁을 확인하는 자료다.",
+      "arguments": [
+        "거래 시각·금액·상대·조건이 보이도록 필요한 증빙을 보존한다.",
+        "개인 금융 기록은 공개 참고 위키와 분리해 접근을 관리한다."
+      ],
+      "example": "가상 거래 설명에는 샘플을 쓰고 실제 계좌번호는 공개 문서에 넣지 않는다.",
+      "caution": "이 안내만으로 개인별 법정 보존 기간이나 분쟁 결과를 확정하지 않는다.",
+      "concepts": [
+        "거래 증빙",
+        "명세서",
+        "접근 관리"
+      ],
+      "sources": [
+        "toolkit"
+      ],
+      "related": [
+        "credit-record",
+        "money-fraud"
+      ]
+    }
+  ]
+}

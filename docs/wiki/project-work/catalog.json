@@ -1,0 +1,477 @@
+{
+  "researchedAt": "2026-10-11",
+  "sourceNote": "NASA의 시스템 공학 원칙을 소규모 업무에 맞춘 편집 예시로 설명한다. NASA 공식 절차 준수·인증이나 특정 관리 기법의 효과 보장을 의미하지 않는다. 표·양식·그림은 복제하지 않는다.",
+  "sources": {
+    "design": {
+      "title": "NASA: SEH 4.0 System Design Processes",
+      "url": "https://www.nasa.gov/reference/4-0-system-design-processes/",
+      "section": "이해관계자 기대·기술 요구사항·논리 분해·설계 대안"
+    },
+    "realization": {
+      "title": "NASA: SEH 5.0 Product Realization",
+      "url": "https://www.nasa.gov/reference/5-0-product-realization/",
+      "section": "구현·통합·요구사항 검증·사용 목적 검증·인계"
+    },
+    "management": {
+      "title": "NASA: SEH 6.0 Crosscutting Technical Management",
+      "url": "https://www.nasa.gov/reference/6-0-crosscutting-technical-management/",
+      "section": "6.1–6.7 계획·요구사항·인터페이스·위험·형상·정보·평가"
+    },
+    "decision": {
+      "title": "NASA: SEH 6.8 Decision Analysis",
+      "url": "https://www.nasa.gov/reference/6-0-crosscutting-technical-management/#h-6-8-decision-analysis",
+      "section": "6.8 의사결정의 기준·대안·불확실성·결정 기록"
+    },
+    "appendix": {
+      "title": "NASA: Systems Engineering Handbook Appendix",
+      "url": "https://www.nasa.gov/reference/system-engineering-handbook-appendix/",
+      "section": "요구사항 작성·검증표·검증 계획의 구성"
+    }
+  },
+  "entries": [
+    {
+      "key": "goals-deliverables",
+      "title": "목표와 산출물 구분",
+      "summary": "목표는 해결하려는 문제나 성과이고 산출물은 그 과정에서 제공하는 결과물이다.",
+      "arguments": [
+        "문서를 만들었다는 사실만으로 사용자 문제가 해결됐다고 할 수 없다.",
+        "목표와 산출물에 대한 확인 방법을 각각 정한다."
+      ],
+      "example": "검색 안내문 제작과 사용자가 필요한 자료를 찾는 시간을 줄이는 목표를 구분한다.",
+      "caution": "목표를 수치화할 때 측정 가능성과 부작용도 함께 살핀다.",
+      "concepts": [
+        "목표",
+        "산출물",
+        "성과"
+      ],
+      "sources": [
+        "design"
+      ],
+      "related": [
+        "stakeholders"
+      ]
+    },
+    {
+      "key": "stakeholders",
+      "title": "사용자와 이해관계자",
+      "summary": "이해관계자는 결과를 사용하거나 제약·승인·운영에 영향을 주는 사람과 조직이다.",
+      "arguments": [
+        "직접 사용자와 운영·보안·지원 담당자가 요구하는 조건이 다를 수 있다.",
+        "누구의 어떤 기대를 반영했는지 남긴다."
+      ],
+      "example": "위키 편집자와 검색 이용자, 운영 담당자의 요구를 나눠 기록한다.",
+      "caution": "목소리가 큰 한 사람의 의견을 모든 사용자의 요구로 간주하지 않는다.",
+      "concepts": [
+        "이해관계자",
+        "사용자",
+        "기대"
+      ],
+      "sources": [
+        "design"
+      ],
+      "related": [
+        "scope-boundary"
+      ]
+    },
+    {
+      "key": "scope-boundary",
+      "title": "범위와 제외 조건",
+      "summary": "작업 범위는 무엇을 제공하고 어떤 조건을 다루는지 합의하는 경계다.",
+      "arguments": [
+        "포함 항목과 제외 항목을 함께 적으면 해석 차이를 줄일 수 있다.",
+        "범위 변경은 일정·비용·검증에 미치는 영향을 확인한다."
+      ],
+      "example": "기초 위키 작성에 원문 전문 번역과 개인 상담이 포함되는지 구분한다.",
+      "caution": "제외 조건을 숨겨 실제 사용에 필요한 부분을 빠뜨리지 않는다.",
+      "concepts": [
+        "범위",
+        "제외 조건",
+        "변경"
+      ],
+      "sources": [
+        "management"
+      ],
+      "related": [
+        "change-request"
+      ]
+    },
+    {
+      "key": "clear-requirements",
+      "title": "확인 가능한 요구사항",
+      "summary": "요구사항은 필요한 동작과 제약을 명확하고 확인할 수 있게 적는 것이다.",
+      "arguments": [
+        "모호한 형용사 대신 어떤 입력·출력·조건을 확인할지 적는다.",
+        "하나의 요구사항에 서로 다른 의무를 너무 많이 묶지 않는다."
+      ],
+      "example": "빠른 검색이라는 표현을 정해진 자료셋에서 확인할 응답 조건으로 구체화한다.",
+      "caution": "측정 조건 없이 숫자만 붙인 요구사항도 검증하기 어렵다.",
+      "concepts": [
+        "요구사항",
+        "명확성",
+        "검증 가능성"
+      ],
+      "sources": [
+        "appendix"
+      ],
+      "related": [
+        "acceptance-criteria"
+      ]
+    },
+    {
+      "key": "acceptance-criteria",
+      "title": "완료 기준과 인수 조건",
+      "summary": "완료 기준은 결과를 완료로 판단하기 위해 확인할 조건이다.",
+      "arguments": [
+        "작성자의 작업 종료와 인수자의 조건 충족은 구분할 수 있다.",
+        "검증 결과와 남은 제한을 함께 제시한다."
+      ],
+      "example": "자료팩 완료 조건에 편수·출처·검색·기존 자료 보존을 포함한다.",
+      "caution": "완료 선언이나 체크 표시만으로 기준 충족을 대신하지 않는다.",
+      "concepts": [
+        "완료 기준",
+        "인수 조건",
+        "검증 결과"
+      ],
+      "sources": [
+        "realization",
+        "appendix"
+      ],
+      "related": [
+        "verification-validation"
+      ]
+    },
+    {
+      "key": "traceability",
+      "title": "요구사항과 근거의 추적",
+      "summary": "추적성은 요구사항·설계·구현·검증 결과가 어떻게 연결되는지 찾을 수 있는 상태다.",
+      "arguments": [
+        "각 연결은 식별자를 사용해 변경 뒤에도 확인 가능하게 남긴다.",
+        "근거가 없는 요구나 검사로 확인되지 않는 요구를 발견하는 데 쓸 수 있다."
+      ],
+      "example": "출처 보존 요구를 문서 형식과 검사 결과에 연결한다.",
+      "caution": "링크가 있다는 사실과 내용이 요구를 실제로 만족한다는 사실은 다르다.",
+      "concepts": [
+        "추적성",
+        "식별자",
+        "근거"
+      ],
+      "sources": [
+        "management",
+        "appendix"
+      ],
+      "related": [
+        "verification-matrix"
+      ]
+    },
+    {
+      "key": "work-breakdown",
+      "title": "작업을 나누는 기준",
+      "summary": "큰 결과물을 작은 산출물과 활동으로 나누면 담당·일정·의존성을 확인하기 쉽다.",
+      "arguments": [
+        "분해한 작업이 전체 범위를 빠짐없이 다루는지 확인한다.",
+        "작업의 목적과 결과가 겹치지 않도록 경계를 정한다."
+      ],
+      "example": "자료 조사·집필·검수·등록·배포로 나누고 각 결과물을 적는다.",
+      "caution": "작업을 잘게 나누는 것 자체가 관리 품질을 보장하지 않는다.",
+      "concepts": [
+        "작업 분해",
+        "산출물",
+        "활동"
+      ],
+      "sources": [
+        "management"
+      ],
+      "related": [
+        "ownership"
+      ]
+    },
+    {
+      "key": "ownership",
+      "title": "담당·승인·검토 역할",
+      "summary": "실행 담당과 최종 결정 권한, 검토 역할을 구분하면 요청이 어디로 가야 하는지 분명해진다.",
+      "arguments": [
+        "역할은 이름뿐 아니라 책임 범위를 포함한다.",
+        "여러 조직이 만나는 경계에서는 합의와 변경 절차를 정한다."
+      ],
+      "example": "문서 작성자는 내용을 준비하고 분야 검수자는 적용 조건을 확인하도록 적는다.",
+      "caution": "담당 지정이 다른 사람의 접근 권한을 자동으로 부여하는 것은 아니다.",
+      "concepts": [
+        "담당자",
+        "승인 권한",
+        "검토 역할"
+      ],
+      "sources": [
+        "management"
+      ],
+      "related": [
+        "interface-agreement"
+      ]
+    },
+    {
+      "key": "dependencies",
+      "title": "작업 의존성과 선행 조건",
+      "summary": "의존성은 다음 활동을 시작하거나 완료하는 데 필요한 선행 결과를 나타낸다.",
+      "arguments": [
+        "시간 순서와 실제 작업 의존성은 구분한다.",
+        "선행 결과가 없을 때의 영향을 확인해 일정에 반영한다."
+      ],
+      "example": "배포 전에 빌드와 백업 검증이 끝나야 한다는 조건을 연결한다.",
+      "caution": "앞서 수행했다는 이유만으로 모든 작업 사이에 의존 관계를 만들지 않는다.",
+      "concepts": [
+        "선행 조건",
+        "작업 의존성",
+        "일정"
+      ],
+      "sources": [
+        "management"
+      ],
+      "related": [
+        "milestones"
+      ]
+    },
+    {
+      "key": "milestones",
+      "title": "일정과 확인 지점",
+      "summary": "확인 지점은 특정 결과나 준비 상태를 검토하는 일정상의 기준이다.",
+      "arguments": [
+        "날짜만 정하지 말고 그때 확인할 결과와 조건을 정한다.",
+        "지연이 발생하면 후속 작업과 필요한 결정을 함께 확인한다."
+      ],
+      "example": "검수일에는 초안 존재뿐 아니라 출처 누락과 오류 수정 상태를 확인한다.",
+      "caution": "예상 완료일을 확정된 결과처럼 표현하지 않는다.",
+      "concepts": [
+        "마일스톤",
+        "준비 상태",
+        "일정"
+      ],
+      "sources": [
+        "management"
+      ],
+      "related": [
+        "technical-status"
+      ]
+    },
+    {
+      "key": "risk-issue",
+      "title": "위험과 이미 발생한 문제",
+      "summary": "위험은 앞으로 발생할 수 있는 불리한 상황이며 문제는 현재 대응이 필요한 상태다.",
+      "arguments": [
+        "위험에는 발생 조건·영향·불확실성을 적는다.",
+        "이미 발생했다면 상태와 대응 과제를 따로 관리한다."
+      ],
+      "example": "출처 접근 중단 가능성을 위험으로, 현재 끊어진 링크를 문제로 기록한다.",
+      "caution": "추정 확률이나 영향 점수를 실제 측정값처럼 제시하지 않는다.",
+      "concepts": [
+        "위험",
+        "문제",
+        "불확실성"
+      ],
+      "sources": [
+        "management",
+        "appendix"
+      ],
+      "related": [
+        "risk-response"
+      ]
+    },
+    {
+      "key": "risk-response",
+      "title": "위험 대응과 재확인",
+      "summary": "위험 대응은 발생 가능성이나 영향을 줄이거나 다른 대안을 준비하는 활동이다.",
+      "arguments": [
+        "대응 담당과 재검토 조건을 남긴다.",
+        "대응 실행 뒤에도 남아 있는 위험을 확인한다."
+      ],
+      "example": "배포 실패 위험에 대비해 이전 이미지와 데이터 백업, 복구 절차를 준비한다.",
+      "caution": "대응안을 작성했다고 위험이 사라졌다고 판단하지 않는다.",
+      "concepts": [
+        "위험 대응",
+        "잔여 위험",
+        "재검토"
+      ],
+      "sources": [
+        "management"
+      ],
+      "related": [
+        "risk-issue"
+      ]
+    },
+    {
+      "key": "decision-record",
+      "title": "결정의 이유와 대안 기록",
+      "summary": "결정 기록은 선택 결과와 기준·대안·당시의 근거를 함께 보존한다.",
+      "arguments": [
+        "어떤 조건과 가정에서 선택했는지 적는다.",
+        "새 정보가 나왔을 때 다시 검토할 조건도 둘 수 있다."
+      ],
+      "example": "새 도구 대신 기존 설치 흐름을 쓰기로 한 이유와 검토한 대안을 적는다.",
+      "caution": "나중 결과를 당시 이미 알고 있던 사실처럼 결정 기록에 섞지 않는다.",
+      "concepts": [
+        "결정",
+        "대안",
+        "판단 근거"
+      ],
+      "sources": [
+        "decision"
+      ],
+      "related": [
+        "tradeoffs"
+      ]
+    },
+    {
+      "key": "tradeoffs",
+      "title": "대안 비교와 상충 조건",
+      "summary": "대안은 비용·일정·성능·운영 조건처럼 서로 다른 기준에서 비교할 수 있다.",
+      "arguments": [
+        "평가 기준과 우선순위를 먼저 정해 결과 해석을 일관되게 한다.",
+        "자료가 부족한 항목과 추정치의 민감도를 표시한다."
+      ],
+      "example": "자료 자동 수집과 직접 집필을 정확성·유지보수·소요 시간으로 비교한다.",
+      "caution": "가중 점수만으로 불확실성이나 판단 책임이 없어지지는 않는다.",
+      "concepts": [
+        "대안 비교",
+        "상충 관계",
+        "평가 기준"
+      ],
+      "sources": [
+        "decision"
+      ],
+      "related": [
+        "decision-record"
+      ]
+    },
+    {
+      "key": "change-request",
+      "title": "변경 요청과 영향 확인",
+      "summary": "변경은 요구사항·자료·구현 중 무엇을 왜 바꾸는지와 영향을 확인하는 과정이다.",
+      "arguments": [
+        "이전 기준과 새 기준의 차이를 남긴다.",
+        "연결된 문서·검사·운영 절차의 변경 필요도 함께 확인한다."
+      ],
+      "example": "자료팩 편수를 늘릴 때 목록·설치·검증 기준을 함께 갱신한다.",
+      "caution": "부분 수정으로 연결된 자료가 서로 다른 상태가 되지 않도록 확인한다.",
+      "concepts": [
+        "변경 요청",
+        "영향 범위",
+        "기준선"
+      ],
+      "sources": [
+        "management"
+      ],
+      "related": [
+        "configuration-baseline"
+      ]
+    },
+    {
+      "key": "configuration-baseline",
+      "title": "버전과 기준선 보존",
+      "summary": "기준선은 검토·합의한 상태를 식별해 이후 변경과 비교할 수 있게 하는 것이다.",
+      "arguments": [
+        "소스 버전과 배포 이미지, 운영 데이터는 서로 다른 상태를 가리킨다.",
+        "어느 조합을 검증했는지 함께 기록한다."
+      ],
+      "example": "커밋·압축 파일 해시·이미지 ID·백업 시각을 배포 기록에 남긴다.",
+      "caution": "앱의 표시 버전 하나만으로 실제 배포 상태를 구분하지 않는다.",
+      "concepts": [
+        "기준선",
+        "버전",
+        "구성 관리"
+      ],
+      "sources": [
+        "management"
+      ],
+      "related": [
+        "change-request"
+      ]
+    },
+    {
+      "key": "interface-agreement",
+      "title": "인계 경계와 인터페이스 합의",
+      "summary": "인터페이스는 사람·조직·시스템이 자료나 결과를 주고받는 경계다.",
+      "arguments": [
+        "입력·출력 형식과 책임을 양쪽이 확인한다.",
+        "인터페이스 변경은 연결된 쪽의 사용과 검증에도 영향을 준다."
+      ],
+      "example": "집필 목록의 키와 설치 팩의 문서 키가 같은 기준을 쓰도록 정한다.",
+      "caution": "내부 구현이 정상이어도 연결 규칙이 다르면 통합이 실패할 수 있다.",
+      "concepts": [
+        "인터페이스",
+        "입출력",
+        "경계 책임"
+      ],
+      "sources": [
+        "management"
+      ],
+      "related": [
+        "ownership"
+      ]
+    },
+    {
+      "key": "verification-validation",
+      "title": "요구 충족과 사용 목적 검증",
+      "summary": "명시한 요구를 만족하는지와 사용자의 실제 목적에 맞는지는 서로 다른 확인이다.",
+      "arguments": [
+        "요구사항 검증은 지정된 조건을 기준으로 한다.",
+        "사용 목적 검증은 실제 사용 맥락과 기대를 살핀다."
+      ],
+      "example": "검색 API 응답을 확인한 뒤 사용자가 질문으로 원하는 자료를 찾는지도 살핀다.",
+      "caution": "검사 하나의 통과를 제품 전체의 유용성 보증으로 확장하지 않는다.",
+      "concepts": [
+        "요구사항 검증",
+        "사용 목적 검증",
+        "사용 맥락"
+      ],
+      "sources": [
+        "realization"
+      ],
+      "related": [
+        "acceptance-criteria"
+      ]
+    },
+    {
+      "key": "verification-matrix",
+      "title": "요구사항별 확인 방법 표",
+      "summary": "검증표는 각 요구를 어떤 방법과 결과로 확인할지 연결하는 간단한 도구다.",
+      "arguments": [
+        "시험·검토·분석·시연은 확인 목적에 맞게 선택한다.",
+        "실패·미실행·제한된 확인을 통과와 구분한다."
+      ],
+      "example": "출처 링크·편수·권한·중복 설치를 각각 검사 항목과 결과로 기록한다.",
+      "caution": "검증표의 빈 칸을 묵시적인 통과로 해석하지 않는다.",
+      "concepts": [
+        "검증표",
+        "확인 방법",
+        "검사 상태"
+      ],
+      "sources": [
+        "appendix"
+      ],
+      "related": [
+        "traceability"
+      ]
+    },
+    {
+      "key": "technical-status",
+      "title": "진행 상태와 남은 불확실성",
+      "summary": "진행 보고는 수행한 활동보다 확인된 결과와 남은 조건을 중심으로 작성할 수 있다.",
+      "arguments": [
+        "완료·진행 중·실패·보류 상태의 의미를 정한다.",
+        "추가 확인이 무엇을 해결할지 구체적으로 적는다."
+      ],
+      "example": "초안 작성 완료와 운영 검색 확인 전이라는 상태를 구분해 공유한다.",
+      "caution": "작업 개수나 시간 비율을 근거 없이 전체 완료율로 환산하지 않는다.",
+      "concepts": [
+        "진행 상태",
+        "미확인 조건",
+        "결과 보고"
+      ],
+      "sources": [
+        "management"
+      ],
+      "related": [
+        "milestones",
+        "verification-matrix"
+      ]
+    }
+  ]
+}

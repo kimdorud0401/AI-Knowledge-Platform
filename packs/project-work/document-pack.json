@@ -1,0 +1,110 @@
+{
+  "format": "document-pack@1",
+  "name": "업무·프로젝트 운영 Wiki (20편)",
+  "mode": "import",
+  "collection_id": "col_project_work",
+  "category_id": "cat_project_work",
+  "security_label": "public",
+  "documents": [
+    {
+      "key": "goals-deliverables",
+      "title": "목표와 산출물 구분",
+      "markdown": "---\ntitle: \"목표와 산출물 구분\"\ndomain: \"project_work\"\nconcepts: [\"목표\",\"산출물\",\"성과\"]\nkeywords: [\"목표와 산출물 구분\",\"목표\",\"산출물\",\"성과\"]\nsources: [\"NASA: SEH 4.0 System Design Processes\"]\n---\n\n# 목표와 산출물 구분\n\n## 개요\n\n목표는 해결하려는 문제나 성과이고 산출물은 그 과정에서 제공하는 결과물이다.\n\n## 핵심 설명\n\n- 문서를 만들었다는 사실만으로 사용자 문제가 해결됐다고 할 수 없다.\n- 목표와 산출물에 대한 확인 방법을 각각 정한다.\n\n## 예시와 적용\n\n검색 안내문 제작과 사용자가 필요한 자료를 찾는 시간을 줄이는 목표를 구분한다.\n\n## 적용 조건과 쟁점\n\n목표를 수치화할 때 측정 가능성과 부작용도 함께 살핀다.\n\n## 주요 개념\n\n목표 · 산출물 · 성과\n\n## 함께 읽기\n\n[사용자와 이해관계자](./stakeholders.md)\n\n## 참고 자료\n\n- [NASA: SEH 4.0 System Design Processes](https://www.nasa.gov/reference/4-0-system-design-processes/) — 이해관계자 기대·기술 요구사항·논리 분해·설계 대안\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "stakeholders",
+      "title": "사용자와 이해관계자",
+      "markdown": "---\ntitle: \"사용자와 이해관계자\"\ndomain: \"project_work\"\nconcepts: [\"이해관계자\",\"사용자\",\"기대\"]\nkeywords: [\"사용자와 이해관계자\",\"이해관계자\",\"사용자\",\"기대\"]\nsources: [\"NASA: SEH 4.0 System Design Processes\"]\n---\n\n# 사용자와 이해관계자\n\n## 개요\n\n이해관계자는 결과를 사용하거나 제약·승인·운영에 영향을 주는 사람과 조직이다.\n\n## 핵심 설명\n\n- 직접 사용자와 운영·보안·지원 담당자가 요구하는 조건이 다를 수 있다.\n- 누구의 어떤 기대를 반영했는지 남긴다.\n\n## 예시와 적용\n\n위키 편집자와 검색 이용자, 운영 담당자의 요구를 나눠 기록한다.\n\n## 적용 조건과 쟁점\n\n목소리가 큰 한 사람의 의견을 모든 사용자의 요구로 간주하지 않는다.\n\n## 주요 개념\n\n이해관계자 · 사용자 · 기대\n\n## 함께 읽기\n\n[범위와 제외 조건](./scope-boundary.md)\n\n## 참고 자료\n\n- [NASA: SEH 4.0 System Design Processes](https://www.nasa.gov/reference/4-0-system-design-processes/) — 이해관계자 기대·기술 요구사항·논리 분해·설계 대안\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "scope-boundary",
+      "title": "범위와 제외 조건",
+      "markdown": "---\ntitle: \"범위와 제외 조건\"\ndomain: \"project_work\"\nconcepts: [\"범위\",\"제외 조건\",\"변경\"]\nkeywords: [\"범위와 제외 조건\",\"범위\",\"제외 조건\",\"변경\"]\nsources: [\"NASA: SEH 6.0 Crosscutting Technical Management\"]\n---\n\n# 범위와 제외 조건\n\n## 개요\n\n작업 범위는 무엇을 제공하고 어떤 조건을 다루는지 합의하는 경계다.\n\n## 핵심 설명\n\n- 포함 항목과 제외 항목을 함께 적으면 해석 차이를 줄일 수 있다.\n- 범위 변경은 일정·비용·검증에 미치는 영향을 확인한다.\n\n## 예시와 적용\n\n기초 위키 작성에 원문 전문 번역과 개인 상담이 포함되는지 구분한다.\n\n## 적용 조건과 쟁점\n\n제외 조건을 숨겨 실제 사용에 필요한 부분을 빠뜨리지 않는다.\n\n## 주요 개념\n\n범위 · 제외 조건 · 변경\n\n## 함께 읽기\n\n[변경 요청과 영향 확인](./change-request.md)\n\n## 참고 자료\n\n- [NASA: SEH 6.0 Crosscutting Technical Management](https://www.nasa.gov/reference/6-0-crosscutting-technical-management/) — 6.1–6.7 계획·요구사항·인터페이스·위험·형상·정보·평가\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "clear-requirements",
+      "title": "확인 가능한 요구사항",
+      "markdown": "---\ntitle: \"확인 가능한 요구사항\"\ndomain: \"project_work\"\nconcepts: [\"요구사항\",\"명확성\",\"검증 가능성\"]\nkeywords: [\"확인 가능한 요구사항\",\"요구사항\",\"명확성\",\"검증 가능성\"]\nsources: [\"NASA: Systems Engineering Handbook Appendix\"]\n---\n\n# 확인 가능한 요구사항\n\n## 개요\n\n요구사항은 필요한 동작과 제약을 명확하고 확인할 수 있게 적는 것이다.\n\n## 핵심 설명\n\n- 모호한 형용사 대신 어떤 입력·출력·조건을 확인할지 적는다.\n- 하나의 요구사항에 서로 다른 의무를 너무 많이 묶지 않는다.\n\n## 예시와 적용\n\n빠른 검색이라는 표현을 정해진 자료셋에서 확인할 응답 조건으로 구체화한다.\n\n## 적용 조건과 쟁점\n\n측정 조건 없이 숫자만 붙인 요구사항도 검증하기 어렵다.\n\n## 주요 개념\n\n요구사항 · 명확성 · 검증 가능성\n\n## 함께 읽기\n\n[완료 기준과 인수 조건](./acceptance-criteria.md)\n\n## 참고 자료\n\n- [NASA: Systems Engineering Handbook Appendix](https://www.nasa.gov/reference/system-engineering-handbook-appendix/) — 요구사항 작성·검증표·검증 계획의 구성\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "acceptance-criteria",
+      "title": "완료 기준과 인수 조건",
+      "markdown": "---\ntitle: \"완료 기준과 인수 조건\"\ndomain: \"project_work\"\nconcepts: [\"완료 기준\",\"인수 조건\",\"검증 결과\"]\nkeywords: [\"완료 기준과 인수 조건\",\"완료 기준\",\"인수 조건\",\"검증 결과\"]\nsources: [\"NASA: SEH 5.0 Product Realization\",\"NASA: Systems Engineering Handbook Appendix\"]\n---\n\n# 완료 기준과 인수 조건\n\n## 개요\n\n완료 기준은 결과를 완료로 판단하기 위해 확인할 조건이다.\n\n## 핵심 설명\n\n- 작성자의 작업 종료와 인수자의 조건 충족은 구분할 수 있다.\n- 검증 결과와 남은 제한을 함께 제시한다.\n\n## 예시와 적용\n\n자료팩 완료 조건에 편수·출처·검색·기존 자료 보존을 포함한다.\n\n## 적용 조건과 쟁점\n\n완료 선언이나 체크 표시만으로 기준 충족을 대신하지 않는다.\n\n## 주요 개념\n\n완료 기준 · 인수 조건 · 검증 결과\n\n## 함께 읽기\n\n[요구 충족과 사용 목적 검증](./verification-validation.md)\n\n## 참고 자료\n\n- [NASA: SEH 5.0 Product Realization](https://www.nasa.gov/reference/5-0-product-realization/) — 구현·통합·요구사항 검증·사용 목적 검증·인계\n- [NASA: Systems Engineering Handbook Appendix](https://www.nasa.gov/reference/system-engineering-handbook-appendix/) — 요구사항 작성·검증표·검증 계획의 구성\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "traceability",
+      "title": "요구사항과 근거의 추적",
+      "markdown": "---\ntitle: \"요구사항과 근거의 추적\"\ndomain: \"project_work\"\nconcepts: [\"추적성\",\"식별자\",\"근거\"]\nkeywords: [\"요구사항과 근거의 추적\",\"추적성\",\"식별자\",\"근거\"]\nsources: [\"NASA: SEH 6.0 Crosscutting Technical Management\",\"NASA: Systems Engineering Handbook Appendix\"]\n---\n\n# 요구사항과 근거의 추적\n\n## 개요\n\n추적성은 요구사항·설계·구현·검증 결과가 어떻게 연결되는지 찾을 수 있는 상태다.\n\n## 핵심 설명\n\n- 각 연결은 식별자를 사용해 변경 뒤에도 확인 가능하게 남긴다.\n- 근거가 없는 요구나 검사로 확인되지 않는 요구를 발견하는 데 쓸 수 있다.\n\n## 예시와 적용\n\n출처 보존 요구를 문서 형식과 검사 결과에 연결한다.\n\n## 적용 조건과 쟁점\n\n링크가 있다는 사실과 내용이 요구를 실제로 만족한다는 사실은 다르다.\n\n## 주요 개념\n\n추적성 · 식별자 · 근거\n\n## 함께 읽기\n\n[요구사항별 확인 방법 표](./verification-matrix.md)\n\n## 참고 자료\n\n- [NASA: SEH 6.0 Crosscutting Technical Management](https://www.nasa.gov/reference/6-0-crosscutting-technical-management/) — 6.1–6.7 계획·요구사항·인터페이스·위험·형상·정보·평가\n- [NASA: Systems Engineering Handbook Appendix](https://www.nasa.gov/reference/system-engineering-handbook-appendix/) — 요구사항 작성·검증표·검증 계획의 구성\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "work-breakdown",
+      "title": "작업을 나누는 기준",
+      "markdown": "---\ntitle: \"작업을 나누는 기준\"\ndomain: \"project_work\"\nconcepts: [\"작업 분해\",\"산출물\",\"활동\"]\nkeywords: [\"작업을 나누는 기준\",\"작업 분해\",\"산출물\",\"활동\"]\nsources: [\"NASA: SEH 6.0 Crosscutting Technical Management\"]\n---\n\n# 작업을 나누는 기준\n\n## 개요\n\n큰 결과물을 작은 산출물과 활동으로 나누면 담당·일정·의존성을 확인하기 쉽다.\n\n## 핵심 설명\n\n- 분해한 작업이 전체 범위를 빠짐없이 다루는지 확인한다.\n- 작업의 목적과 결과가 겹치지 않도록 경계를 정한다.\n\n## 예시와 적용\n\n자료 조사·집필·검수·등록·배포로 나누고 각 결과물을 적는다.\n\n## 적용 조건과 쟁점\n\n작업을 잘게 나누는 것 자체가 관리 품질을 보장하지 않는다.\n\n## 주요 개념\n\n작업 분해 · 산출물 · 활동\n\n## 함께 읽기\n\n[담당·승인·검토 역할](./ownership.md)\n\n## 참고 자료\n\n- [NASA: SEH 6.0 Crosscutting Technical Management](https://www.nasa.gov/reference/6-0-crosscutting-technical-management/) — 6.1–6.7 계획·요구사항·인터페이스·위험·형상·정보·평가\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "ownership",
+      "title": "담당·승인·검토 역할",
+      "markdown": "---\ntitle: \"담당·승인·검토 역할\"\ndomain: \"project_work\"\nconcepts: [\"담당자\",\"승인 권한\",\"검토 역할\"]\nkeywords: [\"담당·승인·검토 역할\",\"담당자\",\"승인 권한\",\"검토 역할\"]\nsources: [\"NASA: SEH 6.0 Crosscutting Technical Management\"]\n---\n\n# 담당·승인·검토 역할\n\n## 개요\n\n실행 담당과 최종 결정 권한, 검토 역할을 구분하면 요청이 어디로 가야 하는지 분명해진다.\n\n## 핵심 설명\n\n- 역할은 이름뿐 아니라 책임 범위를 포함한다.\n- 여러 조직이 만나는 경계에서는 합의와 변경 절차를 정한다.\n\n## 예시와 적용\n\n문서 작성자는 내용을 준비하고 분야 검수자는 적용 조건을 확인하도록 적는다.\n\n## 적용 조건과 쟁점\n\n담당 지정이 다른 사람의 접근 권한을 자동으로 부여하는 것은 아니다.\n\n## 주요 개념\n\n담당자 · 승인 권한 · 검토 역할\n\n## 함께 읽기\n\n[인계 경계와 인터페이스 합의](./interface-agreement.md)\n\n## 참고 자료\n\n- [NASA: SEH 6.0 Crosscutting Technical Management](https://www.nasa.gov/reference/6-0-crosscutting-technical-management/) — 6.1–6.7 계획·요구사항·인터페이스·위험·형상·정보·평가\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "dependencies",
+      "title": "작업 의존성과 선행 조건",
+      "markdown": "---\ntitle: \"작업 의존성과 선행 조건\"\ndomain: \"project_work\"\nconcepts: [\"선행 조건\",\"작업 의존성\",\"일정\"]\nkeywords: [\"작업 의존성과 선행 조건\",\"선행 조건\",\"작업 의존성\",\"일정\"]\nsources: [\"NASA: SEH 6.0 Crosscutting Technical Management\"]\n---\n\n# 작업 의존성과 선행 조건\n\n## 개요\n\n의존성은 다음 활동을 시작하거나 완료하는 데 필요한 선행 결과를 나타낸다.\n\n## 핵심 설명\n\n- 시간 순서와 실제 작업 의존성은 구분한다.\n- 선행 결과가 없을 때의 영향을 확인해 일정에 반영한다.\n\n## 예시와 적용\n\n배포 전에 빌드와 백업 검증이 끝나야 한다는 조건을 연결한다.\n\n## 적용 조건과 쟁점\n\n앞서 수행했다는 이유만으로 모든 작업 사이에 의존 관계를 만들지 않는다.\n\n## 주요 개념\n\n선행 조건 · 작업 의존성 · 일정\n\n## 함께 읽기\n\n[일정과 확인 지점](./milestones.md)\n\n## 참고 자료\n\n- [NASA: SEH 6.0 Crosscutting Technical Management](https://www.nasa.gov/reference/6-0-crosscutting-technical-management/) — 6.1–6.7 계획·요구사항·인터페이스·위험·형상·정보·평가\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "milestones",
+      "title": "일정과 확인 지점",
+      "markdown": "---\ntitle: \"일정과 확인 지점\"\ndomain: \"project_work\"\nconcepts: [\"마일스톤\",\"준비 상태\",\"일정\"]\nkeywords: [\"일정과 확인 지점\",\"마일스톤\",\"준비 상태\",\"일정\"]\nsources: [\"NASA: SEH 6.0 Crosscutting Technical Management\"]\n---\n\n# 일정과 확인 지점\n\n## 개요\n\n확인 지점은 특정 결과나 준비 상태를 검토하는 일정상의 기준이다.\n\n## 핵심 설명\n\n- 날짜만 정하지 말고 그때 확인할 결과와 조건을 정한다.\n- 지연이 발생하면 후속 작업과 필요한 결정을 함께 확인한다.\n\n## 예시와 적용\n\n검수일에는 초안 존재뿐 아니라 출처 누락과 오류 수정 상태를 확인한다.\n\n## 적용 조건과 쟁점\n\n예상 완료일을 확정된 결과처럼 표현하지 않는다.\n\n## 주요 개념\n\n마일스톤 · 준비 상태 · 일정\n\n## 함께 읽기\n\n[진행 상태와 남은 불확실성](./technical-status.md)\n\n## 참고 자료\n\n- [NASA: SEH 6.0 Crosscutting Technical Management](https://www.nasa.gov/reference/6-0-crosscutting-technical-management/) — 6.1–6.7 계획·요구사항·인터페이스·위험·형상·정보·평가\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "risk-issue",
+      "title": "위험과 이미 발생한 문제",
+      "markdown": "---\ntitle: \"위험과 이미 발생한 문제\"\ndomain: \"project_work\"\nconcepts: [\"위험\",\"문제\",\"불확실성\"]\nkeywords: [\"위험과 이미 발생한 문제\",\"위험\",\"문제\",\"불확실성\"]\nsources: [\"NASA: SEH 6.0 Crosscutting Technical Management\",\"NASA: Systems Engineering Handbook Appendix\"]\n---\n\n# 위험과 이미 발생한 문제\n\n## 개요\n\n위험은 앞으로 발생할 수 있는 불리한 상황이며 문제는 현재 대응이 필요한 상태다.\n\n## 핵심 설명\n\n- 위험에는 발생 조건·영향·불확실성을 적는다.\n- 이미 발생했다면 상태와 대응 과제를 따로 관리한다.\n\n## 예시와 적용\n\n출처 접근 중단 가능성을 위험으로, 현재 끊어진 링크를 문제로 기록한다.\n\n## 적용 조건과 쟁점\n\n추정 확률이나 영향 점수를 실제 측정값처럼 제시하지 않는다.\n\n## 주요 개념\n\n위험 · 문제 · 불확실성\n\n## 함께 읽기\n\n[위험 대응과 재확인](./risk-response.md)\n\n## 참고 자료\n\n- [NASA: SEH 6.0 Crosscutting Technical Management](https://www.nasa.gov/reference/6-0-crosscutting-technical-management/) — 6.1–6.7 계획·요구사항·인터페이스·위험·형상·정보·평가\n- [NASA: Systems Engineering Handbook Appendix](https://www.nasa.gov/reference/system-engineering-handbook-appendix/) — 요구사항 작성·검증표·검증 계획의 구성\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "risk-response",
+      "title": "위험 대응과 재확인",
+      "markdown": "---\ntitle: \"위험 대응과 재확인\"\ndomain: \"project_work\"\nconcepts: [\"위험 대응\",\"잔여 위험\",\"재검토\"]\nkeywords: [\"위험 대응과 재확인\",\"위험 대응\",\"잔여 위험\",\"재검토\"]\nsources: [\"NASA: SEH 6.0 Crosscutting Technical Management\"]\n---\n\n# 위험 대응과 재확인\n\n## 개요\n\n위험 대응은 발생 가능성이나 영향을 줄이거나 다른 대안을 준비하는 활동이다.\n\n## 핵심 설명\n\n- 대응 담당과 재검토 조건을 남긴다.\n- 대응 실행 뒤에도 남아 있는 위험을 확인한다.\n\n## 예시와 적용\n\n배포 실패 위험에 대비해 이전 이미지와 데이터 백업, 복구 절차를 준비한다.\n\n## 적용 조건과 쟁점\n\n대응안을 작성했다고 위험이 사라졌다고 판단하지 않는다.\n\n## 주요 개념\n\n위험 대응 · 잔여 위험 · 재검토\n\n## 함께 읽기\n\n[위험과 이미 발생한 문제](./risk-issue.md)\n\n## 참고 자료\n\n- [NASA: SEH 6.0 Crosscutting Technical Management](https://www.nasa.gov/reference/6-0-crosscutting-technical-management/) — 6.1–6.7 계획·요구사항·인터페이스·위험·형상·정보·평가\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "decision-record",
+      "title": "결정의 이유와 대안 기록",
+      "markdown": "---\ntitle: \"결정의 이유와 대안 기록\"\ndomain: \"project_work\"\nconcepts: [\"결정\",\"대안\",\"판단 근거\"]\nkeywords: [\"결정의 이유와 대안 기록\",\"결정\",\"대안\",\"판단 근거\"]\nsources: [\"NASA: SEH 6.8 Decision Analysis\"]\n---\n\n# 결정의 이유와 대안 기록\n\n## 개요\n\n결정 기록은 선택 결과와 기준·대안·당시의 근거를 함께 보존한다.\n\n## 핵심 설명\n\n- 어떤 조건과 가정에서 선택했는지 적는다.\n- 새 정보가 나왔을 때 다시 검토할 조건도 둘 수 있다.\n\n## 예시와 적용\n\n새 도구 대신 기존 설치 흐름을 쓰기로 한 이유와 검토한 대안을 적는다.\n\n## 적용 조건과 쟁점\n\n나중 결과를 당시 이미 알고 있던 사실처럼 결정 기록에 섞지 않는다.\n\n## 주요 개념\n\n결정 · 대안 · 판단 근거\n\n## 함께 읽기\n\n[대안 비교와 상충 조건](./tradeoffs.md)\n\n## 참고 자료\n\n- [NASA: SEH 6.8 Decision Analysis](https://www.nasa.gov/reference/6-0-crosscutting-technical-management/#h-6-8-decision-analysis) — 6.8 의사결정의 기준·대안·불확실성·결정 기록\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "tradeoffs",
+      "title": "대안 비교와 상충 조건",
+      "markdown": "---\ntitle: \"대안 비교와 상충 조건\"\ndomain: \"project_work\"\nconcepts: [\"대안 비교\",\"상충 관계\",\"평가 기준\"]\nkeywords: [\"대안 비교와 상충 조건\",\"대안 비교\",\"상충 관계\",\"평가 기준\"]\nsources: [\"NASA: SEH 6.8 Decision Analysis\"]\n---\n\n# 대안 비교와 상충 조건\n\n## 개요\n\n대안은 비용·일정·성능·운영 조건처럼 서로 다른 기준에서 비교할 수 있다.\n\n## 핵심 설명\n\n- 평가 기준과 우선순위를 먼저 정해 결과 해석을 일관되게 한다.\n- 자료가 부족한 항목과 추정치의 민감도를 표시한다.\n\n## 예시와 적용\n\n자료 자동 수집과 직접 집필을 정확성·유지보수·소요 시간으로 비교한다.\n\n## 적용 조건과 쟁점\n\n가중 점수만으로 불확실성이나 판단 책임이 없어지지는 않는다.\n\n## 주요 개념\n\n대안 비교 · 상충 관계 · 평가 기준\n\n## 함께 읽기\n\n[결정의 이유와 대안 기록](./decision-record.md)\n\n## 참고 자료\n\n- [NASA: SEH 6.8 Decision Analysis](https://www.nasa.gov/reference/6-0-crosscutting-technical-management/#h-6-8-decision-analysis) — 6.8 의사결정의 기준·대안·불확실성·결정 기록\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "change-request",
+      "title": "변경 요청과 영향 확인",
+      "markdown": "---\ntitle: \"변경 요청과 영향 확인\"\ndomain: \"project_work\"\nconcepts: [\"변경 요청\",\"영향 범위\",\"기준선\"]\nkeywords: [\"변경 요청과 영향 확인\",\"변경 요청\",\"영향 범위\",\"기준선\"]\nsources: [\"NASA: SEH 6.0 Crosscutting Technical Management\"]\n---\n\n# 변경 요청과 영향 확인\n\n## 개요\n\n변경은 요구사항·자료·구현 중 무엇을 왜 바꾸는지와 영향을 확인하는 과정이다.\n\n## 핵심 설명\n\n- 이전 기준과 새 기준의 차이를 남긴다.\n- 연결된 문서·검사·운영 절차의 변경 필요도 함께 확인한다.\n\n## 예시와 적용\n\n자료팩 편수를 늘릴 때 목록·설치·검증 기준을 함께 갱신한다.\n\n## 적용 조건과 쟁점\n\n부분 수정으로 연결된 자료가 서로 다른 상태가 되지 않도록 확인한다.\n\n## 주요 개념\n\n변경 요청 · 영향 범위 · 기준선\n\n## 함께 읽기\n\n[버전과 기준선 보존](./configuration-baseline.md)\n\n## 참고 자료\n\n- [NASA: SEH 6.0 Crosscutting Technical Management](https://www.nasa.gov/reference/6-0-crosscutting-technical-management/) — 6.1–6.7 계획·요구사항·인터페이스·위험·형상·정보·평가\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "configuration-baseline",
+      "title": "버전과 기준선 보존",
+      "markdown": "---\ntitle: \"버전과 기준선 보존\"\ndomain: \"project_work\"\nconcepts: [\"기준선\",\"버전\",\"구성 관리\"]\nkeywords: [\"버전과 기준선 보존\",\"기준선\",\"버전\",\"구성 관리\"]\nsources: [\"NASA: SEH 6.0 Crosscutting Technical Management\"]\n---\n\n# 버전과 기준선 보존\n\n## 개요\n\n기준선은 검토·합의한 상태를 식별해 이후 변경과 비교할 수 있게 하는 것이다.\n\n## 핵심 설명\n\n- 소스 버전과 배포 이미지, 운영 데이터는 서로 다른 상태를 가리킨다.\n- 어느 조합을 검증했는지 함께 기록한다.\n\n## 예시와 적용\n\n커밋·압축 파일 해시·이미지 ID·백업 시각을 배포 기록에 남긴다.\n\n## 적용 조건과 쟁점\n\n앱의 표시 버전 하나만으로 실제 배포 상태를 구분하지 않는다.\n\n## 주요 개념\n\n기준선 · 버전 · 구성 관리\n\n## 함께 읽기\n\n[변경 요청과 영향 확인](./change-request.md)\n\n## 참고 자료\n\n- [NASA: SEH 6.0 Crosscutting Technical Management](https://www.nasa.gov/reference/6-0-crosscutting-technical-management/) — 6.1–6.7 계획·요구사항·인터페이스·위험·형상·정보·평가\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "interface-agreement",
+      "title": "인계 경계와 인터페이스 합의",
+      "markdown": "---\ntitle: \"인계 경계와 인터페이스 합의\"\ndomain: \"project_work\"\nconcepts: [\"인터페이스\",\"입출력\",\"경계 책임\"]\nkeywords: [\"인계 경계와 인터페이스 합의\",\"인터페이스\",\"입출력\",\"경계 책임\"]\nsources: [\"NASA: SEH 6.0 Crosscutting Technical Management\"]\n---\n\n# 인계 경계와 인터페이스 합의\n\n## 개요\n\n인터페이스는 사람·조직·시스템이 자료나 결과를 주고받는 경계다.\n\n## 핵심 설명\n\n- 입력·출력 형식과 책임을 양쪽이 확인한다.\n- 인터페이스 변경은 연결된 쪽의 사용과 검증에도 영향을 준다.\n\n## 예시와 적용\n\n집필 목록의 키와 설치 팩의 문서 키가 같은 기준을 쓰도록 정한다.\n\n## 적용 조건과 쟁점\n\n내부 구현이 정상이어도 연결 규칙이 다르면 통합이 실패할 수 있다.\n\n## 주요 개념\n\n인터페이스 · 입출력 · 경계 책임\n\n## 함께 읽기\n\n[담당·승인·검토 역할](./ownership.md)\n\n## 참고 자료\n\n- [NASA: SEH 6.0 Crosscutting Technical Management](https://www.nasa.gov/reference/6-0-crosscutting-technical-management/) — 6.1–6.7 계획·요구사항·인터페이스·위험·형상·정보·평가\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "verification-validation",
+      "title": "요구 충족과 사용 목적 검증",
+      "markdown": "---\ntitle: \"요구 충족과 사용 목적 검증\"\ndomain: \"project_work\"\nconcepts: [\"요구사항 검증\",\"사용 목적 검증\",\"사용 맥락\"]\nkeywords: [\"요구 충족과 사용 목적 검증\",\"요구사항 검증\",\"사용 목적 검증\",\"사용 맥락\"]\nsources: [\"NASA: SEH 5.0 Product Realization\"]\n---\n\n# 요구 충족과 사용 목적 검증\n\n## 개요\n\n명시한 요구를 만족하는지와 사용자의 실제 목적에 맞는지는 서로 다른 확인이다.\n\n## 핵심 설명\n\n- 요구사항 검증은 지정된 조건을 기준으로 한다.\n- 사용 목적 검증은 실제 사용 맥락과 기대를 살핀다.\n\n## 예시와 적용\n\n검색 API 응답을 확인한 뒤 사용자가 질문으로 원하는 자료를 찾는지도 살핀다.\n\n## 적용 조건과 쟁점\n\n검사 하나의 통과를 제품 전체의 유용성 보증으로 확장하지 않는다.\n\n## 주요 개념\n\n요구사항 검증 · 사용 목적 검증 · 사용 맥락\n\n## 함께 읽기\n\n[완료 기준과 인수 조건](./acceptance-criteria.md)\n\n## 참고 자료\n\n- [NASA: SEH 5.0 Product Realization](https://www.nasa.gov/reference/5-0-product-realization/) — 구현·통합·요구사항 검증·사용 목적 검증·인계\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "verification-matrix",
+      "title": "요구사항별 확인 방법 표",
+      "markdown": "---\ntitle: \"요구사항별 확인 방법 표\"\ndomain: \"project_work\"\nconcepts: [\"검증표\",\"확인 방법\",\"검사 상태\"]\nkeywords: [\"요구사항별 확인 방법 표\",\"검증표\",\"확인 방법\",\"검사 상태\"]\nsources: [\"NASA: Systems Engineering Handbook Appendix\"]\n---\n\n# 요구사항별 확인 방법 표\n\n## 개요\n\n검증표는 각 요구를 어떤 방법과 결과로 확인할지 연결하는 간단한 도구다.\n\n## 핵심 설명\n\n- 시험·검토·분석·시연은 확인 목적에 맞게 선택한다.\n- 실패·미실행·제한된 확인을 통과와 구분한다.\n\n## 예시와 적용\n\n출처 링크·편수·권한·중복 설치를 각각 검사 항목과 결과로 기록한다.\n\n## 적용 조건과 쟁점\n\n검증표의 빈 칸을 묵시적인 통과로 해석하지 않는다.\n\n## 주요 개념\n\n검증표 · 확인 방법 · 검사 상태\n\n## 함께 읽기\n\n[요구사항과 근거의 추적](./traceability.md)\n\n## 참고 자료\n\n- [NASA: Systems Engineering Handbook Appendix](https://www.nasa.gov/reference/system-engineering-handbook-appendix/) — 요구사항 작성·검증표·검증 계획의 구성\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "technical-status",
+      "title": "진행 상태와 남은 불확실성",
+      "markdown": "---\ntitle: \"진행 상태와 남은 불확실성\"\ndomain: \"project_work\"\nconcepts: [\"진행 상태\",\"미확인 조건\",\"결과 보고\"]\nkeywords: [\"진행 상태와 남은 불확실성\",\"진행 상태\",\"미확인 조건\",\"결과 보고\"]\nsources: [\"NASA: SEH 6.0 Crosscutting Technical Management\"]\n---\n\n# 진행 상태와 남은 불확실성\n\n## 개요\n\n진행 보고는 수행한 활동보다 확인된 결과와 남은 조건을 중심으로 작성할 수 있다.\n\n## 핵심 설명\n\n- 완료·진행 중·실패·보류 상태의 의미를 정한다.\n- 추가 확인이 무엇을 해결할지 구체적으로 적는다.\n\n## 예시와 적용\n\n초안 작성 완료와 운영 검색 확인 전이라는 상태를 구분해 공유한다.\n\n## 적용 조건과 쟁점\n\n작업 개수나 시간 비율을 근거 없이 전체 완료율로 환산하지 않는다.\n\n## 주요 개념\n\n진행 상태 · 미확인 조건 · 결과 보고\n\n## 함께 읽기\n\n[일정과 확인 지점](./milestones.md) · [요구사항별 확인 방법 표](./verification-matrix.md)\n\n## 참고 자료\n\n- [NASA: SEH 6.0 Crosscutting Technical Management](https://www.nasa.gov/reference/6-0-crosscutting-technical-management/) — 6.1–6.7 계획·요구사항·인터페이스·위험·형상·정보·평가\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    }
+  ]
+}

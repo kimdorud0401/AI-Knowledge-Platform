@@ -1,0 +1,503 @@
+{
+  "researchedAt": "2026-10-11",
+  "sourceNote": "건강정보를 읽고 질문하는 기초 안내로 개인 진단·처방·검진 일정을 제시하지 않는다. FDA의 미국 라벨 형식은 국내 제품 허가사항과 구분한다. MedlinePlus의 기관 작성 건강 주제와 검사 안내를 사용하며 제3자 백과·이미지를 복제하지 않는다. 가상 수치는 임상 결과가 아니다.",
+  "sources": {
+    "literacy": {
+      "title": "NLM MedlinePlus: Health Literacy",
+      "url": "https://medlineplus.gov/healthliteracy.html",
+      "section": "정보 찾기·이해·의료진 소통·수리 이해"
+    },
+    "evaluate": {
+      "title": "NLM MedlinePlus: Evaluating Health Information",
+      "url": "https://medlineplus.gov/evaluatinghealthinformation.html",
+      "section": "운영자·목적·근거·갱신일·개인정보 확인"
+    },
+    "research": {
+      "title": "NLM MedlinePlus: Understanding Medical Research",
+      "url": "https://medlineplus.gov/understandingmedicalresearch.html",
+      "section": "의학 연구의 목적과 결과를 읽는 안내"
+    },
+    "labs": {
+      "title": "NLM MedlinePlus: How to Understand Your Lab Results",
+      "url": "https://medlineplus.gov/lab-tests/how-to-understand-your-lab-results/",
+      "section": "참고 범위·양성·음성·검사 해석의 조건"
+    },
+    "tests": {
+      "title": "NLM MedlinePlus: Medical Tests",
+      "url": "https://medlineplus.gov/lab-tests/",
+      "section": "검사 목적·준비·과정·결과 설명"
+    },
+    "screening": {
+      "title": "NCI: Cancer Screening Overview",
+      "url": "https://www.cancer.gov/about-cancer/screening/patient-screening-overview-pdq",
+      "section": "검진의 편익·위양성·위음성·과잉 진단"
+    },
+    "doctor": {
+      "title": "NLM MedlinePlus: Talking With Your Doctor",
+      "url": "https://medlineplus.gov/talkingwithyourdoctor.html",
+      "section": "질문 준비·복용 목록·정보 소통"
+    },
+    "label": {
+      "title": "FDA: The Over-the-Counter Drug Facts Label",
+      "url": "https://www.fda.gov/drugs/understanding-over-counter-medicines/over-counter-drug-facts-label",
+      "section": "유효 성분·용도·경고·사용법의 라벨 구조"
+    },
+    "reactions": {
+      "title": "NLM MedlinePlus: Drug Reactions",
+      "url": "https://medlineplus.gov/drugreactions.html",
+      "section": "부작용·상호작용·알레르기 구분"
+    },
+    "supplements": {
+      "title": "NLM MedlinePlus: Dietary Supplements",
+      "url": "https://medlineplus.gov/dietarysupplements.html",
+      "section": "보충제와 의료진 상담·안전성 자료"
+    }
+  },
+  "entries": [
+    {
+      "key": "health-literacy",
+      "title": "건강정보 이해 능력",
+      "summary": "건강정보 이해는 자료를 찾고 의미를 이해해 적절한 질문과 의사소통에 활용하는 능력이다.",
+      "arguments": [
+        "의학 용어뿐 아니라 숫자·서비스 이용·정보 출처를 이해하는 일도 포함된다.",
+        "이해가 어려우면 의료진에게 다른 표현이나 서면 설명을 요청할 수 있다."
+      ],
+      "example": "진료 설명에서 모르는 용어를 적어 다음 질문에 사용한다.",
+      "caution": "이 안내의 목적은 이해를 돕는 것이며 개인의 진단이나 처방을 대신하지 않는다.",
+      "concepts": [
+        "건강정보 이해",
+        "의사소통",
+        "수리 이해"
+      ],
+      "sources": [
+        "literacy"
+      ],
+      "related": [
+        "medical-terms"
+      ]
+    },
+    {
+      "key": "source-credibility",
+      "title": "건강정보의 출처와 목적",
+      "summary": "자료의 운영자·작성 목적·근거와 제품 판매의 관계를 함께 확인해야 한다.",
+      "arguments": [
+        "기관 이름과 작성자 자격은 확인 요소지만 개별 내용의 정확성도 살핀다.",
+        "광고와 정보 제공이 어떻게 구분되는지 확인한다."
+      ],
+      "example": "건강 기사에서 작성자·참고 연구·판매 링크가 있는지 따로 살핀다.",
+      "caution": "후기나 유명인의 경험을 모든 사람에게 적용되는 근거로 사용하지 않는다.",
+      "concepts": [
+        "정보 출처",
+        "작성 목적",
+        "광고"
+      ],
+      "sources": [
+        "evaluate"
+      ],
+      "related": [
+        "evidence-date"
+      ]
+    },
+    {
+      "key": "evidence-date",
+      "title": "갱신일과 적용 조건 확인",
+      "summary": "건강정보는 작성 시점과 대상·상황을 함께 읽어야 한다.",
+      "arguments": [
+        "옛 권고와 현재 권고가 다르면 원자료의 최신 상태를 확인한다.",
+        "검색 결과의 게시일과 연구가 수행된 시점은 구별된다."
+      ],
+      "example": "오래된 검진 기사와 현재 공식 안내의 적용 대상·기준일을 비교한다.",
+      "caution": "최근에 게시됐다는 이유만으로 근거가 더 강하다고 판단하지 않는다.",
+      "concepts": [
+        "갱신일",
+        "적용 대상",
+        "권고"
+      ],
+      "sources": [
+        "evaluate"
+      ],
+      "related": [
+        "study-design"
+      ]
+    },
+    {
+      "key": "medical-terms",
+      "title": "의학 용어와 약어 읽기",
+      "summary": "같은 약어나 일상 단어가 의료 문맥에서는 다른 의미를 가질 수 있다.",
+      "arguments": [
+        "검사·진단·증상·위험 요인을 구분해 질문한다.",
+        "이해한 내용을 자신의 말로 확인하면 해석 차이를 줄일 수 있다."
+      ],
+      "example": "의사가 말한 위험 증가가 어떤 결과와 기간을 뜻하는지 다시 묻는다.",
+      "caution": "약어를 검색해 얻은 첫 뜻을 자신의 진료 기록에 바로 적용하지 않는다.",
+      "concepts": [
+        "의학 용어",
+        "약어",
+        "진료 문맥"
+      ],
+      "sources": [
+        "literacy",
+        "doctor"
+      ],
+      "related": [
+        "doctor-questions"
+      ]
+    },
+    {
+      "key": "study-design",
+      "title": "연구의 질문과 설계",
+      "summary": "연구 결과를 읽을 때 무엇을 누구에게 어떤 방식으로 확인했는지 먼저 살핀다.",
+      "arguments": [
+        "관찰된 연관성과 중재 효과를 확인하는 연구는 질문과 설계가 다르다.",
+        "연구 설계만의 이름보다 실제 비교와 측정 방법을 확인한다."
+      ],
+      "example": "음식과 건강의 기사에서 관찰 연구인지 실제 중재를 비교했는지 찾는다.",
+      "caution": "관찰된 연관성을 곧바로 개인에게 효과가 있는 치료로 해석하지 않는다.",
+      "concepts": [
+        "연구 설계",
+        "관찰",
+        "중재"
+      ],
+      "sources": [
+        "research"
+      ],
+      "related": [
+        "comparison-group"
+      ]
+    },
+    {
+      "key": "study-population",
+      "title": "연구 대상과 개인 적용",
+      "summary": "연구의 평균 결과는 연구에 참여한 대상과 조건에서 얻어진 것이다.",
+      "arguments": [
+        "연령·건강 상태·기간·환경이 다르면 적용 가능성을 다시 판단해야 한다.",
+        "개인에게 필요한 선택은 의료진과 해당 상황을 함께 검토한다."
+      ],
+      "example": "특정 질환 환자 연구를 일반인 모두의 건강 개선 효과로 소개하지 않는다.",
+      "caution": "참여 대상이 다르다는 이유만으로 연구를 무시하거나 그대로 적용하지 않는다.",
+      "concepts": [
+        "연구 대상",
+        "적용 가능성",
+        "평균 효과"
+      ],
+      "sources": [
+        "research"
+      ],
+      "related": [
+        "study-design"
+      ]
+    },
+    {
+      "key": "comparison-group",
+      "title": "비교군과 효과의 해석",
+      "summary": "결과의 변화가 무엇과 비교됐는지 알아야 효과를 해석할 수 있다.",
+      "arguments": [
+        "시작 전 상태·다른 중재·위약 등 비교 기준에 따라 의미가 다르다.",
+        "함께 변한 생활 조건이나 측정 방식도 확인한다."
+      ],
+      "example": "새 프로그램의 결과를 이전 상태와만 비교했는지 동시 비교군이 있는지 확인한다.",
+      "caution": "좋아진 사람의 사례만으로 중재 때문에 좋아졌다고 확정하지 않는다.",
+      "concepts": [
+        "비교군",
+        "비교 기준",
+        "효과"
+      ],
+      "sources": [
+        "research"
+      ],
+      "related": [
+        "risk-numbers"
+      ]
+    },
+    {
+      "key": "risk-numbers",
+      "title": "절대 수치와 상대 변화",
+      "summary": "위험 변화는 원래 빈도와 변화 뒤 빈도를 함께 읽어야 크기를 이해할 수 있다.",
+      "arguments": [
+        "상대 비율과 퍼센트포인트 차이는 서로 다른 계산이다.",
+        "관찰 기간과 대상 수가 같아야 비교가 명확하다."
+      ],
+      "example": "가상으로 100명 중 2명에서 1명으로 줄면 상대 감소는 50%, 절대 차이는 1퍼센트포인트다.",
+      "caution": "가상 수치를 실제 질병이나 치료 효과로 사용하지 않는다.",
+      "concepts": [
+        "절대 차이",
+        "상대 변화",
+        "기준 빈도"
+      ],
+      "sources": [
+        "research"
+      ],
+      "related": [
+        "research-uncertainty"
+      ]
+    },
+    {
+      "key": "research-uncertainty",
+      "title": "연구 결과의 불확실성",
+      "summary": "하나의 연구 결과에는 측정·표본·분석과 적용 범위의 한계가 있다.",
+      "arguments": [
+        "결론과 함께 연구자가 적은 제한을 읽는다.",
+        "다른 연구와 일치하는지와 결과가 재검토됐는지 확인할 수 있다."
+      ],
+      "example": "건강 기사의 단정적인 제목과 원문 연구의 조건·한계를 비교한다.",
+      "caution": "유의한 결과를 모든 사람에게 큰 효과가 있다는 뜻으로 바꾸지 않는다.",
+      "concepts": [
+        "불확실성",
+        "연구 한계",
+        "결과 해석"
+      ],
+      "sources": [
+        "research"
+      ],
+      "related": [
+        "evidence-date"
+      ]
+    },
+    {
+      "key": "screening-diagnosis",
+      "title": "검진과 진단 목적의 차이",
+      "summary": "검진은 증상 전 확인을 목적으로 할 수 있고 진단 검사는 현재 문제를 확인하는 데 쓰인다.",
+      "arguments": [
+        "검진에도 잘못된 결과나 추가 검사에 따른 부담이 있을 수 있다.",
+        "적합한 대상·간격·후속 조치는 현재 공식 권고와 의료진 안내로 확인한다."
+      ],
+      "example": "검진 결과의 이상 표시를 최종 진단으로 보지 않고 후속 설명을 확인한다.",
+      "caution": "이 안내에서 개인별 검진 일정이나 필요 검사를 임의로 정하지 않는다.",
+      "concepts": [
+        "검진",
+        "진단",
+        "후속 검사"
+      ],
+      "sources": [
+        "screening",
+        "tests"
+      ],
+      "related": [
+        "false-results"
+      ]
+    },
+    {
+      "key": "false-results",
+      "title": "위양성과 위음성",
+      "summary": "검사에서 양성이 나와도 해당 상태가 없을 수 있고 음성이 나와도 상태가 존재할 수 있다.",
+      "arguments": [
+        "검사 정확성과 검사 대상의 상황이 결과 해석에 영향을 준다.",
+        "결과에 따른 후속 확인이 필요한지 의료진에게 묻는다."
+      ],
+      "example": "양성 결과가 어떤 가능성과 다음 검사를 뜻하는지 설명을 요청한다.",
+      "caution": "온라인 계산이나 검사 결과 하나로 질병 유무를 확정하지 않는다.",
+      "concepts": [
+        "위양성",
+        "위음성",
+        "검사 정확성"
+      ],
+      "sources": [
+        "labs",
+        "screening"
+      ],
+      "related": [
+        "reference-range"
+      ]
+    },
+    {
+      "key": "reference-range",
+      "title": "검사 참고 범위의 의미",
+      "summary": "참고 범위는 검사 결과를 비교하기 위한 기준이며 건강과 질병을 완벽히 나누는 선은 아니다.",
+      "arguments": [
+        "검사실·방법·대상 조건에 따라 범위가 다를 수 있다.",
+        "범위 안이나 밖이라는 정보와 증상·이력·다른 결과를 함께 해석한다."
+      ],
+      "example": "이전 검사와 새 검사에서 같은 항목의 단위와 참고 범위를 함께 확인한다.",
+      "caution": "범위 밖이라는 표시만으로 진단하거나 범위 안이라며 증상을 무시하지 않는다.",
+      "concepts": [
+        "참고 범위",
+        "검사 방법",
+        "결과 해석"
+      ],
+      "sources": [
+        "labs"
+      ],
+      "related": [
+        "test-units"
+      ]
+    },
+    {
+      "key": "test-units",
+      "title": "검사 수치의 단위와 조건",
+      "summary": "검사 수치를 비교하려면 단위·검사 이름·채취 조건이 같은지 확인해야 한다.",
+      "arguments": [
+        "비슷한 이름의 검사라도 측정 대상이나 방법이 다를 수 있다.",
+        "금식·복용약·검사 시점 같은 준비 조건을 의료기관 안내로 확인한다."
+      ],
+      "example": "검사 기록을 정리할 때 수치 옆의 단위와 검사실 범위를 함께 적는다.",
+      "caution": "값만 복사해 다른 검사 기준과 자동 비교하지 않는다.",
+      "concepts": [
+        "검사 단위",
+        "채취 조건",
+        "준비"
+      ],
+      "sources": [
+        "labs",
+        "tests"
+      ],
+      "related": [
+        "reference-range"
+      ]
+    },
+    {
+      "key": "doctor-questions",
+      "title": "진료에서 질문 준비하기",
+      "summary": "질문 목록은 제한된 진료 시간에 알고 싶은 내용을 전달하는 데 쓸 수 있다.",
+      "arguments": [
+        "증상·복용 목록·알레르기와 가장 중요한 질문을 준비한다.",
+        "이해하지 못한 설명은 자신의 말로 다시 확인한다."
+      ],
+      "example": "검사 목적과 결과가 나왔을 때 다음 행동을 질문 목록에 적는다.",
+      "caution": "인터넷 자료의 결론을 의료진과 논의 없이 자신의 치료 계획으로 확정하지 않는다.",
+      "concepts": [
+        "진료 질문",
+        "복용 목록",
+        "설명 확인"
+      ],
+      "sources": [
+        "doctor"
+      ],
+      "related": [
+        "symptom-record"
+      ]
+    },
+    {
+      "key": "symptom-record",
+      "title": "증상과 경과를 전달하는 기록",
+      "summary": "증상 기록은 무엇이 언제 시작됐고 어떻게 변했는지 전달하는 자료다.",
+      "arguments": [
+        "발생 시점·빈도·연관 상황과 실제 관찰을 구분해 적는다.",
+        "추정 원인과 관측된 증상은 별도 칸에 둔다."
+      ],
+      "example": "머리가 아팠던 시각과 지속시간을 기록하되 원인을 스스로 확정하지 않는다.",
+      "caution": "기록 때문에 필요한 진료나 긴급 대응을 미루지 않는다.",
+      "concepts": [
+        "증상",
+        "경과",
+        "관측 기록"
+      ],
+      "sources": [
+        "doctor"
+      ],
+      "related": [
+        "doctor-questions"
+      ]
+    },
+    {
+      "key": "medicine-label",
+      "title": "약의 성분·용도·경고 읽기",
+      "summary": "약 안내에는 유효 성분·사용 목적·주의와 사용법을 구분해 읽을 정보가 있다.",
+      "arguments": [
+        "상품명이 달라도 같은 유효 성분이 포함될 수 있다.",
+        "현재 국내 제품의 허가사항과 약사·의료진 안내를 확인한다."
+      ],
+      "example": "감기약과 진통제의 상품명만 보지 말고 유효 성분을 비교해 약사에게 묻는다.",
+      "caution": "미국 Drug Facts 라벨의 형식을 국내 법정 라벨과 동일하다고 설명하지 않는다.",
+      "concepts": [
+        "유효 성분",
+        "용도",
+        "경고"
+      ],
+      "sources": [
+        "label"
+      ],
+      "related": [
+        "duplicate-ingredients"
+      ]
+    },
+    {
+      "key": "duplicate-ingredients",
+      "title": "성분 중복과 복용 목록",
+      "summary": "여러 약이나 보충제를 함께 사용할 때는 성분과 실제 복용 목록을 확인해야 한다.",
+      "arguments": [
+        "비슷한 증상에 쓰는 제품에도 같은 성분이 들어갈 수 있다.",
+        "약사·의료진에게 처방약과 일반약·보충제를 함께 알린다."
+      ],
+      "example": "새 약을 받기 전 현재 사용하는 모든 제품의 이름과 안내를 보여준다.",
+      "caution": "이 문서로 개인의 복용량·중단 여부·안전한 조합을 정하지 않는다.",
+      "concepts": [
+        "성분 중복",
+        "일반약",
+        "복용 목록"
+      ],
+      "sources": [
+        "label",
+        "reactions"
+      ],
+      "related": [
+        "drug-reactions"
+      ]
+    },
+    {
+      "key": "drug-reactions",
+      "title": "부작용·상호작용·알레르기",
+      "summary": "원하지 않는 약물 반응에는 부작용·상호작용·알레르기처럼 구분할 내용이 있다.",
+      "arguments": [
+        "다른 약·음식·보충제가 약의 작용에 영향을 줄 수 있다.",
+        "의심되는 변화는 실제 사용 정보와 함께 의료진이나 약사에게 전달한다."
+      ],
+      "example": "새 제품 사용 뒤 변화가 있으면 사용 시점과 제품 정보를 정리해 문의한다.",
+      "caution": "반응이 생겼다고 원인을 단정하거나 자신의 판단만으로 치료를 바꾸지 않는다.",
+      "concepts": [
+        "부작용",
+        "상호작용",
+        "알레르기"
+      ],
+      "sources": [
+        "reactions"
+      ],
+      "related": [
+        "supplements"
+      ]
+    },
+    {
+      "key": "supplements",
+      "title": "보충제 정보와 치료 주장",
+      "summary": "보충제의 성분·근거·사용 조건과 질병 치료 주장은 구분해 확인해야 한다.",
+      "arguments": [
+        "자연 유래라는 표현이 안전성을 보장하지 않는다.",
+        "복용약이나 수술 예정 등 조건은 의료진에게 알려야 한다."
+      ],
+      "example": "제품 후기를 읽기 전에 효과 근거와 다른 약과의 관계를 질문한다.",
+      "caution": "이 안내는 특정 제품의 섭취나 치료 대체를 추천하지 않는다.",
+      "concepts": [
+        "보충제",
+        "효과 근거",
+        "안전성"
+      ],
+      "sources": [
+        "supplements"
+      ],
+      "related": [
+        "drug-reactions"
+      ]
+    },
+    {
+      "key": "health-privacy",
+      "title": "온라인 건강정보와 개인정보",
+      "summary": "건강 사이트나 앱에 정보를 넣기 전 수집 목적과 공유·보관 안내를 확인해야 한다.",
+      "arguments": [
+        "참고 자료 열람과 개인 기록 제출은 다른 활동이다.",
+        "검색·상담 기록은 민감한 정보를 포함할 수 있다."
+      ],
+      "example": "공개 위키의 예시에는 가상 기록을 쓰고 실제 검사 결과와 신원은 별도 관리한다.",
+      "caution": "기관처럼 보이는 화면이나 보안 연결만으로 개인정보 이용이 적절하다고 판단하지 않는다.",
+      "concepts": [
+        "건강정보",
+        "개인정보",
+        "이용 목적"
+      ],
+      "sources": [
+        "evaluate"
+      ],
+      "related": [
+        "source-credibility"
+      ]
+    }
+  ]
+}

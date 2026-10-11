@@ -5,7 +5,7 @@ import request from 'supertest';
 import { createApp } from './app.js';
 import { config } from './config.js';
 import { getDb } from './db.js';
-import { assertOntologyState } from './ontology.js';
+import { assertOntologyState, validateOntologyPayload } from './ontology.js';
 import { validateDocumentPack } from './document-packs.js';
 import { seedReferenceWiki } from './reference-wiki-seed.js';
 import { referenceCollectionId, referencePacks } from '../shared/reference-packs.js';
@@ -16,10 +16,12 @@ const headers = { 'x-principal-id': 'reference-reviewer', 'x-clearance': 'public
   'x-collections': collections.join(','), 'x-projects': '', 'x-roles': 'knowledge-curator' };
 const marks = collections.map(() => '?').join(',');
 
-describe('seven reference Wiki packs', () => {
-  beforeAll(async () => { await seedReferenceWiki(); }, 120000);
+describe('reference Wiki packs', () => {
+  beforeAll(async () => { await seedReferenceWiki(); }, 240000);
 
-  it('ships 180 complete source-mapped pages and importable ontology definitions', () => {
+  it('ships 350 complete source-mapped pages and importable ontology definitions', () => {
+    expect(referencePacks).toHaveLength(15);
+    expect(referencePacks.reduce((sum, pack) => sum + pack.count, 0)).toBe(350);
     for (const pack of referencePacks) {
       const directory = path.join(config.rootDir, 'packs', pack.key);
       const manifest = validateDocumentPack(JSON.parse(fs.readFileSync(path.join(directory, 'document-pack.json'), 'utf8')));
@@ -29,6 +31,8 @@ describe('seven reference Wiki packs', () => {
       expect(ontology.collection_id).toBe(manifest.collection_id);
       expect(() => assertOntologyState(ontology.state)).not.toThrow();
       for (const doc of manifest.documents) {
+        const source = fs.readFileSync(path.join(config.rootDir, 'docs/wiki', pack.key, `${doc.key}.md`), 'utf8');
+        expect(doc.markdown?.trim().replaceAll('\r\n', '\n')).toBe(source.trim().replaceAll('\r\n', '\n'));
         expect(doc.markdown).toContain('## 핵심 설명');
         expect(doc.markdown).toContain('## 예시와 적용');
         expect(doc.markdown).toContain('## 적용 조건과 쟁점');
@@ -36,6 +40,25 @@ describe('seven reference Wiki packs', () => {
         expect(doc.markdown).toMatch(/\]\(\.\/[a-z0-9-]+\.md\)/);
       }
     }
+  });
+
+  it('validates common context quantities without inventing events from examples', () => {
+    const db = getDb();
+    const pack = db.prepare('SELECT id,state_json FROM ontology_packs WHERE tenant_id=? AND collection_id=?')
+      .get(config.defaultTenant, referenceCollectionId('everyday-context'))!;
+    const state = JSON.parse(String(pack.state_json));
+    expect(state.classes.map((item: { name: string }) => item.name)).toEqual(expect.arrayContaining([
+      'TemporalInstant', 'TemporalInterval', 'GeographicPlace', 'MeasuredQuantity', 'MeasurementUnit',
+    ]));
+    const validate = (value: unknown) => validateOntologyPayload(config.defaultTenant,
+      { entity: { type: 'MeasuredQuantity', name: '예시 수량', properties: { numeric_value: value } } }, String(pack.id));
+    expect(validate(2).valid).toBe(true);
+    expect(validate('2').valid).toBe(false);
+    expect(state.relation_types).toContainEqual(expect.objectContaining({ name: 'USES_MEASUREMENT_UNIT',
+      domain: ['MeasuredQuantity'], range: ['MeasurementUnit'] }));
+    expect(db.prepare(`SELECT count(*) AS n FROM entities e JOIN evidence v ON v.id=e.evidence_id
+      JOIN documents d ON d.id=v.document_id WHERE d.collection_id=? AND e.type IN
+      ('Event','TemporalInstant','MeasuredQuantity')`).get(referenceCollectionId('everyday-context'))?.n).toBe(0);
   });
 
   it('installs searchable Wiki, source-backed graphs and ACL-scoped pack records', async () => {
@@ -70,8 +93,10 @@ describe('seven reference Wiki packs', () => {
         `${result.documentTitle || ''} ${result.title || ''}`.includes(manifest.documents[0].title)), pack.key).toBe(true);
     }
     const packs = (await request(app).get('/api/v1/document-packs').set(headers).expect(200)).body.packs;
-    expect(packs).toHaveLength(7);
-    expect(packs.reduce((sum: number, pack: { total: number }) => sum + pack.total, 0)).toBe(180);
+    expect(packs).toHaveLength(referencePacks.length);
+    for (const pack of referencePacks) expect(packs.find((item: { collection_id: string }) =>
+      item.collection_id === referenceCollectionId(pack.key))?.total, pack.key).toBe(pack.count);
+    expect(packs.reduce((sum: number, pack: { total: number }) => sum + pack.total, 0)).toBe(350);
     await request(app).get(`/api/v1/document-packs/${packs[0].id}`)
       .set({ ...headers, 'x-collections': 'col_product' }).expect(404);
   });

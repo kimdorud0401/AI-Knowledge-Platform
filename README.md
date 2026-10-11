@@ -74,7 +74,7 @@ Knowledge Package 1.1은 출처 검토 이력·AI 파생 계보·삭제 근거�
 
 ## 기본 자료 팩 일괄 관리
 
-통계·과학적 사고, 컴퓨터·AI 기초, 지식 분류·출처 관리, 근현대 철학, 한국사, 경제·산업, 기후·에너지 **7개 참고 팩 180편**을 앱 시작 또는 `npm.cmd run knowledge:sync`로 순차 등록한다. 집필 원본과 출처·적용 범위는 [기본 참고 자료 안내](docs/wiki/REFERENCE_PACKS.md)에 정리했다. `npm.cmd run pack:references`로 자료를 재생성하며 `PAIKP_SEED_REFERENCE_WIKI=false`로 기본 등록을 끌 수 있다.
+기존 7개 기초 분야 180편과 시간·장소·수량, 생활 보안, 학습, 프로젝트 운영, 개인 금융, 건강정보, 생활 법령, 기초 과학 170편을 합쳐 **15개 참고 팩 350편**을 앱 시작 또는 `npm.cmd run knowledge:sync`로 순차 등록한다. 집필 원본과 출처·적용 범위는 [기본 참고 자료 안내](docs/wiki/REFERENCE_PACKS.md)에 정리했다. `npm.cmd run pack:references`로 자료를 재생성하며 `PAIKP_SEED_REFERENCE_WIKI=false`로 기본 등록을 끌 수 있다.
 
 지식 관리 → 기본 자료 업데이트 → 팩 원문 일괄 관리에서 새 원문 설치·미수정 원문 갱신·원문 삭제·명시적 복원을 미리보고 실행할 수 있다. 현재 접근 가능한 항목만 표시하고 사용자 수정·삭제·배포 보류는 기본적으로 유지한다. 수정한 자료도 삭제하려면 미리보기 전에 포함 여부를 선택한다. Wiki 본문은 보존하고 새 원문은 출처 미검토 상태로 저장한다.
 

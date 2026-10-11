@@ -1,0 +1,478 @@
+{
+  "researchedAt": "2026-10-11",
+  "sourceNote": "IES 권고의 근거 수준은 항목별로 다르며 학교 교육 맥락이 중심이다. APS의 논문 개설과 MIT 강의 구성은 별도로 표시한다. 학습 기록·계획의 예시는 편집상 적용안이다. 원문 문제·강의 그림·교재를 복제하지 않는다.",
+  "sources": {
+    "ies": {
+      "title": "IES: Organizing Instruction and Study to Improve Student Learning, 2007",
+      "url": "https://ies.ed.gov/ncee/wwc/PracticeGuide/1",
+      "section": "7개 권고·권고별 근거 수준·학교 학습 적용 범위"
+    },
+    "review": {
+      "title": "Dunlosky 외: Effective Learning Techniques, APS, 2013",
+      "url": "https://www.psychologicalscience.org/publications/journals/pspi/learning-techniques.html",
+      "section": "10가지 학습 기법에 대한 연구 검토와 적용 조건의 개설"
+    },
+    "testing": {
+      "title": "Roediger·Karpicke: Test-Enhanced Learning, 2006",
+      "url": "https://www.psychologicalscience.org/journals/psychological-science/j.1467-9280.2006.01693.x/",
+      "section": "논문 서지와 기억 검사·장기 유지 연구"
+    },
+    "memory": {
+      "title": "MIT OCW: Cognitive Processes Lecture Notes, 2004",
+      "url": "https://ocw.mit.edu/courses/9-65-cognitive-processes-spring-2004/pages/lecture-notes/",
+      "section": "주의·작업기억·장기기억·학습 강의 구성"
+    },
+    "attention": {
+      "title": "MIT OCW: Introduction to Psychology — Attention",
+      "url": "https://ocw.mit.edu/courses/9-00sc-introduction-to-psychology-fall-2011/pages/attention/",
+      "section": "선택적 주의 강의와 학습 자료"
+    }
+  },
+  "entries": [
+    {
+      "key": "memory-process",
+      "title": "기억의 부호화·저장·인출",
+      "summary": "학습한 정보를 받아들이는 과정과 나중에 꺼내는 과정은 구별된다.",
+      "arguments": [
+        "자료를 본 경험이 있다고 해서 필요할 때 설명할 수 있는 것은 아니다.",
+        "기억을 확인하려면 학습 직후뿐 아니라 시간이 지난 뒤에도 살펴본다."
+      ],
+      "example": "위키를 읽은 다음날 핵심 개념을 자료 없이 설명해본다.",
+      "caution": "기억을 컴퓨터 파일처럼 그대로 저장하고 재생하는 과정으로 단순화하지 않는다.",
+      "concepts": [
+        "부호화",
+        "저장",
+        "인출"
+      ],
+      "sources": [
+        "memory"
+      ],
+      "related": [
+        "recall-recognition"
+      ]
+    },
+    {
+      "key": "attention",
+      "title": "주의와 학습 환경",
+      "summary": "주의는 여러 자극 중 처리할 정보에 초점을 맞추는 과정이다.",
+      "arguments": [
+        "알림이나 다른 과제는 현재 학습 내용과 주의를 경쟁할 수 있다.",
+        "집중 시간의 길이보다 어떤 내용을 실제로 처리했는지 점검하는 것이 중요하다."
+      ],
+      "example": "개념 하나를 설명하는 동안 알림을 끄고 이해하지 못한 부분을 적는다.",
+      "caution": "특정 집중 시간이나 도구가 모든 사람에게 최적이라고 정하지 않는다.",
+      "concepts": [
+        "주의",
+        "방해 자극",
+        "집중"
+      ],
+      "sources": [
+        "attention"
+      ],
+      "related": [
+        "working-memory"
+      ]
+    },
+    {
+      "key": "working-memory",
+      "title": "작업기억과 복잡한 설명",
+      "summary": "작업기억은 당장 사용하는 정보를 잠시 유지하고 처리하는 데 관여한다.",
+      "arguments": [
+        "여러 중간 단계가 필요한 문제는 과정을 외부에 적으면 따라가기 쉽다.",
+        "선수 개념을 모르면 익숙한 용어로 압축해 이해하기 어렵다."
+      ],
+      "example": "회귀 계산을 배울 때 수식의 각 항과 중간 값을 따로 적는다.",
+      "caution": "작업기억의 용량을 하나의 고정 숫자로 모든 상황에 적용하지 않는다.",
+      "concepts": [
+        "작업기억",
+        "중간 단계",
+        "선수 개념"
+      ],
+      "sources": [
+        "memory"
+      ],
+      "related": [
+        "worked-examples"
+      ]
+    },
+    {
+      "key": "prior-knowledge",
+      "title": "기존 지식과 새 개념 연결",
+      "summary": "새 개념을 아는 사례와 연결하면 의미를 설명할 출발점을 만들 수 있다.",
+      "arguments": [
+        "관련된 개념을 찾는 일과 두 개념이 실제로 같다고 판단하는 일은 다르다.",
+        "비유의 공통점과 차이를 함께 적어야 오해를 줄인다."
+      ],
+      "example": "전류를 흐름에 비유한 뒤 물의 흐름과 다른 점도 기록한다.",
+      "caution": "편집상 연결이나 비유를 과학적 동일성으로 등록하지 않는다.",
+      "concepts": [
+        "기존 지식",
+        "개념 연결",
+        "비유"
+      ],
+      "sources": [
+        "ies"
+      ],
+      "related": [
+        "concrete-abstract"
+      ]
+    },
+    {
+      "key": "recall-recognition",
+      "title": "회상과 재인의 차이",
+      "summary": "정답을 보고 알아보는 재인과 자료 없이 떠올리는 회상은 다른 요구를 한다.",
+      "arguments": [
+        "보기 있는 문제의 정답률만으로 자유롭게 설명하는 능력을 판단하기 어렵다.",
+        "사용할 상황에 가까운 방식으로 기억을 확인한다."
+      ],
+      "example": "개념명을 고른 뒤 그 개념을 직접 정의하고 예시를 만든다.",
+      "caution": "어느 방식이 항상 더 우수하다고 단정하지 말고 학습 목표에 맞춘다.",
+      "concepts": [
+        "회상",
+        "재인",
+        "학습 목표"
+      ],
+      "sources": [
+        "memory"
+      ],
+      "related": [
+        "retrieval-practice"
+      ]
+    },
+    {
+      "key": "retrieval-practice",
+      "title": "자료 없이 떠올리는 인출 연습",
+      "summary": "인출 연습은 배운 정보를 꺼내보는 활동을 학습 과정에 넣는 방법이다.",
+      "arguments": [
+        "질문에 답하려는 시도는 다시 읽기와 다른 학습 활동이다.",
+        "답을 확인하고 틀린 부분을 수정하는 과정도 함께 둔다."
+      ],
+      "example": "통계 용어를 읽은 뒤 정의를 써보고 원문과 비교한다.",
+      "caution": "연구의 특정 과제 효과를 모든 능력의 향상이나 개인 성적 보장으로 일반화하지 않는다.",
+      "concepts": [
+        "인출 연습",
+        "자기 검사",
+        "장기 유지"
+      ],
+      "sources": [
+        "testing",
+        "ies"
+      ],
+      "related": [
+        "feedback"
+      ]
+    },
+    {
+      "key": "spaced-review",
+      "title": "간격을 둔 복습",
+      "summary": "복습을 한 번에 몰아 하기보다 시간을 나누어 배치하는 방법이다.",
+      "arguments": [
+        "장기 유지가 목표라면 학습 뒤 일정한 지연을 두고 다시 확인할 수 있다.",
+        "적절한 간격은 내용·숙련도·기억해야 하는 기간에 따라 달라진다."
+      ],
+      "example": "오늘 배운 개념을 며칠 뒤와 이후 일정에서 다시 설명한다.",
+      "caution": "1일·3일·7일처럼 특정 간격을 보편적인 최적 공식으로 제시하지 않는다.",
+      "concepts": [
+        "분산 학습",
+        "복습 간격",
+        "유지 기간"
+      ],
+      "sources": [
+        "ies",
+        "review"
+      ],
+      "related": [
+        "study-plan"
+      ]
+    },
+    {
+      "key": "interleaving",
+      "title": "문제 유형을 섞어 연습하기",
+      "summary": "교차 연습은 관련된 여러 유형을 번갈아 다뤄 방법을 구별하는 연습이다.",
+      "arguments": [
+        "같은 유형만 반복하면 풀이 방법을 스스로 선택할 기회가 적을 수 있다.",
+        "어떤 방법을 써야 하는지 판단하는 질문을 포함할 수 있다."
+      ],
+      "example": "평균·중앙값·분산 문제가 섞인 세트에서 필요한 계산을 먼저 고른다.",
+      "caution": "서로 무관한 내용을 계속 바꾸거나 기초 설명 없이 섞는 것과 구별한다.",
+      "concepts": [
+        "교차 연습",
+        "유형 구별",
+        "방법 선택"
+      ],
+      "sources": [
+        "review"
+      ],
+      "related": [
+        "worked-examples"
+      ]
+    },
+    {
+      "key": "worked-examples",
+      "title": "완성된 예제와 직접 문제풀이",
+      "summary": "해결 과정을 보여주는 예제와 직접 해결하는 활동을 함께 배치할 수 있다.",
+      "arguments": [
+        "예제에서는 각 단계의 이유를 살펴본다.",
+        "직접 풀 때는 예제의 숫자나 표면만 모방하지 않고 적용 조건을 확인한다."
+      ],
+      "example": "단위 변환 예제를 읽은 뒤 다른 단위의 문제를 스스로 해결한다.",
+      "caution": "예제 효과는 숙련도와 과제에 따라 달라지므로 답안 복사로 대체하지 않는다.",
+      "concepts": [
+        "완성 예제",
+        "문제풀이",
+        "단계 설명"
+      ],
+      "sources": [
+        "ies"
+      ],
+      "related": [
+        "self-explanation"
+      ]
+    },
+    {
+      "key": "self-explanation",
+      "title": "풀이 과정을 스스로 설명하기",
+      "summary": "자기 설명은 결론만 확인하지 않고 각 단계가 왜 필요한지 말해보는 활동이다.",
+      "arguments": [
+        "설명 중에 연결되지 않는 부분을 발견하면 추가 확인할 질문이 생긴다.",
+        "자신의 설명을 자료나 피드백과 비교해야 오류를 고칠 수 있다."
+      ],
+      "example": "수요 변화와 가격 변화의 차이를 자신의 말로 설명한 뒤 위키와 비교한다.",
+      "caution": "그럴듯한 설명을 만들었다는 사실이 설명의 정확성을 증명하지는 않는다.",
+      "concepts": [
+        "자기 설명",
+        "이유",
+        "검토"
+      ],
+      "sources": [
+        "review"
+      ],
+      "related": [
+        "feedback"
+      ]
+    },
+    {
+      "key": "explanatory-questions",
+      "title": "왜·어떻게 질문하기",
+      "summary": "설명형 질문은 단순한 명칭 회상에서 관계와 조건을 이해하는 활동으로 이어질 수 있다.",
+      "arguments": [
+        "왜 그런지 묻는 질문은 근거와 연결 과정을 요구한다.",
+        "어떤 조건에서 달라지는지 묻는 질문도 함께 둔다."
+      ],
+      "example": "왜 상관관계만으로 인과를 확정할 수 없는지 가상 사례로 설명한다.",
+      "caution": "근거가 없는 원인 이야기를 꾸며 답하지 않는다.",
+      "concepts": [
+        "설명형 질문",
+        "조건",
+        "근거"
+      ],
+      "sources": [
+        "ies"
+      ],
+      "related": [
+        "transfer"
+      ]
+    },
+    {
+      "key": "graphics-verbal",
+      "title": "그림과 말 설명 연결",
+      "summary": "그림·표·그래프와 언어 설명을 연결하면 같은 내용을 여러 표현으로 살펴볼 수 있다.",
+      "arguments": [
+        "각 그림 요소가 설명의 어느 부분을 나타내는지 명시한다.",
+        "장식 그림보다 학습 내용의 구조를 보여주는 표현을 고른다."
+      ],
+      "example": "기간의 겹침을 시간선으로 그리고 시작·끝을 문장으로 설명한다.",
+      "caution": "그림이 있다는 이유만으로 이해가 좋아진다고 보장하지 않는다.",
+      "concepts": [
+        "그래픽 표현",
+        "언어 설명",
+        "구조"
+      ],
+      "sources": [
+        "ies"
+      ],
+      "related": [
+        "concrete-abstract"
+      ]
+    },
+    {
+      "key": "concrete-abstract",
+      "title": "구체적 사례와 추상 개념",
+      "summary": "구체적인 상황과 일반 개념을 오가며 공통 규칙과 차이를 확인하는 방법이다.",
+      "arguments": [
+        "사례의 세부 사항과 개념을 성립시키는 조건을 나눠 본다.",
+        "하나의 사례에서 여러 사례로 바꿔 적용 범위를 확인할 수 있다."
+      ],
+      "example": "택배 지연 예시의 시간 순서를 일반적인 시점·기간 관계로 바꿔 적는다.",
+      "caution": "사례 하나로 개념의 모든 적용 조건을 대표하지 않는다.",
+      "concepts": [
+        "구체 사례",
+        "추상 표현",
+        "적용 조건"
+      ],
+      "sources": [
+        "ies"
+      ],
+      "related": [
+        "prior-knowledge"
+      ]
+    },
+    {
+      "key": "delayed-judgment",
+      "title": "시간을 둔 이해도 판단",
+      "summary": "학습 직후의 느낌과 시간이 지난 뒤 확인한 성취를 구분해야 한다.",
+      "arguments": [
+        "자료를 잠시 치운 뒤 답해보면 기억에 남은 부분을 확인할 수 있다.",
+        "잘 안 되는 항목에 복습 시간을 배분하는 근거로 쓸 수 있다."
+      ],
+      "example": "읽은 직후 자신감과 다음날 설명 결과를 별도 칸에 기록한다.",
+      "caution": "자기 평가의 정확성에도 한계가 있으므로 객관적인 확인 문제를 함께 쓴다.",
+      "concepts": [
+        "메타인지",
+        "이해도 판단",
+        "지연 검사"
+      ],
+      "sources": [
+        "ies"
+      ],
+      "related": [
+        "fluency"
+      ]
+    },
+    {
+      "key": "fluency",
+      "title": "익숙함과 이해의 차이",
+      "summary": "문장이 익숙하게 읽히는 느낌은 실제 설명이나 적용 능력과 다를 수 있다.",
+      "arguments": [
+        "반복 읽기는 자료를 익숙하게 만들지만 목표 능력의 직접 검사는 아니다.",
+        "내용을 보지 않고 답하거나 새 사례에 적용해 확인한다."
+      ],
+      "example": "같은 공식이 눈에 익어도 어떤 조건에서 쓰는지 별도 문제로 점검한다.",
+      "caution": "반복 읽기를 쓸모없는 활동으로 단정하지 않고 다른 확인 방법과 조합한다.",
+      "concepts": [
+        "익숙함",
+        "자신감",
+        "이해"
+      ],
+      "sources": [
+        "review"
+      ],
+      "related": [
+        "delayed-judgment"
+      ]
+    },
+    {
+      "key": "feedback",
+      "title": "답 확인과 수정 피드백",
+      "summary": "학습 활동 뒤의 피드백은 정답 여부와 수정할 부분을 알려준다.",
+      "arguments": [
+        "틀린 이유를 확인해야 같은 형태의 오류를 구별할 수 있다.",
+        "답안을 봤다면 이후 자료 없이 다시 풀어 수정이 유지되는지 확인한다."
+      ],
+      "example": "인과관계 설명에서 빠진 교란 조건을 표시하고 다음 복습 질문에 넣는다.",
+      "caution": "자동 생성 답안이 항상 정확하지 않으므로 신뢰할 수 있는 근거와 비교한다.",
+      "concepts": [
+        "피드백",
+        "오류 수정",
+        "재검사"
+      ],
+      "sources": [
+        "ies",
+        "testing"
+      ],
+      "related": [
+        "error-log"
+      ]
+    },
+    {
+      "key": "error-log",
+      "title": "틀린 이유를 남기는 학습 기록",
+      "summary": "오답 기록은 문제 이름뿐 아니라 왜 틀렸는지를 다음 학습 활동으로 연결하는 편집 방법이다.",
+      "arguments": [
+        "용어 혼동·계산 실수·조건 누락을 구분하면 확인할 항목을 정하기 쉽다.",
+        "기록은 복습에서 실제로 다시 사용해야 의미가 있다."
+      ],
+      "example": "단위 변환 실수를 차원 확인 누락으로 기록하고 다른 예제로 재검사한다.",
+      "caution": "오답 노트 형식 자체의 효과를 연구로 보장된 만능 방법처럼 소개하지 않는다.",
+      "concepts": [
+        "오류 유형",
+        "학습 기록",
+        "재학습"
+      ],
+      "sources": [
+        "ies"
+      ],
+      "related": [
+        "feedback",
+        "study-plan"
+      ]
+    },
+    {
+      "key": "transfer",
+      "title": "새 상황에 적용하는 전이",
+      "summary": "전이는 배운 내용을 기존 예제와 다른 상황에서 사용하는 것이다.",
+      "arguments": [
+        "표면적 표현이 달라도 같은 원리가 적용되는지 확인해야 한다.",
+        "선수 지식과 적용 조건이 바뀌면 같은 풀이를 쓰지 못할 수 있다."
+      ],
+      "example": "통계에서 배운 선택 편향을 온라인 설문 사례에 적용해 설명한다.",
+      "caution": "암기한 정의나 한 유형의 성공만으로 모든 상황의 전이를 보장하지 않는다.",
+      "concepts": [
+        "전이",
+        "적용 범위",
+        "새 사례"
+      ],
+      "sources": [
+        "ies"
+      ],
+      "related": [
+        "concrete-abstract"
+      ]
+    },
+    {
+      "key": "study-plan",
+      "title": "확인 결과에 따른 학습 계획",
+      "summary": "학습 계획은 목표·학습 항목·복습 시점과 확인 방법을 연결하는 편집 도구다.",
+      "arguments": [
+        "남은 시간만 배분하지 말고 실제로 어려운 내용의 확인 결과를 반영한다.",
+        "작은 활동에도 설명·풀이·회상처럼 완료 기준을 둔다."
+      ],
+      "example": "위키 세 편을 읽는 목표를 핵심 차이를 설명하는 목표로 구체화한다.",
+      "caution": "계획을 세웠다는 사실과 학습이 완료됐다는 사실을 구분한다.",
+      "concepts": [
+        "학습 목표",
+        "복습 계획",
+        "완료 기준"
+      ],
+      "sources": [
+        "ies"
+      ],
+      "related": [
+        "spaced-review",
+        "error-log"
+      ]
+    },
+    {
+      "key": "reading-highlighting",
+      "title": "재독·밑줄·요약의 역할",
+      "summary": "재독과 표시·요약은 자료를 정리하는 방법이며 사용 조건과 숙련도에 따라 가치가 달라진다.",
+      "arguments": [
+        "밑줄 친 내용은 이후 질문이나 설명으로 다시 활용할 수 있다.",
+        "요약이 정확한지와 핵심 조건을 빠뜨렸는지 원문으로 확인한다."
+      ],
+      "example": "밑줄 친 문장을 그대로 외우기보다 그 문장의 조건을 질문으로 만든다.",
+      "caution": "연구의 낮은 평균 효용 평가를 모든 개인·목적에 쓸모없다는 뜻으로 바꾸지 않는다.",
+      "concepts": [
+        "재독",
+        "밑줄",
+        "요약"
+      ],
+      "sources": [
+        "review"
+      ],
+      "related": [
+        "retrieval-practice"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,723 @@
+{
+  "researchedAt": "2026-10-11",
+  "sourceNote": "MIT·NHGRI·UC Berkeley 공개 교육 자료의 기초 개념을 새 한국어 문장으로 설명했다. 강의·교재 전문·문제·해답·그림을 복제하지 않는다. 화학·전기·생물 실험의 수행 매뉴얼이 아니며 모형의 조건을 표시한다. 접근에 실패한 자료는 출처 목록에서 제외했다.",
+  "sources": {
+    "mechanics": {
+      "title": "MIT OCW: Classical Mechanics, 2016",
+      "url": "https://ocw.mit.edu/courses/8-01sc-classical-mechanics-fall-2016/pages/online-textbook/",
+      "section": "운동·힘·일과 에너지·운동량·회전의 공개 교재 구성"
+    },
+    "electricity": {
+      "title": "MIT OCW: Physics II Electricity and Magnetism, 2019",
+      "url": "https://ocw.mit.edu/courses/8-02-physics-ii-electricity-and-magnetism-spring-2019/",
+      "section": "전하·전기장·전위·전류·회로·자기장"
+    },
+    "waves": {
+      "title": "MIT OCW: Physics III Vibrations and Waves, 2016",
+      "url": "https://ocw.mit.edu/courses/8-03sc-physics-iii-vibrations-and-waves-fall-2016/",
+      "section": "진동·파동·진동수·중첩"
+    },
+    "chemistry": {
+      "title": "MIT OCW: Principles of Chemical Science, 2014",
+      "url": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/",
+      "section": "원자·주기성·결합·열역학·평형·산화환원·속도론"
+    },
+    "biology": {
+      "title": "MIT OCW: Fundamentals of Biology, 2011",
+      "url": "https://ocw.mit.edu/courses/7-01sc-fundamentals-of-biology-fall-2011/",
+      "section": "세포 구성·생체분자·DNA·발현·대사·유전"
+    },
+    "enzymes": {
+      "title": "MIT OCW: Biochemical Reactions, Enzymes and ATP",
+      "url": "https://ocw.mit.edu/courses/7-01sc-fundamentals-of-biology-fall-2011/pages/biochemistry/biochemical-reactions-enzymes-and-atp/",
+      "section": "효소·활성화 에너지·ATP 연결 반응"
+    },
+    "cycle": {
+      "title": "NHGRI: Cell Cycle",
+      "url": "https://www.genome.gov/genetics-glossary/Cell-Cycle",
+      "section": "세포 성장·DNA 복제·분열 과정"
+    },
+    "mutation": {
+      "title": "NHGRI: Mutation",
+      "url": "https://www.genome.gov/genetics-glossary/Mutation",
+      "section": "DNA 서열 변화·생식세포와 체세포 변이"
+    },
+    "selection": {
+      "title": "UC Berkeley Understanding Evolution: Natural Selection",
+      "url": "https://evolution.berkeley.edu/evolution-101/mechanisms-the-processes-of-evolution/natural-selection/",
+      "section": "변이·유전·번식 성공 차이와 집단 변화"
+    },
+    "si": {
+      "title": "BIPM: SI Brochure, 2026 갱신",
+      "url": "https://www.bipm.org/en/publications/si-brochure",
+      "section": "물리량과 단위·물질량"
+    }
+  },
+  "entries": [
+    {
+      "key": "motion",
+      "title": "위치·속도·가속도",
+      "summary": "운동은 위치의 시간 변화이며 속도와 가속도는 서로 다른 변화를 나타낸다.",
+      "arguments": [
+        "속도는 위치의 변화율이고 가속도는 속도의 변화율이다.",
+        "방향이 바뀌면 빠르기가 일정해도 속도가 변할 수 있다."
+      ],
+      "example": "일정한 빠르기로 원을 도는 물체에서 방향 변화와 가속도를 구분한다.",
+      "caution": "기준 좌표와 시간 단위를 정하지 않은 숫자로 운동을 비교하지 않는다.",
+      "concepts": [
+        "위치",
+        "속도",
+        "가속도"
+      ],
+      "sources": [
+        "mechanics"
+      ],
+      "related": [
+        "force"
+      ]
+    },
+    {
+      "key": "force",
+      "title": "힘과 운동의 변화",
+      "summary": "고전 역학에서 물체에 작용하는 합력은 질량과 가속도에 연결된다.",
+      "arguments": [
+        "여러 힘의 방향과 합을 구분해 살핀다.",
+        "일정한 속도의 운동은 합력이 없는 경우와 양립할 수 있다."
+      ],
+      "example": "책상 위 물체를 생각하며 중력과 지지력, 수평 방향 힘을 따로 표시한다.",
+      "caution": "고전적 근사가 성립하는 범위를 벗어난 현상에 그대로 적용하지 않는다.",
+      "concepts": [
+        "힘",
+        "질량",
+        "합력"
+      ],
+      "sources": [
+        "mechanics"
+      ],
+      "related": [
+        "motion"
+      ]
+    },
+    {
+      "key": "work-energy",
+      "title": "일과 에너지",
+      "summary": "일은 힘과 이동의 관계로 에너지 전달을 설명하는 물리량이다.",
+      "arguments": [
+        "운동 에너지와 위치 에너지 등 형태를 구분할 수 있다.",
+        "보존을 적용하려면 계의 경계와 외부 전달을 정한다."
+      ],
+      "example": "가상 물체를 들어 올릴 때 힘·이동·에너지 변화를 함께 설명한다.",
+      "caution": "일상에서 힘들다는 느낌과 물리학의 일을 같은 의미로 계산하지 않는다.",
+      "concepts": [
+        "일",
+        "운동 에너지",
+        "위치 에너지"
+      ],
+      "sources": [
+        "mechanics"
+      ],
+      "related": [
+        "momentum"
+      ]
+    },
+    {
+      "key": "momentum",
+      "title": "운동량과 충격량",
+      "summary": "운동량은 질량과 속도에 관련된 벡터량이며 충격량은 그 변화와 연결된다.",
+      "arguments": [
+        "충돌 분석에서는 계와 외부 힘을 확인한다.",
+        "접촉 시간과 평균 힘을 구분해 볼 수 있다."
+      ],
+      "example": "가상 공을 멈추는 상황에서 같은 운동량 변화라도 멈추는 시간이 다른 경우를 비교한다.",
+      "caution": "모든 충돌에서 운동 에너지가 보존된다고 가정하지 않는다.",
+      "concepts": [
+        "운동량",
+        "충격량",
+        "충돌"
+      ],
+      "sources": [
+        "mechanics"
+      ],
+      "related": [
+        "work-energy"
+      ]
+    },
+    {
+      "key": "rotation",
+      "title": "회전과 돌림힘",
+      "summary": "회전 운동에서는 힘뿐 아니라 작용 위치와 회전축도 중요하다.",
+      "arguments": [
+        "돌림힘은 힘이 회전을 바꾸는 효과를 설명한다.",
+        "질량이 회전축 주변에 어떻게 분포하는지도 영향을 준다."
+      ],
+      "example": "문을 경첩 가까이 미는 경우와 손잡이에서 미는 경우를 비교한다.",
+      "caution": "병진 운동 식의 기호만 바꿔 모든 회전 상황에 적용하지 않는다.",
+      "concepts": [
+        "회전",
+        "돌림힘",
+        "회전축"
+      ],
+      "sources": [
+        "mechanics"
+      ],
+      "related": [
+        "force"
+      ]
+    },
+    {
+      "key": "heat-temperature",
+      "title": "온도와 열의 차이",
+      "summary": "온도는 상태를 설명하는 양이고 열은 온도 차이와 관련된 에너지 전달이다.",
+      "arguments": [
+        "열을 물체가 가진 물질처럼 다루지 않는다.",
+        "같은 에너지 전달에도 물질과 양에 따라 온도 변화가 다를 수 있다."
+      ],
+      "example": "같은 온도의 작은 물과 큰 물을 데우는 데 필요한 조건을 비교한다.",
+      "caution": "온도 수치만으로 전체 내부 에너지나 화상 위험을 판정하지 않는다.",
+      "concepts": [
+        "온도",
+        "열",
+        "에너지 전달"
+      ],
+      "sources": [
+        "chemistry"
+      ],
+      "related": [
+        "work-energy"
+      ]
+    },
+    {
+      "key": "waves",
+      "title": "진동·파장·진동수",
+      "summary": "파동은 공간과 시간에 따라 퍼지는 변화를 설명한다.",
+      "arguments": [
+        "파장과 진동수는 공간적 반복과 시간적 반복을 구분한다.",
+        "중첩으로 파동의 변화가 더해지거나 일부 상쇄될 수 있다."
+      ],
+      "example": "서로 다른 주파수의 가상 소리를 파형으로 비교한다.",
+      "caution": "매질의 입자가 파동과 함께 끝까지 이동한다고 일반화하지 않는다.",
+      "concepts": [
+        "파동",
+        "파장",
+        "진동수"
+      ],
+      "sources": [
+        "waves"
+      ],
+      "related": [
+        "electric-field"
+      ]
+    },
+    {
+      "key": "electric-field",
+      "title": "전하와 전기장",
+      "summary": "전하의 상호작용은 전기장과 힘으로 설명할 수 있다.",
+      "arguments": [
+        "전기장은 위치에 따른 힘의 관계를 나타낸다.",
+        "전기장과 자기장은 서로 관련되지만 같은 개념은 아니다."
+      ],
+      "example": "가상 시험 전하의 위치에 따라 힘 방향이 어떻게 달라지는지 생각한다.",
+      "caution": "실제 고전압 장치나 전기 실험을 이 기초 설명만으로 수행하지 않는다.",
+      "concepts": [
+        "전하",
+        "전기장",
+        "전기력"
+      ],
+      "sources": [
+        "electricity"
+      ],
+      "related": [
+        "voltage-current"
+      ]
+    },
+    {
+      "key": "voltage-current",
+      "title": "전압·전류·저항",
+      "summary": "전압은 전위 차이이고 전류는 전하 흐름을 나타내며 저항은 관계를 설명하는 요소다.",
+      "arguments": [
+        "저항성 요소의 단순 모형에서는 전압·전류·저항을 연결해 계산한다.",
+        "부품과 동작 조건에 따라 같은 단순 관계가 성립하지 않을 수 있다."
+      ],
+      "example": "가상 저항 회로에서 전압을 바꾸며 전류 변화 조건을 설명한다.",
+      "caution": "옴의 법칙을 모든 부품·온도·동작 범위의 보편 법칙으로 적용하지 않는다.",
+      "concepts": [
+        "전압",
+        "전류",
+        "저항"
+      ],
+      "sources": [
+        "electricity"
+      ],
+      "related": [
+        "magnetic-field"
+      ]
+    },
+    {
+      "key": "magnetic-field",
+      "title": "자기장과 전자기 연결",
+      "summary": "자기장은 전류와 움직이는 전하, 자성체와 관련된 현상을 설명한다.",
+      "arguments": [
+        "전류 방향과 공간 배치가 자기장에 영향을 준다.",
+        "시간에 따라 변하는 전자기 현상은 유도와 연결될 수 있다."
+      ],
+      "example": "가상 코일과 자석의 상대 변화가 회로에 미치는 영향을 개념적으로 설명한다.",
+      "caution": "자석·전류의 관계를 실제 전기 설비의 안전 설계로 대체하지 않는다.",
+      "concepts": [
+        "자기장",
+        "전류",
+        "전자기 유도"
+      ],
+      "sources": [
+        "electricity"
+      ],
+      "related": [
+        "electric-field"
+      ]
+    },
+    {
+      "key": "atoms",
+      "title": "원자·원소·동위원소",
+      "summary": "원자는 원자핵과 전자 구조로 설명하며 원소는 양성자 수로 구분된다.",
+      "arguments": [
+        "같은 원소라도 중성자 수가 다른 동위원소가 있을 수 있다.",
+        "이온은 전자 수 변화로 전하를 띤 상태와 관련된다."
+      ],
+      "example": "같은 원소의 동위원소와 전하가 다른 이온을 별도 개념으로 분류한다.",
+      "caution": "원자를 작은 태양계 그림 그대로 움직이는 입자로 단정하지 않는다.",
+      "concepts": [
+        "원자",
+        "원소",
+        "동위원소"
+      ],
+      "sources": [
+        "chemistry"
+      ],
+      "related": [
+        "periodic-table"
+      ]
+    },
+    {
+      "key": "periodic-table",
+      "title": "주기율표와 성질의 경향",
+      "summary": "주기율표는 원소를 원자 번호와 성질의 반복 경향에 따라 배열한다.",
+      "arguments": [
+        "전자 구조는 결합과 반응 성질의 경향을 이해하는 데 쓰인다.",
+        "같은 족의 공통점과 개별 원소의 차이를 함께 살핀다."
+      ],
+      "example": "주기율표의 위치를 이용해 비슷한 성질을 예상하고 실제 조건을 확인한다.",
+      "caution": "주기 경향을 예외나 조건 없이 정확한 수치 예측으로 사용하지 않는다.",
+      "concepts": [
+        "주기율표",
+        "전자 구조",
+        "주기성"
+      ],
+      "sources": [
+        "chemistry"
+      ],
+      "related": [
+        "bonding"
+      ]
+    },
+    {
+      "key": "bonding",
+      "title": "화학 결합과 분자 구조",
+      "summary": "화학 결합은 원자 사이의 상호작용과 전자 구조를 설명하는 모형이다.",
+      "arguments": [
+        "공유·이온·금속 결합은 다른 특성을 설명하는 출발점이다.",
+        "분자의 모양과 분자 사이 상호작용도 물질 성질에 영향을 준다."
+      ],
+      "example": "같은 종류의 원자로 구성된 물질에서도 연결과 구조가 달라질 수 있음을 살핀다.",
+      "caution": "결합 분류를 완전히 분리된 상자로 보고 실제 결합의 연속적 성격을 놓치지 않는다.",
+      "concepts": [
+        "화학 결합",
+        "분자 구조",
+        "전자"
+      ],
+      "sources": [
+        "chemistry"
+      ],
+      "related": [
+        "substances-mixtures"
+      ]
+    },
+    {
+      "key": "substances-mixtures",
+      "title": "순물질·혼합물·분자 구분",
+      "summary": "물질의 조성과 입자 표현은 구분해 읽어야 한다.",
+      "arguments": [
+        "혼합물은 여러 성분을 포함하며 분자는 입자 구조를 설명한다.",
+        "모든 순물질이 독립된 분자로만 이루어지는 것은 아니다."
+      ],
+      "example": "소금물의 성분과 물 분자의 구조를 서로 다른 수준에서 설명한다.",
+      "caution": "눈에 균일해 보인다는 이유만으로 순물질이라고 판단하지 않는다.",
+      "concepts": [
+        "순물질",
+        "혼합물",
+        "분자"
+      ],
+      "sources": [
+        "chemistry"
+      ],
+      "related": [
+        "solution-concentration"
+      ]
+    },
+    {
+      "key": "mole",
+      "title": "몰과 물질량",
+      "summary": "몰은 입자 수와 연결해 물질량을 표현하는 SI 단위다.",
+      "arguments": [
+        "질량과 몰수는 같은 양이 아니며 성분의 몰질량이 필요하다.",
+        "분자·원자·이온 중 무엇을 세는지 명시한다."
+      ],
+      "example": "가상 시료에서 물의 몰수와 질량을 연결하되 단위와 몰질량을 확인한다.",
+      "caution": "같은 질량의 모든 물질에 같은 수의 입자가 있다고 가정하지 않는다.",
+      "concepts": [
+        "몰",
+        "물질량",
+        "몰질량"
+      ],
+      "sources": [
+        "si",
+        "chemistry"
+      ],
+      "related": [
+        "reaction-balance"
+      ]
+    },
+    {
+      "key": "solution-concentration",
+      "title": "용액과 농도 표기",
+      "summary": "농도는 용액 속 성분의 양을 무엇에 대한 비율로 나타냈는지 확인해야 한다.",
+      "arguments": [
+        "질량 비율과 부피당 물질량은 다른 표현이다.",
+        "분모가 용액 전체인지 용매인지도 구분한다."
+      ],
+      "example": "가상 용액의 표시에서 퍼센트 농도의 기준과 단위를 함께 적는다.",
+      "caution": "농도 숫자만으로 실제 화학물질의 위험이나 사용법을 판단하지 않는다.",
+      "concepts": [
+        "용액",
+        "농도",
+        "분모"
+      ],
+      "sources": [
+        "chemistry"
+      ],
+      "related": [
+        "mole"
+      ]
+    },
+    {
+      "key": "reaction-balance",
+      "title": "반응식과 물질 수지",
+      "summary": "반응식은 반응 전후의 성분과 비율을 나타내며 원자 수와 전하를 맞춰 읽는다.",
+      "arguments": [
+        "계수는 물질량 비율과 연결되고 원자의 종류를 바꾸는 기호가 아니다.",
+        "반응물 중 제한되는 성분이 실제 생성 가능한 양에 영향을 준다."
+      ],
+      "example": "가상 반응식의 양쪽 원자 수를 먼저 맞춘 뒤 몰 비율을 살핀다.",
+      "caution": "반응식이 맞는다는 사실만으로 실제 반응 속도나 완전 반응을 보장하지 않는다.",
+      "concepts": [
+        "반응식",
+        "계수",
+        "물질 수지"
+      ],
+      "sources": [
+        "chemistry"
+      ],
+      "related": [
+        "reaction-equilibrium"
+      ]
+    },
+    {
+      "key": "reaction-equilibrium",
+      "title": "반응 속도와 평형",
+      "summary": "반응이 얼마나 빨리 진행되는지와 어느 상태에 도달하는지는 다른 질문이다.",
+      "arguments": [
+        "평형에서는 정반응과 역반응의 속도가 같아 조성이 유지될 수 있다.",
+        "촉매는 속도 경로에 영향을 주지만 평형 조성을 임의로 바꾸는 수단은 아니다."
+      ],
+      "example": "가상 반응에서 빨리 도달하는 것과 더 많은 생성물이 생기는 것을 구분한다.",
+      "caution": "평형을 모든 분자의 움직임과 반응이 멈춘 상태로 설명하지 않는다.",
+      "concepts": [
+        "반응 속도",
+        "동적 평형",
+        "촉매"
+      ],
+      "sources": [
+        "chemistry"
+      ],
+      "related": [
+        "enzymes"
+      ]
+    },
+    {
+      "key": "acids-bases",
+      "title": "산·염기와 pH",
+      "summary": "산·염기는 정의 모형과 용액 조건에 따라 설명하며 pH는 수소 이온 활동도와 관련된다.",
+      "arguments": [
+        "산의 세기와 용액 농도는 다른 질문이다.",
+        "로그 척도의 수치 차이는 단순한 선형 비율과 다르다."
+      ],
+      "example": "가상 두 용액에서 농도가 같은지와 산의 성질이 같은지를 별도로 확인한다.",
+      "caution": "맛보기·피부 접촉 같은 방식으로 산·염기를 확인하거나 혼합 실험을 하지 않는다.",
+      "concepts": [
+        "산",
+        "염기",
+        "pH"
+      ],
+      "sources": [
+        "chemistry"
+      ],
+      "related": [
+        "solution-concentration"
+      ]
+    },
+    {
+      "key": "redox",
+      "title": "산화·환원과 전자 전달",
+      "summary": "산화·환원은 전자 이동이나 산화수 변화로 함께 설명하는 반응이다.",
+      "arguments": [
+        "한 성분의 산화와 다른 성분의 환원을 연결해 살핀다.",
+        "산화가 항상 산소와 직접 결합하는 반응만을 뜻하지는 않는다."
+      ],
+      "example": "가상 전지의 두 반응을 전자의 이동과 전하 보존 관점에서 설명한다.",
+      "caution": "기초 개념을 실제 전지 제작·폐기·화학물질 취급 지침으로 사용하지 않는다.",
+      "concepts": [
+        "산화",
+        "환원",
+        "전자 전달"
+      ],
+      "sources": [
+        "chemistry"
+      ],
+      "related": [
+        "magnetic-field",
+        "metabolism"
+      ]
+    },
+    {
+      "key": "cells",
+      "title": "세포와 생물의 구성",
+      "summary": "세포는 생물의 구조와 기능을 설명하는 기본 단위다.",
+      "arguments": [
+        "생물은 세포 구성과 조직 방식이 다양하다.",
+        "세포 수준의 설명과 개체 전체의 기능은 구분된다."
+      ],
+      "example": "한 세포의 역할과 여러 세포가 함께 만든 조직의 역할을 따로 적는다.",
+      "caution": "모든 세포와 생물이 같은 구조나 대사 조건을 가진다고 단정하지 않는다.",
+      "concepts": [
+        "세포",
+        "조직",
+        "생물"
+      ],
+      "sources": [
+        "biology"
+      ],
+      "related": [
+        "membranes"
+      ]
+    },
+    {
+      "key": "membranes",
+      "title": "세포막과 물질 이동",
+      "summary": "세포막은 내부와 외부를 구분하며 물질 이동에 선택성이 있다.",
+      "arguments": [
+        "막의 성질과 수송 단백질은 어떤 물질이 어떻게 이동하는지에 영향을 준다.",
+        "확산과 에너지가 필요한 이동은 구분해 설명한다."
+      ],
+      "example": "가상 세포에서 성분의 농도 차이와 막 통과 조건을 함께 표시한다.",
+      "caution": "일상 필터의 비유를 모든 세포막 작용과 동일한 구조로 해석하지 않는다.",
+      "concepts": [
+        "세포막",
+        "확산",
+        "수송"
+      ],
+      "sources": [
+        "biology"
+      ],
+      "related": [
+        "metabolism"
+      ]
+    },
+    {
+      "key": "dna-replication",
+      "title": "DNA 구조와 복제",
+      "summary": "DNA는 염기 서열로 유전 정보를 담고 복제 과정에서 사본이 만들어진다.",
+      "arguments": [
+        "염기쌍의 관계는 구조와 복제를 설명하는 데 중요하다.",
+        "복제·수선 과정에도 오류와 변화가 생길 수 있다."
+      ],
+      "example": "가상 서열의 상보 관계를 표시하고 복제와 발현을 구분한다.",
+      "caution": "DNA를 읽었다는 사실만으로 생물의 모든 형질을 예측할 수 있다고 설명하지 않는다.",
+      "concepts": [
+        "DNA",
+        "염기 서열",
+        "복제"
+      ],
+      "sources": [
+        "biology",
+        "mutation"
+      ],
+      "related": [
+        "gene-expression"
+      ]
+    },
+    {
+      "key": "gene-expression",
+      "title": "전사·번역과 유전자 발현",
+      "summary": "유전자 발현은 유전 정보가 기능을 수행하는 산물로 연결되는 과정이다.",
+      "arguments": [
+        "전사와 번역은 서로 다른 단계이며 모든 RNA가 단백질로 번역되는 것은 아니다.",
+        "발현 조절은 세포의 상태와 조건에 따라 달라진다."
+      ],
+      "example": "같은 유전 정보를 가진 세포도 발현하는 산물과 기능이 다를 수 있음을 설명한다.",
+      "caution": "유전자 하나와 형질 하나를 항상 일대일 관계로 등록하지 않는다.",
+      "concepts": [
+        "전사",
+        "번역",
+        "발현 조절"
+      ],
+      "sources": [
+        "biology"
+      ],
+      "related": [
+        "proteins"
+      ]
+    },
+    {
+      "key": "proteins",
+      "title": "단백질의 구조와 기능",
+      "summary": "단백질의 아미노산 서열과 접힌 구조는 기능과 관계된다.",
+      "arguments": [
+        "단백질은 촉매·구조·수송 등 다양한 역할을 한다.",
+        "환경 변화로 구조와 작용이 달라질 수 있다."
+      ],
+      "example": "가상 단백질에서 서열·구조·작용을 별도 항목으로 설명한다.",
+      "caution": "단백질의 양만으로 실제 기능과 건강 효과를 확정하지 않는다.",
+      "concepts": [
+        "단백질",
+        "아미노산",
+        "입체 구조"
+      ],
+      "sources": [
+        "biology"
+      ],
+      "related": [
+        "enzymes"
+      ]
+    },
+    {
+      "key": "enzymes",
+      "title": "효소와 활성화 에너지",
+      "summary": "효소는 생화학 반응의 경로와 속도에 관여하는 촉매다.",
+      "arguments": [
+        "효소는 반응의 활성화 장벽을 낮추는 경로를 제공할 수 있다.",
+        "작용은 기질·환경·조절 조건과 함께 살핀다."
+      ],
+      "example": "가상 반응에서 효소가 있는 경우의 도달 속도와 평형 상태를 구분한다.",
+      "caution": "효소가 에너지를 공짜로 만들거나 불가능한 모든 반응을 가능하게 한다고 설명하지 않는다.",
+      "concepts": [
+        "효소",
+        "촉매",
+        "활성화 에너지"
+      ],
+      "sources": [
+        "enzymes"
+      ],
+      "related": [
+        "reaction-equilibrium"
+      ]
+    },
+    {
+      "key": "metabolism",
+      "title": "대사와 에너지 연결",
+      "summary": "대사는 생물에서 일어나는 물질 변화와 에너지 관련 반응의 연결이다.",
+      "arguments": [
+        "물질을 분해하는 경로와 합성하는 경로는 조절되며 연결될 수 있다.",
+        "ATP 연결 반응은 에너지 전달을 설명하는 주요 사례다."
+      ],
+      "example": "가상 대사 경로에서 입력 물질·생성물·에너지 연결을 나눠 표시한다.",
+      "caution": "먹은 성분이 같은 모양으로 몸의 부품이 된다는 단순 비유에 머물지 않는다.",
+      "concepts": [
+        "대사",
+        "ATP",
+        "연결 반응"
+      ],
+      "sources": [
+        "biology",
+        "enzymes"
+      ],
+      "related": [
+        "membranes"
+      ]
+    },
+    {
+      "key": "cell-division",
+      "title": "세포 주기와 분열",
+      "summary": "세포 주기에는 성장·DNA 복제·분열 준비와 분열 과정이 포함된다.",
+      "arguments": [
+        "복제된 유전 물질을 다음 세포로 분배하는 과정이 필요하다.",
+        "분열 방식과 목적은 세포와 생물의 상황에 따라 구분한다."
+      ],
+      "example": "가상 세포의 DNA 복제 시점과 실제 세포 수 증가 시점을 따로 표시한다.",
+      "caution": "모든 세포가 같은 주기로 계속 분열한다고 설명하지 않는다.",
+      "concepts": [
+        "세포 주기",
+        "DNA 복제",
+        "분열"
+      ],
+      "sources": [
+        "cycle"
+      ],
+      "related": [
+        "dna-replication"
+      ]
+    },
+    {
+      "key": "inheritance-variation",
+      "title": "유전과 변이",
+      "summary": "유전은 세대 사이 정보 전달을, 변이는 서열이나 형질의 차이를 설명한다.",
+      "arguments": [
+        "생식세포와 체세포의 변화는 다음 세대 전달 여부가 다를 수 있다.",
+        "형질에는 여러 유전자와 환경이 함께 관계될 수 있다."
+      ],
+      "example": "가상 가족의 형질을 설명할 때 단순 유전 모형과 환경 조건을 구분한다.",
+      "caution": "변이를 모두 질병·이상이나 반드시 유리한 변화로 해석하지 않는다.",
+      "concepts": [
+        "유전",
+        "변이",
+        "환경"
+      ],
+      "sources": [
+        "biology",
+        "mutation"
+      ],
+      "related": [
+        "natural-selection"
+      ]
+    },
+    {
+      "key": "natural-selection",
+      "title": "자연선택과 집단의 변화",
+      "summary": "자연선택은 유전되는 차이와 번식 성공 차이가 집단의 구성 변화에 연결되는 과정이다.",
+      "arguments": [
+        "진화는 자연선택 외에도 변이·이동·유전적 부동과 같은 과정과 관련된다.",
+        "유리함은 환경과 번식 조건에 따라 달라질 수 있다."
+      ],
+      "example": "가상 집단에서 유전되는 특성과 번식 성공의 차이가 다음 세대 비율에 미치는 영향을 설명한다.",
+      "caution": "개체가 필요해서 의도적으로 진화하거나 진화가 정해진 완성을 향한다고 설명하지 않는다.",
+      "concepts": [
+        "자연선택",
+        "집단",
+        "번식 성공"
+      ],
+      "sources": [
+        "selection"
+      ],
+      "related": [
+        "inheritance-variation"
+      ]
+    }
+  ]
+}

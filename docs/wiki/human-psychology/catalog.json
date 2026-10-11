@@ -1,0 +1,966 @@
+{
+  "researchedAt": "2026-10-11",
+  "sourceNote": "조사 기준일 2026-10-11. 기초 이론·2024~2026년 연구·현재 공식 기능·편집자의 제작 제안을 구분했다. 최신은 조사일에 확인한 문헌·정책의 범위이며 모든 이론을 망라했다는 뜻이 아니다. 공개 초록·검색 색인·본문의 열람 범위를 출처별로 남겼다. 연구의 관찰·실험·개념적 제안과 유튜브 현장의 적용을 등치하지 않는다. 원문·영상·이미지·실험 자극은 재배포하지 않으며 성과·진단·수익을 보장하지 않는다.",
+  "sources": {
+    "parasocial": {
+      "title": "Unrequited love? A mixed-methods study of parasocial engagement with social media influencers (2025)",
+      "url": "https://www.sciencedirect.com/science/article/pii/S0268401224000938",
+      "section": "검색 색인 초록: 117개 연구의 메타분석과 인터뷰를 사용한 준사회적 참여 연구. 직접 열람 실패로 검색에 공개된 초록 범위만 사용했다.",
+      "publishedYear": 2025
+    },
+    "elm": {
+      "title": "Siev, Williams & Petty: Elaboration Likelihood Model (2022)",
+      "url": "https://richardepetty.com/wp-content/uploads/2023/02/2022-IEHC-Siev-et-al-Elaboration-Likelihood-Model.pdf",
+      "section": "공개 본문: 저자 서버의 학술 해설 PDF. 동기·능력·논거 처리와 주변 단서. 보건 사례를 영상용으로 복제하지 않는다.",
+      "publishedYear": 2022
+    },
+    "reactance": {
+      "title": "How Autonomy of AI Technology and User Agency Influence AI Perceptions and Attitudes (2025)",
+      "url": "https://www.tandfonline.com/doi/full/10.1080/08838151.2025.2485319",
+      "section": "검색 색인 요약: AI 자율성과 사용자 선택권을 반발 이론으로 분석한 연구. 직접 열람 실패로 검색 공개 요약의 범위만 사용했다.",
+      "publishedYear": 2025
+    },
+    "attention": {
+      "title": "Frances Friedrich: Attention — Noba",
+      "url": "https://nobaproject.com/modules/attention",
+      "section": "공개 본문: 전문가 집필 교육 본문: 선택·분할 주의와 제한된 처리. 특정 초 단위의 보편적 주의 시간을 주장하지 않는다.",
+      "publishedYear": null
+    },
+    "memory": {
+      "title": "McDermott & Roediger: Memory — Noba",
+      "url": "https://nobaproject.com/modules/memory-encoding-storage-retrieval",
+      "section": "공개 본문: 전문가 집필 교육 본문: 부호화·저장·인출과 기억 종류. 학습과 영상 반복 재생 지표를 구분한다.",
+      "publishedYear": null
+    },
+    "goals": {
+      "title": "Fishbach & Touré-Tillery: Motives and Goals — Noba",
+      "url": "https://nobaproject.com/modules/motives-and-goals",
+      "section": "공개 본문: 전문가 집필 교육 본문: 동기·목표·자기조절·목표 충돌. 신규 이론으로 포장하지 않는다.",
+      "publishedYear": null
+    },
+    "social": {
+      "title": "Hess & Pickett: Social Cognition and Attitudes — Noba",
+      "url": "https://nobaproject.com/modules/social-cognition-and-attitudes",
+      "section": "공개 본문: 전문가 집필 교육 본문: 도식·동기화된 추론·명시적 및 암묵적 태도.",
+      "publishedYear": null
+    },
+    "identity": {
+      "title": "Dan McAdams: Self and Identity — Noba",
+      "url": "https://nobaproject.com/modules/self-and-identity",
+      "section": "공개 본문: 전문가 집필 교육 본문: 행위자·목표를 가진 주체·삶의 이야기로서의 자아.",
+      "publishedYear": null
+    },
+    "norms": {
+      "title": "Jerry Burger: Conformity and Obedience — Noba",
+      "url": "https://nobaproject.com/modules/conformity-and-obedience",
+      "section": "공개 본문: 전문가 집필 교육 본문: 규범적·정보적 영향과 순응. 고전 실험을 보편 행동 법칙으로 단정하지 않는다.",
+      "publishedYear": null
+    },
+    "learning": {
+      "title": "Mark Bouton: Conditioning and Learning — Noba",
+      "url": "https://nobaproject.com/modules/conditioning-and-learning",
+      "section": "공개 본문: 전문가 집필 교육 본문: 고전적·도구적 조건 형성과 관찰 학습.",
+      "publishedYear": null
+    },
+    "traits": {
+      "title": "Diener & Lucas: Personality Traits — Noba",
+      "url": "https://nobaproject.com/modules/personality-traits",
+      "section": "공개 본문: 전문가 집필 교육 본문: Big Five의 차원과 상황·개인 차이. 댓글로 성격을 확정하지 않는다.",
+      "publishedYear": null
+    },
+    "replication": {
+      "title": "Diener & Biswas-Diener: The Replication Crisis in Psychology — Noba",
+      "url": "https://nobaproject.com/modules/the-replication-crisis-in-psychology",
+      "section": "공개 본문: 전문가 집필 교육 본문: 반복·개념적 반복·보고와 일반화의 문제.",
+      "publishedYear": null
+    },
+    "sdt": {
+      "title": "Self-Determination Theory: Theory overview",
+      "url": "https://selfdeterminationtheory.org/theory/",
+      "section": "공개 본문: 원 연구자 계열의 이론 소개: 자율성·유능감·관계성, 내재 및 외재 동기.",
+      "publishedYear": null
+    },
+    "comb": {
+      "title": "Michie, van Stralen & West: The behaviour change wheel (2011)",
+      "url": "https://link.springer.com/article/10.1186/1748-5908-6-42",
+      "section": "공개 본문: 원논문 본문: 능력·기회·동기와 행동의 COM-B 틀. 자체로 효과를 보장하는 실험 결과가 아니다.",
+      "publishedYear": 2011
+    },
+    "efficacy": {
+      "title": "Albert Bandura: Self-Efficacy",
+      "url": "https://albertbandura.com/albert-bandura-self-efficacy.html",
+      "section": "공개 본문: 연구자의 이론 설명과 원논문 서지: 특정 과제를 수행할 수 있다는 믿음. 일반 자존감과 구분한다.",
+      "publishedYear": null
+    },
+    "metacognition": {
+      "title": "Stephen Fleming: Metacognition and Confidence — A Review and Synthesis (2024)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/37722748/",
+      "section": "공개 초록: 저자 초록의 공식 저장소: 확신과 자기 수행의 모형, 실제 수행과의 불일치. 전문 열람을 주장하지 않는다.",
+      "publishedYear": 2024
+    },
+    "predictive": {
+      "title": "Large-scale interactions in predictive processing: oscillatory versus transient dynamics (2025)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/39424521/",
+      "section": "검색 색인 초록: 예측 처리의 신경 역학을 논의한 리뷰. 직접 본문 열람에 실패해 검색 색인 서지·초록 범위만 사용했다.",
+      "publishedYear": 2025
+    },
+    "curiosity": {
+      "title": "Ali et al.: Triggers of curiosity in social constructivist classroom discourse (2025)",
+      "url": "https://www.nature.com/articles/s41539-025-00330-5",
+      "section": "공개 본문: 2025-05-28 공개. 초등 교실 담화의 관찰적 네트워크 분석. 성인 유튜브 클릭의 인과 실험이 아니다.",
+      "publishedYear": 2025
+    },
+    "headline": {
+      "title": "Aubin Le Quéré & Matias: When curiosity gaps backfire (2025)",
+      "url": "https://www.nature.com/articles/s41598-024-81575-9",
+      "section": "검색 색인 본문: 2025-01-06 공개 등록 보고서. 뉴스 제목 구체성과 클릭의 맥락 의존적 관계. 직접 열람 실패로 검색 본문을 확인했다.",
+      "publishedYear": 2025
+    },
+    "emotion": {
+      "title": "Jiang et al.: Common and distinct neurofunctional signatures of dynamic naturalistic emotion regulation strategies (2026)",
+      "url": "https://www.nature.com/articles/s41467-026-70708-5",
+      "section": "공개 본문: 2026-03-17 공개. 자연주의 과제에서의 감정 조절 전략·뇌활동. 개인 치료 지침이나 광고 효과 연구가 아니다.",
+      "publishedYear": 2026
+    },
+    "emotion-review": {
+      "title": "Schulze et al.: Rethinking the link between cognitive control and emotion regulation (2026)",
+      "url": "https://www.sciencedirect.com/science/article/pii/S014976342600165X",
+      "section": "검색 색인 초록: 2026-09 권호의 메타분석. 작고 이질적인 연관, 실험실 과제·자기보고의 한계. 직접 열람 실패로 공개 검색 초록을 확인했다.",
+      "publishedYear": 2026
+    },
+    "habit": {
+      "title": "Assessing the validity evidence for habit measures based on time pressure (2025)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/41286251/",
+      "section": "공개·검색 초록: 2025-11-24 공개 원논문 초록: 반복·자동성·측정 타당도. 본문은 열람하지 않았고 검색 초록을 보완 사용했다.",
+      "publishedYear": 2025
+    },
+    "short-meta": {
+      "title": "Nguyen et al.: Feeds, feelings, and focus (2025)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/41231585/",
+      "section": "공개 초록: 2025년 Psychological Bulletin 메타분석의 저자 초록: 숏폼 사용과 인지·정신건강의 연관. 상관을 영구 손상의 원인 증명으로 바꾸지 않는다.",
+      "publishedYear": 2025
+    },
+    "fragment": {
+      "title": "Wei et al.: Fragmented learning from short videos modulates neural activity and connectivity during memory retrieval (2026)",
+      "url": "https://www.nature.com/articles/s41539-025-00399-y",
+      "section": "공개 본문: 실제 공개일 2026-01-10. 제한된 표본의 기억 과제·fMRI 비교. DOI의 025를 발행 연도로 사용하지 않는다.",
+      "publishedYear": 2026
+    },
+    "event-short": {
+      "title": "Behavioral and eye-tracking investigation of event segmentation following short video watching (2025)",
+      "url": "https://www.nature.com/articles/s41539-025-00378-3",
+      "section": "검색 색인 초록: 2025-11-26 공개. 무작위·개인화 숏폼 이후 사건 분절. 직접 열람 실패로 검색 초록의 범위만 사용했다.",
+      "publishedYear": 2025
+    },
+    "discernment": {
+      "title": "Spotting false news and doubting true news: a systematic review and meta-analysis of news judgements (2025)",
+      "url": "https://www.nature.com/articles/s41562-024-02086-1",
+      "section": "공개 본문: 실험 연구의 진위 구분과 회의적 반응을 종합한 메타분석. 모든 뉴스·문화권의 같은 효과로 일반화하지 않는다.",
+      "publishedYear": 2025
+    },
+    "inoculation": {
+      "title": "Pennycook et al.: Inoculation and accuracy prompting increase accuracy discernment in combination but not alone (2024)",
+      "url": "https://www.nature.com/articles/s41562-024-02023-2",
+      "section": "공개 본문: 2024-11-04 공개. 조작 인식과 실제 진위 구별, 결합 개입의 구분. 개별 조작 기법을 설득 제작에 쓰지 않는다.",
+      "publishedYear": 2024
+    },
+    "redundancy": {
+      "title": "Is it not too redundant? — Signaling overlap in a software video tutorial (2026)",
+      "url": "https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2026.1795142/full",
+      "section": "공개 본문: 신호 중복·인지부하·파지의 특정 튜토리얼 연구. 모든 자막을 제거해야 한다는 보편 원칙이 아니다.",
+      "publishedYear": 2026
+    },
+    "cinema-learning": {
+      "title": "Şimşek et al.: Sustained attention in learning — Hollywood cinema and educational videos (2026)",
+      "url": "https://www.nature.com/articles/s41599-026-06917-6",
+      "section": "검색 색인 본문: 2026-03-14 공개. 영화 인지와 CTML을 비교하는 이론적 종합·제안. 직접 열람 제한이 있어 검색 본문을 사용했다. 유튜브 성장의 실험 증명은 아니다.",
+      "publishedYear": 2026
+    }
+  },
+  "entries": [
+    {
+      "key": "selective-attention",
+      "title": "선택적 주의와 보이지 않는 정보",
+      "summary": "선택적 주의는 여러 정보 중 일부를 처리하고 다른 정보를 놓칠 수 있는 기초 인지 과정이다.",
+      "arguments": [
+        "눈앞에 있다는 사실이 충분히 처리했다는 뜻은 아니다.",
+        "영상에서는 핵심 대상과 관련 없는 자극을 구분해 이해를 확인한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 작업 순서 설명 중 현재 다루는 도구를 화면에서 분명히 보여준다.",
+      "caution": "모든 사람이 같은 곳을 보거나 특정 초수만 집중한다는 보편 법칙은 없다.",
+      "concepts": [
+        "선택적 주의",
+        "처리 용량",
+        "시각 정보"
+      ],
+      "sources": [
+        "attention"
+      ],
+      "basis": "foundation",
+      "related": [
+        "attention-switching",
+        "cognitive-load"
+      ],
+      "readingPath": [
+        {
+          "pack": "learning-memory",
+          "key": "attention",
+          "note": "기초 개념·맥락을 함께 읽는다. 새 문서의 적용과 원자료의 조건은 별도로 확인한다."
+        }
+      ]
+    },
+    {
+      "key": "attention-switching",
+      "title": "주의 분할·과제 전환과 처리 비용",
+      "summary": "동시에 여러 활동을 하거나 과제를 바꾸는 일은 주의와 수행의 조건을 바꾼다.",
+      "arguments": [
+        "자막·화면 행동·설명·음악을 모두 별도 과제로 요구하는지 살핀다.",
+        "빠른 자극 변화와 깊은 이해를 같은 성과로 취급하지 않는다."
+      ],
+      "example": "편집자의 적용 예시(가상): 복잡한 동작을 보여줄 때 관련 없는 안내 문구를 늦춰 제시한다.",
+      "caution": "부담의 크기는 과제·숙련·환경에 따라 달라지며 개인의 장애를 진단하지 않는다.",
+      "concepts": [
+        "분할 주의",
+        "과제 전환",
+        "처리 비용"
+      ],
+      "sources": [
+        "attention"
+      ],
+      "basis": "foundation",
+      "related": [
+        "predictive-processing",
+        "selective-attention"
+      ]
+    },
+    {
+      "key": "predictive-processing",
+      "title": "예측 처리와 기대의 갱신",
+      "summary": "2025년 신경 역학 리뷰는 예측 처리의 상호작용과 시간적 작동 방식에 관한 여러 설명을 논의한다.",
+      "arguments": [
+        "감각 입력을 기대와 비교하는 관점은 하나의 연구 틀이며 모든 뇌 현상을 설명한 결론은 아니다.",
+        "영상의 예상과 실제 전개 차이를 설명 질문으로 사용할 수 있다."
+      ],
+      "example": "편집자의 적용 예시(가상): 예상 결과를 먼저 적고 다른 결과가 나온 이유를 설명한다.",
+      "caution": "놀라움이 항상 좋은 학습·시청 지속을 만든다고 단정하지 않는다.",
+      "concepts": [
+        "예측 처리",
+        "기대",
+        "입력",
+        "갱신"
+      ],
+      "sources": [
+        "predictive"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "curiosity-information-gap",
+        "attention-switching"
+      ]
+    },
+    {
+      "key": "curiosity-information-gap",
+      "title": "호기심·정보 격차와 답의 가치",
+      "summary": "최근 교실 연구와 제목 실험은 호기심을 단순한 숨기기보다 정보·불확실성·맥락의 관계로 살핀다.",
+      "arguments": [
+        "무엇을 알고 무엇이 빠졌는지 이해할 수 있어야 질문의 가치가 드러난다.",
+        "뉴스 제목의 구체성 효과와 교실의 담화 결과는 다른 자료다."
+      ],
+      "example": "편집자의 적용 예시(가상): 왜 같은 설정인데 결과가 다른지 알 수 있는 질문을 도입에 제시한다.",
+      "caution": "모호한 제목이 항상 클릭을 높인다는 법칙이나 성인 영상 효과를 보장하지 않는다.",
+      "concepts": [
+        "호기심",
+        "정보 격차",
+        "불확실성",
+        "구체성"
+      ],
+      "sources": [
+        "curiosity",
+        "headline"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "cognitive-load",
+        "predictive-processing"
+      ]
+    },
+    {
+      "key": "cognitive-load",
+      "title": "인지부하와 멀티미디어 처리",
+      "summary": "인지부하·멀티미디어 학습의 기초 틀은 2026년 영상 연구에서도 적용 조건과 함께 검토된다.",
+      "arguments": [
+        "내용 자체의 복잡성과 불필요한 제시 부담을 구분한다.",
+        "부하를 줄이는 것과 필요한 사고를 모두 없애는 것은 다르다."
+      ],
+      "example": "편집자의 적용 예시(가상): 한 번에 설명할 변수 수를 줄이고 다음 구간에서 관계를 연결한다.",
+      "caution": "글자·소리·영상이 항상 같은 방식으로 부담을 주는 것은 아니다.",
+      "concepts": [
+        "인지부하",
+        "멀티미디어 학습",
+        "제시 부담"
+      ],
+      "sources": [
+        "redundancy",
+        "cinema-learning"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "selective-attention",
+        "curiosity-information-gap"
+      ]
+    },
+    {
+      "key": "working-memory",
+      "title": "작업기억과 중간 결과 유지",
+      "summary": "작업기억은 현재 처리 중인 정보를 잠시 유지하고 사용하는 기능의 기초 개념이다.",
+      "arguments": [
+        "어떤 입력·중간 값·규칙을 동시에 기억해야 하는지 살핀다.",
+        "필요한 정보의 외부 표시는 기억 요구를 바꿀 수 있다."
+      ],
+      "example": "편집자의 적용 예시(가상): 계산 영상에서 이전 단계의 값을 화면 한쪽에 남긴다.",
+      "caution": "고정된 개수만 기억한다는 숫자를 모든 조건에 적용하지 않는다.",
+      "concepts": [
+        "작업기억",
+        "중간 결과",
+        "정보 유지"
+      ],
+      "sources": [
+        "memory"
+      ],
+      "basis": "foundation",
+      "related": [
+        "encoding-retrieval",
+        "fragmented-learning"
+      ],
+      "readingPath": [
+        {
+          "pack": "learning-memory",
+          "key": "working-memory",
+          "note": "기초 개념·맥락을 함께 읽는다. 새 문서의 적용과 원자료의 조건은 별도로 확인한다."
+        }
+      ]
+    },
+    {
+      "key": "encoding-retrieval",
+      "title": "부호화·인출과 이해 확인",
+      "summary": "기억의 부호화·저장·인출은 보는 순간의 친숙함과 나중의 사용을 구분하게 한다.",
+      "arguments": [
+        "새 정보를 이미 아는 것과 연결하는 방식과 인출 단서를 검토한다.",
+        "영상의 반복 재생·좋아요를 기억이나 실제 적용의 측정으로 보지 않는다."
+      ],
+      "example": "편집자의 적용 예시(가상): 설명 뒤 다른 사례를 스스로 풀고 다음 날 핵심을 다시 말해 보게 한다.",
+      "caution": "확인 과제를 수행한 표본과 전체 시청자의 학습을 구분한다.",
+      "concepts": [
+        "부호화",
+        "인출",
+        "기억",
+        "적용 확인"
+      ],
+      "sources": [
+        "memory"
+      ],
+      "basis": "foundation",
+      "related": [
+        "metacognitive-confidence",
+        "working-memory"
+      ],
+      "readingPath": [
+        {
+          "pack": "learning-memory",
+          "key": "retrieval-practice",
+          "note": "기초 개념·맥락을 함께 읽는다. 새 문서의 적용과 원자료의 조건은 별도로 확인한다."
+        }
+      ]
+    },
+    {
+      "key": "metacognitive-confidence",
+      "title": "메타인지·확신과 실제 수행",
+      "summary": "2024년 Fleming의 리뷰는 자신의 판단에 대한 확신이 실제 수행과 어긋날 수 있음을 모형으로 설명한다.",
+      "arguments": [
+        "확신의 정도와 과제의 정확도를 다른 지표로 측정한다.",
+        "자기 판단은 자신과 과제에 대한 추론이므로 항상 정확하지 않다."
+      ],
+      "example": "편집자의 적용 예시(가상): 설명 영상을 본 뒤 자신감 점수와 새 문제의 정답을 따로 기록한다.",
+      "caution": "자신감이 낮다고 무조건 수행이 나쁜 것도, 높다고 능숙한 것도 아니다.",
+      "concepts": [
+        "메타인지",
+        "확신",
+        "실제 수행",
+        "자기 모형"
+      ],
+      "sources": [
+        "metacognition"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "event-models",
+        "encoding-retrieval"
+      ],
+      "readingPath": [
+        {
+          "pack": "scholarly-thinking",
+          "key": "kahneman-judgment",
+          "note": "기초 개념·맥락을 함께 읽는다. 새 문서의 적용과 원자료의 조건은 별도로 확인한다."
+        }
+      ]
+    },
+    {
+      "key": "event-models",
+      "title": "사건 분절과 상황 모형",
+      "summary": "2025년 숏폼 이후의 안구·행동 연구는 연속적인 정보를 사건 단위로 구분하는 과정을 살핀다.",
+      "arguments": [
+        "인물·목표·장소·시간의 변화는 상황을 다시 이해해야 할 경계가 될 수 있다.",
+        "컷의 개수와 의미 있는 사건의 개수는 다르다."
+      ],
+      "example": "편집자의 적용 예시(가상): 장소나 작업 단계가 바뀔 때 새 상황을 짧게 알려 준다.",
+      "caution": "숏폼 연구의 조건을 모든 영상·연령에 적용하거나 장기 손상을 추론하지 않는다.",
+      "concepts": [
+        "사건 분절",
+        "상황 모형",
+        "맥락 변화"
+      ],
+      "sources": [
+        "event-short"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "fragmented-learning",
+        "metacognitive-confidence"
+      ]
+    },
+    {
+      "key": "fragmented-learning",
+      "title": "분절된 영상 학습과 기억 연구",
+      "summary": "2026년 공개 연구는 제한된 표본에서 연속 영상과 내용·시간을 맞춘 짧은 영상의 기억 과제를 비교했다.",
+      "arguments": [
+        "연구 조건에서는 짧게 나눈 조건의 기억 정확도가 낮았다.",
+        "뇌활동 차이와 영구적인 뇌 손상·모든 숏폼의 효과는 다른 주장이다."
+      ],
+      "example": "편집자의 적용 예시(가상): 분절한 설명에 전체 흐름과 앞뒤 관계를 보충한 후 새 과제 수행을 확인한다.",
+      "caution": "단일 실험을 숏폼은 언제나 나쁘다는 규칙으로 확대하지 않는다.",
+      "concepts": [
+        "분절 학습",
+        "연속성",
+        "기억 정확도",
+        "일반화"
+      ],
+      "sources": [
+        "fragment"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "working-memory",
+        "event-models"
+      ]
+    },
+    {
+      "key": "emotion-regulation",
+      "title": "감정 조절·재평가와 전략 구분",
+      "summary": "2026년 자연주의 감정 조절 연구는 서로 다른 전략과 뇌 반응의 공통·차이를 검토한다.",
+      "arguments": [
+        "감정의 해석을 바꾸는 것과 표현을 억누르는 것을 구분한다.",
+        "이론 설명은 특정 시청자의 감정 상태나 치료 방법을 판단하는 일이 아니다."
+      ],
+      "example": "편집자의 적용 예시(가상): 실패 사례를 능력의 최종 판정 대신 수정할 조건으로 다시 설명한다.",
+      "caution": "설명 방식이 감정을 반드시 바꾸거나 임상 효과를 낸다고 보장하지 않는다.",
+      "concepts": [
+        "감정 조절",
+        "재평가",
+        "전략",
+        "맥락"
+      ],
+      "sources": [
+        "emotion"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "emotion-context",
+        "self-efficacy"
+      ]
+    },
+    {
+      "key": "emotion-context",
+      "title": "인지 통제와 감정 조절의 작은 연관",
+      "summary": "2026년 메타분석은 인지 통제와 감정 조절 사이의 관계가 작고 이질적이라고 보고했다.",
+      "arguments": [
+        "통제를 잘하면 감정을 언제나 잘 조절한다는 강한 가정을 검토한다.",
+        "전략의 사용 빈도와 효과·실험실 과제와 일상 맥락을 구분한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 감정적인 이야기에서 실제 시청자의 해석을 별도로 확인한다.",
+      "caution": "집단 연관을 개인의 성격·치료 필요·감정 조절 능력 진단에 쓰지 않는다.",
+      "concepts": [
+        "인지 통제",
+        "감정 조절",
+        "작은 효과",
+        "맥락"
+      ],
+      "sources": [
+        "emotion-review"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "goals-motivation",
+        "emotion-regulation"
+      ]
+    },
+    {
+      "key": "goals-motivation",
+      "title": "목표·동기·자기조절",
+      "summary": "동기 연구의 기초 틀은 목표의 활성화·진행·충돌과 자기조절을 구분한다.",
+      "arguments": [
+        "무엇을 하려는지와 지금 무엇이 방해하는지 따로 묻는다.",
+        "목표가 여러 개이면 한 활동의 보상이 다른 목표와 충돌할 수 있다."
+      ],
+      "example": "편집자의 적용 예시(가상): 제작 목표를 많은 업로드와 내용 정확성으로 나눈 뒤 자원 충돌을 확인한다.",
+      "caution": "목표 문장을 정했다는 사실만으로 실행이 보장되지 않는다.",
+      "concepts": [
+        "목표",
+        "동기",
+        "자기조절",
+        "목표 충돌"
+      ],
+      "sources": [
+        "goals"
+      ],
+      "basis": "foundation",
+      "related": [
+        "self-determination",
+        "emotion-context"
+      ]
+    },
+    {
+      "key": "self-determination",
+      "title": "자기결정성 이론과 동기의 질",
+      "summary": "SDT는 내재·외재 동기와 자율성·유능감·관계성의 조건을 다루는 기존 이론이다.",
+      "arguments": [
+        "외부 보상이 있다는 것만으로 모든 동기가 같은 형태가 되지는 않는다.",
+        "선택의 이유·가능한 도전·참여 관계를 살피는 영상 적용을 제안한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 과제를 선택할 이유를 알려 주고 난도별 예시를 제공한다.",
+      "caution": "세 욕구를 언급한다고 참여나 성과가 자동으로 좋아지는 것은 아니다.",
+      "concepts": [
+        "SDT",
+        "자율성",
+        "유능감",
+        "관계성",
+        "동기의 질"
+      ],
+      "sources": [
+        "sdt"
+      ],
+      "basis": "foundation",
+      "related": [
+        "self-efficacy",
+        "goals-motivation"
+      ]
+    },
+    {
+      "key": "self-efficacy",
+      "title": "자기효능감과 특정 과제의 수행",
+      "summary": "Bandura의 자기효능감은 특정 행동을 수행해 원하는 효과를 낼 수 있다는 믿음을 다룬다.",
+      "arguments": [
+        "일반적인 자존감과 실제 능력을 동일하게 취급하지 않는다.",
+        "작은 성공 경험과 설명·관찰의 역할을 과제 맥락에서 확인한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 입문자가 한 단계씩 성공 여부를 확인할 수 있는 안내를 만든다.",
+      "caution": "믿음만으로 실제 기술·자원·건강 문제를 해결한다고 주장하지 않는다.",
+      "concepts": [
+        "자기효능감",
+        "과제",
+        "수행 믿음",
+        "성공 경험"
+      ],
+      "sources": [
+        "efficacy"
+      ],
+      "basis": "foundation",
+      "related": [
+        "emotion-regulation",
+        "self-determination"
+      ]
+    },
+    {
+      "key": "comb-behavior",
+      "title": "COM-B: 능력·기회·동기와 행동",
+      "summary": "COM-B는 행동에 필요한 능력·기회·동기를 함께 살피는 2011년 행동 변화의 틀이다.",
+      "arguments": [
+        "의지가 부족하다는 설명 전에 필요한 기술과 환경 조건을 확인한다.",
+        "실무에서는 각 장애에 맞는 다른 지원을 검토할 수 있다."
+      ],
+      "example": "편집자의 적용 예시(가상): 영상 과제를 못 한 이유가 방법을 몰라서인지 장비가 없어서인지 나눈다.",
+      "caution": "분류 틀 자체가 개입 효과의 보증은 아니다.",
+      "concepts": [
+        "COM-B",
+        "능력",
+        "기회",
+        "동기",
+        "행동"
+      ],
+      "sources": [
+        "comb"
+      ],
+      "basis": "foundation",
+      "related": [
+        "habit-measurement",
+        "replication-boundaries"
+      ]
+    },
+    {
+      "key": "habit-measurement",
+      "title": "습관·자동성과 측정 타당도",
+      "summary": "2025년 습관 측정 연구는 반복 행동을 어떻게 습관이라고 판단할지의 타당도 문제를 다룬다.",
+      "arguments": [
+        "반복 횟수·맥락의 안정성·자동성을 구분한다.",
+        "빠르게 행동했다는 결과만으로 습관이 형성됐다고 단정하지 않는다."
+      ],
+      "example": "편집자의 적용 예시(가상): 작업 시작 시간의 반복과 스스로 느끼는 자동성을 별도 기록한다.",
+      "caution": "정해진 날짜 수가 지나면 누구나 습관이 된다는 공식은 사용하지 않는다.",
+      "concepts": [
+        "습관",
+        "자동성",
+        "맥락",
+        "측정 타당도"
+      ],
+      "sources": [
+        "habit"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "conditioning",
+        "comb-behavior"
+      ]
+    },
+    {
+      "key": "conditioning",
+      "title": "조건 형성·보상과 행동의 관계",
+      "summary": "조건 형성은 자극 간의 연결 및 행동과 결과의 연결을 다루는 기초 학습 이론이다.",
+      "arguments": [
+        "고전적 조건 형성과 도구적 조건 형성을 구분한다.",
+        "보상의 종류·시점·학습 환경은 설명에 필요한 조건이다."
+      ],
+      "example": "편집자의 적용 예시(가상): 안내 과제를 마친 뒤 어떤 부분이 맞았는지 구체적으로 알려 준다.",
+      "caution": "인간을 하나의 보상 신호로 설명하거나 중독 유발을 제작 목표로 삼지 않는다.",
+      "concepts": [
+        "조건 형성",
+        "보상",
+        "행동 결과",
+        "학습"
+      ],
+      "sources": [
+        "learning"
+      ],
+      "basis": "foundation",
+      "related": [
+        "observational-learning",
+        "habit-measurement"
+      ]
+    },
+    {
+      "key": "observational-learning",
+      "title": "관찰 학습과 시범의 조건",
+      "summary": "관찰 학습은 다른 사람의 행동과 결과를 보고 배우는 과정으로 조건 형성과 구분된다.",
+      "arguments": [
+        "보는 것과 주의를 기울여 기억·수행하는 것은 다르다.",
+        "시범의 목표·중간 단계·결과를 알아볼 수 있게 제시한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 완성 장면만 보여 주지 않고 손의 동작과 판단 이유를 함께 설명한다.",
+      "caution": "모방이 가능해도 이해·안전·전문 자격이 자동으로 갖춰지지 않는다.",
+      "concepts": [
+        "관찰 학습",
+        "시범",
+        "수행",
+        "주의"
+      ],
+      "sources": [
+        "learning"
+      ],
+      "basis": "foundation",
+      "related": [
+        "replication-boundaries",
+        "conditioning"
+      ]
+    },
+    {
+      "key": "replication-boundaries",
+      "title": "심리 연구의 재현성과 일반화",
+      "summary": "심리학의 재현성 논의는 같은 결과가 다른 표본·상황·시점에서도 나오는지 묻는다.",
+      "arguments": [
+        "직접 반복과 개념적 반복, 실패와 원인의 해석을 구분한다.",
+        "새로운 연구도 설계·효과 크기·표본·공개 보고를 함께 평가한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 제목 실험에서 나온 차이를 다른 주제와 시기에 다시 검토한다.",
+      "caution": "최신 논문 한 편이나 유명 인물의 권위가 보편 법칙을 만드는 것은 아니다.",
+      "concepts": [
+        "재현성",
+        "일반화",
+        "표본",
+        "효과 크기"
+      ],
+      "sources": [
+        "replication"
+      ],
+      "basis": "foundation",
+      "related": [
+        "comb-behavior",
+        "observational-learning"
+      ],
+      "readingPath": [
+        {
+          "pack": "scholarly-thinking",
+          "key": "feynman-research-honesty",
+          "note": "기초 개념·맥락을 함께 읽는다. 새 문서의 적용과 원자료의 조건은 별도로 확인한다."
+        }
+      ]
+    },
+    {
+      "key": "self-identity",
+      "title": "자아·정체성과 이야기",
+      "summary": "자아 연구는 사회적 행위자·목표를 가진 주체·자기 삶의 이야기라는 관점을 구분한다.",
+      "arguments": [
+        "정체성은 단순한 취향 코드와 같지 않다.",
+        "사람이 자기 경험을 어떤 의미로 연결하는지 맥락을 함께 살핀다."
+      ],
+      "example": "편집자의 적용 예시(가상): 학습 영상에서 성공뿐 아니라 과정과 선택을 기록하는 사례를 제시한다.",
+      "caution": "댓글 몇 개로 시청자의 성격·가치·삶의 정체성을 확정하지 않는다.",
+      "concepts": [
+        "자아",
+        "정체성",
+        "목표",
+        "삶의 이야기"
+      ],
+      "sources": [
+        "identity"
+      ],
+      "basis": "foundation",
+      "related": [
+        "social-norms",
+        "psychological-reactance"
+      ]
+    },
+    {
+      "key": "social-norms",
+      "title": "사회 규범·정보적 영향과 순응",
+      "summary": "사람들은 다른 사람의 평가를 고려하거나 다른 사람의 정보를 이용하며 판단을 바꿀 수 있다.",
+      "arguments": [
+        "무엇이 일반적인지의 설명과 무엇을 해야 한다는 압력을 구분한다.",
+        "많이 선택된 것과 사실·품질이 좋은 것은 별도 검토 대상이다."
+      ],
+      "example": "편집자의 적용 예시(가상): 다른 사용자의 경험을 제시하되 비교 조건과 예외도 남긴다.",
+      "caution": "댓글·인기 수치는 대표 표본이 아니며 가짜 다수나 후기를 만들지 않는다.",
+      "concepts": [
+        "사회 규범",
+        "정보적 영향",
+        "순응",
+        "사회적 증거"
+      ],
+      "sources": [
+        "norms"
+      ],
+      "basis": "foundation",
+      "related": [
+        "motivated-reasoning",
+        "self-identity"
+      ]
+    },
+    {
+      "key": "motivated-reasoning",
+      "title": "동기화된 추론과 태도",
+      "summary": "사회 인지 연구는 판단이 도식·감정·동기의 영향을 받을 수 있음을 다룬다.",
+      "arguments": [
+        "이미 좋아하는 결론을 지지하는 자료만 고르는지 확인한다.",
+        "명시적 태도·암묵적 반응·실제 행동을 같은 것으로 해석하지 않는다."
+      ],
+      "example": "편집자의 적용 예시(가상): 리뷰에서 좋아하는 제품의 불리한 결과와 대안도 제시한다.",
+      "caution": "반대 의견이라는 이유로 상대의 심리적 편향을 진단하지 않는다.",
+      "concepts": [
+        "동기화된 추론",
+        "도식",
+        "태도",
+        "반대 근거"
+      ],
+      "sources": [
+        "social"
+      ],
+      "basis": "foundation",
+      "related": [
+        "persuasion-processing",
+        "social-norms"
+      ]
+    },
+    {
+      "key": "persuasion-processing",
+      "title": "설득의 처리 조건과 판단",
+      "summary": "정교화 가능성 모형은 동기·능력·메시지 조건이 설득 과정에 어떻게 관계되는지 설명한다.",
+      "arguments": [
+        "깊이 검토할 수 있는 조건과 빠른 단서에 의존하는 조건을 구분한다.",
+        "쉬운 요약과 검토 가능한 논거를 함께 제시하는 적용을 제안한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 제품 주장 아래 측정 방법과 한계를 바로 확인할 수 있게 한다.",
+      "caution": "이 모형은 사람의 머릿속 경로를 댓글만으로 확정하는 방법이 아니다.",
+      "concepts": [
+        "설득 처리",
+        "논거",
+        "정교화",
+        "판단 조건"
+      ],
+      "sources": [
+        "elm"
+      ],
+      "basis": "foundation",
+      "related": [
+        "psychological-reactance",
+        "motivated-reasoning"
+      ]
+    },
+    {
+      "key": "psychological-reactance",
+      "title": "심리적 반발과 자율성",
+      "summary": "최근 AI 연구는 선택권·기술 자율성을 반발 이론과 연결해 검토한다.",
+      "arguments": [
+        "제안을 거절하는 이유가 자유의 위협인지 내용·품질의 문제인지 구분한다.",
+        "반대 반응을 줄이려는 가설은 실제 대상·맥락에서 확인해야 한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 따를 조건과 다른 선택지를 함께 설명하는 영상을 비교한다.",
+      "caution": "모든 거절을 반발이라고 이름 붙여 시청자의 판단을 무시하지 않는다.",
+      "concepts": [
+        "심리적 반발",
+        "자율성",
+        "선택권",
+        "거절"
+      ],
+      "sources": [
+        "reactance"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "self-identity",
+        "persuasion-processing"
+      ]
+    },
+    {
+      "key": "parasocial-relations",
+      "title": "준사회적 관계와 친근함",
+      "summary": "2025년 연구는 인플루언서에 대한 친근함·참여를 여러 연구와 인터뷰로 살핀다.",
+      "arguments": [
+        "시청자의 관계 경험과 제작자가 개인을 실제로 아는 관계는 다르다.",
+        "소통의 일관성을 살피되 가까움의 느낌을 사실 확인의 대체물로 쓰지 않는다."
+      ],
+      "example": "편집자의 적용 예시(가상): 개인 질문에 답할 수 있는 범위와 일반 설명을 구분한다.",
+      "caution": "친근함을 과도한 구매·자기 공개를 유도하는 근거로 사용하지 않는다.",
+      "concepts": [
+        "준사회적 관계",
+        "친근함",
+        "관계 경험"
+      ],
+      "sources": [
+        "parasocial"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "inoculation-accuracy",
+        "short-video-wellbeing"
+      ]
+    },
+    {
+      "key": "inoculation-accuracy",
+      "title": "접종 이론·정확성 환기와 진위 구분",
+      "summary": "2024년 실험은 조작 기법 인식과 실제 뉴스의 진위 구별이 다를 수 있음을 보여준다.",
+      "arguments": [
+        "해당 연구에서 감정 조작 인식만의 개선은 진위 구별 개선과 같지 않았다.",
+        "정확성에 주의를 기울이는 개입과 결합했을 때의 결과를 별도로 다룬다."
+      ],
+      "example": "편집자의 적용 예시(가상): 영상에서 강한 감정 표현을 알아보는 것과 원자료를 확인하는 것을 함께 연습한다.",
+      "caution": "한 개입이 모든 주제·집단의 허위 정보 문제를 해결하지 않는다.",
+      "concepts": [
+        "접종 이론",
+        "정확성 환기",
+        "조작 인식",
+        "진위 구분"
+      ],
+      "sources": [
+        "inoculation"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "truth-discernment",
+        "parasocial-relations"
+      ]
+    },
+    {
+      "key": "truth-discernment",
+      "title": "진실 구별과 과도한 회의 구분",
+      "summary": "2025년 뉴스 판단 메타분석은 거짓을 발견하는 능력과 참까지 의심하는 반응을 구분해 살핀다.",
+      "arguments": [
+        "전부 의심하는 태도가 정확한 구별과 같은 것은 아니다.",
+        "참·거짓 모두에 대한 반응을 확인해야 평가의 편향을 줄일 수 있다."
+      ],
+      "example": "편집자의 적용 예시(가상): 검증 가능한 사실과 잘못된 주장을 함께 제시해 각각의 판단을 확인한다.",
+      "caution": "실험 제목·문항을 복제하지 않으며 반응을 개인 진단으로 쓰지 않는다.",
+      "concepts": [
+        "진위 구분",
+        "회의",
+        "민감도",
+        "평가 기준"
+      ],
+      "sources": [
+        "discernment"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "individual-differences",
+        "inoculation-accuracy"
+      ]
+    },
+    {
+      "key": "individual-differences",
+      "title": "성격 차원·상황과 개인 차이",
+      "summary": "성격 연구의 Big Five는 연속적인 차원이며 상황과 개인 차이를 함께 해석해야 한다.",
+      "arguments": [
+        "특성 점수는 고정된 운명이나 영상 취향의 단일 원인이 아니다.",
+        "제작에서는 익숙함·목적·기기·접근 조건의 차이를 먼저 확인한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 같은 설명을 입문자와 숙련자가 어떻게 이해하는지 별도로 확인한다.",
+      "caution": "댓글에서 성격·정신건강·민감한 특성을 추측해 분류하지 않는다.",
+      "concepts": [
+        "성격 차원",
+        "개인 차이",
+        "상황",
+        "Big Five"
+      ],
+      "sources": [
+        "traits"
+      ],
+      "basis": "foundation",
+      "related": [
+        "short-video-wellbeing",
+        "truth-discernment"
+      ]
+    },
+    {
+      "key": "short-video-wellbeing",
+      "title": "숏폼 사용과 인지·안녕의 연관",
+      "summary": "2025년 메타분석은 숏폼 사용과 주의·통제·정신건강 지표의 연관을 종합했다.",
+      "arguments": [
+        "관찰된 연관은 모든 경우의 원인·방향·영구 변화를 확정하지 않는다.",
+        "사용량·내용·환경과 시청자의 기존 조건을 구분하는 연구가 필요하다."
+      ],
+      "example": "편집자의 적용 예시(가상): 끝없이 이어지는 시청만 목표로 삼지 않고 구간의 목적·완료 지점을 명확히 한다.",
+      "caution": "개인의 상태를 진단하거나 모든 짧은 영상을 해롭다고 판단하지 않는다.",
+      "concepts": [
+        "숏폼",
+        "인지",
+        "안녕",
+        "상관",
+        "일반화"
+      ],
+      "sources": [
+        "short-meta"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "parasocial-relations",
+        "individual-differences"
+      ]
+    }
+  ]
+}

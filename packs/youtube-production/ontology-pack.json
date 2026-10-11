@@ -1,0 +1,60 @@
+{
+  "format": "ontology-definition-pack@1",
+  "name": "유튜브 영상 제작·분석 온톨로지",
+  "collection_id": "col_youtube_production",
+  "status": "active",
+  "version": "1.0.0",
+  "description": "원문에 명시된 주제·개념·참고 출처만 연결한다.",
+  "state": {
+    "classes": [
+      {
+        "name": "YoutubeProductionTopic",
+        "label": "유튜브 영상 제작·분석 주제"
+      },
+      {
+        "name": "YoutubeProductionConcept",
+        "label": "유튜브 영상 제작·분석 개념"
+      },
+      {
+        "name": "ReferenceSource",
+        "label": "공개 참고 출처",
+        "description": "서지정보와 링크로 식별되는 참고 출처. 출처의 독립 검증을 의미하지 않는다."
+      }
+    ],
+    "properties": [],
+    "relation_types": [
+      {
+        "name": "REFERENCE_DOCUMENTED_BY",
+        "label": "주제의 근거 문서",
+        "domain": [
+          "YoutubeProductionTopic"
+        ],
+        "range": [
+          "Document"
+        ]
+      },
+      {
+        "name": "DISCUSSES_REFERENCE_CONCEPT",
+        "label": "명시된 개념을 논의",
+        "domain": [
+          "YoutubeProductionTopic"
+        ],
+        "range": [
+          "YoutubeProductionConcept"
+        ]
+      },
+      {
+        "name": "CITES_REFERENCE_SOURCE",
+        "label": "참고 출처를 인용",
+        "domain": [
+          "YoutubeProductionTopic"
+        ],
+        "range": [
+          "ReferenceSource"
+        ]
+      }
+    ],
+    "constraints": [],
+    "tool_aliases": {}
+  }
+}

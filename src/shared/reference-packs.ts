@@ -21,6 +21,10 @@ export const referencePacks = [
   { key: 'media-literacy', name: '미디어·정보 판별', count: 15, topic: 'MediaLiteracyTopic', concept: 'MediaLiteracyConcept' },
   { key: 'disaster-safety', name: '재난·생활 안전', count: 15, topic: 'DisasterSafetyTopic', concept: 'DisasterSafetyConcept' },
   { key: 'scholarly-thinking', name: '석학의 이론·사고방식', count: 40, topic: 'ScholarlyThinkingTopic', concept: 'ScholarlyThinkingConcept' },
+  { key: 'marketing-science', name: '마케팅 이론·최신 연구', count: 30, topic: 'MarketingTopic', concept: 'MarketingConcept' },
+  { key: 'human-psychology', name: '인간 심리·최신 연구', count: 30, topic: 'HumanPsychologyTopic', concept: 'HumanPsychologyConcept' },
+  { key: 'audiovisual-theory', name: '영상학·시청자 인지', count: 30, topic: 'AudiovisualTopic', concept: 'AudiovisualConcept' },
+  { key: 'youtube-production', name: '유튜브 영상 제작·분석', count: 40, topic: 'YoutubeProductionTopic', concept: 'YoutubeProductionConcept' },
 ] as const;
 
 export function referenceCollectionId(key: string): string { return `col_${key.replaceAll('-', '_')}`; }

@@ -1,0 +1,60 @@
+{
+  "format": "ontology-definition-pack@1",
+  "name": "인간 심리·최신 연구 온톨로지",
+  "collection_id": "col_human_psychology",
+  "status": "active",
+  "version": "1.0.0",
+  "description": "원문에 명시된 주제·개념·참고 출처만 연결한다.",
+  "state": {
+    "classes": [
+      {
+        "name": "HumanPsychologyTopic",
+        "label": "인간 심리·최신 연구 주제"
+      },
+      {
+        "name": "HumanPsychologyConcept",
+        "label": "인간 심리·최신 연구 개념"
+      },
+      {
+        "name": "ReferenceSource",
+        "label": "공개 참고 출처",
+        "description": "서지정보와 링크로 식별되는 참고 출처. 출처의 독립 검증을 의미하지 않는다."
+      }
+    ],
+    "properties": [],
+    "relation_types": [
+      {
+        "name": "REFERENCE_DOCUMENTED_BY",
+        "label": "주제의 근거 문서",
+        "domain": [
+          "HumanPsychologyTopic"
+        ],
+        "range": [
+          "Document"
+        ]
+      },
+      {
+        "name": "DISCUSSES_REFERENCE_CONCEPT",
+        "label": "명시된 개념을 논의",
+        "domain": [
+          "HumanPsychologyTopic"
+        ],
+        "range": [
+          "HumanPsychologyConcept"
+        ]
+      },
+      {
+        "name": "CITES_REFERENCE_SOURCE",
+        "label": "참고 출처를 인용",
+        "domain": [
+          "HumanPsychologyTopic"
+        ],
+        "range": [
+          "ReferenceSource"
+        ]
+      }
+    ],
+    "constraints": [],
+    "tool_aliases": {}
+  }
+}

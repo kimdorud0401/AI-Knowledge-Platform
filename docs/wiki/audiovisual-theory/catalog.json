@@ -1,0 +1,989 @@
+{
+  "researchedAt": "2026-10-11",
+  "sourceNote": "조사 기준일 2026-10-11. 기초 이론·2024~2026년 연구·현재 공식 기능·편집자의 제작 제안을 구분했다. 최신은 조사일에 확인한 문헌·정책의 범위이며 모든 이론을 망라했다는 뜻이 아니다. 공개 초록·검색 색인·본문의 열람 범위를 출처별로 남겼다. 연구의 관찰·실험·개념적 제안과 유튜브 현장의 적용을 등치하지 않는다. 원문·영상·이미지·실험 자극은 재배포하지 않으며 성과·진단·수익을 보장하지 않는다.",
+  "sources": {
+    "fluency": {
+      "title": "If it is hard to understand, is it hard to be hooked? — Processing fluency and transportation meta-analysis (2025 권호)",
+      "url": "https://www.tandfonline.com/doi/abs/10.1080/02650487.2024.2428551",
+      "section": "검색 색인 초록: 처리 유창성과 서사 몰입의 관계를 종합한 연구. 직접 열람 실패로 공개 검색 초록만 확인했다.",
+      "publishedYear": 2025
+    },
+    "signals": {
+      "title": "All eyes on the signal? — Eye-tracking of explanation videos (2024)",
+      "url": "https://www.frontiersin.org/journals/communication/articles/10.3389/fcomm.2024.1356495/full",
+      "section": "공개 본문: 설명 영상의 담화 구조와 시선. 시선·이해·장기 기억을 동일 지표로 취급하지 않는다.",
+      "publishedYear": 2024
+    },
+    "redundancy": {
+      "title": "Is it not too redundant? — Signaling overlap in a software video tutorial (2026)",
+      "url": "https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2026.1795142/full",
+      "section": "공개 본문: 신호 중복·인지부하·파지의 특정 튜토리얼 연구. 모든 자막을 제거해야 한다는 보편 원칙이 아니다.",
+      "publishedYear": 2026
+    },
+    "cinema-learning": {
+      "title": "Şimşek et al.: Sustained attention in learning — Hollywood cinema and educational videos (2026)",
+      "url": "https://www.nature.com/articles/s41599-026-06917-6",
+      "section": "검색 색인 본문: 2026-03-14 공개. 영화 인지와 CTML을 비교하는 이론적 종합·제안. 직접 열람 제한이 있어 검색 본문을 사용했다. 유튜브 성장의 실험 증명은 아니다.",
+      "publishedYear": 2026
+    },
+    "cut-eeg": {
+      "title": "An exploration of the editing cut as an articulator in film through frequency domain analysis of spectator EEGs (2025)",
+      "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2025.1489800/full",
+      "section": "공개 본문: 편집 컷과 EEG 연구. 뇌 지표에서 시청자 선호·조회수·구매를 직접 역추론하지 않는다.",
+      "publishedYear": 2025
+    },
+    "vr-edit": {
+      "title": "The neural impact of editing on viewer narrative cognition in virtual reality films: eye-tracking insights (2025)",
+      "url": "https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2025.1584250/full",
+      "section": "공개 본문: VR 편집·시선과 서사 인지 연구. 안구 추적을 직접적인 뇌활동 측정과 혼동하지 않으며 평면 영상으로의 전이는 별도 확인한다.",
+      "publishedYear": 2025
+    },
+    "speed": {
+      "title": "Facilitating or hindering learning — Meta-analysis of acceleration on video learning (2025)",
+      "url": "https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2025.1427609/full",
+      "section": "공개 본문: 교육 영상 재생 속도와 학습의 메타분석. 특정 배속을 전 시청자에게 권하지 않는다.",
+      "publishedYear": 2025
+    },
+    "av-access": {
+      "title": "W3C WAI: Making Audio and Video Media Accessible",
+      "url": "https://www.w3.org/WAI/media/av/",
+      "section": "공개 본문: 현재 접근성 안내: 자막·대본·음성 설명의 구분. 국제 안내와 개별 법적 의무 판정은 다르다.",
+      "publishedYear": null
+    },
+    "film-shot-scene-and-sequence": {
+      "title": "Columbia Film Language Glossary: Shot, Scene, and Sequence",
+      "url": "https://filmglossary.ccnmtl.columbia.edu/term/shot-scene-and-sequence/",
+      "section": "공개 본문: 대학 집필 영화 언어 개설의 해당 용어. 기초 문법이며 최신에 새로 발견된 법칙이 아니다. 영화 클립·그림·평론은 재배포하지 않는다.",
+      "publishedYear": null
+    },
+    "film-mise-en-scene": {
+      "title": "Columbia Film Language Glossary: Mise-en-Scène",
+      "url": "https://filmglossary.ccnmtl.columbia.edu/term/mise-en-scene/",
+      "section": "공개 본문: 대학 집필 영화 언어 개설의 해당 용어. 기초 문법이며 최신에 새로 발견된 법칙이 아니다. 영화 클립·그림·평론은 재배포하지 않는다.",
+      "publishedYear": null
+    },
+    "film-point-of-view": {
+      "title": "Columbia Film Language Glossary: Point of View",
+      "url": "https://filmglossary.ccnmtl.columbia.edu/term/point-of-view/",
+      "section": "공개 본문: 대학 집필 영화 언어 개설의 해당 용어. 기초 문법이며 최신에 새로 발견된 법칙이 아니다. 영화 클립·그림·평론은 재배포하지 않는다.",
+      "publishedYear": null
+    },
+    "film-aspect-ratio": {
+      "title": "Columbia Film Language Glossary: Aspect Ratio",
+      "url": "https://filmglossary.ccnmtl.columbia.edu/term/aspect-ratio/",
+      "section": "공개 본문: 대학 집필 영화 언어 개설의 해당 용어. 기초 문법이며 최신에 새로 발견된 법칙이 아니다. 영화 클립·그림·평론은 재배포하지 않는다.",
+      "publishedYear": null
+    },
+    "film-camera-angle": {
+      "title": "Columbia Film Language Glossary: Camera Angle",
+      "url": "https://filmglossary.ccnmtl.columbia.edu/term/camera-angle/",
+      "section": "공개 본문: 대학 집필 영화 언어 개설의 해당 용어. 기초 문법이며 최신에 새로 발견된 법칙이 아니다. 영화 클립·그림·평론은 재배포하지 않는다.",
+      "publishedYear": null
+    },
+    "film-close-up": {
+      "title": "Columbia Film Language Glossary: Close-Up",
+      "url": "https://filmglossary.ccnmtl.columbia.edu/term/close-up/",
+      "section": "공개 본문: 대학 집필 영화 언어 개설의 해당 용어. 기초 문법이며 최신에 새로 발견된 법칙이 아니다. 영화 클립·그림·평론은 재배포하지 않는다.",
+      "publishedYear": null
+    },
+    "film-wide-angle-lens": {
+      "title": "Columbia Film Language Glossary: Wide-Angle Lens",
+      "url": "https://filmglossary.ccnmtl.columbia.edu/term/wide-angle-lens/",
+      "section": "공개 본문: 대학 집필 영화 언어 개설의 해당 용어. 기초 문법이며 최신에 새로 발견된 법칙이 아니다. 영화 클립·그림·평론은 재배포하지 않는다.",
+      "publishedYear": null
+    },
+    "film-depth-of-field": {
+      "title": "Columbia Film Language Glossary: Depth of Field",
+      "url": "https://filmglossary.ccnmtl.columbia.edu/term/depth-of-field/",
+      "section": "공개 본문: 대학 집필 영화 언어 개설의 해당 용어. 기초 문법이며 최신에 새로 발견된 법칙이 아니다. 영화 클립·그림·평론은 재배포하지 않는다.",
+      "publishedYear": null
+    },
+    "film-exposure": {
+      "title": "Columbia Film Language Glossary: Exposure",
+      "url": "https://filmglossary.ccnmtl.columbia.edu/term/exposure/",
+      "section": "공개 본문: 대학 집필 영화 언어 개설의 해당 용어. 기초 문법이며 최신에 새로 발견된 법칙이 아니다. 영화 클립·그림·평론은 재배포하지 않는다.",
+      "publishedYear": null
+    },
+    "film-lighting": {
+      "title": "Columbia Film Language Glossary: Lighting",
+      "url": "https://filmglossary.ccnmtl.columbia.edu/term/lighting/",
+      "section": "공개 본문: 대학 집필 영화 언어 개설의 해당 용어. 기초 문법이며 최신에 새로 발견된 법칙이 아니다. 영화 클립·그림·평론은 재배포하지 않는다.",
+      "publishedYear": null
+    },
+    "film-camera-movement": {
+      "title": "Columbia Film Language Glossary: Camera Movement",
+      "url": "https://filmglossary.ccnmtl.columbia.edu/term/camera-movement/",
+      "section": "공개 본문: 대학 집필 영화 언어 개설의 해당 용어. 기초 문법이며 최신에 새로 발견된 법칙이 아니다. 영화 클립·그림·평론은 재배포하지 않는다.",
+      "publishedYear": null
+    },
+    "film-180-degree-rule": {
+      "title": "Columbia Film Language Glossary: 180-Degree Rule",
+      "url": "https://filmglossary.ccnmtl.columbia.edu/term/180-degree-rule/",
+      "section": "공개 본문: 대학 집필 영화 언어 개설의 해당 용어. 기초 문법이며 최신에 새로 발견된 법칙이 아니다. 영화 클립·그림·평론은 재배포하지 않는다.",
+      "publishedYear": null
+    },
+    "film-eye-line-match": {
+      "title": "Columbia Film Language Glossary: Eye-Line Match",
+      "url": "https://filmglossary.ccnmtl.columbia.edu/term/eye-line-match/",
+      "section": "공개 본문: 대학 집필 영화 언어 개설의 해당 용어. 기초 문법이며 최신에 새로 발견된 법칙이 아니다. 영화 클립·그림·평론은 재배포하지 않는다.",
+      "publishedYear": null
+    },
+    "film-establishing-shot": {
+      "title": "Columbia Film Language Glossary: Establishing Shot",
+      "url": "https://filmglossary.ccnmtl.columbia.edu/term/establishing-shot/",
+      "section": "공개 본문: 대학 집필 영화 언어 개설의 해당 용어. 기초 문법이며 최신에 새로 발견된 법칙이 아니다. 영화 클립·그림·평론은 재배포하지 않는다.",
+      "publishedYear": null
+    },
+    "film-montage": {
+      "title": "Columbia Film Language Glossary: Montage",
+      "url": "https://filmglossary.ccnmtl.columbia.edu/term/montage/",
+      "section": "공개 본문: 대학 집필 영화 언어 개설의 해당 용어. 기초 문법이며 최신에 새로 발견된 법칙이 아니다. 영화 클립·그림·평론은 재배포하지 않는다.",
+      "publishedYear": null
+    },
+    "film-parallel-editing": {
+      "title": "Columbia Film Language Glossary: Parallel Editing",
+      "url": "https://filmglossary.ccnmtl.columbia.edu/term/parallel-editing/",
+      "section": "공개 본문: 대학 집필 영화 언어 개설의 해당 용어. 기초 문법이며 최신에 새로 발견된 법칙이 아니다. 영화 클립·그림·평론은 재배포하지 않는다.",
+      "publishedYear": null
+    },
+    "film-jump-cut": {
+      "title": "Columbia Film Language Glossary: Jump Cut",
+      "url": "https://filmglossary.ccnmtl.columbia.edu/term/jump-cut/",
+      "section": "공개 본문: 대학 집필 영화 언어 개설의 해당 용어. 기초 문법이며 최신에 새로 발견된 법칙이 아니다. 영화 클립·그림·평론은 재배포하지 않는다.",
+      "publishedYear": null
+    },
+    "film-long-take": {
+      "title": "Columbia Film Language Glossary: Long Take",
+      "url": "https://filmglossary.ccnmtl.columbia.edu/term/long-take/",
+      "section": "공개 본문: 대학 집필 영화 언어 개설의 해당 용어. 기초 문법이며 최신에 새로 발견된 법칙이 아니다. 영화 클립·그림·평론은 재배포하지 않는다.",
+      "publishedYear": null
+    },
+    "film-diegetic-sound": {
+      "title": "Columbia Film Language Glossary: Diegetic Sound",
+      "url": "https://filmglossary.ccnmtl.columbia.edu/term/diegetic-sound/",
+      "section": "공개 본문: 대학 집필 영화 언어 개설의 해당 용어. 기초 문법이며 최신에 새로 발견된 법칙이 아니다. 영화 클립·그림·평론은 재배포하지 않는다.",
+      "publishedYear": null
+    },
+    "film-non-diegetic-sound": {
+      "title": "Columbia Film Language Glossary: Non-Diegetic Sound",
+      "url": "https://filmglossary.ccnmtl.columbia.edu/term/non-diegetic-sound/",
+      "section": "공개 본문: 대학 집필 영화 언어 개설의 해당 용어. 기초 문법이며 최신에 새로 발견된 법칙이 아니다. 영화 클립·그림·평론은 재배포하지 않는다.",
+      "publishedYear": null
+    },
+    "film-soundtrack": {
+      "title": "Columbia Film Language Glossary: Soundtrack",
+      "url": "https://filmglossary.ccnmtl.columbia.edu/term/soundtrack/",
+      "section": "공개 본문: 대학 집필 영화 언어 개설의 해당 용어. 기초 문법이며 최신에 새로 발견된 법칙이 아니다. 영화 클립·그림·평론은 재배포하지 않는다.",
+      "publishedYear": null
+    },
+    "film-voice-over": {
+      "title": "Columbia Film Language Glossary: Voice-Over",
+      "url": "https://filmglossary.ccnmtl.columbia.edu/term/voice-over/",
+      "section": "공개 본문: 대학 집필 영화 언어 개설의 해당 용어. 기초 문법이며 최신에 새로 발견된 법칙이 아니다. 영화 클립·그림·평론은 재배포하지 않는다.",
+      "publishedYear": null
+    },
+    "yt-encoding": {
+      "title": "YouTube Help: Recommended upload encoding settings",
+      "url": "https://support.google.com/youtube/answer/1722171?hl=en",
+      "section": "공개 본문: 코덱·프레임률·색·소리 권장과 대상 조건. 고정 LUFS 목표·고정 비트레이트를 보편 정답으로 주장하지 않는다.",
+      "publishedYear": null
+    },
+    "narrative-practice": {
+      "title": "BFI: John Carroll Lynch on Lucky (2018)",
+      "url": "https://www.bfi.org.uk/interviews/lucky-john-carroll-lynch-harry-dean-stanton",
+      "section": "검색 색인 본문: 감독 인터뷰의 3막·5막과 장면의 흐름에 관한 논의. 검색 본문 범위의 제작자 설명이며 서사 구조의 보편 법칙을 증명하지 않는다.",
+      "publishedYear": 2018
+    }
+  },
+  "entries": [
+    {
+      "key": "shot-scene-sequence",
+      "title": "숏·장면·시퀀스와 의미 단위",
+      "summary": "영화 언어의 기초는 하나의 촬영 단위와 여러 단위를 묶는 장면·시퀀스를 구분한다.",
+      "arguments": [
+        "컷의 수와 설명할 사건·목표의 수는 다를 수 있다.",
+        "새 장소의 전경은 후속 행동의 위치를 이해하는 단서로 사용할 수 있다."
+      ],
+      "example": "편집자의 적용 예시(가상): 제품 시연을 준비·실행·결과라는 의미 단위로 나눈다.",
+      "caution": "용어의 구분은 영상마다 같은 길이·컷 수를 요구하는 규칙이 아니다.",
+      "concepts": [
+        "숏",
+        "장면",
+        "시퀀스",
+        "의미 단위"
+      ],
+      "sources": [
+        "film-shot-scene-and-sequence",
+        "film-establishing-shot"
+      ],
+      "basis": "foundation",
+      "related": [
+        "narrative-structure",
+        "spatial-continuity"
+      ]
+    },
+    {
+      "key": "narrative-structure",
+      "title": "서사 구조·목표·장애·변화",
+      "summary": "서사 구성은 사건의 변화와 시청자의 질문을 연결하는 제작의 실무 틀이다.",
+      "arguments": [
+        "기승전결·3막·5막은 가능한 설계 방식이며 모든 영상의 필수 구조는 아니다.",
+        "무엇을 기대했고 어떤 장애를 거쳐 무엇이 달라졌는지 연결한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 문제 소개 뒤 시도·실패·수정·결과를 담는 실험 기록을 구성한다.",
+      "caution": "해당 틀을 따랐다고 몰입·조회수·정확성이 검증되는 것은 아니다.",
+      "concepts": [
+        "서사 구조",
+        "목표",
+        "장애",
+        "변화",
+        "3막"
+      ],
+      "sources": [
+        "narrative-practice",
+        "fluency"
+      ],
+      "basis": "editorial-application",
+      "related": [
+        "point-of-view",
+        "shot-scene-sequence"
+      ],
+      "readingPath": [
+        {
+          "pack": "learning-memory",
+          "key": "self-explanation",
+          "note": "기초 개념·맥락을 함께 읽는다. 새 문서의 적용과 원자료의 조건은 별도로 확인한다."
+        }
+      ]
+    },
+    {
+      "key": "point-of-view",
+      "title": "시점과 시청자가 아는 정보",
+      "summary": "POV는 인물의 눈을 통해 보는 듯한 표현이며 정보 접근의 차이를 만드는 영화 문법이다.",
+      "arguments": [
+        "인물이 아는 정보와 시청자가 아는 정보를 구분한다.",
+        "시연에서는 작업자 시점과 전체 상황을 보여주는 시점을 목적에 맞게 비교한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 손의 동작을 작업자 시점으로 보여 주고 전체 배치를 별도 화면으로 설명한다.",
+      "caution": "1인칭이 모든 과제에서 이해·몰입을 높인다는 보장은 없다.",
+      "concepts": [
+        "시점",
+        "POV",
+        "정보 접근",
+        "작업자 시점"
+      ],
+      "sources": [
+        "film-point-of-view"
+      ],
+      "basis": "foundation",
+      "related": [
+        "mise-en-scene",
+        "narrative-structure"
+      ]
+    },
+    {
+      "key": "mise-en-scene",
+      "title": "미장센과 화면의 구성",
+      "summary": "미장센은 장면의 배치·인물·조명·움직임 등 화면 구성의 관계를 다루는 기초 개념이다.",
+      "arguments": [
+        "배경과 소품이 정보를 돕는지, 의도하지 않은 의미를 만드는지 확인한다.",
+        "소품을 늘리는 것보다 목표·주제와 맞는 구성을 검토한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 설명할 도구를 보기 쉬운 위치에 두고 관련 없는 물건을 정리한다.",
+      "caution": "한 구성이 특정 감정을 언제나 만든다고 단정하지 않는다.",
+      "concepts": [
+        "미장센",
+        "화면 구성",
+        "소품",
+        "공간"
+      ],
+      "sources": [
+        "film-mise-en-scene"
+      ],
+      "basis": "foundation",
+      "related": [
+        "spatial-continuity",
+        "point-of-view"
+      ]
+    },
+    {
+      "key": "spatial-continuity",
+      "title": "공간 연속성과 180도 관습",
+      "summary": "180도 관습은 장면에서 방향·위치를 이어 보이게 하는 촬영·편집의 기초 방식이다.",
+      "arguments": [
+        "행동의 축을 기준으로 인물·대상의 상대 위치를 유지한다.",
+        "의도적 전환이 필요하면 새 배치를 이해할 단서를 제공한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 작업대의 왼쪽 도구가 다음 화면에서 갑자기 오른쪽으로 바뀌는지 확인한다.",
+      "caution": "관습을 어기는 것이 항상 잘못은 아니며 물리 법칙도 아니다.",
+      "concepts": [
+        "공간 연속성",
+        "180도 관습",
+        "행동 축",
+        "방향"
+      ],
+      "sources": [
+        "film-180-degree-rule"
+      ],
+      "basis": "foundation",
+      "related": [
+        "shot-scene-sequence",
+        "mise-en-scene"
+      ]
+    },
+    {
+      "key": "shot-size",
+      "title": "숏 크기와 상세·맥락의 균형",
+      "summary": "클로즈업은 얼굴이나 물체의 상세를 크게 보여 주는 영화 표현이다.",
+      "arguments": [
+        "상세 화면과 전체 위치를 보여 주는 화면은 다른 정보를 제공한다.",
+        "중요한 조작이 보이되 대상의 관계를 잃지 않는지 확인한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 버튼을 누르는 상세 화면 앞에 기기 전체를 보여 준다.",
+      "caution": "가까운 화면이 언제나 더 강한 감정·집중을 만든다고 단정하지 않는다.",
+      "concepts": [
+        "숏 크기",
+        "클로즈업",
+        "상세",
+        "맥락"
+      ],
+      "sources": [
+        "film-close-up"
+      ],
+      "basis": "foundation",
+      "related": [
+        "camera-angle",
+        "eye-line-guidance"
+      ]
+    },
+    {
+      "key": "camera-angle",
+      "title": "카메라 높이·각도와 해석",
+      "summary": "카메라 각도는 대상에 대한 카메라의 위치를 다루는 영화 언어다.",
+      "arguments": [
+        "위·아래·눈높이는 실제 보이는 정보와 표현 관계를 바꾼다.",
+        "상징적 의미는 이야기·문화·다른 화면 요소와 함께 형성된다."
+      ],
+      "example": "편집자의 적용 예시(가상): 읽을 글자나 손의 동작이 가려지지 않는 높이를 비교한다.",
+      "caution": "낮은 각도는 권력 같은 단일 감정 코드로 고정하지 않는다.",
+      "concepts": [
+        "카메라 각도",
+        "높이",
+        "대상",
+        "해석"
+      ],
+      "sources": [
+        "film-camera-angle"
+      ],
+      "basis": "foundation",
+      "related": [
+        "lens-perspective",
+        "shot-size"
+      ]
+    },
+    {
+      "key": "lens-perspective",
+      "title": "렌즈·화각과 거리의 조건",
+      "summary": "화각과 촬영 거리는 화면에 들어오는 범위와 대상의 상대 크기에 관계된다.",
+      "arguments": [
+        "렌즈 변경과 카메라 위치 변경을 구분한다.",
+        "광각의 표현을 평가할 때 대상과의 거리·프레이밍 조건을 함께 적는다."
+      ],
+      "example": "편집자의 적용 예시(가상): 기기 전체를 담는 화면과 상세 조작을 담는 화면의 위치를 각각 정한다.",
+      "caution": "원근 관계의 변화를 렌즈 이름 하나의 효과로만 설명하지 않는다.",
+      "concepts": [
+        "렌즈",
+        "화각",
+        "거리",
+        "원근",
+        "프레이밍"
+      ],
+      "sources": [
+        "film-wide-angle-lens"
+      ],
+      "basis": "foundation",
+      "related": [
+        "depth-of-field",
+        "camera-angle"
+      ]
+    },
+    {
+      "key": "depth-of-field",
+      "title": "피사계 심도와 필요한 정보",
+      "summary": "피사계 심도는 초점이 맞아 보이는 거리 범위이며 초점 위치와 구분된다.",
+      "arguments": [
+        "무엇을 선명하게 보여 줘야 하는지 먼저 정한다.",
+        "배경 흐림이 정보를 줄이는 효과와 필요한 비교 대상을 가리는 효과를 함께 확인한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 두 도구를 비교할 때 둘 다 필요한 정도로 선명한지 확인한다.",
+      "caution": "얕은 심도가 항상 고급스럽거나 설명에 적합한 것은 아니다.",
+      "concepts": [
+        "피사계 심도",
+        "초점",
+        "선명도",
+        "거리 범위"
+      ],
+      "sources": [
+        "film-depth-of-field"
+      ],
+      "basis": "foundation",
+      "related": [
+        "eye-line-guidance",
+        "lens-perspective"
+      ]
+    },
+    {
+      "key": "eye-line-guidance",
+      "title": "시선 연결과 관심 대상",
+      "summary": "시선 연결은 인물이 바라보는 장면과 다음 대상을 이어 보이게 하는 편집 방식이다.",
+      "arguments": [
+        "시선의 방향과 대상의 위치가 만드는 관계를 살핀다.",
+        "설명자의 시선·몸짓과 실제로 볼 자료가 맞는지 확인한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 설명자가 가리킨 부품을 다음 화면에서 명확하게 보여 준다.",
+      "caution": "연결된 장면이 실제 같은 순간·공간에서 촬영됐다는 사실 증명은 아니다.",
+      "concepts": [
+        "시선 연결",
+        "관심 대상",
+        "연속 편집"
+      ],
+      "sources": [
+        "film-eye-line-match"
+      ],
+      "basis": "foundation",
+      "related": [
+        "shot-size",
+        "depth-of-field"
+      ]
+    },
+    {
+      "key": "exposure",
+      "title": "노출과 정보 보존",
+      "summary": "노출의 기초는 빛을 기록해 필요한 정보를 알아볼 수 있게 하는 조건을 다룬다.",
+      "arguments": [
+        "밝기와 과다·부족 노출로 잃는 상세를 구분한다.",
+        "다른 컷을 연결할 때 화면의 변화가 설명을 방해하는지 살핀다."
+      ],
+      "example": "편집자의 적용 예시(가상): 흰 종이의 글자와 검은 기기의 표시가 모두 보이는지 시험한다.",
+      "caution": "필름 시대 설명과 디지털 카메라의 구체적 조작은 구분하고 기기별 기준을 확인한다.",
+      "concepts": [
+        "노출",
+        "밝기",
+        "상세",
+        "일관성"
+      ],
+      "sources": [
+        "film-exposure"
+      ],
+      "basis": "foundation",
+      "related": [
+        "lighting-contrast",
+        "color-workflow"
+      ]
+    },
+    {
+      "key": "lighting-contrast",
+      "title": "조명·대비와 시각적 계층",
+      "summary": "조명은 장면의 정보·분위기·형태를 만드는 기본 표현 요소다.",
+      "arguments": [
+        "밝고 어두운 부분의 대비가 시선을 어디로 이끄는지 확인한다.",
+        "조명 관습은 내용과 환경의 조건에 맞춰 검토한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 설명 대상의 글자가 반사나 그림자에 가리지 않도록 위치를 비교한다.",
+      "caution": "3점 조명 같은 방식은 가능한 실무 구성이지 모든 장면의 필수 정답이 아니다.",
+      "concepts": [
+        "조명",
+        "대비",
+        "형태",
+        "시각적 계층"
+      ],
+      "sources": [
+        "film-lighting"
+      ],
+      "basis": "foundation",
+      "related": [
+        "camera-movement",
+        "exposure"
+      ]
+    },
+    {
+      "key": "camera-movement",
+      "title": "카메라 움직임의 목적",
+      "summary": "카메라 움직임은 공간의 관계와 시청자의 이동 감각을 만드는 기초 표현이다.",
+      "arguments": [
+        "움직임이 새 정보를 주는지, 단순한 장식인지 구분한다.",
+        "설명 대상과 시청자의 방향 파악을 유지하도록 설계한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 기기 전체에서 핵심 부품으로 이동할 때 이동의 이유를 설명한다.",
+      "caution": "지속적인 움직임이 언제나 집중을 높이거나 편안한 것은 아니다.",
+      "concepts": [
+        "카메라 움직임",
+        "공간",
+        "방향",
+        "정보 변화"
+      ],
+      "sources": [
+        "film-camera-movement"
+      ],
+      "basis": "foundation",
+      "related": [
+        "aspect-ratio",
+        "lighting-contrast"
+      ]
+    },
+    {
+      "key": "aspect-ratio",
+      "title": "화면 비율과 정보 배치",
+      "summary": "화면 비율은 가로·세로의 관계이며 표현과 배치의 조건을 바꾼다.",
+      "arguments": [
+        "해상도·화면 비율·잘라내기를 다른 문제로 다룬다.",
+        "같은 촬영을 가로와 세로에 쓸 때 필요한 대상·문자가 남는지 확인한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 세로 화면에서 도구 두 개의 비교가 잘리지 않도록 따로 구도를 만든다.",
+      "caution": "유행하는 비율 하나가 모든 내용과 기기에 적합하지는 않다.",
+      "concepts": [
+        "화면 비율",
+        "해상도",
+        "잘라내기",
+        "배치"
+      ],
+      "sources": [
+        "film-aspect-ratio"
+      ],
+      "basis": "foundation",
+      "related": [
+        "color-workflow",
+        "camera-movement"
+      ]
+    },
+    {
+      "key": "color-workflow",
+      "title": "색 일관성과 제작·전달 조건",
+      "summary": "현재 공식 업로드 안내는 색·코덱·프레임률 등을 전달의 기술 조건으로 다룬다.",
+      "arguments": [
+        "촬영·편집·출력의 색 조건이 일치하는지 확인한다.",
+        "표현상 색 보정과 제품의 실제 색을 재현하는 목표를 구분한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 색이 중요한 비교 영상에서 화면·출력 방식에 따른 차이를 확인한다.",
+      "caution": "특정 색이 같은 감정을 반드시 만든다는 코드나 모든 계정의 동일 기능을 가정하지 않는다.",
+      "concepts": [
+        "색 일관성",
+        "출력",
+        "코덱",
+        "전달 조건"
+      ],
+      "sources": [
+        "yt-encoding"
+      ],
+      "basis": "current-guidance",
+      "related": [
+        "exposure",
+        "aspect-ratio"
+      ]
+    },
+    {
+      "key": "montage",
+      "title": "몽타주와 장면 사이의 의미",
+      "summary": "몽타주는 장면의 결합과 대비가 만드는 의미를 다루는 영화 이론·편집 전통이다.",
+      "arguments": [
+        "한 화면의 의미와 다른 화면 옆에 배치됐을 때의 의미를 구분한다.",
+        "편집이 만드는 해석과 실제 사건의 관계를 명확히 한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 문제 장면과 해결 장면을 나란히 보여 주되 실제 조건의 차이도 알린다.",
+      "caution": "장면을 이어 붙였다고 실제 인과·동시성이 증명되는 것은 아니다.",
+      "concepts": [
+        "몽타주",
+        "배치",
+        "대비",
+        "의미 연결"
+      ],
+      "sources": [
+        "film-montage"
+      ],
+      "basis": "foundation",
+      "related": [
+        "parallel-editing",
+        "cut-cognition"
+      ]
+    },
+    {
+      "key": "parallel-editing",
+      "title": "교차 편집과 시간의 해석",
+      "summary": "교차 편집은 여러 행동을 번갈아 보여 주며 관계를 만드는 기초 방식이다.",
+      "arguments": [
+        "번갈아 나오는 장면이 실제 동시인지 시간차가 있는지 구분한다.",
+        "비교 영상에서 과정과 조건의 대응을 유지한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 두 방식의 작업을 대응 단계별로 번갈아 보여 준다.",
+      "caution": "편집 순서만으로 동시성이나 공정한 비교가 성립하지 않는다.",
+      "concepts": [
+        "교차 편집",
+        "시간",
+        "대응 단계",
+        "비교"
+      ],
+      "sources": [
+        "film-parallel-editing"
+      ],
+      "basis": "foundation",
+      "related": [
+        "jump-cut",
+        "montage"
+      ]
+    },
+    {
+      "key": "jump-cut",
+      "title": "점프 컷과 생략 정보",
+      "summary": "점프 컷은 연속 장면의 일부를 제거하며 단절을 드러내는 편집 방식이다.",
+      "arguments": [
+        "시간을 줄이면서 어떤 원인·중간 단계가 사라지는지 확인한다.",
+        "설명에서는 생략한 작업이나 경과 시간을 알려 줄 수 있다."
+      ],
+      "example": "편집자의 적용 예시(가상): 반복 동작을 줄인 뒤 몇 회를 생략했는지 표시한다.",
+      "caution": "모든 공백 제거가 이해·리듬·진실성을 높이는 것은 아니다.",
+      "concepts": [
+        "점프 컷",
+        "생략",
+        "시간 압축",
+        "단절"
+      ],
+      "sources": [
+        "film-jump-cut"
+      ],
+      "basis": "foundation",
+      "related": [
+        "long-take",
+        "parallel-editing"
+      ]
+    },
+    {
+      "key": "long-take",
+      "title": "롱테이크와 과정의 연속성",
+      "summary": "롱테이크는 상당한 지속 시간을 갖는 하나의 촬영 단위다.",
+      "arguments": [
+        "끊지 않는 표현은 동작의 연결을 보여 주지만 필요한 관심 대상을 놓칠 수도 있다.",
+        "과정의 확인과 서사 리듬이라는 목표를 구분한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 핵심 조작은 연속해서 보여 주고 앞뒤 설명은 별도로 편집한다.",
+      "caution": "연속 촬영이 항상 더 진실되거나 이해하기 쉬운 것은 아니다.",
+      "concepts": [
+        "롱테이크",
+        "연속성",
+        "과정",
+        "리듬"
+      ],
+      "sources": [
+        "film-long-take"
+      ],
+      "basis": "foundation",
+      "related": [
+        "cut-cognition",
+        "jump-cut"
+      ]
+    },
+    {
+      "key": "cut-cognition",
+      "title": "편집 컷과 시청자 인지의 연구",
+      "summary": "2025년 EEG 연구는 편집 컷을 인지적 사건으로 구분할 수 있는지를 탐구했다.",
+      "arguments": [
+        "컷이 있다는 것과 이야기의 의미 경계가 바뀌었다는 것을 구분한다.",
+        "신경 지표는 이해·선호·구매·조회수와 다른 측정이다."
+      ],
+      "example": "편집자의 적용 예시(가상): 컷을 추가할 때 새로운 정보나 단계 전환의 이유를 먼저 적는다.",
+      "caution": "뇌활동 결과로 모든 영상의 최적 컷 간격을 정하지 않는다.",
+      "concepts": [
+        "편집 컷",
+        "인지 사건",
+        "EEG",
+        "측정 구분"
+      ],
+      "sources": [
+        "cut-eeg"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "montage",
+        "long-take"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "event-models",
+          "note": "기초 개념·맥락을 함께 읽는다. 새 문서의 적용과 원자료의 조건은 별도로 확인한다."
+        }
+      ]
+    },
+    {
+      "key": "diegetic-sound",
+      "title": "극중 소리와 실제 상황의 정보",
+      "summary": "극중 소리는 이야기 세계의 인물·물체·환경에서 나오는 소리를 가리킨다.",
+      "arguments": [
+        "대화·작업음·주변 소리가 어떤 실제 정보를 주는지 살핀다.",
+        "추가한 효과음과 현장의 기록음을 구분할 수 있게 제시한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 기기 작동음을 들려줄 때 후처리와 환경 조건을 함께 설명한다.",
+      "caution": "현장음처럼 들린다고 실제 그 장면의 기록이라는 보장은 없다.",
+      "concepts": [
+        "극중 소리",
+        "현장음",
+        "환경",
+        "기록"
+      ],
+      "sources": [
+        "film-diegetic-sound"
+      ],
+      "basis": "foundation",
+      "related": [
+        "non-diegetic-sound",
+        "accessible-media"
+      ]
+    },
+    {
+      "key": "non-diegetic-sound",
+      "title": "극외 소리와 해석의 안내",
+      "summary": "극외 소리는 이야기 세계 바깥에서 더해지는 음악·설명 등의 표현이다.",
+      "arguments": [
+        "추가된 음악이 사실 설명과 감정 해석에 주는 역할을 구분한다.",
+        "현장 기록과 강조를 위해 넣은 소리를 혼동하지 않게 한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 비교 결과에 극적인 음악을 넣더라도 측정 조건을 별도로 제시한다.",
+      "caution": "음악의 감정이 결과의 중요성·진실성을 입증하지 않는다.",
+      "concepts": [
+        "극외 소리",
+        "배경음악",
+        "해석",
+        "음향 표현"
+      ],
+      "sources": [
+        "film-non-diegetic-sound"
+      ],
+      "basis": "foundation",
+      "related": [
+        "sound-hierarchy",
+        "diegetic-sound"
+      ]
+    },
+    {
+      "key": "sound-hierarchy",
+      "title": "대사·음악·효과음의 계층",
+      "summary": "사운드트랙은 대사·음악·효과음 등 영상의 여러 소리를 포함한다.",
+      "arguments": [
+        "무엇을 들어야 하는지에 따라 소리의 관계를 정한다.",
+        "명료한 설명과 표현의 분위기를 같은 음량 경쟁으로 만들지 않는다."
+      ],
+      "example": "편집자의 적용 예시(가상): 작업음이 필요한 부분에는 음악을 낮추고 설명이 들리는지 확인한다.",
+      "caution": "고정된 음량 수치 하나나 특정 LUFS를 모든 기기의 정답으로 쓰지 않는다.",
+      "concepts": [
+        "사운드트랙",
+        "대사",
+        "음악",
+        "효과음",
+        "명료도"
+      ],
+      "sources": [
+        "film-soundtrack"
+      ],
+      "basis": "foundation",
+      "related": [
+        "voice-over",
+        "non-diegetic-sound"
+      ]
+    },
+    {
+      "key": "voice-over",
+      "title": "내레이션과 보이는 증거",
+      "summary": "보이스오버는 화면 밖의 목소리를 이용한 설명·서사 표현이다.",
+      "arguments": [
+        "말로 단정한 정보와 화면에서 직접 확인할 정보를 구분한다.",
+        "영상과 설명의 시간 관계가 어긋나지 않는지 확인한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 내레이션이 말하는 조작 단계가 실제 화면에 보이도록 맞춘다.",
+      "caution": "권위 있는 목소리가 사실 검증을 대신하지 않으며 합성 음성의 표시 조건을 확인한다.",
+      "concepts": [
+        "보이스오버",
+        "내레이션",
+        "시각 증거",
+        "시간 관계"
+      ],
+      "sources": [
+        "film-voice-over"
+      ],
+      "basis": "foundation",
+      "related": [
+        "accessible-media",
+        "sound-hierarchy"
+      ]
+    },
+    {
+      "key": "accessible-media",
+      "title": "자막·대본·음성 설명의 역할",
+      "summary": "W3C의 현재 안내는 자막·대본·음성 설명을 서로 다른 접근성 수단으로 다룬다.",
+      "arguments": [
+        "말의 전사 외에 필요한 소리·화면 정보가 무엇인지 확인한다.",
+        "처음부터 접근성을 고려하면 나중에 내용을 빠뜨리는 일을 줄일 수 있다."
+      ],
+      "example": "편집자의 적용 예시(가상): 소리 없이도 핵심을 읽고 화면 없이도 주요 동작을 이해할 수 있는지 확인한다.",
+      "caution": "자막 하나로 모든 접근 요구가 충족되거나 법적 의무가 해결됐다고 판단하지 않는다.",
+      "concepts": [
+        "접근성",
+        "자막",
+        "대본",
+        "음성 설명"
+      ],
+      "sources": [
+        "av-access"
+      ],
+      "basis": "current-guidance",
+      "related": [
+        "diegetic-sound",
+        "voice-over"
+      ],
+      "readingPath": [
+        {
+          "pack": "project-work",
+          "key": "acceptance-criteria",
+          "note": "기초 개념·맥락을 함께 읽는다. 새 문서의 적용과 원자료의 조건은 별도로 확인한다."
+        }
+      ]
+    },
+    {
+      "key": "visual-signaling",
+      "title": "시각적 신호와 설명 흐름",
+      "summary": "2024년 설명 영상 연구는 시선 자료와 담화의 연결을 살피며 신호의 역할을 검토했다.",
+      "arguments": [
+        "강조·표시가 무엇을 가리키는지와 실제 시선·이해를 구분한다.",
+        "필요한 부분에 일관된 신호를 제시하는 적용을 제안한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 현재 단계의 부품을 강조하되 여러 부분을 동시에 깜빡이지 않는다.",
+      "caution": "시선을 끌었다고 이해·장기 기억이 반드시 늘어나는 것은 아니다.",
+      "concepts": [
+        "시각적 신호",
+        "시선",
+        "담화 구조",
+        "강조"
+      ],
+      "sources": [
+        "signals"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "cinematic-learning",
+        "playback-speed"
+      ],
+      "readingPath": [
+        {
+          "pack": "learning-memory",
+          "key": "graphics-verbal",
+          "note": "기초 개념·맥락을 함께 읽는다. 새 문서의 적용과 원자료의 조건은 별도로 확인한다."
+        }
+      ]
+    },
+    {
+      "key": "cinematic-learning",
+      "title": "영화 인지와 교육 영상의 연결",
+      "summary": "2026년 이론적 종합은 영화의 주의 안내·연속성·사회적 단서를 교육 영상 설계와 비교한다.",
+      "arguments": [
+        "기존 CTML 원리와 영화 표현의 연결은 연구할 가설·제안이다.",
+        "인물의 존재감·시선·카메라 관점은 학습 목표에 맞춰 검토한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 시범에서는 손을 보여 주고 맥락 설명에서는 전체를 보여 주는 방식을 시험한다.",
+      "caution": "영화의 성공 기법이 유튜브 조회수·학습 효과의 검증된 공식이라는 뜻은 아니다.",
+      "concepts": [
+        "영화 인지",
+        "교육 영상",
+        "CTML",
+        "사회적 단서"
+      ],
+      "sources": [
+        "cinema-learning"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "redundancy-signals",
+        "visual-signaling"
+      ],
+      "readingPath": [
+        {
+          "pack": "human-psychology",
+          "key": "cognitive-load",
+          "note": "기초 개념·맥락을 함께 읽는다. 새 문서의 적용과 원자료의 조건은 별도로 확인한다."
+        }
+      ]
+    },
+    {
+      "key": "redundancy-signals",
+      "title": "중복 신호와 인지부하의 경계",
+      "summary": "2026년 소프트웨어 튜토리얼 연구는 신호의 중복과 학습 결과의 관계를 특정 조건에서 살폈다.",
+      "arguments": [
+        "중복이라는 이름만으로 모든 자막·설명을 불필요하다고 보지 않는다.",
+        "내용·학습자·접근 요구에 따라 중복이 돕거나 방해할 수 있다."
+      ],
+      "example": "편집자의 적용 예시(가상): 설명과 표시를 맞춘 버전에서 오류·이해·접근성을 함께 확인한다.",
+      "caution": "한 실험의 결과를 모든 언어·장르·시청자의 자막 제거 원칙으로 바꾸지 않는다.",
+      "concepts": [
+        "중복 신호",
+        "인지부하",
+        "파지",
+        "경계 조건"
+      ],
+      "sources": [
+        "redundancy"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "vr-spatial-editing",
+        "cinematic-learning"
+      ]
+    },
+    {
+      "key": "vr-spatial-editing",
+      "title": "VR 편집·공간 인지와 시선",
+      "summary": "2025년 VR 영화 연구는 편집과 시선·서사 인지의 관계를 탐구한다.",
+      "arguments": [
+        "360도 환경에서는 관객이 보고 있는 방향과 편집 전환의 관계를 살펴야 한다.",
+        "안구 자료에서 직접 뇌활동이나 평면 영상의 효과를 추론하지 않는다."
+      ],
+      "example": "편집자의 적용 예시(가상): VR 전환 전에 관객이 다음 관심 대상을 찾을 단서를 시험한다.",
+      "caution": "VR·평면 영상·시연의 차이와 연구 표본·장치 조건을 유지해 해석한다.",
+      "concepts": [
+        "VR",
+        "공간 인지",
+        "편집",
+        "안구 추적"
+      ],
+      "sources": [
+        "vr-edit"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "playback-speed",
+        "redundancy-signals"
+      ]
+    },
+    {
+      "key": "playback-speed",
+      "title": "재생 속도와 정보 처리",
+      "summary": "2025년 메타분석은 교육 영상의 재생 속도와 학습을 종합하며 조건 차이를 검토한다.",
+      "arguments": [
+        "시청 시간을 줄이는 것과 이해·파지를 유지하는 것은 다른 결과다.",
+        "말 속도·내용 난도·학습자의 경험을 함께 고려한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 다른 속도에서 새 문제의 수행과 필요한 되돌려 보기를 비교한다.",
+      "caution": "항상 두 배속·항상 느린 영상처럼 보편적인 속도 처방을 하지 않는다.",
+      "concepts": [
+        "재생 속도",
+        "처리 시간",
+        "파지",
+        "학습 조건"
+      ],
+      "sources": [
+        "speed"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "visual-signaling",
+        "vr-spatial-editing"
+      ]
+    }
+  ]
+}

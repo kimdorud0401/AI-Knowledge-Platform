@@ -1,0 +1,926 @@
+{
+  "researchedAt": "2026-10-11",
+  "sourceNote": "조사 기준일 2026-10-11. 기초 이론·2024~2026년 연구·현재 공식 기능·편집자의 제작 제안을 구분했다. 최신은 조사일에 확인한 문헌·정책의 범위이며 모든 이론을 망라했다는 뜻이 아니다. 공개 초록·검색 색인·본문의 열람 범위를 출처별로 남겼다. 연구의 관찰·실험·개념적 제안과 유튜브 현장의 적용을 등치하지 않는다. 원문·영상·이미지·실험 자극은 재배포하지 않으며 성과·진단·수익을 보장하지 않는다.",
+  "sources": {
+    "stp": {
+      "title": "Open University: Social marketing — segmentation and targeting",
+      "url": "https://www.open.edu/openlearn/money-business/business-strategy-studies/social-marketing/content-section-4.3",
+      "section": "공개 본문: 세분화·목표 시장·포지셔닝의 기초. 사회적 마케팅 맥락의 교육 자료이며 신설 이론이 아니다.",
+      "publishedYear": null
+    },
+    "mix": {
+      "title": "Open University: The marketing mix",
+      "url": "https://www.open.edu/openlearn/mod/oucontent/view.php?id=80698&section=2",
+      "section": "공개 본문: 4P와 서비스의 7P. 창업 교육 자료의 실무 분류이며 인과 효과의 실험 증명은 아니다.",
+      "publishedYear": null
+    },
+    "jobs": {
+      "title": "Christensen Institute: Jobs to Be Done Theory",
+      "url": "https://www.christenseninstitute.org/theory/jobs-to-be-done/",
+      "section": "공개 본문: 상황 속에서 이루려는 진전과 기능·사회·감정의 차원. 제품 사례·그림은 복제하지 않는다.",
+      "publishedYear": null
+    },
+    "cep": {
+      "title": "Ehrenberg-Bass Institute: Identifying and Prioritising Category Entry Points",
+      "url": "https://marketingscience.info/learn-with-us/commercial-research/identifying-and-prioritising-category-entry-points",
+      "section": "공개 본문: 구매 상황의 기억 단서·mental availability. 기관 연구 서비스의 설명과 독립적인 효과 검증을 구분한다.",
+      "publishedYear": null
+    },
+    "assets": {
+      "title": "Ehrenberg-Bass Institute: Sink or soar? Standing out in the e-commerce world",
+      "url": "https://marketingscience.info/news-and-insights/sink-or-soar-standing-out-in-the-e-commerce-world",
+      "section": "공개 본문: 식별 자산·색·로고와 브랜드 인식. 진출 사례를 유튜브의 검증된 성장 공식으로 쓰지 않는다.",
+      "publishedYear": null
+    },
+    "availability": {
+      "title": "Ehrenberg-Bass Institute: Easy to Find — Being Where B2B Buying Happens",
+      "url": "https://marketingscience.info/news-and-insights/easy-to-find-being-where-b2b-buying-happens",
+      "section": "공개 본문: 물리적 가용성·침투·충성도의 패턴과 B2B. 제목의 최신성보다 자료의 맥락을 확인한다.",
+      "publishedYear": null
+    },
+    "journey": {
+      "title": "Lemon & Verhoef: Understanding Customer Experience Throughout the Customer Journey (2016)",
+      "url": "https://journals.sagepub.com/doi/10.1509/jm.15.0420",
+      "section": "공개 초록: 여러 접점과 시간에 걸친 고객 경험. 전문을 열람하지 않았으며 공개 초록의 범위만 사용했다.",
+      "publishedYear": 2016
+    },
+    "ai-journey": {
+      "title": "Chen & Prentice: Integrating Artificial Intelligence and Customer Experience (2025 권호)",
+      "url": "https://journals.sagepub.com/doi/10.1177/14413582241252904",
+      "section": "공개 본문: 체계적 문헌 검토의 접점·맥락·품질 틀. 최초 온라인 공개 시점과 2025년 권호 표기를 구분한다.",
+      "publishedYear": 2025
+    },
+    "service-ai": {
+      "title": "Vargo, Wieland & Akaka: Service-Dominant Logic in the AI Era (2026)",
+      "url": "https://journals.sagepub.com/doi/10.1177/10946705261430147",
+      "section": "공개 초록: 2026-03-31 온라인 공개. 관계·적응·서비스 생태계에 대한 개념 논문. 판매 효과를 입증한 실험으로 표시하지 않는다.",
+      "publishedYear": 2026
+    },
+    "influencer": {
+      "title": "Pan et al.: Influencer marketing effectiveness — A meta-analytic review (2025 권호)",
+      "url": "https://link.springer.com/article/10.1007/s11747-024-01052-7",
+      "section": "공개 본문: 게시물·팔로워·인플루언서 특성과 태도·참여·의도·판매의 구분. 여러 연구를 종합한 평균 효과와 개별 채널 효과는 다르다.",
+      "publishedYear": 2025
+    },
+    "parasocial": {
+      "title": "Unrequited love? A mixed-methods study of parasocial engagement with social media influencers (2025)",
+      "url": "https://www.sciencedirect.com/science/article/pii/S0268401224000938",
+      "section": "검색 색인 초록: 117개 연구의 메타분석과 인터뷰를 사용한 준사회적 참여 연구. 직접 열람 실패로 검색에 공개된 초록 범위만 사용했다.",
+      "publishedYear": 2025
+    },
+    "pkm": {
+      "title": "Friestad & Wright: The Persuasion Knowledge Model (1994)",
+      "url": "https://academic.oup.com/jcr/article-abstract/21/1/1/1853712",
+      "section": "검색 색인 초록: 설득자의 목표·전략에 관한 소비자의 지식. 직접 열람 제한이 있어 검색 색인의 원논문 초록만 확인했다.",
+      "publishedYear": 1994
+    },
+    "elm": {
+      "title": "Siev, Williams & Petty: Elaboration Likelihood Model (2022)",
+      "url": "https://richardepetty.com/wp-content/uploads/2023/02/2022-IEHC-Siev-et-al-Elaboration-Likelihood-Model.pdf",
+      "section": "공개 본문: 저자 서버의 학술 해설 PDF. 동기·능력·논거 처리와 주변 단서. 보건 사례를 영상용으로 복제하지 않는다.",
+      "publishedYear": 2022
+    },
+    "reactance": {
+      "title": "How Autonomy of AI Technology and User Agency Influence AI Perceptions and Attitudes (2025)",
+      "url": "https://www.tandfonline.com/doi/full/10.1080/08838151.2025.2485319",
+      "section": "검색 색인 요약: AI 자율성과 사용자 선택권을 반발 이론으로 분석한 연구. 직접 열람 실패로 검색 공개 요약의 범위만 사용했다.",
+      "publishedYear": 2025
+    },
+    "fluency": {
+      "title": "If it is hard to understand, is it hard to be hooked? — Processing fluency and transportation meta-analysis (2025 권호)",
+      "url": "https://www.tandfonline.com/doi/abs/10.1080/02650487.2024.2428551",
+      "section": "검색 색인 초록: 처리 유창성과 서사 몰입의 관계를 종합한 연구. 직접 열람 실패로 공개 검색 초록만 확인했다.",
+      "publishedYear": 2025
+    },
+    "genai": {
+      "title": "Pokhrel & Somasiri: Generative AI and Customer Engagement in Digital Marketing (2026)",
+      "url": "https://journals.sagepub.com/doi/10.1177/27523543261461786",
+      "section": "공개 본문: 2026-06-29 공개, 2022~2025년 연구의 체계적 검토. 행동 참여와 감정·신뢰, 공개와 인간 검토의 맥락 의존성.",
+      "publishedYear": 2026
+    },
+    "ai-persuasion": {
+      "title": "LLM-generated messages can persuade humans on policy issues (2025)",
+      "url": "https://www.nature.com/articles/s41467-025-61345-5",
+      "section": "검색 색인 본문: 제한된 정책 문항의 실험과 작은 태도 차이. 직접 열람 실패로 검색 색인 본문을 사용했다. 정치적 맞춤 설득 제작법은 제공하지 않는다.",
+      "publishedYear": 2025
+    },
+    "meridian": {
+      "title": "Google Meridian: Introduction",
+      "url": "https://developers.google.com/meridian/docs/basics/meridian-introduction",
+      "section": "공개 본문: 현재 공식 모델 설명: 마케팅 믹스 모형·관측 자료·실험 보정. 모델 적합도와 인과 식별·ROI 보장을 구분한다.",
+      "publishedYear": null
+    },
+    "experiment": {
+      "title": "NIST: Choosing an experimental design",
+      "url": "https://www.itl.nist.gov/div898/handbook/pri/section3/pri3.htm",
+      "section": "공개 본문: 기초 실험 설계·무작위화·비교 조건. 유튜브 계정에 별도 실험 기능을 부여하는 자료가 아니다.",
+      "publishedYear": null
+    },
+    "yt-ab": {
+      "title": "YouTube Help: A/B test titles & thumbnails",
+      "url": "https://support.google.com/youtube/answer/16391400?hl=en",
+      "section": "공개 본문: 최대 세 후보와 시청 시간 기반 결과, 형식·계정별 제한. CTR만의 실험으로 표시하지 않는다.",
+      "publishedYear": null
+    },
+    "yt-content": {
+      "title": "YouTube Help: Understand your YouTube content performance",
+      "url": "https://support.google.com/youtube/answer/12220281?hl=en",
+      "section": "공개 본문: 2026-08-24 모든 형식 조회수 집계 변경, engaged·qualified 및 수익 지표의 구분. 조사일 현재의 공식 안내다.",
+      "publishedYear": null
+    },
+    "yt-genai": {
+      "title": "YouTube Help: Disclosing use of GenAI content",
+      "url": "https://support.google.com/youtube/answer/14328491?hl=en",
+      "section": "공개 본문: 조사일 현재 합성 콘텐츠 공개 기준과 예외. 단순 편집과 실제처럼 보이는 합성을 구분한다.",
+      "publishedYear": null
+    }
+  },
+  "entries": [
+    {
+      "key": "segmentation",
+      "title": "시장 세분화와 시청 상황",
+      "summary": "기초 STP에서 세분화는 비슷한 필요·반응을 가진 집단을 구별하는 활동이다.",
+      "arguments": [
+        "나이만으로 구분하지 말고 해결할 문제·이용 상황을 살핀다.",
+        "유튜브 적용은 채널 주제·입문 수준·시청 목적의 가설을 만드는 일이다."
+      ],
+      "example": "편집자의 적용 예시(가상): 초보의 설정 안내와 숙련자의 비교 평가를 다른 기획으로 둔다.",
+      "caution": "집단 평균을 개인의 성격·민감한 속성으로 단정하지 않는다.",
+      "concepts": [
+        "세분화",
+        "STP",
+        "필요",
+        "시청 상황"
+      ],
+      "sources": [
+        "stp"
+      ],
+      "basis": "foundation",
+      "related": [
+        "targeting",
+        "marketing-mix"
+      ]
+    },
+    {
+      "key": "targeting",
+      "title": "목표 고객과 선택의 범위",
+      "summary": "목표 시장 선택은 모든 집단을 동시에 만족시키려는 범위를 좁히는 전략적 판단이다.",
+      "arguments": [
+        "필요·접근성·자원과 제공할 가치를 함께 검토한다.",
+        "목표 집단은 조사로 수정할 가설이며 영구적인 고정 표지가 아니다."
+      ],
+      "example": "편집자의 적용 예시(가상): 한 시리즈의 대상을 처음 장비를 쓰는 사람으로 정한다.",
+      "caution": "너무 좁은 세분화가 발견·시장 규모를 제한할 수 있다.",
+      "concepts": [
+        "목표 시장",
+        "자원",
+        "필요 검토"
+      ],
+      "sources": [
+        "stp"
+      ],
+      "basis": "foundation",
+      "related": [
+        "positioning",
+        "segmentation"
+      ]
+    },
+    {
+      "key": "positioning",
+      "title": "포지셔닝과 약속의 차이",
+      "summary": "포지셔닝은 다른 선택지와 비교해 무엇을 제공하는지 명확히 하는 기초 틀이다.",
+      "arguments": [
+        "차별적 약속을 실제 콘텐츠·가격·접근 경험과 일치시킨다.",
+        "제목의 주장과 영상에서 확인할 결과를 같은 기준으로 작성한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 짧고 쉬운 설명을 약속했다면 어려운 용어를 먼저 정의한다.",
+      "caution": "차별성을 말한 것과 이용자가 실제로 그렇게 인식하는 것은 다르다.",
+      "concepts": [
+        "포지셔닝",
+        "차별성",
+        "기대 일치"
+      ],
+      "sources": [
+        "stp"
+      ],
+      "basis": "foundation",
+      "related": [
+        "jobs-to-be-done",
+        "targeting"
+      ]
+    },
+    {
+      "key": "jobs-to-be-done",
+      "title": "Jobs to Be Done과 시청자가 이루려는 진전",
+      "summary": "JTBD는 특정 상황에서 사람이 이루려는 진전을 중심으로 선택을 설명하는 실무·이론 틀이다.",
+      "arguments": [
+        "기능적 과제와 감정·사회적 목적을 함께 묻는다.",
+        "시청자는 지식을 얻기 위해서도, 비교의 불안을 줄이기 위해서도 영상을 고를 수 있다."
+      ],
+      "example": "편집자의 적용 예시(가상): 제품 리뷰의 질문을 무엇이 좋은가에서 어떤 상황의 선택을 돕는가로 바꾼다.",
+      "caution": "인터뷰 한 건이 전체 고객의 선택 원인을 증명하지 않는다.",
+      "concepts": [
+        "JTBD",
+        "상황",
+        "기능적 과제",
+        "진전"
+      ],
+      "sources": [
+        "jobs"
+      ],
+      "basis": "foundation",
+      "related": [
+        "marketing-mix",
+        "positioning"
+      ]
+    },
+    {
+      "key": "marketing-mix",
+      "title": "4P·7P와 콘텐츠 경험",
+      "summary": "마케팅 믹스는 제품·가격·유통·커뮤니케이션 및 서비스 전달 요소를 점검하는 기초 틀이다.",
+      "arguments": [
+        "4P와 추가된 사람·과정·물적 증거를 구분한다.",
+        "영상에서의 무료 시청도 시간·접근·이해 비용이라는 적용 관점으로 검토할 수 있다."
+      ],
+      "example": "편집자의 적용 예시(가상): 유용한 설명, 찾기 쉬운 목록, 제작자의 응답 방식까지 함께 점검한다.",
+      "caution": "7P를 채웠다고 성과가 검증된 것은 아니다. 영상 적용은 편집자의 비유다.",
+      "concepts": [
+        "4P",
+        "7P",
+        "제품",
+        "가격",
+        "유통",
+        "서비스 전달"
+      ],
+      "sources": [
+        "mix"
+      ],
+      "basis": "foundation",
+      "related": [
+        "segmentation",
+        "jobs-to-be-done"
+      ]
+    },
+    {
+      "key": "mental-availability",
+      "title": "정신적 가용성과 기억 연결",
+      "summary": "정신적 가용성은 구매 상황에서 브랜드가 쉽게 떠오르는 관계를 다루는 기존 마케팅 연구 개념이다.",
+      "arguments": [
+        "인지도와 특정 필요 상황에서의 회상을 구분한다.",
+        "채널의 반복된 주제 연결을 살피되 구매 연구를 조회수 법칙으로 옮기지 않는다."
+      ],
+      "example": "편집자의 적용 예시(가상): 어떤 설정 문제가 생겼을 때 떠올리는 채널인지 시청자에게 묻는다.",
+      "caution": "친숙함은 진실성·신뢰성·구매의 보증이 아니다.",
+      "concepts": [
+        "정신적 가용성",
+        "회상",
+        "상황 단서"
+      ],
+      "sources": [
+        "cep"
+      ],
+      "basis": "foundation",
+      "related": [
+        "category-entry-points",
+        "penetration-loyalty"
+      ]
+    },
+    {
+      "key": "category-entry-points",
+      "title": "Category Entry Points와 기획 질문",
+      "summary": "CEP는 구매 범주로 들어갈 때 떠오르는 상황·목적 등의 기억 단서를 다룬다.",
+      "arguments": [
+        "필요한 때·장소·이유의 공통 패턴을 조사한다.",
+        "편집자의 적용은 추상적 주제 목록을 실제 문제 상황의 제목 후보로 바꾸는 것이다."
+      ],
+      "example": "편집자의 적용 예시(가상): 처음 설치할 때와 오류가 생겼을 때를 별도 시리즈로 둔다.",
+      "caution": "상황 목록은 실제 수요·경쟁·제작 가능성으로 확인해야 한다.",
+      "concepts": [
+        "CEP",
+        "구매 상황",
+        "기억 단서",
+        "기획 질문"
+      ],
+      "sources": [
+        "cep"
+      ],
+      "basis": "foundation",
+      "related": [
+        "distinctive-assets",
+        "mental-availability"
+      ]
+    },
+    {
+      "key": "distinctive-assets",
+      "title": "식별 자산과 알아보기 쉬운 채널",
+      "summary": "식별 자산은 이름 외의 색·형태·소리 등이 특정 브랜드를 알아보게 하는 연결을 다룬다.",
+      "arguments": [
+        "독특해 보이는 것과 실제로 브랜드를 식별하는 것은 다르다.",
+        "채널의 표지·글자·목소리 일관성은 인식 여부를 시험할 후보로 사용한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 이름을 가린 표지를 보고 어느 채널인지 구별할 수 있는지 확인한다.",
+      "caution": "같은 색의 반복이나 로고 크기만으로 성장 효과를 보장하지 않는다.",
+      "concepts": [
+        "식별 자산",
+        "브랜드 인식",
+        "일관성"
+      ],
+      "sources": [
+        "assets"
+      ],
+      "basis": "foundation",
+      "related": [
+        "physical-availability",
+        "category-entry-points"
+      ]
+    },
+    {
+      "key": "physical-availability",
+      "title": "물리적 가용성과 접근 경로",
+      "summary": "물리적 가용성은 필요한 선택지를 실제로 찾고 이용하기 쉬운 조건을 다룬다.",
+      "arguments": [
+        "기억에 남아도 유통·검색·이용의 장애가 있으면 선택이 어려울 수 있다.",
+        "채널 적용은 검색 가능한 설명·목록·관련 영상 동선을 점검하는 편집자의 제안이다."
+      ],
+      "example": "편집자의 적용 예시(가상): 후속 설명을 최종 화면과 목적별 목록에서 찾도록 연결한다.",
+      "caution": "접근 경로를 늘렸다는 사실이 플랫폼 추천 확대를 증명하지 않는다.",
+      "concepts": [
+        "물리적 가용성",
+        "접근",
+        "유통",
+        "발견"
+      ],
+      "sources": [
+        "availability"
+      ],
+      "basis": "foundation",
+      "related": [
+        "penetration-loyalty",
+        "distinctive-assets"
+      ]
+    },
+    {
+      "key": "penetration-loyalty",
+      "title": "침투·충성도와 성장 지표",
+      "summary": "Ehrenberg-Bass의 연구 설명은 고객 기반의 확대와 구매 빈도를 구분해 성장 패턴을 읽는다.",
+      "arguments": [
+        "고객 수와 반복 구매를 다른 지표로 측정한다.",
+        "채널에서는 신규·재방문 시청자를 비교하되 구매 시장과 시청 시장의 차이를 남긴다."
+      ],
+      "example": "편집자의 적용 예시(가상): 구독자는 그대로인데 신규 시청 범위가 넓어졌는지 따로 확인한다.",
+      "caution": "Double Jeopardy 같은 경험적 패턴을 모든 채널에 적용하는 필연 법칙으로 쓰지 않는다.",
+      "concepts": [
+        "침투",
+        "충성도",
+        "고객 기반",
+        "반복 행동"
+      ],
+      "sources": [
+        "availability"
+      ],
+      "basis": "foundation",
+      "related": [
+        "mental-availability",
+        "physical-availability"
+      ]
+    },
+    {
+      "key": "customer-journey",
+      "title": "고객 여정과 여러 접점",
+      "summary": "2016년 고객 경험 연구는 여러 채널·접점·시간에 걸친 경험을 통합해 보는 관점을 제시한다.",
+      "arguments": [
+        "발견·비교·사용·후속 지원은 서로 연결되지만 실제 순서는 다양할 수 있다.",
+        "영상 기획은 각 단계에서 남은 질문을 구분하는 편집자의 적용이다."
+      ],
+      "example": "편집자의 적용 예시(가상): 소개 영상, 비교 영상, 사용 중 문제 해결 영상을 서로 연결한다.",
+      "caution": "단계 그림을 모든 고객이 같은 길을 밟는 인과 모형으로 보지 않는다.",
+      "concepts": [
+        "고객 여정",
+        "접점",
+        "고객 경험"
+      ],
+      "sources": [
+        "journey"
+      ],
+      "basis": "foundation",
+      "related": [
+        "ai-touchpoints",
+        "elaboration-likelihood"
+      ],
+      "readingPath": [
+        {
+          "pack": "economics-industry",
+          "key": "institutions",
+          "note": "기초 개념·맥락을 함께 읽는다. 새 문서의 적용과 원자료의 조건은 별도로 확인한다."
+        }
+      ]
+    },
+    {
+      "key": "ai-touchpoints",
+      "title": "AI 고객 경험의 접점·맥락·품질",
+      "summary": "2025년 권호의 문헌 검토는 AI 고객 경험을 접점·맥락·품질의 관점에서 정리한다.",
+      "arguments": [
+        "같은 AI 기능도 대화의 목적과 이용 조건에 따라 평가가 달라진다.",
+        "자동 응답·추천의 빠른 처리와 실제 해결·신뢰를 별도로 확인한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 영상 질문 답변 초안을 만들되 해결 여부와 오답을 사람이 검토한다.",
+      "caution": "체계적 검토의 틀을 특정 제품의 품질 보증으로 사용하지 않는다.",
+      "concepts": [
+        "AI 고객 경험",
+        "접점",
+        "맥락",
+        "품질"
+      ],
+      "sources": [
+        "ai-journey"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "service-ecosystem-ai",
+        "customer-journey"
+      ]
+    },
+    {
+      "key": "service-ecosystem-ai",
+      "title": "AI 시대 서비스 지배 논리와 관계적 지능",
+      "summary": "2026년 Vargo 등의 개념 논문은 AI를 기계의 속성만으로 보지 않고 서비스 생태계의 관계·적응에서 논의한다.",
+      "arguments": [
+        "가치는 여러 참여자가 자원과 서비스를 연결하는 과정에서 이해된다.",
+        "영상 적용은 시청자·제작자·도구·플랫폼의 상호작용을 함께 점검하는 관점이다."
+      ],
+      "example": "편집자의 적용 예시(가상): AI 대본뿐 아니라 시청자의 질문과 제작자의 검토가 어떻게 결과를 바꾸는지 기록한다.",
+      "caution": "새로운 개념 제안이며 조회수·매출을 측정한 실험 결과는 아니다.",
+      "concepts": [
+        "서비스 지배 논리",
+        "가치 공동 창출",
+        "AI",
+        "생태계",
+        "적응"
+      ],
+      "sources": [
+        "service-ai"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "persuasion-knowledge",
+        "ai-touchpoints"
+      ]
+    },
+    {
+      "key": "persuasion-knowledge",
+      "title": "설득 지식과 광고 의도의 해석",
+      "summary": "1994년 설득 지식 모형은 사람들이 설득자의 목표와 전술에 관한 지식을 사용한다고 설명한다.",
+      "arguments": [
+        "메시지 내용뿐 아니라 왜 이 말을 하는지도 해석한다.",
+        "콘텐츠의 설명·추천·광고 목적을 구분하면 시청자가 판단할 맥락을 제공할 수 있다."
+      ],
+      "example": "편집자의 적용 예시(가상): 리뷰의 제공 제품과 제작비 지원 여부를 내용의 평가 기준과 함께 밝힌다.",
+      "caution": "광고를 알렸다는 사실만으로 신뢰가 항상 높아지거나 낮아지는 것은 아니다.",
+      "concepts": [
+        "설득 지식",
+        "광고 의도",
+        "목표",
+        "소비자 해석"
+      ],
+      "sources": [
+        "pkm"
+      ],
+      "basis": "foundation",
+      "related": [
+        "elaboration-likelihood",
+        "service-ecosystem-ai"
+      ]
+    },
+    {
+      "key": "elaboration-likelihood",
+      "title": "정교화 가능성 모형과 논거·단서",
+      "summary": "ELM은 메시지를 검토할 동기·능력에 따라 논거와 단서의 역할이 달라질 수 있다고 설명한다.",
+      "arguments": [
+        "깊이 검토하는 정도는 연속적인 조건이며 두 종류의 사람을 영구 분류하는 것이 아니다.",
+        "설명 영상은 근거를 찾아 검토할 수 있는 정보와 빠르게 파악할 구조를 함께 제공한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 요약 뒤에 비교 조건과 원자료를 보여준다.",
+      "caution": "영상 길이나 화려함만으로 처리 경로와 태도 지속성을 결정하지 않는다.",
+      "concepts": [
+        "ELM",
+        "정교화",
+        "논거",
+        "동기",
+        "능력"
+      ],
+      "sources": [
+        "elm"
+      ],
+      "basis": "foundation",
+      "related": [
+        "customer-journey",
+        "persuasion-knowledge"
+      ],
+      "readingPath": [
+        {
+          "pack": "scholarly-thinking",
+          "key": "kahneman-judgment",
+          "note": "기초 개념·맥락을 함께 읽는다. 새 문서의 적용과 원자료의 조건은 별도로 확인한다."
+        }
+      ]
+    },
+    {
+      "key": "source-credibility",
+      "title": "출처 신뢰성과 인플루언서 효과",
+      "summary": "2025년 권호의 메타분석은 인플루언서·게시물·팔로워 특성과 성과의 관계를 종합한다.",
+      "arguments": [
+        "전문성·신뢰성·다른 특성을 한 인기 점수로 합치지 않는다.",
+        "발언 분야와 검증 가능한 근거를 함께 제시하는 적용을 제안한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 경험담과 측정 결과를 구분하고 비교 방법을 공개한다.",
+      "caution": "평균적인 연구 관계가 특정 제작자의 구매 효과를 보장하지 않는다.",
+      "concepts": [
+        "출처 신뢰성",
+        "전문성",
+        "인플루언서",
+        "근거"
+      ],
+      "sources": [
+        "influencer"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "creator-fit",
+        "reactance-marketing"
+      ]
+    },
+    {
+      "key": "creator-fit",
+      "title": "제작자·주제·시청자 적합성",
+      "summary": "최근 인플루언서 연구는 메시지·제작자·팔로워의 특성과 조건을 함께 검토한다.",
+      "arguments": [
+        "많은 팔로워와 주제에 맞는 설명 능력은 다른 기준이다.",
+        "협업에서는 주제 경험·청중 필요·평가할 결과를 먼저 정한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 입문 설명 협업에 필요한 실제 안내 경험을 확인한다.",
+      "caution": "적합성은 결과를 본 뒤 붙이는 이름이 아니라 사전에 정할 평가 조건이어야 한다.",
+      "concepts": [
+        "적합성",
+        "메시지",
+        "시청자",
+        "협업"
+      ],
+      "sources": [
+        "influencer"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "parasocial-marketing",
+        "source-credibility"
+      ]
+    },
+    {
+      "key": "parasocial-marketing",
+      "title": "준사회적 관계와 상업적 반응",
+      "summary": "2025년 혼합 방법 연구는 인플루언서와의 준사회적 참여를 여러 연구와 인터뷰로 검토한다.",
+      "arguments": [
+        "시청자가 느끼는 친근함과 실제 쌍방 관계는 다르다.",
+        "일관된 설명·소통과 제품 평가의 독립성을 각각 확인한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 제작자에게 익숙한 시청자의 반응과 처음 본 시청자의 반응을 비교한다.",
+      "caution": "친근함을 구매 의도·실제 구매·제품 적합성의 동일 증거로 보지 않는다.",
+      "concepts": [
+        "준사회적 관계",
+        "친근함",
+        "상업적 반응"
+      ],
+      "sources": [
+        "parasocial"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "narrative-fluency",
+        "creator-fit"
+      ]
+    },
+    {
+      "key": "narrative-fluency",
+      "title": "처리 유창성과 서사 몰입",
+      "summary": "2025년 권호의 메타분석은 처리하기 쉬운 정도와 서사에 몰입하는 정도의 관계를 종합한다.",
+      "arguments": [
+        "읽기 쉬움·서사 몰입·정확한 이해는 서로 다른 결과다.",
+        "설명 흐름을 명확히 하되 쉽게 받아들여졌다는 이유로 주장의 사실성을 높게 평가하지 않는다."
+      ],
+      "example": "편집자의 적용 예시(가상): 인물·목표·장애를 소개한 뒤 사건의 변화를 연결한다.",
+      "caution": "몰입과 설득의 관계는 내용·문화·매체에 따라 달라질 수 있다.",
+      "concepts": [
+        "처리 유창성",
+        "서사 몰입",
+        "설명 흐름"
+      ],
+      "sources": [
+        "fluency"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "reactance-marketing",
+        "parasocial-marketing"
+      ]
+    },
+    {
+      "key": "reactance-marketing",
+      "title": "심리적 반발과 선택권",
+      "summary": "2025년 AI 연구는 기술의 자율성과 사용자 선택권을 심리적 반발의 관점에서 다룬다.",
+      "arguments": [
+        "자유가 제한된다고 느끼는 반응과 내용에 대한 반대 의견을 구분한다.",
+        "설명과 선택지를 제공하는 권고를 검토할 수 있다."
+      ],
+      "example": "편집자의 적용 예시(가상): 무조건 사라는 문구 대신 적합한 조건과 대안을 제시한다.",
+      "caution": "AI에 관한 연구를 모든 광고의 같은 효과로 일반화하지 않는다.",
+      "concepts": [
+        "심리적 반발",
+        "선택권",
+        "권고",
+        "AI 자율성"
+      ],
+      "sources": [
+        "reactance"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "source-credibility",
+        "narrative-fluency"
+      ]
+    },
+    {
+      "key": "genai-engagement",
+      "title": "생성 AI의 행동 참여와 감정 참여",
+      "summary": "2026년 문헌 검토는 클릭·공유 같은 행동과 신뢰·만족 같은 감정적 결과를 구분한다.",
+      "arguments": [
+        "새로움이 관심을 얻어도 진정성에 관한 우려가 생길 수 있다.",
+        "제작 자동화의 속도와 시청자 평가를 별도의 결과로 기록한다."
+      ],
+      "example": "편집자의 적용 예시(가상): AI 활용안의 클릭과 내용 신뢰 평가를 다른 항목으로 둔다.",
+      "caution": "이질적인 연구의 종합을 AI 영상은 항상 효과적이라는 주장으로 바꾸지 않는다.",
+      "concepts": [
+        "생성 AI",
+        "행동 참여",
+        "감정 참여",
+        "진정성"
+      ],
+      "sources": [
+        "genai"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "human-ai-oversight",
+        "engagement-outcomes"
+      ]
+    },
+    {
+      "key": "human-ai-oversight",
+      "title": "인간·AI 공동 제작과 검토",
+      "summary": "최근 생성 AI 마케팅 검토는 인간의 검토와 운영 맥락을 중요한 조건으로 논의한다.",
+      "arguments": [
+        "초안 생성·사실 확인·표현 검토·공개 판단을 구별한다.",
+        "사람이 검토했다는 표기보다 무엇을 확인했는지 기록하는 적용을 제안한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 대본의 출처·수치·날짜·제품 비교 조건을 검토 목록에 남긴다.",
+      "caution": "검토자가 있다는 것만으로 오류가 없어진다고 보장하지 않는다.",
+      "concepts": [
+        "인간 검토",
+        "AI 공동 제작",
+        "사실 확인"
+      ],
+      "sources": [
+        "genai"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "ai-disclosure-trust",
+        "genai-engagement"
+      ]
+    },
+    {
+      "key": "ai-disclosure-trust",
+      "title": "AI 공개·투명성과 신뢰의 조건",
+      "summary": "2026년 검토에서 AI 활용 공개는 맥락에 따라 신뢰와 회의에 다른 관계를 보였다.",
+      "arguments": [
+        "정직한 표시의 필요성과 단기 반응 효과를 구분한다.",
+        "플랫폼의 실제 공개 기준을 확인하면서 내용의 근거도 제공한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 합성 장면을 실제 현장 촬영과 구별해 표시한다.",
+      "caution": "신뢰 효과가 혼합됐다는 결과를 필요한 공개를 생략하는 근거로 쓰지 않는다.",
+      "concepts": [
+        "AI 공개",
+        "투명성",
+        "신뢰",
+        "맥락"
+      ],
+      "sources": [
+        "genai",
+        "yt-genai"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "ai-persuasiveness",
+        "human-ai-oversight"
+      ]
+    },
+    {
+      "key": "ai-persuasiveness",
+      "title": "AI 설득 연구와 효과의 범위",
+      "summary": "2025년 LLM 메시지 실험은 제한된 정책 문항에서 태도 변화가 가능함을 보고했다.",
+      "arguments": [
+        "특정 실험의 작은 차이를 모든 사람·상업 제품의 강한 효과로 확대하지 않는다.",
+        "생성 문구는 설득력 외에 사실성·대안 설명도 검토한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 제품 소개 문구의 이해와 정확성을 먼저 확인한다.",
+      "caution": "정치적 개인화나 민감한 특성에 맞춘 설득의 제작 지침이 아니다.",
+      "concepts": [
+        "AI 설득",
+        "태도 변화",
+        "효과 크기",
+        "일반화"
+      ],
+      "sources": [
+        "ai-persuasion"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "engagement-outcomes",
+        "ai-disclosure-trust"
+      ]
+    },
+    {
+      "key": "engagement-outcomes",
+      "title": "참여·의도·행동을 다른 성과로 측정하기",
+      "summary": "최근 마케팅 메타분석은 태도·참여·구매 의도와 실제 거래 결과를 구분한다.",
+      "arguments": [
+        "좋아요·댓글·의도 응답을 실제 구매량으로 해석하지 않는다.",
+        "목표에 맞는 결과와 부작용·불확실성을 함께 기록한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 안내 영상의 이해 확인과 사이트 방문, 실제 해결을 별도로 측정한다.",
+      "caution": "댓글을 단 대표성과 행동의 원인을 자동으로 인정하지 않는다.",
+      "concepts": [
+        "참여",
+        "태도",
+        "의도",
+        "행동",
+        "결과 지표"
+      ],
+      "sources": [
+        "influencer"
+      ],
+      "basis": "recent-study",
+      "related": [
+        "genai-engagement",
+        "ai-persuasiveness"
+      ]
+    },
+    {
+      "key": "metric-hierarchy",
+      "title": "지표 체계와 허영 지표 구분",
+      "summary": "지표 체계는 사업·시청자 목표와 노출·관심·행동·유지의 측정을 연결하는 편집자의 실무 틀이다.",
+      "arguments": [
+        "같은 숫자라도 집계 단위·분모·기간이 다르면 의미가 달라진다.",
+        "성공 지표뿐 아니라 기대 불일치·오류·이탈도 기록한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 조회수 증가와 문제 해결률 감소가 함께 나타나는지 확인한다.",
+      "caution": "유입 경로를 그렸다고 실제 인과 관계가 검증된 것은 아니다.",
+      "concepts": [
+        "지표 체계",
+        "분모",
+        "목표",
+        "허영 지표"
+      ],
+      "sources": [
+        "yt-content",
+        "journey"
+      ],
+      "basis": "editorial-application",
+      "related": [
+        "attribution-incrementality",
+        "carryover-saturation"
+      ],
+      "readingPath": [
+        {
+          "pack": "data-organization",
+          "key": "data-dictionary",
+          "note": "기초 개념·맥락을 함께 읽는다. 새 문서의 적용과 원자료의 조건은 별도로 확인한다."
+        }
+      ]
+    },
+    {
+      "key": "attribution-incrementality",
+      "title": "기여도 배분과 증분 효과",
+      "summary": "기여도는 관측된 결과를 접점에 배분하고, 증분 효과는 접점이 없었을 결과와 비교하는 다른 질문이다.",
+      "arguments": [
+        "마지막 클릭의 기여를 모든 원인으로 보지 않는다.",
+        "관측 자료의 모형과 비교 실험은 서로 다른 가정을 가진다."
+      ],
+      "example": "편집자의 적용 예시(가상): 영상 링크로 방문한 수와 영상 노출 때문에 추가된 방문 수를 구분한다.",
+      "caution": "관측 경로만으로 노출의 인과 효과를 확정하지 않는다.",
+      "concepts": [
+        "기여도",
+        "증분 효과",
+        "인과",
+        "비교 조건"
+      ],
+      "sources": [
+        "meridian",
+        "experiment"
+      ],
+      "basis": "foundation",
+      "related": [
+        "incrementality-experiment",
+        "metric-hierarchy"
+      ],
+      "readingPath": [
+        {
+          "pack": "statistics-scientific-thinking",
+          "key": "correlation-causation",
+          "note": "기초 개념·맥락을 함께 읽는다. 새 문서의 적용과 원자료의 조건은 별도로 확인한다."
+        }
+      ]
+    },
+    {
+      "key": "incrementality-experiment",
+      "title": "증분 효과를 확인할 실험 설계",
+      "summary": "비교 실험은 바꾼 요소 이외의 조건을 통제하고 결과의 불확실성을 확인하는 기초 방법이다.",
+      "arguments": [
+        "무작위 배정·기간·표본·종료 기준을 사전에 정한다.",
+        "전후 비교만으로는 계절성·유입원·경쟁의 변화를 분리하기 어렵다."
+      ],
+      "example": "편집자의 적용 예시(가상): 가능한 환경에서 안내 방식 두 개를 같은 조건으로 비교한다.",
+      "caution": "계정 기능·표본·교란 조건을 확인해야 하며 유튜브 제목 실험은 공식 지표를 따른다.",
+      "concepts": [
+        "증분 실험",
+        "무작위 배정",
+        "불확실성",
+        "교란"
+      ],
+      "sources": [
+        "experiment",
+        "yt-ab"
+      ],
+      "basis": "foundation",
+      "related": [
+        "marketing-mix-model",
+        "attribution-incrementality"
+      ],
+      "readingPath": [
+        {
+          "pack": "statistics-scientific-thinking",
+          "key": "experiment",
+          "note": "기초 개념·맥락을 함께 읽는다. 새 문서의 적용과 원자료의 조건은 별도로 확인한다."
+        }
+      ]
+    },
+    {
+      "key": "marketing-mix-model",
+      "title": "마케팅 믹스 모형과 관측 자료",
+      "summary": "Meridian의 현재 공식 설명은 여러 매체와 결과의 관계를 모형화하는 마케팅 믹스 모델을 다룬다.",
+      "arguments": [
+        "광고 외의 요인·시간·지역을 함께 고려하고 실험 정보를 보정에 사용할 수 있다.",
+        "적합도·예측 성능과 인과 효과의 식별을 구분한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 매체 비용과 성과 기록에서 판촉·시즌 변화를 별도 변수로 둔다.",
+      "caution": "모형 가정·자료 품질·정보량이 부족하면 수익 효과를 신뢰할 수 없다.",
+      "concepts": [
+        "마케팅 믹스 모형",
+        "관측 자료",
+        "보정",
+        "인과 가정"
+      ],
+      "sources": [
+        "meridian"
+      ],
+      "basis": "current-guidance",
+      "related": [
+        "carryover-saturation",
+        "incrementality-experiment"
+      ]
+    },
+    {
+      "key": "carryover-saturation",
+      "title": "잔존 효과·포화와 예산 해석",
+      "summary": "매체 효과의 모형은 시간이 지난 뒤의 잔존과 투입 증가에 따른 포화를 다룰 수 있다.",
+      "arguments": [
+        "현재 반응과 과거 노출의 영향을 구분해 모형의 가정을 검토한다.",
+        "계속 늘리면 같은 비율로 결과가 늘어난다는 선형 가정을 확인한다."
+      ],
+      "example": "편집자의 적용 예시(가상): 가상 캠페인의 추가 투입에서 반응이 둔화하는지 자료와 불확실성으로 검토한다.",
+      "caution": "모형 곡선만으로 특정 예산·ROI를 권고하지 않는다. 작은 채널은 충분한 자료가 없을 수 있다.",
+      "concepts": [
+        "잔존 효과",
+        "포화",
+        "한계 반응",
+        "모형 가정"
+      ],
+      "sources": [
+        "meridian"
+      ],
+      "basis": "current-guidance",
+      "related": [
+        "metric-hierarchy",
+        "marketing-mix-model"
+      ]
+    }
+  ]
+}

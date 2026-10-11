@@ -21,9 +21,9 @@ const marks = collections.map(() => '?').join(',');
 describe('reference Wiki packs', () => {
   beforeAll(async () => { await seedReferenceWiki(); }, 240000);
 
-  it('ships 475 complete source-mapped pages and importable ontology definitions', () => {
-    expect(referencePacks).toHaveLength(21);
-    expect(referencePacks.reduce((sum, pack) => sum + pack.count, 0)).toBe(475);
+  it('ships 605 complete source-mapped pages and importable ontology definitions', () => {
+    expect(referencePacks).toHaveLength(25);
+    expect(referencePacks.reduce((sum, pack) => sum + pack.count, 0)).toBe(605);
     for (const pack of referencePacks) {
       const directory = path.join(config.rootDir, 'packs', pack.key);
       const manifest = validateDocumentPack(JSON.parse(fs.readFileSync(path.join(directory, 'document-pack.json'), 'utf8')));
@@ -129,9 +129,39 @@ describe('reference Wiki packs', () => {
     expect(packs).toHaveLength(referencePacks.length);
     for (const pack of referencePacks) expect(packs.find((item: { collection_id: string }) =>
       item.collection_id === referenceCollectionId(pack.key))?.total, pack.key).toBe(pack.count);
-    expect(packs.reduce((sum: number, pack: { total: number }) => sum + pack.total, 0)).toBe(475);
+    expect(packs.reduce((sum: number, pack: { total: number }) => sum + pack.total, 0)).toBe(605);
     await request(app).get(`/api/v1/document-packs/${packs[0].id}`)
       .set({ ...headers, 'x-collections': 'col_product' }).expect(404);
+  });
+
+  it('distinguishes creator research from application and grounds all 95 reading links', () => {
+    const db = getDb();
+    let pages = 0, links = 0;
+    for (const pack of referencePacks.slice(21)) {
+      const catalog = JSON.parse(fs.readFileSync(path.join(config.rootDir, 'docs/wiki', pack.key, 'catalog.json'), 'utf8'));
+      for (const entry of catalog.entries) {
+        expect(['foundation', 'recent-study', 'current-guidance', 'editorial-application']).toContain(entry.basis);
+        expect(entry.example).toMatch(/^편집자의 적용 예시\(가상\):/);
+        if (pack.key === 'youtube-production') expect(entry.readingPath).toHaveLength(2);
+        const page = db.prepare('SELECT body_json FROM materialized_pages WHERE tenant_id=? AND id=?')
+          .get(config.defaultTenant, stableId('page', `${config.defaultTenant}:${pack.key}:${entry.key}`))!;
+        expect(page.body_json).not.toMatch(/\]\(\.\.\//);
+        for (const step of entry.readingPath || []) {
+          const target = stableId('doc', `${config.defaultTenant}:${step.pack}:${step.key}`);
+          expect(page.body_json).toContain(`pkp://wiki/${stableId('page', `${config.defaultTenant}:${step.pack}:${step.key}`)}`);
+          const evidence = db.prepare(`SELECT f.content FROM relations r
+            JOIN evidence e ON e.id=r.evidence_id AND e.tenant_id=r.tenant_id
+            JOIN fragments f ON f.id=e.fragment_id AND f.tenant_id=e.tenant_id
+            JOIN entities t ON t.id=r.target_id AND t.tenant_id=r.tenant_id
+            WHERE r.tenant_id=? AND e.document_id=? AND t.external_id=? AND r.type='REFERENCES' AND r.status='approved'`)
+            .get(config.defaultTenant, stableId('doc', `${config.defaultTenant}:${pack.key}:${entry.key}`), target);
+          expect(evidence?.content).toContain(`pkp://document/${target}`);
+          links++;
+        }
+        pages++;
+      }
+    }
+    expect(pages).toBe(130); expect(links).toBe(95);
   });
 
   it('resolves cross-pack reading paths to existing pages and keeps collection access checks', async () => {

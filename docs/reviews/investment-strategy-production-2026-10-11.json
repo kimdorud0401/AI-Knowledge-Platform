@@ -1,0 +1,326 @@
+{
+  "status": "deployed",
+  "deployedAt": "2026-10-11T07:44:40Z",
+  "deployedAtKst": "2026-10-11 16:44:40 KST",
+  "origin": "https://graph.cratos112.com",
+  "release": "investment-19c0196-20261011-072045",
+  "sourceCommit": "19c0196dba2217092fa3c2d3e66eef8b37bb7caf",
+  "image": "paikp:investment-19c0196-20261011-072045",
+  "imageId": "sha256:6f616fd2a0ed562b73611387b307b60f67b89dc4b6553dc9c8b58ef8d1db8a3c",
+  "archiveSha256": "69e8a99fe14e2e029a4abd2a29aaea8a63a2850389ec57592603c8728a81ca52",
+  "previousImage": "paikp:emotion-47dc845-20261011-060252",
+  "added": {
+    "documents": 40,
+    "wikiPages": 40,
+    "activeOntologyProfiles": 1,
+    "crossPackLinks": 40,
+    "packs": [
+      {
+        "key": "investment-strategy",
+        "expected": 40,
+        "documents": 40,
+        "pages": 40,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 40,
+        "evidenceMissing": 0
+      }
+    ]
+  },
+  "referenceTotals": {
+    "packs": 27,
+    "documents": 685,
+    "wikiPages": 685,
+    "activeOntologyProfiles": 27
+  },
+  "existing": {
+    "legacyDocuments": 948,
+    "legacyVersions": 948,
+    "legacyPages": 947
+  },
+  "preserved": {
+    "legacyDocuments": true,
+    "legacyDocumentHash": true,
+    "legacyVersions": true,
+    "legacyVersionHash": true,
+    "legacyPages": true,
+    "legacyPageHash": true,
+    "accountHash": true,
+    "runtimeSettingsAndMounts": true
+  },
+  "backup": {
+    "path": "/opt/paikp/data-before-investment-19c0196-20261011-072045.tar.gz",
+    "sha256": "11ec98c504bcc590b39e57a237a5f664116c970c49ee54b07d8c79a324bd443e",
+    "source": "/opt/paikp/app-before-investment-19c0196-20261011-072045",
+    "compose": "/opt/paikp/compose-before-investment-19c0196-20261011-072045.yaml",
+    "previousImageAlias": "paikp:before-investment-19c0196-20261011-072045",
+    "rehearsalBackupId": "2026-10-11T07-23-23-131Z-6b8eeb24",
+    "rehearsalVerified": true
+  },
+  "research": {
+    "researchedAt": "2026-10-11",
+    "sources": 41,
+    "books": 5,
+    "sourceIndex": "docs/wiki/investment-strategy/SOURCES.md",
+    "sections": {
+      "투자 심리": 8,
+      "자산배분": 8,
+      "전략별 근거": 10,
+      "위험관리": 6,
+      "검증과 실행": 8
+    },
+    "basis": {
+      "foundation": 27,
+      "editorial-application": 7,
+      "current-guidance": 4,
+      "recent-study": 2
+    },
+    "scope": "Behavioral finance, asset allocation, strategy evidence, risk management and research/execution. Each page separates evidence, editorial analysis steps, metrics, failure conditions and hypothetical examples.",
+    "access": "Public full text, abstracts, indexed excerpts and publisher descriptions/contents are recorded per source. Full books were not read. Working-paper, online and issue dates are distinguished.",
+    "attribution": "Educational analysis; no personalized buy/sell/allocation, current security valuation, performance guarantee or completed strategy backtest."
+  },
+  "validation": {
+    "productAndEvaluationTypes": "passed",
+    "build": "passed",
+    "linuxTestFiles": 121,
+    "testsPassed": 884,
+    "testsSkipped": 0,
+    "realOcr": "passed, required",
+    "targetedTestsPassed": 14,
+    "targetedRetestSeconds": 271.82,
+    "timeoutAdjustment": "Initial local preservation test took 64.462 seconds and exceeded 60 seconds. Both full-corpus repeat-sync test limits were raised to 90 seconds; the complete targeted rerun passed all 14 tests.",
+    "educationalArithmetic": "passed",
+    "productionCopySeed": "passed",
+    "productionCopyRepeatSync": "passed",
+    "integrity": "ok",
+    "missingSourceObjects": 0,
+    "https": {
+      "status": "passed",
+      "origin": "https://graph.cratos112.com",
+      "checks": [
+        {
+          "key": "statistics-scientific-thinking",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "computer-ai-foundations",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "knowledge-organization",
+          "categoryPages": 10,
+          "packItems": 10,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "modern-philosophy",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "korean-history",
+          "categoryPages": 40,
+          "packItems": 40,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "economics-industry",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "climate-energy",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "everyday-context",
+          "categoryPages": 15,
+          "packItems": 15,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "digital-safety",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "learning-memory",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "project-work",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "personal-finance",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "health-literacy",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "everyday-law",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "natural-science",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "data-organization",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "basic-mathematics",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "connected-reading",
+          "categoryPages": 10,
+          "packItems": 10,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "media-literacy",
+          "categoryPages": 15,
+          "packItems": 15,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "disaster-safety",
+          "categoryPages": 15,
+          "packItems": 15,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "scholarly-thinking",
+          "categoryPages": 40,
+          "packItems": 40,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "marketing-science",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "human-psychology",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "audiovisual-theory",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "youtube-production",
+          "categoryPages": 40,
+          "packItems": 40,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "human-emotion",
+          "categoryPages": 40,
+          "packItems": 40,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "investment-strategy",
+          "categoryPages": 40,
+          "packItems": 40,
+          "ontology": "active",
+          "search": "passed"
+        }
+      ],
+      "health": 200,
+      "home": 200,
+      "assets": [
+        "/assets/index-D21OBq-P.js",
+        "/assets/index-BMFQJpdy.css"
+      ],
+      "investmentPages": 40,
+      "investmentCrossPackLinks": 40,
+      "emotionPages": 40,
+      "emotionCrossPackLinks": 40,
+      "creatorPages": 130,
+      "creatorCrossPackLinks": 95,
+      "scholarlyPages": 40,
+      "feynmanPages": 8,
+      "scholarlyFoundationLinks": 10,
+      "readingGuides": 10,
+      "crossPackLinks": 40,
+      "temporarySessionRevoked": true,
+      "graph": {
+        "status": "passed",
+        "pages": 40,
+        "groundedCrossPackReferences": 40,
+        "referenceEvidenceRecords": 42,
+        "resolvedWikiLinks": 115
+      }
+    },
+    "serverLogs": "/opt/paikp/check-investment-19c0196-20261011-072045"
+  },
+  "serverManifest": "/opt/paikp/release-investment-19c0196-20261011-072045.json",
+  "limitations": [
+    "Browser click-through, live production rollback and new external AI calls were not tested.",
+    "No market-data backtest, live trading, personalized suitability or tax calculations were performed. Hypothetical arithmetic is not strategy performance.",
+    "Some sources were available only as abstracts, indexed excerpts or publisher descriptions; full-text or full-book reading beyond recorded access is not claimed.",
+    "The local backup has preexisting test-tenant missing source objects; acme objects/integrity and production backup were verified."
+  ]
+}

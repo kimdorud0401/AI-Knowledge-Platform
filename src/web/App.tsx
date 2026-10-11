@@ -14,6 +14,7 @@ import { ReviewQueueView } from './views/review-queue';
 import { ApprovalsView } from './views/approvals';
 import { DocumentsView } from './views/documents';
 import { GraphView } from './views/graph';
+import { OntologyGraphView } from './views/ontology-graph';
 import { HomeView } from './views/home';
 import { KnowledgeView } from './views/knowledge';
 import { OperationsView } from './views/operations';
@@ -29,6 +30,7 @@ const navItems: Array<{ id: View; label: string; icon: React.ElementType }> = [
   { id: 'research', label: '연구 공간', icon: BookOpen },
   { id: 'documents', label: '문서 수집', icon: FileArchive },
   { id: 'graph', label: '연결 지식', icon: Network },
+  { id: 'ontology-graph', label: '온톨로지 그래프', icon: Boxes },
   { id: 'knowledge', label: 'Wiki와 맥락', icon: BookOpen },
   { id: 'management', label: '지식 관리', icon: Layers3 },
   { id: 'ontology', label: '온톨로지 관리', icon: Boxes },
@@ -179,6 +181,7 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
         {view === 'search' && <SearchView seed={searchSeed} ontologyPacks={ontologyPacks} wikiCategories={wikiCategories} onSeedConsumed={() => setSearchSeed('')} />}
         {view === 'documents' && <DocumentsView />}
         {view === 'graph' && <GraphView initialRootId={graphSeed} />}
+        {view === 'ontology-graph' && <OntologyGraphView key={personalScope} />}
         {view === 'research' && <ResearchView key={personalScope} scopeKey={personalScope} packs={ontologyPacks} onGraph={(id) => { setGraphSeed(id); navigate('graph'); }} />}
         {view === 'knowledge' && <KnowledgeView />}
         {view === 'management' && (canManageKnowledge ? <ManagementView initialPageId={managementSeed} onInitialPageConsumed={() => setManagementSeed('')} /> : <ManagementAccessNotice />)}

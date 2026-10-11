@@ -1,0 +1,304 @@
+{
+  "status": "deployed",
+  "deployedAt": "2026-10-11T06:28:19Z",
+  "deployedAtKst": "2026-10-11 15:28:19 KST",
+  "origin": "https://graph.cratos112.com",
+  "release": "emotion-47dc845-20261011-060252",
+  "sourceCommit": "47dc845cfdda1b51129c93be4768338ea6bb7a83",
+  "image": "paikp:emotion-47dc845-20261011-060252",
+  "imageId": "sha256:7f2afdd7b71e75a9344d0903b12c16db6c3003ad66ac78c5422ea86b08b7e60e",
+  "archiveSha256": "1033c5963f2c61a6ef21e0622ee9597e615c9bbfb951ed09ab26d0f36a052586",
+  "previousImage": "paikp:creator-d1abb81-20261011-044708",
+  "added": {
+    "documents": 40,
+    "wikiPages": 40,
+    "activeOntologyProfiles": 1,
+    "packs": [
+      {
+        "key": "human-emotion",
+        "expected": 40,
+        "documents": 40,
+        "pages": 40,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 40,
+        "evidenceMissing": 0
+      }
+    ],
+    "crossPackLinks": 40
+  },
+  "referenceTotals": {
+    "packs": 26,
+    "documents": 645,
+    "wikiPages": 645,
+    "activeOntologyProfiles": 26
+  },
+  "existing": {
+    "legacyDocuments": 908,
+    "legacyVersions": 908,
+    "legacyPages": 907
+  },
+  "preserved": {
+    "legacyDocuments": true,
+    "legacyDocumentHash": true,
+    "legacyVersions": true,
+    "legacyVersionHash": true,
+    "legacyPages": true,
+    "legacyPageHash": true,
+    "accountHash": true,
+    "runtimeSettingsAndMounts": true
+  },
+  "backup": {
+    "path": "/opt/paikp/data-before-emotion-47dc845-20261011-060252.tar.gz",
+    "sha256": "5b2e969ffe055011df3ffa3ba8f176e3dc3e10348d7d2d315ebd6c9bd0a63c46",
+    "source": "/opt/paikp/app-before-emotion-47dc845-20261011-060252",
+    "compose": "/opt/paikp/compose-before-emotion-47dc845-20261011-060252.yaml",
+    "previousImageAlias": "paikp:before-emotion-47dc845-20261011-060252",
+    "rehearsalBackupId": "2026-10-11T06-07-19-127Z-b7171f6d",
+    "rehearsalVerified": true
+  },
+  "research": {
+    "researchedAt": "2026-10-11",
+    "sources": 37,
+    "sourceIndex": "docs/wiki/human-emotion/SOURCES.md",
+    "basis": {
+      "foundation": 29,
+      "recent-study": 8,
+      "editorial-application": 3
+    },
+    "scope": "Emotion foundations, individual emotions, regulation, relationships and everyday observation. All 40 pages include reflection questions, hypothetical editorial examples and one cross-pack reading link.",
+    "access": "Public full text, abstracts and search-index excerpts are distinguished per source. Online publication dates and issue dates are distinguished.",
+    "attribution": "Educational material; no individual diagnosis, treatment protocol, fixed attachment typing or automated inference of emotion from facial expressions."
+  },
+  "validation": {
+    "productAndEvaluationTypes": "passed",
+    "build": "passed",
+    "linuxTestFiles": 121,
+    "testsPassed": 884,
+    "testsSkipped": 0,
+    "realOcr": "passed, required",
+    "targetedTestsPassed": 14,
+    "productionCopySeed": "passed",
+    "productionCopyRepeatSync": "passed",
+    "integrity": "ok",
+    "missingSourceObjects": 0,
+    "https": {
+      "status": "passed",
+      "origin": "https://graph.cratos112.com",
+      "checks": [
+        {
+          "key": "statistics-scientific-thinking",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "computer-ai-foundations",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "knowledge-organization",
+          "categoryPages": 10,
+          "packItems": 10,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "modern-philosophy",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "korean-history",
+          "categoryPages": 40,
+          "packItems": 40,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "economics-industry",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "climate-energy",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "everyday-context",
+          "categoryPages": 15,
+          "packItems": 15,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "digital-safety",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "learning-memory",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "project-work",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "personal-finance",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "health-literacy",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "everyday-law",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "natural-science",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "data-organization",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "basic-mathematics",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "connected-reading",
+          "categoryPages": 10,
+          "packItems": 10,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "media-literacy",
+          "categoryPages": 15,
+          "packItems": 15,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "disaster-safety",
+          "categoryPages": 15,
+          "packItems": 15,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "scholarly-thinking",
+          "categoryPages": 40,
+          "packItems": 40,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "marketing-science",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "human-psychology",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "audiovisual-theory",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "youtube-production",
+          "categoryPages": 40,
+          "packItems": 40,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "human-emotion",
+          "categoryPages": 40,
+          "packItems": 40,
+          "ontology": "active",
+          "search": "passed"
+        }
+      ],
+      "health": 200,
+      "home": 200,
+      "assets": [
+        "/assets/index-D21OBq-P.js",
+        "/assets/index-BMFQJpdy.css"
+      ],
+      "emotionPages": 40,
+      "emotionCrossPackLinks": 40,
+      "creatorPages": 130,
+      "creatorCrossPackLinks": 95,
+      "scholarlyPages": 40,
+      "feynmanPages": 8,
+      "scholarlyFoundationLinks": 10,
+      "readingGuides": 10,
+      "crossPackLinks": 40,
+      "temporarySessionRevoked": true,
+      "graph": {
+        "status": "passed",
+        "pages": 40,
+        "groundedCrossPackReferences": 40,
+        "referenceEvidenceRecords": 40,
+        "resolvedWikiLinks": 120
+      }
+    },
+    "serverLogs": "/opt/paikp/check-emotion-47dc845-20261011-060252"
+  },
+  "serverManifest": "/opt/paikp/release-emotion-47dc845-20261011-060252.json",
+  "limitations": [
+    "Browser click-through, personal or clinical effectiveness, new external AI calls and a live production rollback were not tested.",
+    "Some sources were accessible only as abstracts or indexed excerpts; full-text reading beyond recorded access and independent validation are not claimed.",
+    "The local backup has preexisting test-tenant missing source objects; acme objects/integrity and production backup were verified."
+  ]
+}

@@ -3,6 +3,7 @@ import request from 'supertest';
 import { createApp } from './app.js';
 import { config } from './config.js';
 import { getDb } from './db.js';
+import { validateNewPassword } from './local-auth.js';
 
 const original = { ...config };
 const origin = 'https://portal.example';
@@ -44,15 +45,15 @@ it('bootstraps an admin, enforces the first password change, and manages approve
     .send({ current_password: 'a longer and unique admin password', new_password: 'short' }).expect(400);
 
   await request(app).post('/auth/local/register').set('Origin', origin)
-    .send({ display_name: '이민지', email: 'MINJI@example.com', password: 'a long signup password 123' }).expect(202);
+    .send({ display_name: '이민지', email: 'MINJI@example.com', password: 'Signup123!' }).expect(202);
   const pending = getDb().prepare('SELECT id, password_hash FROM local_users WHERE tenant_id = ? AND email = ?')
     .get(config.defaultTenant, 'minji@example.com') as { id: string; password_hash: string };
-  expect(pending.password_hash).not.toContain('a long signup password 123');
-  await request(app).post('/auth/local/login').set('Origin', origin).send({ identifier: 'minji@example.com', password: 'a long signup password 123' }).expect(401);
+  expect(pending.password_hash).not.toContain('Signup123!');
+  await request(app).post('/auth/local/login').set('Origin', origin).send({ identifier: 'minji@example.com', password: 'Signup123!' }).expect(401);
   const userId = pending.id;
   await request(app).patch(`/api/v1/admin/users/${userId}`).set('Origin', origin).set('Cookie', adminCookie)
     .send({ status: 'active', roles: ['employee'], collection_ids: ['local_auth_test_collection'] }).expect(200);
-  const userLogin = await login('minji@example.com', 'a long signup password 123');
+  const userLogin = await login('minji@example.com', 'Signup123!');
   userCookie = userLogin;
   const users = await request(app).get('/api/v1/admin/users').set('Cookie', adminCookie).expect(200);
   expect(users.body.users[0]).not.toHaveProperty('password_hash');
@@ -65,9 +66,19 @@ it('bootstraps an admin, enforces the first password change, and manages approve
 it('blocks cross-origin local login and keeps signup state private and configurable', async () => {
   await request(app).post('/auth/local/login').set('Origin', 'https://attacker.example').send({ identifier: 'admin', password: 'guess' }).expect(403);
   const duplicateSafe = await request(app).post('/auth/local/register').set('Origin', origin)
-    .send({ display_name: '가입자', email: 'another@example.com', password: 'a long signup password 123' }).expect(202);
+    .send({ display_name: '가입자', email: 'another@example.com', password: 'Signup123!' }).expect(202);
   expect(duplicateSafe.body.detail).toContain('관리자가 승인');
   Object.assign(config, { localSignupEnabled: false });
   await request(app).post('/auth/local/register').set('Origin', origin)
-    .send({ display_name: '가입자', email: 'closed@example.com', password: 'a long signup password 123' }).expect(403);
+    .send({ display_name: '가입자', email: 'closed@example.com', password: 'Signup123!' }).expect(403);
+});
+
+it.each([
+  ['a'.repeat(9), '비밀번호는 10자 이상으로 설정하세요.'],
+  ['a'.repeat(10), null],
+  ['가'.repeat(10), null],
+  ['a'.repeat(128), null],
+  ['a'.repeat(129), '비밀번호는 128자 이하여야 합니다.'],
+])('validates the password length boundary for %s', (password, error) => {
+  expect(validateNewPassword(password)).toBe(error);
 });

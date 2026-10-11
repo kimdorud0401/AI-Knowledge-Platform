@@ -15,7 +15,7 @@ python3 -c 'import getpass,json; print(json.dumps({"email":"admin@graph.cratos11
   | docker compose run --rm -T paikp npm run auth:bootstrap-admin
 ```
 
-관리자 로그인 이름은 `admin`이다. 초기 비밀번호는 첫 로그인에서 강제로 바꾸며, 새 비밀번호는 15~128자여야 한다. 로컬 실행은 파이프 끝을 `node dist-server/server/bootstrap-admin.js`로 지정한다. 비밀번호 변경·계정 승인·역할/Collection 설정은 웹의 `계정 설정`과 `사용자 관리` 메뉴에서 수행한다. 계정 잠금, 로그인 시도 제한, 세션 폐기와 관리자 변경 감사 기록은 로컬 DB에 보관한다.
+관리자 로그인 이름은 `admin`이다. 초기 비밀번호는 첫 로그인에서 강제로 바꾸며, 새 비밀번호는 10~128자여야 한다. 로컬 실행은 파이프 끝을 `node dist-server/server/bootstrap-admin.js`로 지정한다. 비밀번호 변경·계정 승인·역할/Collection 설정은 웹의 `계정 설정`과 `사용자 관리` 메뉴에서 수행한다. 계정 잠금, 로그인 시도 제한, 세션 폐기와 관리자 변경 감사 기록은 로컬 DB에 보관한다.
 
 데이터는 `PAIKP_DATA_DIR` 하나에 모인다.
 

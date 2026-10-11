@@ -91,12 +91,12 @@ export function Portal() {
       <span className="eyebrow">Evidence knowledge</span>
       {identity?.account?.must_change_password ? <>
         <h1 id="auth-title">관리자 비밀번호 변경</h1>
-        <p>계정 보호를 위해 계속 사용하기 전에 새 비밀번호를 설정하세요. 15자 이상으로 입력해야 합니다.</p>
+        <p>계정 보호를 위해 계속 사용하기 전에 새 비밀번호를 설정하세요. 10자 이상으로 입력해야 합니다.</p>
         <form className="auth-form" onSubmit={submitPasswordChange}>
           <input type="hidden" name="username" autoComplete="username" value={identity.account?.email || 'admin'} readOnly />
           <label>현재 비밀번호<input aria-label="현재 비밀번호" autoComplete="current-password" type="password" required value={passwordForm.current_password} onChange={(e) => setPasswordForm({ ...passwordForm, current_password: e.target.value })} /></label>
-          <label>새 비밀번호<input aria-label="새 비밀번호" autoComplete="new-password" type="password" minLength={15} maxLength={128} required value={passwordForm.new_password} onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })} /></label>
-          <label>새 비밀번호 확인<input aria-label="새 비밀번호 확인" autoComplete="new-password" type="password" minLength={15} maxLength={128} required value={passwordForm.confirm} onChange={(e) => setPasswordForm({ ...passwordForm, confirm: e.target.value })} /></label>
+          <label>새 비밀번호<input aria-label="새 비밀번호" autoComplete="new-password" type="password" minLength={10} maxLength={128} required value={passwordForm.new_password} onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })} /></label>
+          <label>새 비밀번호 확인<input aria-label="새 비밀번호 확인" autoComplete="new-password" type="password" minLength={10} maxLength={128} required value={passwordForm.confirm} onChange={(e) => setPasswordForm({ ...passwordForm, confirm: e.target.value })} /></label>
           {error && <ErrorNotice message={error} />}
           <button className="primary-button wide" disabled={busy}>{busy ? '변경 중…' : '비밀번호 변경하고 계속'}</button>
         </form>
@@ -112,7 +112,7 @@ export function Portal() {
         </form> : <form className="auth-form" onSubmit={submitRegistration}>
           <label>이름<input aria-label="이름" autoComplete="name" maxLength={100} value={registration.display_name} onChange={(e) => setRegistration({ ...registration, display_name: e.target.value })} required /></label>
           <label>이메일<input aria-label="이메일" autoComplete="email" type="email" maxLength={254} value={registration.email} onChange={(e) => setRegistration({ ...registration, email: e.target.value })} required /></label>
-          <label>비밀번호<input aria-label="비밀번호" autoComplete="new-password" type="password" minLength={15} maxLength={128} value={registration.password} onChange={(e) => setRegistration({ ...registration, password: e.target.value })} required /><small>15자 이상</small></label>
+          <label>비밀번호<input aria-label="비밀번호" autoComplete="new-password" type="password" minLength={10} maxLength={128} value={registration.password} onChange={(e) => setRegistration({ ...registration, password: e.target.value })} required /><small>10자 이상</small></label>
           {error && <ErrorNotice message={error} />}
           <button className="primary-button wide" disabled={busy}>{busy ? '신청 중…' : '가입 신청'}</button>
           <button className="auth-link" type="button" onClick={() => { setError(''); setForm('login'); }}>로그인으로 돌아가기</button>

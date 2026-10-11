@@ -101,7 +101,7 @@ function passwordWithinHashLimit(value: unknown): value is string {
 export function validateNewPassword(value: unknown): string | null {
   if (!passwordWithinHashLimit(value)) return '비밀번호는 512바이트 이하여야 합니다.';
   const length = [...value].length;
-  if (length < 15) return '비밀번호는 15자 이상으로 설정하세요.';
+  if (length < 10) return '비밀번호는 10자 이상으로 설정하세요.';
   if (length > 128) return '비밀번호는 128자 이하여야 합니다.';
   return null;
 }

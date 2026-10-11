@@ -10,7 +10,7 @@ import { ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION, reconcileDocumentOntologyRela
 import { activeOntologyPackForCollection, getEffectiveOntology } from './ontology.js';
 import { listGroundingRules, structuredState } from './structured-knowledge.js';
 import { createTask } from './task-runtime.js';
-import { resolveSemanticModel } from './fact-verifier-settings.js';
+import { semanticModelFingerprint } from './fact-verifier-settings.js';
 import { invalidateSearchCache } from './search.js';
 import { decryptTenantSecret, encryptTenantSecret } from './enterprise.js';
 import { SourceProvenanceError } from './source-provenance.js';
@@ -118,12 +118,11 @@ function process(candidate: Row): void {
     || Number(normalized(render(b.template)) === normalized(candidate.sentence)) - Number(normalized(render(a.template)) === normalized(candidate.sentence)) || a.id.localeCompare(b.id));
   const rule = rules[0];
   if (!rule) { state(candidate,'held',['GROUNDING_RULE_UNAVAILABLE']); return; }
-  const selection = resolveSemanticModel(scope);
-  const model = selection.adapter?.binding(scope,selection.modelId);
+  const verifierFingerprint = semanticModelFingerprint(scope);
   const provenance = db.prepare('SELECT * FROM source_provenance WHERE tenant_id=? AND version_id=?').get(candidate.tenant_id,candidate.version_id);
   const fingerprint = sha256(JSON.stringify([RELATION_CONTEXT_POLICY,source.title,candidate.version_id,candidate.sentence,candidate.ontology_revision,rule,provenance,
     autoRelationRevision(relation),[relation.source_id,relation.target_id].map(entityId => db.prepare('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(candidate.tenant_id,entityId)),
-    scope.aclFingerprint,selection.mode,selection.revision,selection.adapterName,model || null]));
+    scope.aclFingerprint,verifierFingerprint]));
   if (task && fingerprint === candidate.fingerprint) {
     const output = task.result_json ? JSON.parse(task.result_json) : {};
     const checks = change ? JSON.parse(change.verification_json) : {};

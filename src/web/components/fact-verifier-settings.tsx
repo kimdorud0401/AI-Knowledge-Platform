@@ -9,14 +9,15 @@ const loadSettings = (signal: AbortSignal) => api<Json>('/api/v1/fact-verifier/s
 function SettingsForm() {
   const {data, error: loadError, loading, reload} = useResource(loadSettings);
   const [mode, setMode] = useState('follow_answer'), [modelId, setModelId] = useState(''), [reason, setReason] = useState('');
+  const [fallbackId, setFallbackId] = useState('');
   const [saving, setSaving] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('');
-  useEffect(() => {if (data) {setMode(data.settings.mode); setModelId(data.settings.model_id || '');}}, [data]);
+  useEffect(() => {if (data) {setMode(data.settings.mode); setModelId(data.settings.model_id || ''); setFallbackId(data.settings.fallback_model_id || '');}}, [data]);
   if (!data) return loading ? <Loading label="사실 검증 설정을 불러오고 있습니다" /> : <ErrorNotice message={loadError} onRetry={reload} />;
   const save = async (event: React.FormEvent) => {
     event.preventDefault(); if (saving) return; setSaving(true); setError(''); setNotice('');
     try {
       await api('/api/v1/fact-verifier/settings', {method: 'PATCH', body: JSON.stringify({revision: data.settings.revision, mode,
-        model_id: mode === 'model' ? modelId : null, reason: reason.trim()})});
+        model_id: mode === 'model' ? modelId : null, fallback_model_id: mode === 'model' ? fallbackId || null : null, reason: reason.trim()})});
       setReason(''); await reload(); setNotice('사실 검증 설정을 저장했습니다. 다음 검증부터 적용됩니다.');
     } catch (value) {setError(value instanceof Error ? value.message : '설정을 저장하지 못했습니다.');}
     finally {setSaving(false);}
@@ -25,6 +26,7 @@ function SettingsForm() {
   return <div className="fact-verifier-form">
     <p role="status">현재 상태: {readiness[data.readiness] || '확인 필요'}{data.effective_model_id && ` · ${data.effective_model_id}`}</p>
     {data.readiness === 'ready' && <p>연결 응답과 판단 결과는 실제 검증을 실행할 때 확인합니다.</p>}
+    {data.settings.fallback_model_id && <p>예비 모델: {data.fallback_readiness === 'ready' ? '설정 확인됨' : '연결 설정 확인 필요'}</p>}
     {data.message && <p>{data.message}</p>}
     {(error || loadError) && <ErrorNotice message={error || loadError} />}{notice && <SuccessNotice message={notice} />}
     {data.can_manage ? <form onSubmit={save}>
@@ -34,7 +36,12 @@ function SettingsForm() {
       {mode === 'model' && <label>사실 검증 모델<select aria-label="사실 검증 모델" value={modelId} disabled={saving} required onChange={event => setModelId(event.target.value)}>
         <option value="">등록된 언어 모델 선택</option>{data.models.map((model: Json) => <option key={model.id} value={model.id} disabled={model.status !== 'active' || model.health === 'unhealthy'}>{model.name}{model.status !== 'active' || model.health === 'unhealthy' ? ' · 사용 불가' : ''}</option>)}
       </select></label>}
-      <p>{mode === 'model' ? '답변 모델을 바꾸어도 선택한 검증 모델은 유지됩니다. 검증 모델을 사용할 수 없으면 자동 반영을 보류합니다.' : mode === 'disabled'
+      {mode === 'model' && <label>연결 실패 시 예비 모델<select aria-label="연결 실패 시 예비 모델" value={fallbackId} disabled={saving} onChange={event => setFallbackId(event.target.value)}>
+        <option value="">사용하지 않음</option>{data.models.filter((model: Json) => model.supports_fallback && model.id !== modelId).map((model: Json) =>
+          <option key={model.id} value={model.id} disabled={model.status !== 'active' || model.health === 'unhealthy'}>{model.name}</option>)}
+      </select></label>}
+      {mode === 'model' && fallbackId && <p>연결 실패·시간 초과 때 OpenAI API로 두 단계 검증을 다시 수행합니다. 근거 부족·모순 판정과 권한·사용량 제한은 예비 모델로 우회하지 않습니다.</p>}
+      <p>{mode === 'model' ? '답변 모델을 바꾸어도 선택한 검증 모델은 유지됩니다. 주 모델과 설정한 예비 모델을 모두 사용할 수 없으면 자동 반영을 보류합니다.' : mode === 'disabled'
         ? '원문과 정확히 일치하는 주장은 출처 검사를 거쳐 자동 반영될 수 있습니다. 재서술·번역은 의미 검토가 필요하므로 보류합니다.'
         : '답변용 연결이 의미 검토를 지원하면 같은 모델로 검증합니다. 지원하지 않으면 원문 일치 검사만 수행합니다.'}</p>
       <label>설정 변경 이유<textarea aria-label="사실 검증 설정 변경 이유" value={reason} disabled={saving} minLength={5} maxLength={2000} required onChange={event => setReason(event.target.value)} /></label>

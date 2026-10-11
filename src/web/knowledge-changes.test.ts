@@ -145,7 +145,7 @@ it('saves an independent verifier with the viewed revision and a reason, and kee
   await act(async () => button('사실 검증 설정 저장').click());
   const call = vi.mocked(api).mock.calls.find(([, options]) => options?.method === 'PATCH')!;
   expect(call[0]).toBe('/api/v1/fact-verifier/settings');
-  expect(JSON.parse(String(call[1]?.body))).toEqual({revision: 3, mode: 'model', model_id: 'verifier-model', reason: '사실 검증 모델을 별도로 사용합니다.'});
+  expect(JSON.parse(String(call[1]?.body))).toEqual({revision: 3, mode: 'model', model_id: 'verifier-model', fallback_model_id: null, reason: '사실 검증 모델을 별도로 사용합니다.'});
   expect(host.textContent).toContain('최신 설정을 다시 불러오세요.');
   expect((host.querySelector('[aria-label="사실 검증 모델"]') as HTMLSelectElement).value).toBe('verifier-model');
 });

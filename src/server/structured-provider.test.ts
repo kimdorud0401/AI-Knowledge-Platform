@@ -95,3 +95,26 @@ it('uses an explicitly pinned verifier while a newer answer model is active, and
   getDb().prepare("UPDATE model_registry SET kind='embedding' WHERE id=?").run(f.modelId);
   await expect(providerStructuredModel.generate(f.scope, binding, f.input)).rejects.toMatchObject({code: 'MODEL_UNAVAILABLE'});
 });
+
+it('uses OpenAI Responses with Luna/high, strict JSON and no storage, and rejects incomplete or refused output', async () => {
+  const f = fixture(); config.offline = false; config.providerOrigins = ['https://api.openai.com'];
+  getDb().prepare(`UPDATE model_registry SET endpoint='https://api.openai.com/v1',data_policy='external_allowed',
+    capabilities_json='{"model":"gpt-6-luna","api":"responses","reasoning_effort":"high"}' WHERE id=?`).run(f.modelId);
+  const response = {status: 'completed', output: [{type: 'message', role: 'assistant', status: 'completed', content: [{type: 'output_text', text: '{"ok":true}'}]}]};
+  const fetcher = vi.fn(async (url, init: RequestInit) => {
+    expect(String(url)).toBe('https://api.openai.com/v1/responses');
+    const body = JSON.parse(String(init.body));
+    expect(body).toMatchObject({model: 'gpt-6-luna', store: false, reasoning: {effort: 'high'}, input: f.input.messages,
+      text: {format: {type: 'json_schema', name: f.input.name, strict: true, schema: f.input.schema}}});
+    expect(body.temperature).toBeUndefined(); expect(body.max_output_tokens).toBeGreaterThanOrEqual(16000);
+    return Response.json(response);
+  });
+  vi.stubGlobal('fetch', fetcher);
+  const binding = providerStructuredModel.binding(f.scope, f.modelId);
+  expect(await providerStructuredModel.generate(f.scope, binding, f.input)).toBe('{"ok":true}');
+  for (const invalid of [{...response, status: 'incomplete'}, {...response, output: []},
+    {...response, output: [{type: 'message', role: 'assistant', status: 'completed', content: [{type: 'refusal', refusal: 'No'}]}]}]) {
+    fetcher.mockImplementationOnce(async () => Response.json(invalid));
+    await expect(providerStructuredModel.generate(f.scope, binding, f.input)).rejects.toMatchObject({code: 'MODEL_RESPONSE_INVALID'});
+  }
+});

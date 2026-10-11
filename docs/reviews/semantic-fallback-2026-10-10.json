@@ -1,0 +1,110 @@
+{
+  "scope": "Local implementation and validation; production provider setup pending credentials.",
+  "base_commit": "44e8a9c64a06020297f129135ad32533dfca02c7",
+  "primary": "Codex CLI gpt-6-luna / high",
+  "fallback": "Explicit OpenAI Responses API model; documented preset gpt-6-luna / high",
+  "full_tests": {
+    "node": "v24.21.0",
+    "files": 120,
+    "passed": 876,
+    "failed": 0,
+    "pending": 0,
+    "exit_code": 0,
+    "ocr_required": true
+  },
+  "build": {
+    "passed": true,
+    "evaluation_types_passed": true
+  },
+  "live_codex": {
+    "scope": "Actual Codex Luna/high; synthetic sources in a fresh OS temporary database; no user source data or OpenAI API fallback call.",
+    "report_sha256": "745c1bb17526f38e03a069c13aaf75a02bb96ae9cc9117ba6b32fb93670070d6",
+    "evaluated_at": "2026-10-10T01:48:51.149Z",
+    "answer_adapter": "builtin",
+    "results": [
+      {
+        "case": "faithful-paraphrase",
+        "expected": "applied",
+        "actual": "applied",
+        "reasons": [],
+        "semantic": {
+          "prompt_version": "semantic-fact@1.0.0",
+          "input_hash": "e8c255053e06900aa7c0121fa3a5d3c9a036e0cb5e3a0d7ae9a83d00185cb3de",
+          "adapter": "codex",
+          "model": {
+            "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+            "revision": "8b0aaa20240a186a15943bb2dde4f00b5cbf98ae36a9bbb775dcba5523fcc2ac"
+          },
+          "selection": {
+            "mode": "model",
+            "revision": 1
+          },
+          "batches": 1,
+          "rounds": [
+            {
+              "kind": "entailment",
+              "batch": 1,
+              "request_hash": "d07ef94db9b1452889bf7697fc5b8ddc5908ad413b064382c4874bf2c52bea62",
+              "response_hash": "a273d01c3e9c0bf35293bfbdacba9f72d7e0ff1ef2ffedb31cebf96303b364d2"
+            },
+            {
+              "kind": "challenge",
+              "batch": 1,
+              "request_hash": "1e8a2833f04059b086d80c323cc83733d2a780e4c3080856dcd170e27671ab20",
+              "response_hash": "a273d01c3e9c0bf35293bfbdacba9f72d7e0ff1ef2ffedb31cebf96303b364d2"
+            }
+          ]
+        }
+      },
+      {
+        "case": "current-conflict",
+        "expected": "held",
+        "actual": "held",
+        "reasons": [
+          "SEMANTIC_NOT_ENTAILED",
+          "SEMANTIC_SOURCE_CONFLICT"
+        ],
+        "semantic": {
+          "prompt_version": "semantic-fact@1.0.0",
+          "input_hash": "eef2278845cc9184e1d3f9913c9b1c1bb718f1efa8c63b630addeb7d2a623231",
+          "adapter": "codex",
+          "model": {
+            "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+            "revision": "8b0aaa20240a186a15943bb2dde4f00b5cbf98ae36a9bbb775dcba5523fcc2ac"
+          },
+          "selection": {
+            "mode": "model",
+            "revision": 1
+          },
+          "batches": 1,
+          "rounds": [
+            {
+              "kind": "entailment",
+              "batch": 1,
+              "request_hash": "629e3b37d5506e4c44bb179902467ffd7cde9d289e3a3fc2004864826e8f1d54",
+              "response_hash": "78f130c59cd41dbfddd8347b517db734d7ba7afc6ac46dc922a4bdd4b7d954f8"
+            }
+          ]
+        }
+      }
+    ],
+    "usage": [
+      {
+        "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+        "calls": 3
+      }
+    ]
+  },
+  "openai_api_live": "not_run_no_key",
+  "production": {
+    "changed": false,
+    "codex_auth_present": false,
+    "openai_api_key_present": false
+  },
+  "evidence_sha256": {
+    "semantic-fallback-full-tests.json": "64cfe6b67452c82783480081b3ffeb8ee2dd22f14406ca4a4ddea3255e5869bb",
+    "semantic-fallback-build.log": "56b5f690f8a8441e990d49abdacaeaab5e0b84e6d6cbfb093263253b9ba5e4d4",
+    "semantic-fallback-tests.log": "d2d2b46d652ad399875eeca762ed1a1d66d5509cb4d011d50f67cae62d7d44f7",
+    "semantic-fallback-primary-live.json": "581919a1d3336023da43d9b50b01be38d2e442ae09a579d2c98b0b4cb294cf06"
+  }
+}

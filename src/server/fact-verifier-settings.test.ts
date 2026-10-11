@@ -62,3 +62,20 @@ it('preserves an unavailable explicit selection and supports a revisioned return
   const inherited = saveFactVerifierSettings(f.principal, f.scope, {mode: 'follow_answer', revision: 2, reason: '답변 모델 설정을 따릅니다.'});
   expect(inherited.settings).toMatchObject({mode: 'follow_answer', model_id: null, revision: 3});
 });
+
+it('persists only a same-tenant OpenAI fallback, audits its revision and clears it when disabled', () => {
+  const f = fixture(), other = fixture();
+  const offline = config.offline; config.offline = false; config.providerOrigins.push('https://api.openai.com');
+  try {
+    for (const fallback of [f.modelId, other.modelId, f.answerId]) {
+      expect(() => saveFactVerifierSettings(f.principal, f.scope, {...f.input, fallback_model_id: fallback})).toThrow();
+    }
+    getDb().prepare(`UPDATE model_registry SET endpoint='https://api.openai.com/v1',data_policy='external_allowed',
+      capabilities_json='{"model":"gpt-6-luna","api":"responses","reasoning_effort":"high"}' WHERE id=?`).run(f.answerId);
+    expect(saveFactVerifierSettings(f.principal, f.scope, {...f.input, fallback_model_id: f.answerId})).toMatchObject({
+      settings: {fallback_model_id: f.answerId, revision: 1}, fallback_readiness: 'ready'});
+    getDb().prepare("UPDATE model_registry SET health='unhealthy' WHERE id=?").run(f.modelId);
+    expect(getFactVerifierSettings(f.principal, f.scope)).toMatchObject({readiness: 'unavailable', fallback_readiness: 'ready'});
+    expect(saveFactVerifierSettings(f.principal, f.scope, {mode: 'disabled', revision: 1, reason: '의미 검증을 중지합니다.'}).settings.fallback_model_id).toBeNull();
+  } finally {config.offline = offline;}
+});

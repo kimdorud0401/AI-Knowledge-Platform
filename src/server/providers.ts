@@ -57,7 +57,7 @@ async function request(model: Model, scope: EffectiveScope, suffix: string, body
       const content = await generateWithCodex(input.messages, {schema: input.response_format?.json_schema?.schema, signal});
       return { choices: [{ message: { content } }] };
     } catch (error) {
-      if (error instanceof CodexProviderError) throw new ProviderError(error.code, error.message, error.status);
+      if (error instanceof CodexProviderError) throw new ProviderError(error.code === 'CODEX_CANCELLED' && signal.reason?.name === 'TimeoutError' ? 'MODEL_TIMEOUT' : error.code, error.message, error.status);
       throw error;
     }
   }
@@ -110,15 +110,26 @@ export const providerStructuredModel: StructuredModelAdapter = {
     const model = modelFor(scope, 'llm', binding.model_id);
     quotaService.enforceBudgets({tenantId: scope.tenantId, modelId: model.id});
     quotaService.checkAndIncrement({tenantId: scope.tenantId, principalId: scope.principalId, tool: 'knowledge.fact_verification', modelId: model.id});
-    const body = {model: remoteName(model), temperature: 0, max_tokens: input.maxTokens,
+    const capabilities = JSON.parse(model.capabilities_json);
+    const responses = capabilities.api === 'responses';
+    const body = responses ? {model: remoteName(model), store: false, input: input.messages,
+      reasoning: {effort: capabilities.reasoning_effort || 'high'}, max_output_tokens: Math.max(16000, input.maxTokens),
+      text: {format: {type: 'json_schema', name: input.name, strict: true, schema: input.schema}}
+    } : {model: remoteName(model), temperature: 0, max_tokens: input.maxTokens,
       response_format: {type: 'json_schema', json_schema: {name: input.name, strict: true, schema: input.schema}}, messages: input.messages};
     // Reserve usage before awaiting the provider so concurrent reviews cannot omit in-flight calls.
     quotaService.recordUsage({tenantId: scope.tenantId, principalId: scope.principalId, operation: 'model', modelId: model.id,
       tool: 'knowledge.fact_verification', text: JSON.stringify(body), calls: 1});
     const timeout = AbortSignal.timeout(model.endpoint === 'codex://local' ? config.codexTimeoutMs : config.providerTimeoutMs);
-    const response = await request(model, scope, 'chat/completions', body, input.signal ? AbortSignal.any([timeout, input.signal]) : timeout);
+    const response = await request(model, scope, responses ? 'responses' : 'chat/completions', body, input.signal ? AbortSignal.any([timeout, input.signal]) : timeout);
     if (JSON.stringify(structuredBinding(scope, selectedId)) !== JSON.stringify(binding)) throw new ProviderError('MODEL_REVISION_CHANGED', '검증 중 모델 설정이 변경되었습니다.', 409);
-    const choice = response.choices?.[0], content = choice?.message?.content;
+    const choice = response.choices?.[0];
+    if (responses && (response.status !== 'completed' || response.error || response.incomplete_details || !Array.isArray(response.output)
+      || response.output.some((item: any) => item.type !== 'reasoning' && (item.type !== 'message' || item.status !== 'completed'
+        || item.role !== 'assistant' || !Array.isArray(item.content) || item.content.some((part: any) => part.type !== 'output_text' || typeof part.text !== 'string'))))) {
+      throw new ProviderError('MODEL_RESPONSE_INVALID', '완전한 검증 응답을 받지 못했습니다.');
+    }
+    const content = responses ? response.output.filter((item: any) => item.type === 'message').flatMap((item: any) => item.content).map((part: any) => part.text).join('') : choice?.message?.content;
     if (choice?.message?.refusal || choice?.finish_reason && choice.finish_reason !== 'stop' || typeof content !== 'string' || !content.trim()) {
       throw new ProviderError('MODEL_RESPONSE_INVALID', '완전한 검증 응답을 받지 못했습니다.');
     }

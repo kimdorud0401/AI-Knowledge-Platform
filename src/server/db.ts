@@ -1929,6 +1929,10 @@ function applyDefensiveMigrations(db: DatabaseSync): void {
   }
   db.exec("UPDATE tenants SET updated_at = created_at WHERE updated_at = ''");
 
+  if (!(db.prepare('PRAGMA table_info(fact_verifier_settings)').all() as Array<{name: string}>).some(column => column.name === 'fallback_model_id')) {
+    db.exec('ALTER TABLE fact_verifier_settings ADD COLUMN fallback_model_id TEXT');
+  }
+
   const modelColumns = new Set((db.prepare('PRAGMA table_info(model_registry)').all() as Array<{ name: string }>).map((column) => column.name));
   if (!modelColumns.has('credential_ref')) {
     db.exec('ALTER TABLE model_registry ADD COLUMN credential_ref TEXT');

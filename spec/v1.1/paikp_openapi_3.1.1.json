@@ -16991,6 +16991,7 @@
               "revision": {"type": "integer", "minimum": 0},
               "mode": {"enum": ["follow_answer", "model", "disabled"]},
               "model_id": {"type": ["string", "null"], "maxLength": 150, "description": "Required and nonempty in model mode; absent or null otherwise."},
+              "fallback_model_id": {"type": ["string", "null"], "maxLength": 150, "description": "Optional OpenAI Responses model in model mode. Used only for provider availability failures; never to override a negative verdict or a policy denial."},
               "reason": {"type": "string", "minLength": 5, "maxLength": 2000}
             }
           }}}
@@ -20278,6 +20279,7 @@
             "properties": {
               "mode": {"enum": ["follow_answer", "model", "disabled"]},
               "model_id": {"type": ["string", "null"]},
+              "fallback_model_id": {"type": ["string", "null"]},
               "revision": {"type": "integer", "minimum": 0},
               "updated_at": {"type": ["string", "null"], "format": "date-time"},
               "updated_by": {"type": ["string", "null"]}
@@ -20285,6 +20287,7 @@
           },
           "can_manage": {"type": "boolean"},
           "readiness": {"enum": ["ready", "disabled", "extractive_only", "unavailable"]},
+          "fallback_readiness": {"enum": ["ready", "unavailable", "not_configured"]},
           "message": {"type": ["string", "null"]},
           "effective_model_id": {"type": ["string", "null"]},
           "models": {"type": "array", "items": {

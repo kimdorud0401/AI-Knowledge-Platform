@@ -1,5 +1,5 @@
 import {type StructuredModelAdapter, type StructuredModelBinding} from './adapters.js';
-import {resolveSemanticModel, type SemanticModelSelection} from './fact-verifier-settings.js';
+import {resolveSemanticModel, semanticModelFingerprint, type SemanticModelSelection} from './fact-verifier-settings.js';
 import type {FactConflictReference} from './fact-conflicts.js';
 import {sha256} from './id.js';
 import {assertTaskActive} from './task-control.js';
@@ -24,6 +24,7 @@ export interface SemanticReceipt {
   adapter: string;
   selection?: {mode: SemanticModelSelection['mode']; revision: number};
   model: StructuredModelBinding;
+  fallback?: {from_model_id: string | null; reason: string};
   batches: number;
   rounds: Array<{kind: 'entailment' | 'challenge'; batch: number; request_hash: string; response_hash: string}>;
 }
@@ -104,19 +105,43 @@ function held(verification: FactVerification, reason: string, receipt?: Semantic
 
 // A serialized/model/client receipt never grants write authority. Only this process's
 // completed verification can be rechecked under the write transaction. Restarts reverify.
-type Attestation = {contextHash: string; resultHash: string; adapter: StructuredModelAdapter; binding: StructuredModelBinding; selection: SemanticModelSelection};
+type Attestation = {contextHash: string; resultHash: string; adapter: StructuredModelAdapter; binding: StructuredModelBinding; selection: SemanticModelSelection; policyHash: string};
 const attestations = new WeakMap<FactVerification, Attestation>();
-const selectionPolicy = (value: SemanticModelSelection) => ({mode: value.mode, revision: value.revision, adapter: value.adapterName, model_id: value.modelId || null});
+const selectionPolicy = (value: SemanticModelSelection) => ({mode: value.mode, revision: value.revision, adapter: value.adapterName, model_id: value.modelId || null,
+  fallback_model_id: value.fallbackModelId || null, fallback: value.fallback || false});
 function selectionMatches(scope: EffectiveScope, previous: SemanticModelSelection): boolean {
-  const current = resolveSemanticModel(scope);
+  const current = resolveSemanticModel(scope, previous.fallback);
   return current.adapter === previous.adapter && digest(selectionPolicy(current)) === digest(selectionPolicy(previous));
 }
 
+const fallbackErrors = new Set(['CODEX_NOT_AVAILABLE', 'CODEX_REQUEST_FAILED', 'CODEX_TIMEOUT',
+  'MODEL_TIMEOUT', 'MODEL_CONNECTION_FAILED', 'MODEL_HTTP_ERROR', 'MODEL_UNAVAILABLE', 'VERIFIER_MODEL_UNAVAILABLE']);
+const errorCode = (error: unknown) => error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
 export async function verifySemantics(scope: EffectiveScope, claims: ProposedClaim[], baseline: FactVerification,
   contextFactory: () => SemanticContext, options: FactVerificationOptions = {}): Promise<FactVerification> {
   if (!onlySemantic(baseline)) return baseline;
-  let selection: SemanticModelSelection;
-  try {selection = resolveSemanticModel(scope);} catch {return held(baseline, 'SEMANTIC_VERIFIER_UNAVAILABLE');}
+  const policy = semanticModelFingerprint(scope), originalContextHash = contextFactory().fingerprint;
+  let selection: SemanticModelSelection | undefined;
+  try {
+    selection = resolveSemanticModel(scope);
+    return await verifyWithSelection(scope, claims, baseline, contextFactory, options, selection);
+  } catch (error) {
+    if (!fallbackErrors.has(errorCode(error))) return held(baseline, 'SEMANTIC_VERIFIER_UNAVAILABLE');
+    try {
+      options.assertActive?.(); assertTaskActive();
+      if (semanticModelFingerprint(scope) !== policy || contextFactory().fingerprint !== originalContextHash) return held(baseline, 'SEMANTIC_CONTEXT_CHANGED');
+      const fallback = resolveSemanticModel(scope, true);
+      // Restart both independent passes; never combine one provider's approval with another's.
+      return await verifyWithSelection(scope, claims, baseline, contextFactory, options, {...fallback, fallbackReason: errorCode(error)});
+    } catch (failure) {
+      const code = errorCode(failure);
+      return held(baseline, ['TASK_CANCELLED', 'RATE_LIMITED', 'QUOTA_EXCEEDED'].includes(code) ? code : 'SEMANTIC_VERIFIER_UNAVAILABLE');
+    }
+  }
+}
+async function verifyWithSelection(scope: EffectiveScope, claims: ProposedClaim[], baseline: FactVerification,
+  contextFactory: () => SemanticContext, options: FactVerificationOptions, selection: SemanticModelSelection): Promise<FactVerification> {
+  const policyHash = semanticModelFingerprint(scope);
   const adapter = selection.adapter;
   baseline = {...baseline, verifier_policy: selectionPolicy(selection)};
   if (!adapter) return baseline;
@@ -148,12 +173,13 @@ export async function verifySemantics(scope: EffectiveScope, claims: ProposedCla
     if (selection.modelId && binding.model_id !== selection.modelId) return held(baseline, 'SEMANTIC_VERIFIER_UNAVAILABLE');
     receipt = {prompt_version: promptVersion, input_hash: context.fingerprint, adapter: selection.adapterName, model: binding,
       selection: {mode: selection.mode, revision: selection.revision},
+      ...(selection.fallback ? {fallback: {from_model_id: selection.primaryModelId || null, reason: selection.fallbackReason!}} : {}),
       batches: batches.length, rounds: []};
     for (const [index, corpus] of batches.entries()) {
       // The challenge pass sees only original inputs, not the first pass's conclusions.
       for (const kind of ['entailment', 'challenge'] as const) {
         options.assertActive?.(); assertTaskActive();
-        if (!selectionMatches(scope, selection) || digest(adapter.binding(scope, selection.modelId)) !== digest(binding)
+        if (semanticModelFingerprint(scope) !== policyHash || !selectionMatches(scope, selection) || digest(adapter.binding(scope, selection.modelId)) !== digest(binding)
           || contextFactory().fingerprint !== context.fingerprint) return held(baseline, 'SEMANTIC_CONTEXT_CHANGED', receipt);
         const messages = [{role: 'system' as const, content: commonInstructions + (kind === 'challenge'
           ? '\nAct as a skeptical reviewer. Look for a concrete counterexample, omitted exception, attribution loss or contradiction. Independently test every claim; do not assume it is correct.'
@@ -177,14 +203,15 @@ export async function verifySemantics(scope: EffectiveScope, claims: ProposedCla
       }
     }
     options.assertActive?.(); assertTaskActive();
-    if (!selectionMatches(scope, selection) || digest(adapter.binding(scope, selection.modelId)) !== digest(binding)
+    if (semanticModelFingerprint(scope) !== policyHash || !selectionMatches(scope, selection) || digest(adapter.binding(scope, selection.modelId)) !== digest(binding)
       || contextFactory().fingerprint !== context.fingerprint) return held(baseline, 'SEMANTIC_CONTEXT_CHANGED', receipt);
     const result: FactVerification = {...baseline, rule_version: 'fact-gate@2.0.0', method: 'source_grounded_semantic_review', passed: true,
       claims: baseline.claims.map(claim => ({...claim, supported: true, reasons: []})), semantic: receipt};
-    attestations.set(result, {contextHash: context.fingerprint, resultHash: digest(result), adapter, binding, selection});
+    attestations.set(result, {contextHash: context.fingerprint, resultHash: digest(result), adapter, binding, selection, policyHash});
     return result;
   } catch (error) {
-    const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+    const code = errorCode(error);
+    if (fallbackErrors.has(code)) throw error;
     const reason = ['KNOWLEDGE_AUTHORIZATION_CHANGED', 'KNOWLEDGE_PROPOSAL_DENIED', 'AGENT_CREDENTIAL_INVALID', 'AGENT_SCOPE_CHANGED'].includes(code)
       ? 'AUTHORIZATION_CHANGED' : ['TASK_CANCELLED', 'RATE_LIMITED', 'QUOTA_EXCEEDED'].includes(code) ? code : 'SEMANTIC_VERIFIER_UNAVAILABLE';
     return held(baseline, reason, receipt);
@@ -204,7 +231,7 @@ export function recheckSemanticVerification(scope: EffectiveScope, baseline: Fac
   if (!onlySemantic(baseline)) return baseline;
   try {
     const context = contextFactory();
-    if (context.reason || context.fingerprint !== attestation.contextHash || !selectionMatches(scope, attestation.selection)
+    if (semanticModelFingerprint(scope) !== attestation.policyHash || context.reason || context.fingerprint !== attestation.contextHash || !selectionMatches(scope, attestation.selection)
       || digest(attestation.adapter.binding(scope, attestation.selection.modelId)) !== digest(attestation.binding)) return held(baseline, 'SEMANTIC_CONTEXT_CHANGED');
     const result = {...baseline, rule_version: previous.rule_version, method: previous.method, passed: true,
       claims: baseline.claims.map(claim => ({...claim, supported: true, reasons: []})), semantic: previous.semantic, verifier_policy: previous.verifier_policy};

@@ -1,0 +1,663 @@
+{
+  "researchedAt": "2026-10-11",
+  "sourceNote": "Open University의 일상 수 개념과 MIT OCW의 강의 개요·세션 요약을 확인해 기초 개념을 새로 설명했다. 원문 교재·강의 노트·문항·풀이·영상은 복제하지 않았다. 수치 예시는 자체 작성한 가상 계산이다. 대학 강의 전체를 대체하지 않는다.",
+  "sources": {
+    "numbers": {
+      "title": "Open University: Everyday maths 1",
+      "url": "https://www.open.edu/openlearn/mod/oucontent/view.php?id=81913&section=",
+      "section": "정수·분수·소수·백분율·비와 비례"
+    },
+    "formulas": {
+      "title": "Open University: Everyday maths 2",
+      "url": "https://www.open.edu/openlearn/mod/oucontent/view.php?id=85562&section=__introduction",
+      "section": "수의 연산, 반올림, 비와 공식"
+    },
+    "calculus": {
+      "title": "MIT OCW: Single Variable Calculus syllabus",
+      "url": "https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/pages/syllabus/",
+      "section": "함수와 극한, 미분·적분 및 응용의 개요"
+    },
+    "derivatives": {
+      "title": "MIT OCW: Definition and Basic Rules",
+      "url": "https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/pages/1.-differentiation/part-a-definition-and-basic-rules/",
+      "section": "미분, 변화율, 극한·연속, 곱·합성함수의 미분"
+    },
+    "exponential": {
+      "title": "MIT OCW: Inverse Functions",
+      "url": "https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/pages/1.-differentiation/part-b-implicit-differentiation-and-inverse-functions/",
+      "section": "역함수와 지수함수"
+    },
+    "approximation": {
+      "title": "MIT OCW: Approximation and Curve Sketching",
+      "url": "https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/pages/unit-2-applications-of-differentiation/part-a-approximation-and-curve-sketching/",
+      "section": "선형 근사와 그래프 해석"
+    },
+    "optimization": {
+      "title": "MIT OCW: Optimization and Related Rates",
+      "url": "https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/pages/unit-2-applications-of-differentiation/part-b-optimization-related-rates-and-newtons-method/",
+      "section": "극값, 최적화와 관련 변화율"
+    },
+    "integrals": {
+      "title": "MIT OCW: Definite Integral",
+      "url": "https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/pages/unit-3-the-definite-integral-and-its-applications/part-a-definition-of-the-definite-integral-and-first-fundamental-theorem/",
+      "section": "리만 합과 미적분 기본정리"
+    },
+    "numerical": {
+      "title": "MIT OCW: Numerical Integration",
+      "url": "https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/pages/unit-3-the-definite-integral-and-its-applications/part-c-average-value-probability-and-numerical-integration/",
+      "section": "평균값과 수치 적분"
+    },
+    "vectors": {
+      "title": "MIT OCW: Geometry of Linear Equations",
+      "url": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/pages/ax-b-and-the-four-subspaces/the-geometry-of-linear-equations/",
+      "section": "연립일차방정식의 행·열 그림과 선형결합"
+    },
+    "matrix": {
+      "title": "MIT OCW: Multiplication and Inverse Matrices",
+      "url": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/pages/ax-b-and-the-four-subspaces/multiplication-and-inverse-matrices/",
+      "section": "행렬 곱과 역행렬"
+    },
+    "basis": {
+      "title": "MIT OCW: Independence, Basis and Dimension",
+      "url": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/pages/ax-b-and-the-four-subspaces/independence-basis-and-dimension/",
+      "section": "독립, 기저와 차원"
+    },
+    "least": {
+      "title": "MIT OCW: Projection Matrices and Least Squares",
+      "url": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/pages/least-squares-determinants-and-eigenvalues/projection-matrices-and-least-squares/",
+      "section": "투영과 최소제곱"
+    },
+    "eigen": {
+      "title": "MIT OCW: Eigenvalues and Eigenvectors",
+      "url": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/pages/least-squares-determinants-and-eigenvalues/eigenvalues-and-eigenvectors/",
+      "section": "고유값과 고유벡터"
+    },
+    "transform": {
+      "title": "MIT OCW: Linear Transformations",
+      "url": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/pages/positive-definite-matrices-and-applications/linear-transformations-and-their-matrices/",
+      "section": "선형변환과 행렬 표현"
+    }
+  },
+  "entries": [
+    {
+      "key": "fractions",
+      "title": "분수·소수·백분율",
+      "summary": "같은 비율을 여러 표기로 표현할 수 있다.",
+      "arguments": [
+        "분수의 분모는 전체를 나눈 기준이다.",
+        "백분율은 100을 기준으로 한 비율이다."
+      ],
+      "example": "가상 8개 중 2개는 2/8=0.25=25%다.",
+      "caution": "분모가 0이면 나눗셈이 정의되지 않으며 전체 기준이 달라지면 비교도 달라진다.",
+      "concepts": [
+        "분수",
+        "소수",
+        "백분율"
+      ],
+      "sources": [
+        "numbers"
+      ],
+      "related": [
+        "ratio",
+        "percentage-change"
+      ]
+    },
+    {
+      "key": "ratio",
+      "title": "비와 비례",
+      "summary": "비는 두 수량을 비교하는 관계다.",
+      "arguments": [
+        "비례는 한쪽이 일정 배수로 변할 때 다른 쪽도 같은 배수로 변하는 관계다.",
+        "동일 단위의 비교인지 단위가 있는 비율인지 구별한다."
+      ],
+      "example": "가상 재료 2:3의 총량 10은 4와 6으로 나눈다.",
+      "caution": "기본 비용처럼 고정 항이 있으면 전체 비용은 사용량과 단순 비례하지 않을 수 있다.",
+      "concepts": [
+        "비",
+        "비례",
+        "기준량"
+      ],
+      "sources": [
+        "numbers"
+      ],
+      "related": [
+        "fractions",
+        "functions"
+      ]
+    },
+    {
+      "key": "percentage-change",
+      "title": "변화율과 퍼센트포인트",
+      "summary": "상대 변화율과 비율 자체의 차이는 다른 값이다.",
+      "arguments": [
+        "상대 변화율은 변화량을 이전 값으로 나눈다.",
+        "20%에서 25%로 바뀌면 5퍼센트포인트 증가다."
+      ],
+      "example": "가상 가격 80에서 100은 25% 증가이며 100에서 80은 20% 감소다.",
+      "caution": "이전 값이 0이거나 음수인 경우 일상적인 증가율 해석을 그대로 쓰지 않는다.",
+      "concepts": [
+        "변화율",
+        "퍼센트포인트",
+        "기준값"
+      ],
+      "sources": [
+        "numbers"
+      ],
+      "related": [
+        "fractions",
+        "average-rate"
+      ]
+    },
+    {
+      "key": "rounding",
+      "title": "반올림과 대략값",
+      "summary": "계산의 목적에 맞게 정확도와 대략값을 구분한다.",
+      "arguments": [
+        "중간 계산은 충분한 자릿수를 유지한다.",
+        "최종 표시 자릿수와 실제 측정 정밀도는 다를 수 있다."
+      ],
+      "example": "가상 1/3을 세 번 더할 때 0.33만 사용하면 0.99가 된다.",
+      "caution": "돈·측정·규격의 반올림 규칙은 별도로 확인한다.",
+      "concepts": [
+        "반올림",
+        "근삿값",
+        "정밀도"
+      ],
+      "sources": [
+        "formulas"
+      ],
+      "related": [
+        "numerical-integration",
+        "fractions"
+      ]
+    },
+    {
+      "key": "variables",
+      "title": "변수·상수와 식",
+      "summary": "변수는 상황에 따라 달라지는 값을 기호로 나타낸다.",
+      "arguments": [
+        "식은 수량의 관계를 계산 가능한 형태로 적는다.",
+        "기호의 의미와 단위를 함께 정한다."
+      ],
+      "example": "가상 총비용 C=1000+200n에서 n은 구매 수량이다.",
+      "caution": "같은 문자라도 문서마다 다른 뜻을 가질 수 있다.",
+      "concepts": [
+        "변수",
+        "상수",
+        "수식"
+      ],
+      "sources": [
+        "formulas"
+      ],
+      "related": [
+        "equations",
+        "functions"
+      ]
+    },
+    {
+      "key": "equations",
+      "title": "방정식과 해",
+      "summary": "방정식의 해는 등식이 성립하게 하는 값이다.",
+      "arguments": [
+        "양변에 같은 연산을 적용하되 허용 조건을 확인한다.",
+        "구한 값을 원래 식에 넣어 점검한다."
+      ],
+      "example": "가상 2x+3=11에서 x=4이며 대입하면 양변이 11이다.",
+      "caution": "0으로 나누거나 제곱하는 변형은 해의 조건을 바꿀 수 있다.",
+      "concepts": [
+        "방정식",
+        "등식",
+        "대입 확인"
+      ],
+      "sources": [
+        "formulas",
+        "vectors"
+      ],
+      "related": [
+        "variables",
+        "linear-systems"
+      ]
+    },
+    {
+      "key": "functions",
+      "title": "함수·정의역·치역",
+      "summary": "함수는 허용된 입력마다 하나의 출력을 대응시키는 규칙이다.",
+      "arguments": [
+        "입력 범위를 정의역으로 명시한다.",
+        "입력과 출력의 단위를 확인한다."
+      ],
+      "example": "가상 f(x)=2x+1에서 x=3이면 출력은 7이다.",
+      "caution": "실제 자료의 관계를 함수로 나타낼 때 관측 오차와 적용 범위를 고려한다.",
+      "concepts": [
+        "함수",
+        "정의역",
+        "치역"
+      ],
+      "sources": [
+        "calculus"
+      ],
+      "related": [
+        "graphs",
+        "composition"
+      ]
+    },
+    {
+      "key": "graphs",
+      "title": "좌표와 함수 그래프",
+      "summary": "그래프는 입력과 출력의 대응을 좌표로 보여준다.",
+      "arguments": [
+        "축 이름·단위·눈금을 먼저 확인한다.",
+        "기울기와 높이는 서로 다른 의미다."
+      ],
+      "example": "가상 거리-시간 그래프에서 같은 높이에 도달해도 도달 시간은 다를 수 있다.",
+      "caution": "축을 자른 그림이나 서로 다른 눈금의 그래프를 외형만으로 비교하지 않는다.",
+      "concepts": [
+        "좌표",
+        "그래프",
+        "축 눈금"
+      ],
+      "sources": [
+        "calculus",
+        "derivatives"
+      ],
+      "related": [
+        "functions",
+        "average-rate"
+      ]
+    },
+    {
+      "key": "composition",
+      "title": "합성함수와 역함수",
+      "summary": "합성함수는 앞 계산의 출력을 다음 계산의 입력으로 사용한다.",
+      "arguments": [
+        "입출력 범위가 이어지는지 확인한다.",
+        "역함수는 원래 입력을 유일하게 되찾을 수 있는 범위에서 정의한다."
+      ],
+      "example": "가상 f(x)=2x와 g(x)=x+1에서 g(f(3))=7이다.",
+      "caution": "f(g(3))=8이므로 계산 순서를 바꿔도 된다고 가정하지 않는다.",
+      "concepts": [
+        "합성함수",
+        "역함수",
+        "계산 순서"
+      ],
+      "sources": [
+        "exponential",
+        "derivatives"
+      ],
+      "related": [
+        "functions",
+        "exponential-log"
+      ]
+    },
+    {
+      "key": "exponential-log",
+      "title": "지수와 로그",
+      "summary": "지수는 일정 배수의 반복을, 로그는 그 지수를 나타낸다.",
+      "arguments": [
+        "양의 밑에서 지수와 로그의 역관계를 읽는다.",
+        "실수 로그는 밑이 1이 아니고 진수가 양수인 조건을 확인한다."
+      ],
+      "example": "가상 2의 3승은 8이고 log₂8은 3이다.",
+      "caution": "실제 성장에 일정한 증가 배수가 계속 유지된다고 단정하지 않는다.",
+      "concepts": [
+        "지수",
+        "로그",
+        "배수 성장"
+      ],
+      "sources": [
+        "exponential"
+      ],
+      "related": [
+        "functions",
+        "percentage-change"
+      ]
+    },
+    {
+      "key": "average-rate",
+      "title": "평균 변화율",
+      "summary": "구간의 평균 변화율은 출력 변화량을 입력 변화량으로 나눈 값이다.",
+      "arguments": [
+        "구간의 양 끝을 명시한다.",
+        "변화율의 단위는 출력 단위/입력 단위다."
+      ],
+      "example": "가상 거리가 2시간 동안 10 km 늘면 평균 변화율은 5 km/h다.",
+      "caution": "전체 구간 평균이 모든 순간의 값과 같지는 않다.",
+      "concepts": [
+        "평균 변화율",
+        "구간",
+        "기울기"
+      ],
+      "sources": [
+        "derivatives"
+      ],
+      "related": [
+        "derivative",
+        "graphs"
+      ]
+    },
+    {
+      "key": "limits",
+      "title": "극한과 연속",
+      "summary": "극한은 입력이 특정 값에 가까워질 때 출력이 어디로 접근하는지 설명한다.",
+      "arguments": [
+        "점에서의 값과 주변에서 접근하는 값은 다를 수 있다.",
+        "연속은 점의 값과 그 점에서의 극한이 일치하는 조건이다."
+      ],
+      "example": "가상 (x²-1)/(x-1)은 x=1에서 정의되지 않지만 x가 1에 가까워지면 2에 접근한다.",
+      "caution": "식의 약분 후 원래 정의역에서 제외된 값을 잊지 않는다.",
+      "concepts": [
+        "극한",
+        "연속",
+        "정의역"
+      ],
+      "sources": [
+        "derivatives"
+      ],
+      "related": [
+        "functions",
+        "derivative"
+      ]
+    },
+    {
+      "key": "derivative",
+      "title": "미분과 순간 변화율",
+      "summary": "미분은 점 근처의 변화율을 극한으로 정의한다.",
+      "arguments": [
+        "접선 기울기로 해석할 수 있다.",
+        "함수에 따라 미분이 존재하지 않는 점이 있다."
+      ],
+      "example": "가상 f(x)=x²의 x=3에서 미분값은 6이다.",
+      "caution": "미분값의 단위와 입력 범위를 확인하며 변화율을 인과 효과로 단정하지 않는다.",
+      "concepts": [
+        "미분",
+        "순간 변화율",
+        "접선"
+      ],
+      "sources": [
+        "derivatives"
+      ],
+      "related": [
+        "average-rate",
+        "linear-approximation"
+      ]
+    },
+    {
+      "key": "linear-approximation",
+      "title": "접선에 의한 선형 근사",
+      "summary": "작은 입력 변화는 접선으로 대략 계산할 수 있다.",
+      "arguments": [
+        "근사 기준점과 변화 범위를 명시한다.",
+        "멀리 떨어진 지점에서는 오차가 커질 수 있다."
+      ],
+      "example": "가상 x²를 x=2 근처에서 4+4(x-2)로 근사하면 x=2.1에서 4.4이며 실제 4.41과 차이가 난다.",
+      "caution": "근사를 정확한 등식처럼 사용하지 않는다.",
+      "concepts": [
+        "선형 근사",
+        "기준점",
+        "근사 오차"
+      ],
+      "sources": [
+        "approximation"
+      ],
+      "related": [
+        "derivative",
+        "rounding"
+      ]
+    },
+    {
+      "key": "optimization",
+      "title": "최적화와 경계 조건",
+      "summary": "최적화는 허용된 범위에서 목적값을 비교하는 일이다.",
+      "arguments": [
+        "미분값 0인 점과 미분 불가능한 점을 후보로 살핀다.",
+        "닫힌 구간에서는 끝점도 비교한다."
+      ],
+      "example": "가상 -(x-2)²+4를 0≤x≤3에서 비교하면 최대값은 x=2의 4다.",
+      "caution": "지역 극값과 전체 최대·최소를 구분하고 실제 제약을 누락하지 않는다.",
+      "concepts": [
+        "최적화",
+        "극값",
+        "경계 조건"
+      ],
+      "sources": [
+        "optimization"
+      ],
+      "related": [
+        "derivative",
+        "functions"
+      ]
+    },
+    {
+      "key": "integral",
+      "title": "적분과 누적량",
+      "summary": "정적분은 작은 구간별 양을 합하는 극한으로 이해할 수 있다.",
+      "arguments": [
+        "부호가 있는 넓이와 누적 변화량을 구분해 해석한다.",
+        "단위는 함수값 단위와 입력 단위를 곱한다."
+      ],
+      "example": "가상 유량이 일정한 2 L/min이면 3분 누적량은 6 L다.",
+      "caution": "함수가 음수인 구간에서는 정적분이 일반적인 면적과 다를 수 있다.",
+      "concepts": [
+        "정적분",
+        "누적량",
+        "리만 합"
+      ],
+      "sources": [
+        "integrals"
+      ],
+      "related": [
+        "fundamental-theorem",
+        "numerical-integration"
+      ]
+    },
+    {
+      "key": "fundamental-theorem",
+      "title": "미적분 기본정리",
+      "summary": "적절한 조건에서 누적과 변화율은 서로 연결된다.",
+      "arguments": [
+        "연속 함수의 누적량을 미분하면 원래 함수값을 얻는다.",
+        "원시함수로 구간의 정적분을 계산할 수 있다."
+      ],
+      "example": "가상 0부터 2까지 x의 적분은 x²/2의 양끝 차인 2다.",
+      "caution": "모든 불연속 함수에 같은 형태의 정리를 무조건 적용하지 않는다.",
+      "concepts": [
+        "기본정리",
+        "원시함수",
+        "누적 함수"
+      ],
+      "sources": [
+        "integrals"
+      ],
+      "related": [
+        "integral",
+        "derivative"
+      ]
+    },
+    {
+      "key": "numerical-integration",
+      "title": "수치 적분과 오차",
+      "summary": "표본값으로 누적량을 근사할 때 구간 폭과 변화 모양을 고려한다.",
+      "arguments": [
+        "직사각형이나 사다리꼴의 넓이를 합할 수 있다.",
+        "구간을 나누는 방식에 따라 근삿값이 달라진다."
+      ],
+      "example": "가상 f(x)=x를 0부터 2까지 사다리꼴 하나로 적분하면 2다.",
+      "caution": "이 예시의 정확성이 다른 함수에도 보장되지는 않는다.",
+      "concepts": [
+        "수치 적분",
+        "사다리꼴",
+        "근사 오차"
+      ],
+      "sources": [
+        "numerical"
+      ],
+      "related": [
+        "integral",
+        "rounding"
+      ]
+    },
+    {
+      "key": "vectors",
+      "title": "벡터와 성분",
+      "summary": "벡터는 정해진 순서의 성분으로 나타내며 같은 기준에서 연산한다.",
+      "arguments": [
+        "좌표와 단위가 맞는 성분끼리 더한다.",
+        "스칼라 배는 각 성분에 같은 수를 곱한다."
+      ],
+      "example": "가상 (1,2)+(3,-1)=(4,1)이다.",
+      "caution": "방향 벡터·위치·특징 벡터는 문맥에 따라 의미가 다르다.",
+      "concepts": [
+        "벡터",
+        "성분",
+        "스칼라 배"
+      ],
+      "sources": [
+        "vectors"
+      ],
+      "related": [
+        "linear-combination",
+        "matrices"
+      ]
+    },
+    {
+      "key": "linear-combination",
+      "title": "선형결합·독립·기저",
+      "summary": "선형결합은 벡터의 배수들을 더한 것이다.",
+      "arguments": [
+        "한 벡터가 다른 벡터들의 선형결합이면 중복 방향을 제공할 수 있다.",
+        "기저는 공간을 생성하면서 선형독립인 벡터 집합이다."
+      ],
+      "example": "가상 (2,3)=2(1,0)+3(0,1)이다.",
+      "caution": "좌표 표현은 선택한 기저에 의존하며 성분 개수만으로 정보의 독립성을 판단하지 않는다.",
+      "concepts": [
+        "선형결합",
+        "선형독립",
+        "기저"
+      ],
+      "sources": [
+        "basis"
+      ],
+      "related": [
+        "vectors",
+        "linear-systems"
+      ]
+    },
+    {
+      "key": "matrices",
+      "title": "행렬과 차원",
+      "summary": "행렬은 수들을 행과 열로 배치해 선형 계산을 표현한다.",
+      "arguments": [
+        "m×n은 행 m개, 열 n개를 뜻한다.",
+        "행과 열의 의미를 정한 뒤 값을 읽는다."
+      ],
+      "example": "가상 2×3 행렬은 관측 두 개와 변수 세 개의 표로 해석할 수 있다.",
+      "caution": "일반 데이터 표가 항상 선형변환을 의미하는 것은 아니다.",
+      "concepts": [
+        "행렬",
+        "행",
+        "열"
+      ],
+      "sources": [
+        "matrix"
+      ],
+      "related": [
+        "matrix-product",
+        "vectors"
+      ]
+    },
+    {
+      "key": "matrix-product",
+      "title": "행렬 곱과 선형변환",
+      "summary": "행렬 곱은 연결된 선형 계산을 표현한다.",
+      "arguments": [
+        "앞 행렬의 열 수와 뒤 행렬의 행 수가 같아야 한다.",
+        "행렬 곱은 일반적으로 순서를 바꿀 수 없다."
+      ],
+      "example": "가상 대각행렬 diag(2,3)에 (1,2)를 곱하면 (2,6)이다.",
+      "caution": "성분별 곱과 행렬 곱을 구분한다.",
+      "concepts": [
+        "행렬 곱",
+        "차원 조건",
+        "선형변환"
+      ],
+      "sources": [
+        "matrix",
+        "transform"
+      ],
+      "related": [
+        "matrices",
+        "linear-systems"
+      ]
+    },
+    {
+      "key": "linear-systems",
+      "title": "연립일차방정식",
+      "summary": "여러 일차 조건을 함께 만족하는 해를 찾는다.",
+      "arguments": [
+        "해가 없거나 하나이거나 여러 개일 수 있다.",
+        "행렬 Ax=b로 계수와 미지수·결과를 표현한다."
+      ],
+      "example": "가상 x+y=3, x-y=1의 해는 x=2,y=1이다.",
+      "caution": "행렬이 정사각이라는 이유만으로 역행렬이나 유일해가 존재하지 않는다.",
+      "concepts": [
+        "연립일차방정식",
+        "계수행렬",
+        "해 공간"
+      ],
+      "sources": [
+        "vectors",
+        "matrix"
+      ],
+      "related": [
+        "equations",
+        "least-squares"
+      ]
+    },
+    {
+      "key": "least-squares",
+      "title": "최소제곱과 적합 오차",
+      "summary": "모든 관측 조건을 정확히 만족하기 어려우면 오차 제곱합을 최소화하는 해를 비교할 수 있다.",
+      "arguments": [
+        "잔차는 관측값과 적합값의 차이다.",
+        "최소화 대상과 오차의 단위를 명시한다."
+      ],
+      "example": "가상 관측 1과 3을 하나의 상수로 근사하면 제곱오차 합은 2에서 최소다.",
+      "caution": "적합도가 인과나 관측 범위 밖의 예측 성능을 보장하지 않는다.",
+      "concepts": [
+        "최소제곱",
+        "잔차",
+        "적합 오차"
+      ],
+      "sources": [
+        "least"
+      ],
+      "related": [
+        "linear-systems",
+        "linear-combination"
+      ]
+    },
+    {
+      "key": "eigenvectors",
+      "title": "고유값과 고유벡터",
+      "summary": "고유벡터는 선형변환 후 같은 직선 방향에 남는 0이 아닌 벡터다.",
+      "arguments": [
+        "Av=λv에서 λ가 고유값이다.",
+        "음의 고유값이면 방향이 반대로 바뀔 수 있다."
+      ],
+      "example": "가상 diag(2,3)에서 (1,0)은 고유값 2의 고유벡터다.",
+      "caution": "모든 실수 행렬이 실수 기저로 대각화되는 것은 아니다.",
+      "concepts": [
+        "고유값",
+        "고유벡터",
+        "선형변환"
+      ],
+      "sources": [
+        "eigen"
+      ],
+      "related": [
+        "matrix-product",
+        "linear-combination"
+      ]
+    }
+  ]
+}

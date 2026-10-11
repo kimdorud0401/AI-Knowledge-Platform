@@ -1,0 +1,60 @@
+{
+  "format": "ontology-definition-pack@1",
+  "name": "분야별 읽기·용어 연결 온톨로지",
+  "collection_id": "col_connected_reading",
+  "status": "active",
+  "version": "1.0.0",
+  "description": "원문에 명시된 주제·개념·참고 출처만 연결한다.",
+  "state": {
+    "classes": [
+      {
+        "name": "ConnectedReadingTopic",
+        "label": "분야별 읽기·용어 연결 주제"
+      },
+      {
+        "name": "ConnectedReadingConcept",
+        "label": "분야별 읽기·용어 연결 개념"
+      },
+      {
+        "name": "ReferenceSource",
+        "label": "공개 참고 출처",
+        "description": "서지정보와 링크로 식별되는 참고 출처. 출처의 독립 검증을 의미하지 않는다."
+      }
+    ],
+    "properties": [],
+    "relation_types": [
+      {
+        "name": "REFERENCE_DOCUMENTED_BY",
+        "label": "주제의 근거 문서",
+        "domain": [
+          "ConnectedReadingTopic"
+        ],
+        "range": [
+          "Document"
+        ]
+      },
+      {
+        "name": "DISCUSSES_REFERENCE_CONCEPT",
+        "label": "명시된 개념을 논의",
+        "domain": [
+          "ConnectedReadingTopic"
+        ],
+        "range": [
+          "ConnectedReadingConcept"
+        ]
+      },
+      {
+        "name": "CITES_REFERENCE_SOURCE",
+        "label": "참고 출처를 인용",
+        "domain": [
+          "ConnectedReadingTopic"
+        ],
+        "range": [
+          "ReferenceSource"
+        ]
+      }
+    ],
+    "constraints": [],
+    "tool_aliases": {}
+  }
+}

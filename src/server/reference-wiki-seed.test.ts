@@ -9,6 +9,8 @@ import { assertOntologyState, validateOntologyPayload } from './ontology.js';
 import { validateDocumentPack } from './document-packs.js';
 import { seedReferenceWiki } from './reference-wiki-seed.js';
 import { referenceCollectionId, referencePacks } from '../shared/reference-packs.js';
+import { stableId } from './id.js';
+import { detectSensitivityFindings } from './ingest.js';
 
 const app = createApp();
 const collections = referencePacks.map(pack => referenceCollectionId(pack.key));
@@ -19,9 +21,9 @@ const marks = collections.map(() => '?').join(',');
 describe('reference Wiki packs', () => {
   beforeAll(async () => { await seedReferenceWiki(); }, 240000);
 
-  it('ships 350 complete source-mapped pages and importable ontology definitions', () => {
-    expect(referencePacks).toHaveLength(15);
-    expect(referencePacks.reduce((sum, pack) => sum + pack.count, 0)).toBe(350);
+  it('ships 435 complete source-mapped pages and importable ontology definitions', () => {
+    expect(referencePacks).toHaveLength(20);
+    expect(referencePacks.reduce((sum, pack) => sum + pack.count, 0)).toBe(435);
     for (const pack of referencePacks) {
       const directory = path.join(config.rootDir, 'packs', pack.key);
       const manifest = validateDocumentPack(JSON.parse(fs.readFileSync(path.join(directory, 'document-pack.json'), 'utf8')));
@@ -38,6 +40,7 @@ describe('reference Wiki packs', () => {
         expect(doc.markdown).toContain('## 적용 조건과 쟁점');
         expect(doc.markdown).toMatch(/\]\(https:\/\//);
         expect(doc.markdown).toMatch(/\]\(\.\/[a-z0-9-]+\.md\)/);
+        expect(detectSensitivityFindings(doc.markdown || '').filter(item => item.category === 'secret'), doc.title).toEqual([]);
       }
     }
   });
@@ -96,9 +99,49 @@ describe('reference Wiki packs', () => {
     expect(packs).toHaveLength(referencePacks.length);
     for (const pack of referencePacks) expect(packs.find((item: { collection_id: string }) =>
       item.collection_id === referenceCollectionId(pack.key))?.total, pack.key).toBe(pack.count);
-    expect(packs.reduce((sum: number, pack: { total: number }) => sum + pack.total, 0)).toBe(350);
+    expect(packs.reduce((sum: number, pack: { total: number }) => sum + pack.total, 0)).toBe(435);
     await request(app).get(`/api/v1/document-packs/${packs[0].id}`)
       .set({ ...headers, 'x-collections': 'col_product' }).expect(404);
+  });
+
+  it('resolves cross-pack reading paths to existing pages and keeps collection access checks', async () => {
+    const db = getDb();
+    const guides = db.prepare("SELECT body_json FROM materialized_pages WHERE tenant_id=? AND generator_version='connected-reading-pack@1'")
+      .all(config.defaultTenant);
+    expect(guides).toHaveLength(10);
+    for (const guide of guides) {
+      expect(guide.body_json).toContain('## 추천 읽기 순서');
+      expect(guide.body_json).toContain('필수 선수 관계나 인과 관계를 뜻하지 않는다');
+      expect(guide.body_json).not.toMatch(/\]\(\.\.\//);
+      for (const match of String(guide.body_json).matchAll(/pkp:\/\/wiki\/(page_[a-f0-9]+)/g)) {
+        expect(db.prepare("SELECT status FROM materialized_pages WHERE tenant_id=? AND id=?").get(config.defaultTenant, match[1])?.status).toBe('published');
+      }
+    }
+    const target = stableId('page', `${config.defaultTenant}:basic-mathematics:vectors`);
+    const visible = await request(app).get('/api/v1/pages').query({ category_id: 'cat_basic_mathematics' }).set(headers).expect(200);
+    expect(visible.body.pages.some((page: { id: string }) => page.id === target)).toBe(true);
+    const hidden = await request(app).get('/api/v1/pages').query({ category_id: 'cat_basic_mathematics' })
+      .set({ ...headers, 'x-collections': referenceCollectionId('connected-reading') }).expect(200);
+    expect(hidden.body.pages).toEqual([]);
+    const linkedDocument = db.prepare('SELECT id,current_version FROM documents WHERE tenant_id=? AND id=?')
+      .get(config.defaultTenant, stableId('doc', `${config.defaultTenant}:connected-reading:ai-reading`))!;
+    const fragments = db.prepare('SELECT content FROM fragments WHERE tenant_id=? AND document_id=?')
+      .all(config.defaultTenant, linkedDocument.id);
+    expect(fragments.map(row => row.content).join('\n')).toContain(`pkp://document/${stableId('doc', `${config.defaultTenant}:basic-mathematics:vectors`)}`);
+    expect(db.prepare(`SELECT count(*) AS n FROM relations r JOIN evidence e ON e.id=r.evidence_id AND e.tenant_id=r.tenant_id
+      JOIN documents d ON d.id=e.document_id AND d.tenant_id=e.tenant_id WHERE d.tenant_id=? AND d.collection_id=?
+      AND r.type NOT IN ('REFERENCE_DOCUMENTED_BY','DISCUSSES_REFERENCE_CONCEPT','CITES_REFERENCE_SOURCE','HAS_SECTION','HAS_KEYWORD','REFERENCES')`)
+      .get(config.defaultTenant, referenceCollectionId('connected-reading'))?.n).toBe(0);
+    const crossEdges = db.prepare(`SELECT f.content,t.external_id FROM relations r
+      JOIN evidence e ON e.id=r.evidence_id AND e.tenant_id=r.tenant_id
+      JOIN fragments f ON f.id=e.fragment_id AND f.tenant_id=e.tenant_id
+      JOIN documents d ON d.id=e.document_id AND d.tenant_id=e.tenant_id
+      JOIN entities t ON t.id=r.target_id AND t.tenant_id=r.tenant_id
+      JOIN documents target ON target.id=t.external_id AND target.tenant_id=t.tenant_id
+      WHERE d.tenant_id=? AND d.collection_id=? AND target.collection_id<>d.collection_id
+      AND r.type='REFERENCES' AND r.status='approved'`).all(config.defaultTenant, referenceCollectionId('connected-reading'));
+    expect(crossEdges).toHaveLength(40);
+    expect(crossEdges.every(edge => String(edge.content).includes(`pkp://document/${edge.external_id}`))).toBe(true);
   });
 
   it('does not duplicate versions, revisions or relations on repeated synchronization', async () => {

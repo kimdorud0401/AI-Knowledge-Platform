@@ -1,0 +1,85 @@
+{
+  "format": "document-pack@1",
+  "name": "미디어·정보 판별 Wiki (15편)",
+  "mode": "import",
+  "collection_id": "col_media_literacy",
+  "category_id": "cat_media_literacy",
+  "security_label": "public",
+  "documents": [
+    {
+      "key": "question-claim",
+      "title": "확인할 주장 나누기",
+      "markdown": "---\ntitle: \"확인할 주장 나누기\"\ndomain: \"media_literacy\"\nconcepts: [\"주장\",\"사실\",\"전망\"]\nkeywords: [\"확인할 주장 나누기\",\"주장\",\"사실\",\"전망\"]\nsources: [\"UNESCO MIL: Evaluation of Information\",\"UNESCO MIL: Reading Media and Information Texts\"]\n---\n\n# 확인할 주장 나누기\n\n## 개요\n\n글 전체의 인상보다 확인 가능한 주장을 구분한다.\n\n## 핵심 설명\n\n- 누가 무엇을 언제 어디서 했다는 주장인지 적는다.\n- 예측·가치 판단·확인된 사실을 구분한다.\n\n## 예시와 적용\n\n가상 기사에서 사업 시작 날짜와 성공할 것이라는 전망을 따로 기록한다.\n\n## 적용 조건과 쟁점\n\n검증할 수 없다는 이유만으로 주장이 거짓이라고 판단하지 않는다.\n\n## 주요 개념\n\n주장 · 사실 · 전망\n\n## 함께 읽기\n\n[사실·의견·해석](./fact-opinion.md) · [원출처와 재인용](./original-source.md)\n\n## 참고 자료\n\n- [UNESCO MIL: Evaluation of Information](https://www.unesco.org/mil4teachers/en/module3/unit3) — 정보의 신뢰성·관련성·정확성 검토\n- [UNESCO MIL: Reading Media and Information Texts](https://www.unesco.org/mil4teachers/en/module7/unit1) — 내용·표현·관점의 해석\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "fact-opinion",
+      "title": "사실·의견·해석",
+      "markdown": "---\ntitle: \"사실·의견·해석\"\ndomain: \"media_literacy\"\nconcepts: [\"사실 주장\",\"의견\",\"평가 기준\"]\nkeywords: [\"사실·의견·해석\",\"사실 주장\",\"의견\",\"평가 기준\"]\nsources: [\"UNESCO MIL: Reading Media and Information Texts\"]\n---\n\n# 사실·의견·해석\n\n## 개요\n\n사실에 관한 주장과 가치 판단은 평가 방식이 다르다.\n\n## 핵심 설명\n\n- 수치나 날짜의 사실 주장은 원자료로 확인한다.\n- 좋다·나쁘다 같은 판단은 기준과 논증을 살핀다.\n\n## 예시와 적용\n\n가상 비용이 10% 늘었다는 주장과 과도하다는 평가를 구분한다.\n\n## 적용 조건과 쟁점\n\n사실 형식의 문장도 오류가 있을 수 있고 의견도 근거를 검토할 수 있다.\n\n## 주요 개념\n\n사실 주장 · 의견 · 평가 기준\n\n## 함께 읽기\n\n[확인할 주장 나누기](./question-claim.md) · [관점·선택·빠진 정보](./framing.md)\n\n## 참고 자료\n\n- [UNESCO MIL: Reading Media and Information Texts](https://www.unesco.org/mil4teachers/en/module7/unit1) — 내용·표현·관점의 해석\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "original-source",
+      "title": "원출처와 재인용",
+      "markdown": "---\ntitle: \"원출처와 재인용\"\ndomain: \"media_literacy\"\nconcepts: [\"원출처\",\"재인용\",\"독립 근거\"]\nkeywords: [\"원출처와 재인용\",\"원출처\",\"재인용\",\"독립 근거\"]\nsources: [\"UNESCO MIL: Evaluation of Information\",\"UNESCO MIL: Intellectual Property and Authorship\"]\n---\n\n# 원출처와 재인용\n\n## 개요\n\n여러 기사에 같은 문장이 있어도 출처가 하나일 수 있다.\n\n## 핵심 설명\n\n- 보도자료·원연구·공식 기록을 찾아 인용 경로를 확인한다.\n- 직접 본 자료와 다른 글에서 인용한 자료를 구별한다.\n\n## 예시와 적용\n\n가상 뉴스 세 편이 같은 기관 발표를 인용하면 독립된 세 근거로 세지 않는다.\n\n## 적용 조건과 쟁점\n\n원출처도 이해관계와 오류 가능성이 있어 내용과 방법을 검토한다.\n\n## 주요 개념\n\n원출처 · 재인용 · 독립 근거\n\n## 함께 읽기\n\n[서로 독립된 자료 비교](./independent-sources.md) · [발행일·사건일·적용 시점](./date-context.md)\n\n## 참고 자료\n\n- [UNESCO MIL: Evaluation of Information](https://www.unesco.org/mil4teachers/en/module3/unit3) — 정보의 신뢰성·관련성·정확성 검토\n- [UNESCO MIL: Intellectual Property and Authorship](https://www.unesco.org/mil4teachers/en/module3/unit7) — 저작자와 출처 인정\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "date-context",
+      "title": "발행일·사건일·적용 시점",
+      "markdown": "---\ntitle: \"발행일·사건일·적용 시점\"\ndomain: \"media_literacy\"\nconcepts: [\"발행일\",\"사건일\",\"적용 시점\"]\nkeywords: [\"발행일·사건일·적용 시점\",\"발행일\",\"사건일\",\"적용 시점\"]\nsources: [\"UNESCO MIL: Evaluation of Information\",\"UNESCO MIL: MIL and Misinformation\"]\n---\n\n# 발행일·사건일·적용 시점\n\n## 개요\n\n오래된 자료가 새로운 사건 설명처럼 공유되는지 확인한다.\n\n## 핵심 설명\n\n- 게시일과 사건 발생일을 따로 읽는다.\n- 정정일이나 제도의 시행일을 확인한다.\n\n## 예시와 적용\n\n가상 작년 사진이 올해 피해로 공유되면 원래 촬영 시점을 찾는다.\n\n## 적용 조건과 쟁점\n\n오래됐다는 이유만으로 모든 기초 지식이 틀렸다고 판단하지 않는다.\n\n## 주요 개념\n\n발행일 · 사건일 · 적용 시점\n\n## 함께 읽기\n\n[사진·영상의 맥락 확인](./image-context.md) · [원출처와 재인용](./original-source.md)\n\n## 참고 자료\n\n- [UNESCO MIL: Evaluation of Information](https://www.unesco.org/mil4teachers/en/module3/unit3) — 정보의 신뢰성·관련성·정확성 검토\n- [UNESCO MIL: MIL and Misinformation](https://www.unesco.org/mil4teachers/en/module4/unit5) — 출처·사실 확인과 오정보 대응\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "author-institution",
+      "title": "저자·기관과 전문성",
+      "markdown": "---\ntitle: \"저자·기관과 전문성\"\ndomain: \"media_literacy\"\nconcepts: [\"저자\",\"기관\",\"전문성\"]\nkeywords: [\"저자·기관과 전문성\",\"저자\",\"기관\",\"전문성\"]\nsources: [\"UNESCO MIL: Evaluation of Information\"]\n---\n\n# 저자·기관과 전문성\n\n## 개요\n\n발행 주체가 해당 주장에 어떤 근거와 책임을 갖는지 확인한다.\n\n## 핵심 설명\n\n- 이름·소속·전문 분야와 자료의 목적을 살핀다.\n- 기관 이름만 흉내 낸 페이지인지 공식 주소를 확인한다.\n\n## 예시와 적용\n\n가상 건강 글의 전문가 소개와 실제 연구 분야가 맞는지 확인한다.\n\n## 적용 조건과 쟁점\n\n유명 기관이나 전문가의 말도 원자료의 내용과 적용 조건을 대신하지 않는다.\n\n## 주요 개념\n\n저자 · 기관 · 전문성\n\n## 함께 읽기\n\n[원출처와 재인용](./original-source.md) · [광고·협찬과 이해관계](./advertising.md)\n\n## 참고 자료\n\n- [UNESCO MIL: Evaluation of Information](https://www.unesco.org/mil4teachers/en/module3/unit3) — 정보의 신뢰성·관련성·정확성 검토\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "independent-sources",
+      "title": "서로 독립된 자료 비교",
+      "markdown": "---\ntitle: \"서로 독립된 자료 비교\"\ndomain: \"media_literacy\"\nconcepts: [\"독립 출처\",\"비교\",\"조사 조건\"]\nkeywords: [\"서로 독립된 자료 비교\",\"독립 출처\",\"비교\",\"조사 조건\"]\nsources: [\"UNESCO MIL: Evaluation of Information\",\"UNESCO MIL: Strategic Information Exploration\"]\n---\n\n# 서로 독립된 자료 비교\n\n## 개요\n\n같은 주장에 대한 자료가 독립적으로 관측·조사했는지 확인한다.\n\n## 핵심 설명\n\n- 자료들의 인용 경로와 방법을 비교한다.\n- 불일치가 생기면 대상·기간·정의를 대조한다.\n\n## 예시와 적용\n\n가상 두 조사에서 응답 대상과 조사 시기가 다르면 수치 차이의 조건을 적는다.\n\n## 적용 조건과 쟁점\n\n많이 반복된 주장을 다수의 독립 검증으로 취급하지 않는다.\n\n## 주요 개념\n\n독립 출처 · 비교 · 조사 조건\n\n## 함께 읽기\n\n[원출처와 재인용](./original-source.md) · [확인 결과와 미확인 사항](./verification-note.md)\n\n## 참고 자료\n\n- [UNESCO MIL: Evaluation of Information](https://www.unesco.org/mil4teachers/en/module3/unit3) — 정보의 신뢰성·관련성·정확성 검토\n- [UNESCO MIL: Strategic Information Exploration](https://www.unesco.org/mil4teachers/en/module3/unit2) — 검색 전략과 정보 요구\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "misinformation",
+      "title": "오정보와 허위조작정보",
+      "markdown": "---\ntitle: \"오정보와 허위조작정보\"\ndomain: \"media_literacy\"\nconcepts: [\"오정보\",\"허위조작정보\",\"의도\"]\nkeywords: [\"오정보와 허위조작정보\",\"오정보\",\"허위조작정보\",\"의도\"]\nsources: [\"UNESCO MIL: Misinformation and Disinformation Ecosystem\"]\n---\n\n# 오정보와 허위조작정보\n\n## 개요\n\n잘못된 내용과 의도적으로 속이려는 전달을 구분한다.\n\n## 핵심 설명\n\n- 오정보는 잘못되거나 오해를 일으키는 정보를 포함한다.\n- 허위조작정보는 의도적 기만을 포함하므로 의도 판단에는 추가 근거가 필요하다.\n\n## 예시와 적용\n\n가상 오타가 있는 안내를 발견하면 먼저 오류를 정정하고 작성자의 의도를 단정하지 않는다.\n\n## 적용 조건과 쟁점\n\n당사자의 악의를 자료 없이 추정하지 않는다.\n\n## 주요 개념\n\n오정보 · 허위조작정보 · 의도\n\n## 함께 읽기\n\n[발행일·사건일·적용 시점](./date-context.md) · [정정과 책임 있는 공유](./correction.md)\n\n## 참고 자료\n\n- [UNESCO MIL: Misinformation and Disinformation Ecosystem](https://www.unesco.org/mil4teachers/en/module4/unit2) — 오정보·허위조작정보·맥락과 의도\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "headline-body",
+      "title": "제목과 본문의 범위",
+      "markdown": "---\ntitle: \"제목과 본문의 범위\"\ndomain: \"media_literacy\"\nconcepts: [\"제목\",\"범위\",\"누락 조건\"]\nkeywords: [\"제목과 본문의 범위\",\"제목\",\"범위\",\"누락 조건\"]\nsources: [\"UNESCO MIL: Reading Media and Information Texts\",\"UNESCO MIL: MIL and Misinformation\"]\n---\n\n# 제목과 본문의 범위\n\n## 개요\n\n제목이 본문에서 확인한 범위를 과장하는지 살핀다.\n\n## 핵심 설명\n\n- 본문의 대상·조건·한계를 함께 읽는다.\n- 가능성이나 관련성을 확정 사실처럼 바꿨는지 비교한다.\n\n## 예시와 적용\n\n가상 일부 응답자의 결과를 모든 사람이 그러하다는 제목으로 바꾸면 범위 차이를 표시한다.\n\n## 적용 조건과 쟁점\n\n요약 자체를 조작으로 단정하지 말고 누락된 조건의 중요성을 확인한다.\n\n## 주요 개념\n\n제목 · 범위 · 누락 조건\n\n## 함께 읽기\n\n[확인할 주장 나누기](./question-claim.md) · [관점·선택·빠진 정보](./framing.md)\n\n## 참고 자료\n\n- [UNESCO MIL: Reading Media and Information Texts](https://www.unesco.org/mil4teachers/en/module7/unit1) — 내용·표현·관점의 해석\n- [UNESCO MIL: MIL and Misinformation](https://www.unesco.org/mil4teachers/en/module4/unit5) — 출처·사실 확인과 오정보 대응\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "image-context",
+      "title": "사진·영상의 맥락 확인",
+      "markdown": "---\ntitle: \"사진·영상의 맥락 확인\"\ndomain: \"media_literacy\"\nconcepts: [\"이미지 맥락\",\"촬영 시점\",\"원게시물\"]\nkeywords: [\"사진·영상의 맥락 확인\",\"이미지 맥락\",\"촬영 시점\",\"원게시물\"]\nsources: [\"UNESCO MIL: MIL and Misinformation\"]\n---\n\n# 사진·영상의 맥락 확인\n\n## 개요\n\n이미지의 장면과 함께 붙은 설명이 일치하는지 확인한다.\n\n## 핵심 설명\n\n- 촬영 시점·장소·원게시물을 비교한다.\n- 잘라낸 장면 앞뒤에 다른 설명이 있는지 확인한다.\n\n## 예시와 적용\n\n가상 과거 행사 사진이 현재 집회로 소개됐다면 원본 캡션과 비교한다.\n\n## 적용 조건과 쟁점\n\n검색에서 원본을 못 찾았다는 이유만으로 합성이라고 판정하지 않는다.\n\n## 주요 개념\n\n이미지 맥락 · 촬영 시점 · 원게시물\n\n## 함께 읽기\n\n[발행일·사건일·적용 시점](./date-context.md) · [AI 생성물과 근거 확인](./ai-content.md)\n\n## 참고 자료\n\n- [UNESCO MIL: MIL and Misinformation](https://www.unesco.org/mil4teachers/en/module4/unit5) — 출처·사실 확인과 오정보 대응\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "graph-claims",
+      "title": "기사 속 수치·그래프 읽기",
+      "markdown": "---\ntitle: \"기사 속 수치·그래프 읽기\"\ndomain: \"media_literacy\"\nconcepts: [\"분모\",\"축 눈금\",\"상대 변화\"]\nkeywords: [\"기사 속 수치·그래프 읽기\",\"분모\",\"축 눈금\",\"상대 변화\"]\nsources: [\"NIST: Graphical Techniques\",\"UNESCO MIL: Evaluation of Information\"]\n---\n\n# 기사 속 수치·그래프 읽기\n\n## 개요\n\n그래프의 시각적 인상과 수치의 의미를 함께 검토한다.\n\n## 핵심 설명\n\n- 축·단위·기간·분모를 확인한다.\n- 절대 변화와 상대 변화, 전체와 일부 표본을 구분한다.\n\n## 예시와 적용\n\n가상 1건에서 2건의 증가를 100% 증가라는 문장과 실제 건수로 함께 읽는다.\n\n## 적용 조건과 쟁점\n\n축이 0에서 시작하지 않는 그래프가 항상 잘못된 것은 아니므로 목적과 표시를 확인한다.\n\n## 주요 개념\n\n분모 · 축 눈금 · 상대 변화\n\n## 함께 읽기\n\n[제목과 본문의 범위](./headline-body.md) · [확인 결과와 미확인 사항](./verification-note.md)\n\n## 참고 자료\n\n- [NIST: Graphical Techniques](https://www.itl.nist.gov/div898/handbook/eda/section3/eda33.htm) — 시각적 탐색과 그래프의 목적. 그래프 점검 예시는 편집자가 작성한 안내다.\n- [UNESCO MIL: Evaluation of Information](https://www.unesco.org/mil4teachers/en/module3/unit3) — 정보의 신뢰성·관련성·정확성 검토\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "advertising",
+      "title": "광고·협찬과 이해관계",
+      "markdown": "---\ntitle: \"광고·협찬과 이해관계\"\ndomain: \"media_literacy\"\nconcepts: [\"광고\",\"협찬\",\"이해관계\"]\nkeywords: [\"광고·협찬과 이해관계\",\"광고\",\"협찬\",\"이해관계\"]\nsources: [\"UNESCO MIL: Advertising and MIL\"]\n---\n\n# 광고·협찬과 이해관계\n\n## 개요\n\n자료의 경제적 목적과 이해관계를 확인한다.\n\n## 핵심 설명\n\n- 광고·협찬·제휴 표시를 살핀다.\n- 효과 주장의 비교 기준과 근거를 확인한다.\n\n## 예시와 적용\n\n가상 추천 글의 구매 링크 수익 여부와 실제 비교 자료를 함께 살핀다.\n\n## 적용 조건과 쟁점\n\n광고라는 이유만으로 모든 내용이 틀렸다고 보거나 후기만으로 효과를 확정하지 않는다.\n\n## 주요 개념\n\n광고 · 협찬 · 이해관계\n\n## 함께 읽기\n\n[저자·기관과 전문성](./author-institution.md) · [사실·의견·해석](./fact-opinion.md)\n\n## 참고 자료\n\n- [UNESCO MIL: Advertising and MIL](https://www.unesco.org/mil4teachers/en/module10) — 광고의 목적, 설득과 이해관계\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "framing",
+      "title": "관점·선택·빠진 정보",
+      "markdown": "---\ntitle: \"관점·선택·빠진 정보\"\ndomain: \"media_literacy\"\nconcepts: [\"관점\",\"정보 선택\",\"평가 기준\"]\nkeywords: [\"관점·선택·빠진 정보\",\"관점\",\"정보 선택\",\"평가 기준\"]\nsources: [\"UNESCO MIL: Reading Media and Information Texts\"]\n---\n\n# 관점·선택·빠진 정보\n\n## 개요\n\n어떤 사실을 선택하고 어떻게 표현했는지 살핀다.\n\n## 핵심 설명\n\n- 서로 다른 관점이 다루는 대상과 질문을 비교한다.\n- 빠진 정보가 결론을 바꿀 수 있는지 확인한다.\n\n## 예시와 적용\n\n가상 비용만 다룬 글과 접근성을 다룬 글은 평가 기준이 다르다고 표시한다.\n\n## 적용 조건과 쟁점\n\n차이가 있다는 이유만으로 같은 무게의 근거라고 가정하지 않는다.\n\n## 주요 개념\n\n관점 · 정보 선택 · 평가 기준\n\n## 함께 읽기\n\n[사실·의견·해석](./fact-opinion.md) · [서로 독립된 자료 비교](./independent-sources.md)\n\n## 참고 자료\n\n- [UNESCO MIL: Reading Media and Information Texts](https://www.unesco.org/mil4teachers/en/module7/unit1) — 내용·표현·관점의 해석\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "ai-content",
+      "title": "AI 생성물과 근거 확인",
+      "markdown": "---\ntitle: \"AI 생성물과 근거 확인\"\ndomain: \"media_literacy\"\nconcepts: [\"AI 생성물\",\"근거 확인\",\"탐지 한계\"]\nkeywords: [\"AI 생성물과 근거 확인\",\"AI 생성물\",\"근거 확인\",\"탐지 한계\"]\nsources: [\"UNESCO MIL: AI, Social Media and MIL\",\"UNESCO MIL: MIL and Misinformation\"]\n---\n\n# AI 생성물과 근거 확인\n\n## 개요\n\n유창한 글이나 사실적인 영상만으로 사실성을 확인할 수 없다.\n\n## 핵심 설명\n\n- AI가 제시한 인용은 실제 자료와 주장 내용이 맞는지 확인한다.\n- 생성물의 출처와 편집 과정을 확인한다.\n\n## 예시와 적용\n\n가상 답변 속 논문 제목을 찾고 원문이 답변의 주장을 뒷받침하는지 대조한다.\n\n## 적용 조건과 쟁점\n\n외형 특징이나 탐지 점수 하나로 생성 여부나 사실성을 확정하지 않는다.\n\n## 주요 개념\n\nAI 생성물 · 근거 확인 · 탐지 한계\n\n## 함께 읽기\n\n[사진·영상의 맥락 확인](./image-context.md) · [확인 결과와 미확인 사항](./verification-note.md)\n\n## 참고 자료\n\n- [UNESCO MIL: AI, Social Media and MIL](https://www.unesco.org/mil4teachers/en/module11) — 알고리즘과 AI의 역할·한계\n- [UNESCO MIL: MIL and Misinformation](https://www.unesco.org/mil4teachers/en/module4/unit5) — 출처·사실 확인과 오정보 대응\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "verification-note",
+      "title": "확인 결과와 미확인 사항",
+      "markdown": "---\ntitle: \"확인 결과와 미확인 사항\"\ndomain: \"media_literacy\"\nconcepts: [\"확인 기록\",\"불확실성\",\"검토 범위\"]\nkeywords: [\"확인 결과와 미확인 사항\",\"확인 기록\",\"불확실성\",\"검토 범위\"]\nsources: [\"UNESCO MIL: Evaluation of Information\",\"UNESCO MIL: MIL and Misinformation\"]\n---\n\n# 확인 결과와 미확인 사항\n\n## 개요\n\n확인한 사실과 남은 불확실성을 나눠 기록한다.\n\n## 핵심 설명\n\n- 원자료 링크와 확인 날짜를 남긴다.\n- 자료 부족·조건 차이·명확한 오류를 구분한다.\n\n## 예시와 적용\n\n가상 사건 날짜는 공식 기록으로 확인했지만 원인 설명은 미확인으로 적는다.\n\n## 적용 조건과 쟁점\n\n확인한 한 항목을 글 전체의 진실성 인증으로 확대하지 않는다.\n\n## 주요 개념\n\n확인 기록 · 불확실성 · 검토 범위\n\n## 함께 읽기\n\n[확인할 주장 나누기](./question-claim.md) · [정정과 책임 있는 공유](./correction.md)\n\n## 참고 자료\n\n- [UNESCO MIL: Evaluation of Information](https://www.unesco.org/mil4teachers/en/module3/unit3) — 정보의 신뢰성·관련성·정확성 검토\n- [UNESCO MIL: MIL and Misinformation](https://www.unesco.org/mil4teachers/en/module4/unit5) — 출처·사실 확인과 오정보 대응\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "correction",
+      "title": "정정과 책임 있는 공유",
+      "markdown": "---\ntitle: \"정정과 책임 있는 공유\"\ndomain: \"media_literacy\"\nconcepts: [\"정정\",\"공유\",\"변경 기록\"]\nkeywords: [\"정정과 책임 있는 공유\",\"정정\",\"공유\",\"변경 기록\"]\nsources: [\"UNESCO MIL: MIL and Misinformation\"]\n---\n\n# 정정과 책임 있는 공유\n\n## 개요\n\n오류를 발견하면 근거와 바뀐 내용을 분명히 남긴다.\n\n## 핵심 설명\n\n- 검증되지 않은 내용을 재공유하기 전에 멈춰 확인한다.\n- 정정은 원래 주장과 수정 내용을 알 수 있게 기록한다.\n\n## 예시와 적용\n\n가상 날짜 오류를 고치면서 원게시물·정정일과 수정 이유를 적는다.\n\n## 적용 조건과 쟁점\n\n오류를 지적하는 과정에서 타인의 개인정보나 유해한 내용을 불필요하게 확대하지 않는다.\n\n## 주요 개념\n\n정정 · 공유 · 변경 기록\n\n## 함께 읽기\n\n[오정보와 허위조작정보](./misinformation.md) · [확인 결과와 미확인 사항](./verification-note.md)\n\n## 참고 자료\n\n- [UNESCO MIL: MIL and Misinformation](https://www.unesco.org/mil4teachers/en/module4/unit5) — 출처·사실 확인과 오정보 대응\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    }
+  ]
+}

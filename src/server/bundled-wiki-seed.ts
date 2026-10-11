@@ -8,6 +8,7 @@ import { AUTOMATIC_KNOWLEDGE_OWNER, ensureAutomaticOntology, syncCollectionKnowl
 import { invalidateSearchCache } from './search.js';
 import { validateDocumentPack } from './document-packs.js';
 import { beginBundledEntry, completeBundledEntry, beginBundledPack, completeBundledPack } from './bundled-seed-state.js';
+import { referencePacks } from '../shared/reference-packs.js';
 
 /** Publish reviewed, checked-in reference material with the same ingest and automatic graph path as uploads. */
 export async function seedBundledWiki(input: {
@@ -39,17 +40,24 @@ export async function seedBundledWiki(input: {
     .run(categoryId, tenantId, input.collectionName, categoryKey, input.description, AUTOMATIC_KNOWLEDGE_OWNER, timestamp, timestamp);
   const documentIds = new Map(source.documents.map((doc) => [doc.key, stableId('doc', `${tenantId}:${input.key}:${doc.key}`)]));
   const wikiIds = new Map(source.documents.map((doc) => [doc.key, stableId('page', `${tenantId}:${input.key}:${doc.key}`)]));
-  for (const entry of source.documents) {
-    const markdown = entry.markdown!.replace(/\]\(\.\/([a-z0-9-]+)\.md\)/gu, (link, key: string) => {
-      const target = documentIds.get(key);
-      if (!target) throw new Error(`Unknown internal Wiki reference: ${key}`);
-      return `](pkp://document/${target})`;
+  const linkedPacks = new Map([[input.key, new Set(source.documents.map(doc => doc.key))]]);
+  const rewriteLinks = (markdown: string, kind: 'document' | 'wiki') => markdown.replace(
+    /\]\((?:\.\/|\.\.\/([a-z0-9-]+)\/)([a-z0-9-]+)\.md\)/gu, (_link, crossPack: string | undefined, key: string) => {
+      const packKey = crossPack || input.key;
+      if (!linkedPacks.has(packKey)) {
+        if (!referencePacks.some(pack => pack.key === packKey)) throw new Error(`Unknown internal Wiki pack: ${packKey}`);
+        const pack = validateDocumentPack(JSON.parse(fs.readFileSync(path.resolve(config.rootDir, 'packs', packKey, 'document-pack.json'), 'utf8')));
+        linkedPacks.set(packKey, new Set(pack.documents.map(doc => doc.key)));
+      }
+      if (!linkedPacks.get(packKey)!.has(key)) throw new Error(`Unknown internal Wiki reference: ${packKey}/${key}`);
+      return `](pkp://${kind}/${stableId(kind === 'wiki' ? 'page' : 'doc', `${tenantId}:${packKey}:${key}`)})`;
     });
+  for (const entry of source.documents) {
+    const markdown = rewriteLinks(entry.markdown!, 'document');
     const bundledEntry = { tenantId, packKey: input.key, key: entry.key, documentId: documentIds.get(entry.key)!,
       pageId: wikiIds.get(entry.key)!, title: entry.title, markdown,
       wiki:{title:entry.title,summary:markdown.match(/## 개요\s*\n\n([^\n]+)/u)?.[1]||entry.title,markdown:''} };
-    const wikiMarkdown = entry.markdown!.replace(/\]\(\.\/([a-z0-9-]+)\.md\)/gu,
-      (_link, key: string) => `](pkp://wiki/${wikiIds.get(key)})`);
+    const wikiMarkdown = rewriteLinks(entry.markdown!, 'wiki');
     const sections: string[] = [];
     for (let offset = 0; offset < wikiMarkdown.length; offset += 19_000) sections.push(wikiMarkdown.slice(offset, offset + 19_000));
     bundledEntry.wiki.markdown=sections.join('\n\n');

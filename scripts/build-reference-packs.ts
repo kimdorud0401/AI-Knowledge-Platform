@@ -5,7 +5,8 @@ import { referenceCollectionId, referenceOntologyState, referencePacks } from '.
 
 interface Source { title: string; url: string; section: string }
 interface Entry { key: string; title: string; summary: string; arguments: string[]; example: string;
-  caution: string; concepts: string[]; related: string[]; sources: string[] }
+  caution: string; concepts: string[]; related: string[]; sources: string[];
+  readingPath?: Array<{ pack: string; key: string; note: string }> }
 interface Catalog { researchedAt?: string; sourceNote?: string; sources: Record<string, Source>; entries: Entry[] }
 const root = process.cwd();
 const selected = process.argv[2];
@@ -26,6 +27,14 @@ for (const pack of referencePacks.filter(pack => !selected || pack.key === selec
     }
     assert.ok(entry.arguments.length >= 2 && entry.concepts.length && entry.sources.length && entry.related.length);
     for (const key of entry.related) assert.ok(entries.has(key) && key !== entry.key, `${entry.key}: broken related link ${key}`);
+    const readingPath = (entry.readingPath || []).map(step => {
+      assert.ok(referencePacks.some(item => item.key === step.pack), 'Unknown reading pack');
+      assert.match(step.key, /^[a-z0-9-]+$/); assert.ok(step.note.trim());
+      const target: Catalog = JSON.parse(fs.readFileSync(path.join(root, 'docs/wiki', step.pack, 'catalog.json'), 'utf8'));
+      const page = target.entries.find(item => item.key === step.key);
+      assert.ok(page, `${entry.key}: unknown reading target ${step.pack}/${step.key}`);
+      return `[${page.title}](../${step.pack}/${step.key}.md) — ${step.note}`;
+    });
     const sources = entry.sources.map(key => {
       const source = catalog.sources[key]; assert.ok(source, `${entry.key}: unknown source ${key}`);
       assert.ok(source.title && source.section); assert.equal(new URL(source.url).protocol, 'https:');
@@ -34,8 +43,10 @@ for (const pack of referencePacks.filter(pack => !selected || pack.key === selec
     const metadata = { title: entry.title, domain: pack.key.replaceAll('-', '_'), concepts: entry.concepts,
       keywords: [...new Set([entry.title, ...entry.concepts])], sources: sources.map(source => source.title) };
     const markdown = `---\n${Object.entries(metadata).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n')}\n---\n\n# ${entry.title}\n\n## 개요\n\n${entry.summary}\n\n## 핵심 설명\n\n${entry.arguments.map(argument => `- ${argument}`).join('\n')}\n\n## 예시와 적용\n\n${entry.example}\n\n## 적용 조건과 쟁점\n\n${entry.caution}\n\n## 주요 개념\n\n${entry.concepts.join(' · ')}\n\n## 함께 읽기\n\n${entry.related.map(key => `[${entries.get(key)!.title}](./${key}.md)`).join(' · ')}\n\n## 참고 자료\n\n${sources.map(source => `- [${source.title}](${source.url}) — ${source.section}`).join('\n')}\n\n조사일: ${researchedAt}. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n`;
-    fs.writeFileSync(path.join(wikiDir, `${entry.key}.md`), markdown, 'utf8');
-    return { key: entry.key, title: entry.title, markdown };
+    const content = readingPath.length ? markdown.replace('## 함께 읽기',
+      `## 추천 읽기 순서\n\n편집자가 제안한 순서다. 필수 선수 관계나 인과 관계를 뜻하지 않는다. 자료의 조사일과 현재 적용 조건은 각 문서의 참고 자료에서 확인한다.\n\n${readingPath.map((step, index) => `${index + 1}. ${step}`).join('\n')}\n\n## 함께 읽기`) : markdown;
+    fs.writeFileSync(path.join(wikiDir, `${entry.key}.md`), content, 'utf8');
+    return { key: entry.key, title: entry.title, markdown: content };
   });
   fs.mkdirSync(packDir, { recursive: true });
   const manifest = { format: 'document-pack@1', name: `${pack.name} Wiki (${pack.count}편)`, mode: 'import',

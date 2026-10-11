@@ -1,0 +1,438 @@
+{
+  "researchedAt": "2026-10-11",
+  "sourceNote": "대한민국 공식 행동요령을 중심으로 2026-10-11에 확인한 기초 안내다. 실시간 경보·현장 판단·구조 훈련·진료를 대신하지 않는다. 화재·한파 개별 페이지 열람 실패 후 소방청·행정안전부 안내를 사용했고 한파 이전 포털은 일반 대비 원칙만 참고했다. 낙뢰·실내 연소 위험은 NOAA NWS·CDC의 일반 원칙을 보완 자료로 사용했다. 원문 영상·포스터·표·양식은 복제하지 않았다. 공식 지침과 시설·개인별 조건을 실제 사용 시 다시 확인한다.",
+  "sources": {
+    "earthquake": {
+      "title": "행정안전부 국민안전24: 지진",
+      "url": "https://www.safekorea.go.kr/safekorea-kor/acts/nacts/action-guide.do?menuSn=4&category=earthQuake&actsHeaderTitle=%EC%A7%80%EC%A7%84",
+      "section": "진동 중 몸 보호, 흔들림 이후 이동과 공식 안내"
+    },
+    "rain": {
+      "title": "행정안전부 국민안전24: 호우",
+      "url": "https://www.safekorea.go.kr/safekorea-kor/acts/nacts/action-guide.do?menuSn=4&category=heavyRain&actsHeaderTitle=%ED%98%B8%EC%9A%B0",
+      "section": "사전 대비, 위험 지역 접근 금지, 발생 후 점검"
+    },
+    "typhoon": {
+      "title": "행정안전부 국민안전24: 태풍",
+      "url": "https://www.safekorea.go.kr/safekorea-kor/acts/nacts/action-guide.do?menuSn=4&category=typhoon&actsHeaderTitle=%ED%83%9C%ED%92%8D",
+      "section": "대피 계획과 통신·비상용품, 강풍·침수 대비"
+    },
+    "landslide": {
+      "title": "행정안전부 국민안전24: 산사태",
+      "url": "https://www.safekorea.go.kr/safekorea-kor/acts/nacts/action-guide.do?menuSn=4&category=landSlide&actsHeaderTitle=%EC%82%B0%EC%82%AC%ED%83%9C",
+      "section": "사전 대비, 대피 경로, 징후와 위험 지역"
+    },
+    "heat": {
+      "title": "행정안전부 국민안전24: 폭염",
+      "url": "https://www.safekorea.go.kr/safekorea-kor/acts/nacts/action-guide.do?menuSn=4&category=heatWave&actsHeaderTitle=%ED%8F%AD%EC%97%BC",
+      "section": "야외 활동 조정, 냉방·물 공급, 취약계층 확인"
+    },
+    "cold": {
+      "title": "행정안전부: 한파 국민행동요령 카드뉴스",
+      "url": "https://www.mois.go.kr/frt/bbs/type002/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000530&nttId=117065",
+      "section": "공식 한파 대비 안내. 현재 국민안전24 한파 개별 페이지 열람 실패 후 사용."
+    },
+    "lightning": {
+      "title": "NOAA NWS: Lightning Outdoors",
+      "url": "https://www.weather.gov/safety/lightning-outdoors",
+      "section": "야외 낙뢰 위험과 안전한 건물·폐쇄형 차량. 미국 기관의 일반 원칙이며 국내 경보·신고 체계를 대신하지 않는다."
+    },
+    "power": {
+      "title": "행정안전부 국민안전24: 정전 및 전력부족",
+      "url": "https://www.safekorea.go.kr/safekorea-kor/acts/nacts/action-guide.do?menuSn=4&category=powerOutagesandShortages&actsHeaderTitle=%EC%A0%95%EC%A0%84%20%EB%B0%8F%20%EC%A0%84%EB%A0%A5%EB%B6%80%EC%A1%B1",
+      "section": "불시 정전 대비와 시설·가정의 대응"
+    },
+    "emergency": {
+      "title": "행정안전부 국민안전24: 비상사태",
+      "url": "https://www.safekorea.go.kr/safekorea-kor/acts/nacts/action-guide.do?menuSn=4&category=stateOfEmergency&actsHeaderTitle=%EB%B9%84%EC%83%81%EC%82%AC%ED%83%9C",
+      "section": "비상용품·연락카드와 대피시설 정보. 일반 재난의 대피 장소로 민방위 시설을 일괄 적용하지 않는다."
+    },
+    "forest": {
+      "title": "행정안전부 국민안전24: 산불",
+      "url": "https://www.safekorea.go.kr/safekorea-kor/acts/nacts/action-guide.do?menuSn=4&category=forestFires&actsHeaderTitle=%EC%82%B0%EB%B6%88",
+      "section": "가족 연락망·대피 경로와 비상용품"
+    },
+    "fire": {
+      "title": "소방청: 아파트 화재 피난 수칙 강조",
+      "url": "https://www.nfa.go.kr/nfa/news/pressrelease/press/?cntId=2950&mode=view",
+      "section": "2026년 상황별 피난 행동요령: 화재 지점·연기 유입·피난 가능 여부와 가족 대피 계획"
+    },
+    "portal": {
+      "title": "행정안전부: 국민안전24",
+      "url": "https://www.safekorea.go.kr/safekorea-kor/main/main.do",
+      "section": "재난문자·국민행동요령·안전지도 제공. 현재 재난 현황을 이 문서에 저장하지 않는다."
+    },
+    "psychology": {
+      "title": "행정안전부: 재난심리회복지원",
+      "url": "https://safekorea.go.kr/safekorea-kor/dspo/dpsy/prsy/psychologicalRecoverySupportYard.do?menuSn=80",
+      "section": "지원 목적과 재난경험자, 전문 상담 안내"
+    },
+    "cold-detail": {
+      "title": "행정안전부: 한파 행동요령 이전 포털",
+      "url": "https://old.safekorea.go.kr/idsiSFK/neo/main_m/nat/coldWave.html",
+      "section": "야외 활동·방한·취약계층·설비 대비 개요. 이전 포털 자료이며 최신 경보·수치 기준의 근거로 쓰지 않는다."
+    },
+    "co": {
+      "title": "CDC: Carbon Monoxide Poisoning Basics",
+      "url": "https://www.cdc.gov/carbon-monoxide/about/index.html",
+      "section": "실내 발전기·연소 장치 사용의 일산화탄소 위험. 미국 기관의 일반 원칙만 참고."
+    }
+  },
+  "entries": [
+    {
+      "key": "official-alert",
+      "title": "재난문자와 공식 안내",
+      "summary": "재난 정보는 발령 지역·시각·대상·행동 지시를 함께 읽는다.",
+      "arguments": [
+        "거주지뿐 아니라 현재 위치에 해당하는 안내인지 확인한다.",
+        "추가 안내와 통제 해제 여부를 공식 채널에서 확인한다."
+      ],
+      "example": "가상 하천 접근 금지 문자를 받으면 지역과 해당 구간을 확인하고 접근하지 않는다.",
+      "caution": "이 문서는 실시간 경보가 아니다. 실제 위험 상황에서는 재난문자·현장 통제·119 안내를 따른다.",
+      "concepts": [
+        "재난문자",
+        "발령 지역",
+        "공식 안내"
+      ],
+      "sources": [
+        "portal",
+        "typhoon"
+      ],
+      "related": [
+        "family-plan",
+        "evacuation-place"
+      ]
+    },
+    {
+      "key": "family-plan",
+      "title": "가족 연락망과 대피 계획",
+      "summary": "평소 연락 방법과 상황별 이동 계획을 정한다.",
+      "arguments": [
+        "가족의 주요 활동 장소와 지원이 필요한 사람을 고려한다.",
+        "재난별 대피 장소와 경로를 확인한다."
+      ],
+      "example": "가상 가족은 학교·직장에서 흩어졌을 때 연락할 사람과 만날 장소를 미리 정한다.",
+      "caution": "계획보다 현재의 대피 지시와 현장 위험 조건이 우선한다. 연락을 위해 위험 지역으로 이동하지 않는다.",
+      "concepts": [
+        "비상연락망",
+        "대피 계획",
+        "지원 필요"
+      ],
+      "sources": [
+        "forest",
+        "typhoon"
+      ],
+      "related": [
+        "emergency-kit",
+        "evacuation-place"
+      ]
+    },
+    {
+      "key": "emergency-kit",
+      "title": "비상용품 준비와 점검",
+      "summary": "비상용품은 가족의 필요와 재난 상황을 고려해 준비하고 점검한다.",
+      "arguments": [
+        "식수·조리 없이 먹을 식품·손전등·충전 수단 등을 확인한다.",
+        "평소 복용 약과 필요한 정보를 준비하고 유효기간을 점검한다."
+      ],
+      "example": "가상 가방에 손전등을 넣은 뒤 작동 여부와 약품 유효기간을 주기적으로 확인한다.",
+      "caution": "약의 선택·용량은 의료진 안내를 따른다. 대피가 급하면 물품을 찾느라 지체하지 않는다.",
+      "concepts": [
+        "비상용품",
+        "유효기간",
+        "가족 필요"
+      ],
+      "sources": [
+        "landslide",
+        "emergency"
+      ],
+      "related": [
+        "family-plan",
+        "power-outage"
+      ]
+    },
+    {
+      "key": "evacuation-place",
+      "title": "대피 장소의 종류와 경로",
+      "summary": "재난 종류에 맞는 대피 장소와 안전한 경로를 확인한다.",
+      "arguments": [
+        "지진 옥외대피장소와 민방위 대피시설은 목적이 다르다.",
+        "현장 지시로 지정된 장소와 개방 상태를 확인한다."
+      ],
+      "example": "가상 지진 준비에서는 옥외 장소를 찾고 침수 대비에서는 지하 공간을 피하는 경로를 확인한다.",
+      "caution": "가까운 시설이라는 이유만으로 모든 재난에 안전한 장소라고 판단하지 않는다.",
+      "concepts": [
+        "대피 장소",
+        "재난 종류",
+        "이동 경로"
+      ],
+      "sources": [
+        "portal",
+        "earthquake",
+        "emergency"
+      ],
+      "related": [
+        "family-plan",
+        "official-alert"
+      ]
+    },
+    {
+      "key": "earthquake",
+      "title": "지진 때 진동 중·이후 구분",
+      "summary": "지진 행동은 흔들리는 동안의 몸 보호와 이후 이동을 구분한다.",
+      "arguments": [
+        "실내에서 흔들릴 때 탁자 아래 등에서 몸을 보호한다.",
+        "흔들림이 멈춘 뒤 주변 위험을 살피며 계단과 넓은 옥외 장소 등 공식 안내에 따른다."
+      ],
+      "example": "가상 가족 훈련에서 실내 보호 위치와 이동 경로를 따로 확인한다.",
+      "caution": "엘리베이터를 이용하지 않는다. 여진·낙하물·건물 상태와 현장 안내에 따라 행동한다.",
+      "concepts": [
+        "지진",
+        "진동",
+        "여진"
+      ],
+      "sources": [
+        "earthquake"
+      ],
+      "related": [
+        "evacuation-place",
+        "recovery-check"
+      ]
+    },
+    {
+      "key": "apartment-fire",
+      "title": "아파트 화재의 상황별 피난",
+      "summary": "화재 위치·불길·연기 유입과 피난 가능 여부에 맞게 행동한다.",
+      "arguments": [
+        "자기 집 화재에서 안전하게 대피 가능하면 문을 닫고 계단을 이용한다.",
+        "다른 세대 화재로 자기 집에 연기가 들어오지 않는 경우 무리하게 연기 찬 계단으로 나가지 않고 상황과 방송 안내를 확인한다."
+      ],
+      "example": "가상 가족은 평소 피난 공간과 시설을 확인하고 서로 다른 화재 상황의 안내를 읽는다.",
+      "caution": "피난이 어려우면 지정 피난 공간 등에서 119에 위치와 상황을 알리고 안내를 따른다. 엘리베이터나 창문으로 뛰어내리는 행동을 하지 않는다.",
+      "concepts": [
+        "화재 위치",
+        "연기 유입",
+        "피난 가능"
+      ],
+      "sources": [
+        "fire"
+      ],
+      "related": [
+        "family-plan",
+        "official-alert"
+      ]
+    },
+    {
+      "key": "heavy-rain",
+      "title": "호우와 침수 위험 지역",
+      "summary": "호우 시 하천·계곡·저지대·지하 공간의 위험을 확인하고 통제를 따른다.",
+      "arguments": [
+        "침수된 도로와 지하차도에 사람이나 차량으로 진입하지 않는다.",
+        "대피가 필요한 곳에서는 안내에 따라 안전한 곳으로 이동한다."
+      ],
+      "example": "가상 통근자는 평소 이용하던 지하차도가 침수되면 진입하지 않고 안전한 다른 경로를 확인한다.",
+      "caution": "물 깊이나 흐름을 겉보기로 판단해 건너지 않는다. 고립됐으면 119에 도움을 요청한다.",
+      "concepts": [
+        "호우",
+        "침수",
+        "통제 구간"
+      ],
+      "sources": [
+        "rain"
+      ],
+      "related": [
+        "typhoon",
+        "recovery-check"
+      ]
+    },
+    {
+      "key": "typhoon",
+      "title": "태풍 전 준비와 발생 중 행동",
+      "summary": "태풍의 진로·도달 시간과 지역 위험을 확인해 미리 준비한다.",
+      "arguments": [
+        "안전한 사전 단계에 창문·주변 시설과 비상용품을 점검한다.",
+        "태풍 중에는 하천·해안·급류·붕괴 위험 지역에 접근하지 않는다."
+      ],
+      "example": "가상 주민은 예보 단계에 준비하고 강풍이 시작된 뒤에는 물건을 가지러 위험한 외부로 나가지 않는다.",
+      "caution": "설비·차량 보호를 위해 위험한 곳에 들어가지 않는다. 대피 지시와 실제 위험 조건을 우선한다.",
+      "concepts": [
+        "태풍",
+        "사전 대비",
+        "위험 지역"
+      ],
+      "sources": [
+        "typhoon"
+      ],
+      "related": [
+        "heavy-rain",
+        "family-plan"
+      ]
+    },
+    {
+      "key": "landslide",
+      "title": "산사태 경보와 위험 징후",
+      "summary": "산사태 위험 지역과 대피 장소를 평소 확인한다.",
+      "arguments": [
+        "공식 경보와 지자체 안내에 따라 신속히 대피한다.",
+        "비탈면의 이상 징후가 있으면 위험 지역에 접근하지 않는다."
+      ],
+      "example": "가상 주민은 비탈면 가까이에서 이상한 움직임을 보고 현장 확인을 위해 접근하지 않고 알린다.",
+      "caution": "징후 목록에 없다는 이유만으로 안전하다고 판단하지 않는다. 위험이 뚜렷하면 경보를 기다리며 머물지 않는다.",
+      "concepts": [
+        "산사태",
+        "위험 징후",
+        "대피 안내"
+      ],
+      "sources": [
+        "landslide",
+        "typhoon"
+      ],
+      "related": [
+        "official-alert",
+        "heavy-rain"
+      ]
+    },
+    {
+      "key": "heatwave",
+      "title": "폭염과 취약한 사람 확인",
+      "summary": "폭염 예보에 맞춰 야외 활동과 냉방·식수 준비를 조정한다.",
+      "arguments": [
+        "더운 시간대의 무리한 활동을 줄이고 시원한 장소를 이용한다.",
+        "어린이·고령자 등 주변의 도움이 필요한 사람을 확인한다."
+      ],
+      "example": "가상 가족은 고령자의 냉방 작동과 연락 가능 여부를 미리 확인한다.",
+      "caution": "의식 저하 등 심각한 증상이 있으면 119에 도움을 요청한다. 수분 제한이 필요한 질환은 의료진 안내를 따른다.",
+      "concepts": [
+        "폭염",
+        "온열질환",
+        "취약계층"
+      ],
+      "sources": [
+        "heat"
+      ],
+      "related": [
+        "family-plan",
+        "power-outage"
+      ]
+    },
+    {
+      "key": "coldwave",
+      "title": "한파와 야외 활동·시설 점검",
+      "summary": "한파에는 외출 계획과 방한·생활 시설을 점검한다.",
+      "arguments": [
+        "취약한 사람의 안부와 필요한 지원을 확인한다.",
+        "수도·난방 등 생활 설비의 이상은 안전한 방법으로 점검한다."
+      ],
+      "example": "가상 주민은 한파 예보에 장시간 야외 일정을 줄이고 주변 고령자의 안부를 확인한다.",
+      "caution": "한랭질환 의심 시 의료 도움을 요청한다. 불이나 위험한 가열 도구로 동결 설비를 임의 수리하지 않는다.",
+      "concepts": [
+        "한파",
+        "방한",
+        "생활 시설"
+      ],
+      "sources": [
+        "cold",
+        "cold-detail"
+      ],
+      "related": [
+        "family-plan",
+        "emergency-kit"
+      ]
+    },
+    {
+      "key": "lightning",
+      "title": "낙뢰 예보와 안전한 대피",
+      "summary": "낙뢰가 예상되면 야외 활동 계획을 조정하고 안전한 실내 장소를 확인한다.",
+      "arguments": [
+        "높은 곳·외딴 나무·노출된 야외 장소를 피한다.",
+        "위험이 커지기 전에 안전한 건물 등으로 이동한다."
+      ],
+      "example": "가상 야외 행사는 낙뢰 예보를 확인하고 참가자들이 들어갈 건물과 이동 경로를 준비한다.",
+      "caution": "나무 아래나 작은 개방형 쉼터를 안전한 대피소라고 가정하지 않는다. 부상자는 119 안내를 따른다.",
+      "concepts": [
+        "낙뢰",
+        "야외 노출",
+        "실내 대피"
+      ],
+      "sources": [
+        "lightning"
+      ],
+      "related": [
+        "official-alert",
+        "family-plan"
+      ]
+    },
+    {
+      "key": "power-outage",
+      "title": "정전 대비와 전기 안전",
+      "summary": "정전에 대비해 조명·연락 수단과 필요한 지원을 준비한다.",
+      "arguments": [
+        "손전등과 보조 전원을 점검한다.",
+        "승강기나 전기 설비 이상은 관리자와 관계 기관에 알린다."
+      ],
+      "example": "가상 가족은 휴대전화 충전과 손전등 작동을 확인하고 의료기기의 전원 계획을 담당 기관과 상의한다.",
+      "caution": "젖거나 파손된 전기 설비를 만지지 않는다. 휴대용 발전기·야외용 버너·숯불을 실내에서 사용하지 않는다.",
+      "concepts": [
+        "정전",
+        "비상 전원",
+        "전기 안전"
+      ],
+      "sources": [
+        "power",
+        "typhoon",
+        "co"
+      ],
+      "related": [
+        "emergency-kit",
+        "recovery-check"
+      ]
+    },
+    {
+      "key": "recovery-check",
+      "title": "재난 이후 복귀와 2차 피해",
+      "summary": "재난이 지나가도 건물·도로·전기·식수의 위험이 남을 수 있다.",
+      "arguments": [
+        "통제 해제와 건물 안전 여부를 확인한 뒤 복귀한다.",
+        "침수된 전기·가스 설비는 전문가 점검 후 사용한다."
+      ],
+      "example": "가상 주민은 물이 빠진 집에 바로 전원을 넣지 않고 안전 점검을 요청한다.",
+      "caution": "침수 식재료를 사용하거나 파손 도로·비탈면에 접근하지 않는다. 복구를 위해 안전을 희생하지 않는다.",
+      "concepts": [
+        "복귀",
+        "2차 피해",
+        "안전 점검"
+      ],
+      "sources": [
+        "rain",
+        "typhoon"
+      ],
+      "related": [
+        "official-alert",
+        "psychological-support"
+      ]
+    },
+    {
+      "key": "psychological-support",
+      "title": "재난 이후 심리 회복 지원",
+      "summary": "재난 경험자와 가족·목격자·구호 참여자도 심리 지원이 필요할 수 있다.",
+      "arguments": [
+        "지역 재난심리회복지원의 안내를 확인한다.",
+        "불편과 어려움이 계속되면 전문 상담이나 의료 도움을 찾는다."
+      ],
+      "example": "가상 목격자가 일상 복귀에 어려움을 겪으면 지역 지원기관의 상담 방법을 확인한다.",
+      "caution": "이 문서는 진단 도구가 아니다. 즉각적인 안전 문제가 있으면 긴급 도움을 요청한다.",
+      "concepts": [
+        "재난경험자",
+        "심리 회복",
+        "전문 상담"
+      ],
+      "sources": [
+        "psychology"
+      ],
+      "related": [
+        "family-plan",
+        "recovery-check"
+      ]
+    }
+  ]
+}

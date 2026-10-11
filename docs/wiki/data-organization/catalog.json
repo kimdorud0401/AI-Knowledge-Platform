@@ -1,0 +1,524 @@
+{
+  "researchedAt": "2026-10-11",
+  "sourceNote": "Data Carpentry의 표 정리 원칙을 참고해 새 설명과 가상 사례를 썼다. 원문 예제 데이터·문항·화면·코드는 재배포하지 않는다. CSV는 RFC 4180과 도구별 차이를 구분한다.",
+  "sources": {
+    "layout": {
+      "title": "Data Carpentry: Formatting data tables",
+      "url": "https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/01-format-data.html",
+      "section": "변수·관측의 배치, 원자료와 정리 기록"
+    },
+    "mistakes": {
+      "title": "Data Carpentry: Formatting problems",
+      "url": "https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/02-common-mistakes.html",
+      "section": "결측값, 단위, 필드 이름, 메타데이터, 셀 서식"
+    },
+    "dates": {
+      "title": "Data Carpentry: Dates as data",
+      "url": "https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/03-dates-as-data.html",
+      "section": "날짜 표현과 자동 변환, 내보내기"
+    },
+    "quality": {
+      "title": "Data Carpentry: Quality control",
+      "url": "https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/04-quality-control.html",
+      "section": "입력 검증과 정렬을 통한 오류 점검"
+    },
+    "export": {
+      "title": "Data Carpentry: Exporting data",
+      "url": "https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/05-exporting-data.html",
+      "section": "CSV 내보내기와 다른 프로그램에서의 재사용"
+    },
+    "csv": {
+      "title": "IETF RFC 4180: CSV",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180",
+      "section": "2: 레코드, 따옴표, 쉼표, 줄바꿈. 정보 제공 RFC이며 모든 CSV의 단일 구현을 보장하지 않는다."
+    },
+    "tidy": {
+      "title": "Hadley Wickham: Tidy Data",
+      "url": "https://www.jstatsoft.org/article/view/v059i10",
+      "section": "변수·관측·관측 단위별 표 구성"
+    },
+    "provenance": {
+      "title": "W3C PROV-O",
+      "url": "https://www.w3.org/TR/prov-o/",
+      "section": "개체·활동·행위자와 파생 자료의 계보"
+    },
+    "time": {
+      "title": "IETF RFC 3339: Timestamps",
+      "url": "https://www.rfc-editor.org/rfc/rfc3339",
+      "section": "5: 날짜와 UTC 오프셋을 포함한 시각 표기"
+    }
+  },
+  "entries": [
+    {
+      "key": "observation-row",
+      "title": "한 행에 한 관측",
+      "summary": "표의 한 행이 무엇을 나타내는지 먼저 정한다.",
+      "arguments": [
+        "사람, 거래, 날짜별 측정처럼 관측 단위를 명시한다.",
+        "같은 사람의 다른 날짜 측정은 별도 관측일 수 있다."
+      ],
+      "example": "가상 온도 기록에서 한 행을 센서 한 대의 한 시각 측정으로 정한다.",
+      "caution": "관측 단위가 다른 합계와 상세 행을 섞으면 중복 계산하기 쉽다.",
+      "concepts": [
+        "관측 단위",
+        "행",
+        "상세 기록"
+      ],
+      "sources": [
+        "layout",
+        "tidy"
+      ],
+      "related": [
+        "variable-column",
+        "duplicate-records"
+      ]
+    },
+    {
+      "key": "variable-column",
+      "title": "한 열에 한 변수",
+      "summary": "열마다 저장할 의미와 자료형을 정한다.",
+      "arguments": [
+        "값과 설명을 같은 셀에 섞지 않는다.",
+        "주소를 어떻게 나눌지는 검색·분석 목적에 맞춘다."
+      ],
+      "example": "가상 물품 목록의 무게 값과 무게 단위를 별도 열에 둔다.",
+      "caution": "무조건 많이 나누기보다 나중에 필요한 구분을 명시한다.",
+      "concepts": [
+        "변수",
+        "열",
+        "자료형"
+      ],
+      "sources": [
+        "layout",
+        "tidy"
+      ],
+      "related": [
+        "observation-row",
+        "value-unit"
+      ]
+    },
+    {
+      "key": "one-table",
+      "title": "표의 경계와 머리글",
+      "summary": "기계가 읽을 표는 머리글과 데이터 영역의 경계를 분명히 한다.",
+      "arguments": [
+        "서로 다른 표를 좌우로 붙이지 않는다.",
+        "제목·설명·소계는 분석 데이터 영역 밖에 둔다."
+      ],
+      "example": "가상 지점별 기록을 같은 열 구조로 모으고 지점 열을 추가한다.",
+      "caution": "배치가 비슷하다고 서로 다른 관측 단위를 합치면 안 된다.",
+      "concepts": [
+        "표 경계",
+        "머리글",
+        "관측 단위"
+      ],
+      "sources": [
+        "layout",
+        "mistakes"
+      ],
+      "related": [
+        "variable-column",
+        "combined-tables"
+      ]
+    },
+    {
+      "key": "data-dictionary",
+      "title": "데이터 사전",
+      "summary": "열 이름, 뜻, 단위, 허용값과 결측 표기를 설명하는 안내를 함께 보관한다.",
+      "arguments": [
+        "짧은 열 이름만으로 의미를 추측하게 하지 않는다.",
+        "수집 조건과 계산식도 기록한다."
+      ],
+      "example": "가상 qty 열은 주문 수량이며 취소 거래 포함 여부를 별도 문서에 적는다.",
+      "caution": "사전과 실제 표의 버전이 어긋나지 않게 관리한다.",
+      "concepts": [
+        "데이터 사전",
+        "허용값",
+        "메타데이터"
+      ],
+      "sources": [
+        "mistakes"
+      ],
+      "related": [
+        "column-names",
+        "change-log"
+      ]
+    },
+    {
+      "key": "column-names",
+      "title": "열 이름과 의미 통일",
+      "summary": "열 이름은 구별 가능하고 지속적으로 사용할 수 있어야 한다.",
+      "arguments": [
+        "동일한 뜻의 약어를 여러 방식으로 쓰지 않는다.",
+        "단위 변경은 이름 또는 사전에 반영한다."
+      ],
+      "example": "가상 자료의 temp와 temperature를 같은 섭씨 측정인지 확인한 뒤 통일한다.",
+      "caution": "이름이 같아도 측정 방법이나 대상이 다르면 같은 변수로 보지 않는다.",
+      "concepts": [
+        "열 이름",
+        "약어",
+        "의미 통일"
+      ],
+      "sources": [
+        "mistakes"
+      ],
+      "related": [
+        "data-dictionary",
+        "combined-tables"
+      ]
+    },
+    {
+      "key": "missing-zero",
+      "title": "결측값과 0",
+      "summary": "측정하지 않은 값과 실제 0을 구분한다.",
+      "arguments": [
+        "결측 표기는 분석 도구에 맞게 일관되게 정한다.",
+        "누락 이유가 필요하면 별도 열로 남긴다."
+      ],
+      "example": "가상 판매표에서 판매 0건과 미집계 날짜를 다르게 표시한다.",
+      "caution": "빈칸·공백·NA의 처리 방식은 도구마다 달라 내보낸 뒤 확인한다.",
+      "concepts": [
+        "결측값",
+        "영값",
+        "누락 이유"
+      ],
+      "sources": [
+        "mistakes"
+      ],
+      "related": [
+        "missing-codes",
+        "input-validation"
+      ]
+    },
+    {
+      "key": "missing-codes",
+      "title": "결측 코드와 계산 제외",
+      "summary": "특수 숫자로 결측을 기록했다면 계산 전 명시적으로 해석한다.",
+      "arguments": [
+        "-999 같은 값이 평균에 섞이지 않도록 정리한다.",
+        "원래 코드와 정리 규칙을 보존한다."
+      ],
+      "example": "가상 센서 오류 코드 -999는 수치가 아닌 결측으로 해석하고 사유를 적는다.",
+      "caution": "결측을 모두 0으로 바꾸면 분석 결과가 달라진다.",
+      "concepts": [
+        "결측 코드",
+        "변환 규칙",
+        "원자료"
+      ],
+      "sources": [
+        "mistakes"
+      ],
+      "related": [
+        "missing-zero",
+        "raw-data"
+      ]
+    },
+    {
+      "key": "value-unit",
+      "title": "수치와 단위 분리",
+      "summary": "숫자는 단위와 함께 해석해야 한다.",
+      "arguments": [
+        "같은 열은 가능하면 한 단위를 사용한다.",
+        "여러 단위가 필요한 자료는 단위 열과 변환 이력을 둔다."
+      ],
+      "example": "가상 길이 20 cm와 0.2 m를 합치기 전에 기준 단위를 정한다.",
+      "caution": "변환 후 반올림이나 측정 정밀도가 사라지지 않게 한다.",
+      "concepts": [
+        "수치",
+        "단위",
+        "변환 이력"
+      ],
+      "sources": [
+        "mistakes"
+      ],
+      "related": [
+        "variable-column",
+        "input-validation"
+      ]
+    },
+    {
+      "key": "identifier-text",
+      "title": "식별자는 텍스트로 보존",
+      "summary": "앞자리 0이 있는 코드와 계산용 숫자를 구분한다.",
+      "arguments": [
+        "코드는 수량이 아니라 대상을 가리키는 표기다.",
+        "날짜 자동 변환이나 숫자 변환을 확인한다."
+      ],
+      "example": "가상 물품 코드 0012를 가져온 뒤 12로 바뀌지 않았는지 대조한다.",
+      "caution": "이미 잃은 앞자리 0은 원자료 없이 임의 복원하지 않는다.",
+      "concepts": [
+        "식별자",
+        "텍스트",
+        "자동 변환"
+      ],
+      "sources": [
+        "dates",
+        "mistakes"
+      ],
+      "related": [
+        "date-fields",
+        "round-trip"
+      ]
+    },
+    {
+      "key": "date-fields",
+      "title": "날짜의 저장과 표시",
+      "summary": "날짜가 보이는 형식과 내부 저장값을 구분한다.",
+      "arguments": [
+        "연·월·일을 모호하지 않게 기록한다.",
+        "도구의 날짜 체계와 자동 입력된 연도를 확인한다."
+      ],
+      "example": "가상 수집일 03/04를 연도와 지역 규칙을 확인한 뒤 정리한다.",
+      "caution": "불명확한 날짜를 추측해 확정하지 말고 원표기와 확인 상태를 남긴다.",
+      "concepts": [
+        "날짜 형식",
+        "저장값",
+        "정밀도"
+      ],
+      "sources": [
+        "dates"
+      ],
+      "related": [
+        "timestamp-fields",
+        "identifier-text"
+      ]
+    },
+    {
+      "key": "timestamp-fields",
+      "title": "시각과 시간대 기록",
+      "summary": "시각 자료에는 기준 시간대와 측정 시점을 기록한다.",
+      "arguments": [
+        "시각 표시를 바꿔도 동일한 순간인지 확인한다.",
+        "수집 시각과 파일 작성 시각을 구분한다."
+      ],
+      "example": "가상 서울 기록과 UTC 기록을 동일한 기준 시각으로 비교한다.",
+      "caution": "날짜만 있는 자료에 임의의 시각을 덧붙이지 않는다.",
+      "concepts": [
+        "시각",
+        "시간대",
+        "수집 시점"
+      ],
+      "sources": [
+        "dates",
+        "time"
+      ],
+      "related": [
+        "date-fields",
+        "change-log"
+      ]
+    },
+    {
+      "key": "category-values",
+      "title": "범주값과 허용 목록",
+      "summary": "같은 분류를 여러 표기로 입력하지 않도록 목록을 정한다.",
+      "arguments": [
+        "대소문자·공백·철자 차이를 확인한다.",
+        "알 수 없음과 해당 없음은 의미를 구별한다."
+      ],
+      "example": "가상 상태 완료와 complete를 정의에 따라 같은 코드로 정리한다.",
+      "caution": "다른 의미의 범주를 편의를 위해 합치지 않는다.",
+      "concepts": [
+        "범주",
+        "허용 목록",
+        "표기"
+      ],
+      "sources": [
+        "quality",
+        "mistakes"
+      ],
+      "related": [
+        "input-validation",
+        "data-dictionary"
+      ]
+    },
+    {
+      "key": "input-validation",
+      "title": "입력 검증과 범위",
+      "summary": "열의 의미에 맞는 자료형과 범위로 입력 오류를 줄인다.",
+      "arguments": [
+        "수량에는 정수 여부와 허용 범위를 정할 수 있다.",
+        "목록 선택으로 범주 오타를 줄인다."
+      ],
+      "example": "가상 주문 수량에 음수 입력을 막되 반품은 별도 거래 구분으로 기록한다.",
+      "caution": "입력 규칙 통과는 값의 사실성이나 완전성을 보장하지 않는다.",
+      "concepts": [
+        "입력 검증",
+        "범위",
+        "자료형"
+      ],
+      "sources": [
+        "quality"
+      ],
+      "related": [
+        "category-values",
+        "raw-data"
+      ]
+    },
+    {
+      "key": "sort-filter",
+      "title": "정렬·필터와 행 보존",
+      "summary": "정렬할 때 관측 한 행의 열들이 함께 이동해야 한다.",
+      "arguments": [
+        "일부 열만 정렬하면 대상과 값이 어긋날 수 있다.",
+        "필터는 보이는 행을 바꾸며 원자료 삭제와 다르다."
+      ],
+      "example": "가상 측정표 전체를 선택해 값순으로 정렬하고 ID와 원값을 대조한다.",
+      "caution": "필터 상태에서 복사·삭제하는 동작은 도구에 따라 확인한다.",
+      "concepts": [
+        "정렬",
+        "필터",
+        "행 보존"
+      ],
+      "sources": [
+        "quality"
+      ],
+      "related": [
+        "observation-row",
+        "raw-data"
+      ]
+    },
+    {
+      "key": "duplicate-records",
+      "title": "중복 기록 확인",
+      "summary": "같은 값이 두 번 나온 이유를 식별자와 수집 조건으로 확인한다.",
+      "arguments": [
+        "동일 대상의 재측정은 정상적인 별도 기록일 수 있다.",
+        "중복 제거 기준과 제외 목록을 남긴다."
+      ],
+      "example": "가상 주문 ID가 두 번 나온 경우 수정 이력인지 중복 전송인지 확인한다.",
+      "caution": "값이 같다는 이유만으로 행을 삭제하지 않는다.",
+      "concepts": [
+        "중복",
+        "식별자",
+        "재측정"
+      ],
+      "sources": [
+        "tidy",
+        "quality"
+      ],
+      "related": [
+        "observation-row",
+        "change-log"
+      ]
+    },
+    {
+      "key": "combined-tables",
+      "title": "여러 표 합치기",
+      "summary": "같은 열의 의미와 자료형을 맞춘 뒤 여러 표를 합친다.",
+      "arguments": [
+        "날짜별 파일은 날짜·지점 열을 유지해 출처를 구별한다.",
+        "열 이름과 단위 차이를 먼저 대조한다."
+      ],
+      "example": "가상 1월·2월 기록을 동일한 구조로 모으되 원파일 이름을 남긴다.",
+      "caution": "요약 표와 상세 표를 같은 수준으로 결합하지 않는다.",
+      "concepts": [
+        "표 결합",
+        "열 대응",
+        "출처"
+      ],
+      "sources": [
+        "tidy",
+        "mistakes"
+      ],
+      "related": [
+        "one-table",
+        "column-names"
+      ]
+    },
+    {
+      "key": "raw-data",
+      "title": "원자료와 작업 사본",
+      "summary": "정리와 분석은 원자료를 보존한 사본에서 수행한다.",
+      "arguments": [
+        "입력 당시 자료를 다시 비교할 수 있게 남긴다.",
+        "수정은 이유와 규칙을 기록한다."
+      ],
+      "example": "가상 오타 정리는 원본 파일을 두고 cleaned 파일에서 진행한다.",
+      "caution": "파일 이름만 다르게 해도 실제 저장 위치가 같아 덮어쓸 수 있으니 확인한다.",
+      "concepts": [
+        "원자료",
+        "작업 사본",
+        "재현성"
+      ],
+      "sources": [
+        "layout"
+      ],
+      "related": [
+        "change-log",
+        "input-validation"
+      ]
+    },
+    {
+      "key": "change-log",
+      "title": "정리 작업의 이력",
+      "summary": "무엇을 왜 바꿨는지 기록하면 결과를 다시 검토할 수 있다.",
+      "arguments": [
+        "제외·단위 변환·범주 통일의 순서를 남긴다.",
+        "사람의 판단과 자동 변환을 구별한다."
+      ],
+      "example": "가상 값 999를 제외한 이유와 대상 ID, 정리 날짜를 기록한다.",
+      "caution": "기록에 개인정보나 접근 자격 증명을 넣지 않는다.",
+      "concepts": [
+        "정리 이력",
+        "파생 자료",
+        "작업 순서"
+      ],
+      "sources": [
+        "layout",
+        "provenance"
+      ],
+      "related": [
+        "raw-data",
+        "data-dictionary"
+      ]
+    },
+    {
+      "key": "csv-export",
+      "title": "CSV 내보내기",
+      "summary": "CSV는 표의 값을 텍스트로 교환하는 형식이다.",
+      "arguments": [
+        "쉼표나 줄바꿈을 포함한 값은 적절한 인용 규칙이 필요하다.",
+        "수식·서식·여러 시트가 그대로 보존되는 형식은 아니다."
+      ],
+      "example": "가상 주소에 쉼표가 있는 CSV를 표준 파서로 다시 열어 열 수를 확인한다.",
+      "caution": "구분자·인코딩·날짜·결측 해석은 가져오기 설정과 함께 확인한다.",
+      "concepts": [
+        "CSV",
+        "구분자",
+        "인용 규칙"
+      ],
+      "sources": [
+        "export",
+        "csv"
+      ],
+      "related": [
+        "round-trip",
+        "identifier-text"
+      ]
+    },
+    {
+      "key": "round-trip",
+      "title": "내보낸 자료 다시 확인",
+      "summary": "저장 성공과 의미 보존은 별도로 확인한다.",
+      "arguments": [
+        "내보낸 파일을 다시 읽어 행·열·핵심 값을 대조한다.",
+        "코드·날짜·결측·한글을 우선 확인한다."
+      ],
+      "example": "가상 120행 자료를 CSV로 저장한 뒤 120행인지와 첫자리 0을 확인한다.",
+      "caution": "일부 값이 맞아도 전체 의미가 보존됐다는 보증은 아니므로 검토 기준을 남긴다.",
+      "concepts": [
+        "재읽기",
+        "값 대조",
+        "품질 확인"
+      ],
+      "sources": [
+        "export",
+        "quality"
+      ],
+      "related": [
+        "csv-export",
+        "input-validation"
+      ]
+    }
+  ]
+}

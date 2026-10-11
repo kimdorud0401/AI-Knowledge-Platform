@@ -1,0 +1,41 @@
+{
+  "status": "installed",
+  "installedAt": "2026-10-11T02:33:39.007Z",
+  "tenant": "acme",
+  "addedDocuments": 85,
+  "addedWikiPages": 85,
+  "preserved": true,
+  "repeatSync": "passed",
+  "integrity": "ok",
+  "missingTenantObjects": 0,
+  "packs": [
+    {
+      "key": "data-organization",
+      "documents": 20,
+      "pages": 20
+    },
+    {
+      "key": "basic-mathematics",
+      "documents": 25,
+      "pages": 25
+    },
+    {
+      "key": "connected-reading",
+      "documents": 10,
+      "pages": 10
+    },
+    {
+      "key": "media-literacy",
+      "documents": 15,
+      "pages": 15
+    },
+    {
+      "key": "disaster-safety",
+      "documents": 15,
+      "pages": 15
+    }
+  ],
+  "backupId": "2026-10-11T02-32-04-023Z-5b0b3597",
+  "backupVerified": false,
+  "backupNote": "Existing test-tenant missing source objects; acme objects and SQLite integrity passed. No unrelated records repaired."
+}

@@ -15,6 +15,11 @@ export const referencePacks = [
   { key: 'health-literacy', name: '건강정보 읽는 법', count: 20, topic: 'HealthLiteracyTopic', concept: 'HealthLiteracyConcept' },
   { key: 'everyday-law', name: '생활 계약·제도', count: 25, topic: 'EverydayLawTopic', concept: 'EverydayLawConcept' },
   { key: 'natural-science', name: '물리·화학·생명 기초', count: 30, topic: 'NaturalScienceTopic', concept: 'NaturalScienceConcept' },
+  { key: 'data-organization', name: '표·데이터 정리', count: 20, topic: 'DataOrganizationTopic', concept: 'DataOrganizationConcept' },
+  { key: 'basic-mathematics', name: '기초 수학', count: 25, topic: 'BasicMathematicsTopic', concept: 'BasicMathematicsConcept' },
+  { key: 'connected-reading', name: '분야별 읽기·용어 연결', count: 10, topic: 'ConnectedReadingTopic', concept: 'ConnectedReadingConcept' },
+  { key: 'media-literacy', name: '미디어·정보 판별', count: 15, topic: 'MediaLiteracyTopic', concept: 'MediaLiteracyConcept' },
+  { key: 'disaster-safety', name: '재난·생활 안전', count: 15, topic: 'DisasterSafetyTopic', concept: 'DisasterSafetyConcept' },
 ] as const;
 
 export function referenceCollectionId(key: string): string { return `col_${key.replaceAll('-', '_')}`; }

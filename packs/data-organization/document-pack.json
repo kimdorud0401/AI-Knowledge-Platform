@@ -1,0 +1,110 @@
+{
+  "format": "document-pack@1",
+  "name": "표·데이터 정리 Wiki (20편)",
+  "mode": "import",
+  "collection_id": "col_data_organization",
+  "category_id": "cat_data_organization",
+  "security_label": "public",
+  "documents": [
+    {
+      "key": "observation-row",
+      "title": "한 행에 한 관측",
+      "markdown": "---\ntitle: \"한 행에 한 관측\"\ndomain: \"data_organization\"\nconcepts: [\"관측 단위\",\"행\",\"상세 기록\"]\nkeywords: [\"한 행에 한 관측\",\"관측 단위\",\"행\",\"상세 기록\"]\nsources: [\"Data Carpentry: Formatting data tables\",\"Hadley Wickham: Tidy Data\"]\n---\n\n# 한 행에 한 관측\n\n## 개요\n\n표의 한 행이 무엇을 나타내는지 먼저 정한다.\n\n## 핵심 설명\n\n- 사람, 거래, 날짜별 측정처럼 관측 단위를 명시한다.\n- 같은 사람의 다른 날짜 측정은 별도 관측일 수 있다.\n\n## 예시와 적용\n\n가상 온도 기록에서 한 행을 센서 한 대의 한 시각 측정으로 정한다.\n\n## 적용 조건과 쟁점\n\n관측 단위가 다른 합계와 상세 행을 섞으면 중복 계산하기 쉽다.\n\n## 주요 개념\n\n관측 단위 · 행 · 상세 기록\n\n## 함께 읽기\n\n[한 열에 한 변수](./variable-column.md) · [중복 기록 확인](./duplicate-records.md)\n\n## 참고 자료\n\n- [Data Carpentry: Formatting data tables](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/01-format-data.html) — 변수·관측의 배치, 원자료와 정리 기록\n- [Hadley Wickham: Tidy Data](https://www.jstatsoft.org/article/view/v059i10) — 변수·관측·관측 단위별 표 구성\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "variable-column",
+      "title": "한 열에 한 변수",
+      "markdown": "---\ntitle: \"한 열에 한 변수\"\ndomain: \"data_organization\"\nconcepts: [\"변수\",\"열\",\"자료형\"]\nkeywords: [\"한 열에 한 변수\",\"변수\",\"열\",\"자료형\"]\nsources: [\"Data Carpentry: Formatting data tables\",\"Hadley Wickham: Tidy Data\"]\n---\n\n# 한 열에 한 변수\n\n## 개요\n\n열마다 저장할 의미와 자료형을 정한다.\n\n## 핵심 설명\n\n- 값과 설명을 같은 셀에 섞지 않는다.\n- 주소를 어떻게 나눌지는 검색·분석 목적에 맞춘다.\n\n## 예시와 적용\n\n가상 물품 목록의 무게 값과 무게 단위를 별도 열에 둔다.\n\n## 적용 조건과 쟁점\n\n무조건 많이 나누기보다 나중에 필요한 구분을 명시한다.\n\n## 주요 개념\n\n변수 · 열 · 자료형\n\n## 함께 읽기\n\n[한 행에 한 관측](./observation-row.md) · [수치와 단위 분리](./value-unit.md)\n\n## 참고 자료\n\n- [Data Carpentry: Formatting data tables](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/01-format-data.html) — 변수·관측의 배치, 원자료와 정리 기록\n- [Hadley Wickham: Tidy Data](https://www.jstatsoft.org/article/view/v059i10) — 변수·관측·관측 단위별 표 구성\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "one-table",
+      "title": "표의 경계와 머리글",
+      "markdown": "---\ntitle: \"표의 경계와 머리글\"\ndomain: \"data_organization\"\nconcepts: [\"표 경계\",\"머리글\",\"관측 단위\"]\nkeywords: [\"표의 경계와 머리글\",\"표 경계\",\"머리글\",\"관측 단위\"]\nsources: [\"Data Carpentry: Formatting data tables\",\"Data Carpentry: Formatting problems\"]\n---\n\n# 표의 경계와 머리글\n\n## 개요\n\n기계가 읽을 표는 머리글과 데이터 영역의 경계를 분명히 한다.\n\n## 핵심 설명\n\n- 서로 다른 표를 좌우로 붙이지 않는다.\n- 제목·설명·소계는 분석 데이터 영역 밖에 둔다.\n\n## 예시와 적용\n\n가상 지점별 기록을 같은 열 구조로 모으고 지점 열을 추가한다.\n\n## 적용 조건과 쟁점\n\n배치가 비슷하다고 서로 다른 관측 단위를 합치면 안 된다.\n\n## 주요 개념\n\n표 경계 · 머리글 · 관측 단위\n\n## 함께 읽기\n\n[한 열에 한 변수](./variable-column.md) · [여러 표 합치기](./combined-tables.md)\n\n## 참고 자료\n\n- [Data Carpentry: Formatting data tables](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/01-format-data.html) — 변수·관측의 배치, 원자료와 정리 기록\n- [Data Carpentry: Formatting problems](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/02-common-mistakes.html) — 결측값, 단위, 필드 이름, 메타데이터, 셀 서식\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "data-dictionary",
+      "title": "데이터 사전",
+      "markdown": "---\ntitle: \"데이터 사전\"\ndomain: \"data_organization\"\nconcepts: [\"데이터 사전\",\"허용값\",\"메타데이터\"]\nkeywords: [\"데이터 사전\",\"허용값\",\"메타데이터\"]\nsources: [\"Data Carpentry: Formatting problems\"]\n---\n\n# 데이터 사전\n\n## 개요\n\n열 이름, 뜻, 단위, 허용값과 결측 표기를 설명하는 안내를 함께 보관한다.\n\n## 핵심 설명\n\n- 짧은 열 이름만으로 의미를 추측하게 하지 않는다.\n- 수집 조건과 계산식도 기록한다.\n\n## 예시와 적용\n\n가상 qty 열은 주문 수량이며 취소 거래 포함 여부를 별도 문서에 적는다.\n\n## 적용 조건과 쟁점\n\n사전과 실제 표의 버전이 어긋나지 않게 관리한다.\n\n## 주요 개념\n\n데이터 사전 · 허용값 · 메타데이터\n\n## 함께 읽기\n\n[열 이름과 의미 통일](./column-names.md) · [정리 작업의 이력](./change-log.md)\n\n## 참고 자료\n\n- [Data Carpentry: Formatting problems](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/02-common-mistakes.html) — 결측값, 단위, 필드 이름, 메타데이터, 셀 서식\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "column-names",
+      "title": "열 이름과 의미 통일",
+      "markdown": "---\ntitle: \"열 이름과 의미 통일\"\ndomain: \"data_organization\"\nconcepts: [\"열 이름\",\"약어\",\"의미 통일\"]\nkeywords: [\"열 이름과 의미 통일\",\"열 이름\",\"약어\",\"의미 통일\"]\nsources: [\"Data Carpentry: Formatting problems\"]\n---\n\n# 열 이름과 의미 통일\n\n## 개요\n\n열 이름은 구별 가능하고 지속적으로 사용할 수 있어야 한다.\n\n## 핵심 설명\n\n- 동일한 뜻의 약어를 여러 방식으로 쓰지 않는다.\n- 단위 변경은 이름 또는 사전에 반영한다.\n\n## 예시와 적용\n\n가상 자료의 temp와 temperature를 같은 섭씨 측정인지 확인한 뒤 통일한다.\n\n## 적용 조건과 쟁점\n\n이름이 같아도 측정 방법이나 대상이 다르면 같은 변수로 보지 않는다.\n\n## 주요 개념\n\n열 이름 · 약어 · 의미 통일\n\n## 함께 읽기\n\n[데이터 사전](./data-dictionary.md) · [여러 표 합치기](./combined-tables.md)\n\n## 참고 자료\n\n- [Data Carpentry: Formatting problems](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/02-common-mistakes.html) — 결측값, 단위, 필드 이름, 메타데이터, 셀 서식\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "missing-zero",
+      "title": "결측값과 0",
+      "markdown": "---\ntitle: \"결측값과 0\"\ndomain: \"data_organization\"\nconcepts: [\"결측값\",\"영값\",\"누락 이유\"]\nkeywords: [\"결측값과 0\",\"결측값\",\"영값\",\"누락 이유\"]\nsources: [\"Data Carpentry: Formatting problems\"]\n---\n\n# 결측값과 0\n\n## 개요\n\n측정하지 않은 값과 실제 0을 구분한다.\n\n## 핵심 설명\n\n- 결측 표기는 분석 도구에 맞게 일관되게 정한다.\n- 누락 이유가 필요하면 별도 열로 남긴다.\n\n## 예시와 적용\n\n가상 판매표에서 판매 0건과 미집계 날짜를 다르게 표시한다.\n\n## 적용 조건과 쟁점\n\n빈칸·공백·NA의 처리 방식은 도구마다 달라 내보낸 뒤 확인한다.\n\n## 주요 개념\n\n결측값 · 영값 · 누락 이유\n\n## 함께 읽기\n\n[결측 코드와 계산 제외](./missing-codes.md) · [입력 검증과 범위](./input-validation.md)\n\n## 참고 자료\n\n- [Data Carpentry: Formatting problems](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/02-common-mistakes.html) — 결측값, 단위, 필드 이름, 메타데이터, 셀 서식\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "missing-codes",
+      "title": "결측 코드와 계산 제외",
+      "markdown": "---\ntitle: \"결측 코드와 계산 제외\"\ndomain: \"data_organization\"\nconcepts: [\"결측 코드\",\"변환 규칙\",\"원자료\"]\nkeywords: [\"결측 코드와 계산 제외\",\"결측 코드\",\"변환 규칙\",\"원자료\"]\nsources: [\"Data Carpentry: Formatting problems\"]\n---\n\n# 결측 코드와 계산 제외\n\n## 개요\n\n특수 숫자로 결측을 기록했다면 계산 전 명시적으로 해석한다.\n\n## 핵심 설명\n\n- -999 같은 값이 평균에 섞이지 않도록 정리한다.\n- 원래 코드와 정리 규칙을 보존한다.\n\n## 예시와 적용\n\n가상 센서 오류 코드 -999는 수치가 아닌 결측으로 해석하고 사유를 적는다.\n\n## 적용 조건과 쟁점\n\n결측을 모두 0으로 바꾸면 분석 결과가 달라진다.\n\n## 주요 개념\n\n결측 코드 · 변환 규칙 · 원자료\n\n## 함께 읽기\n\n[결측값과 0](./missing-zero.md) · [원자료와 작업 사본](./raw-data.md)\n\n## 참고 자료\n\n- [Data Carpentry: Formatting problems](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/02-common-mistakes.html) — 결측값, 단위, 필드 이름, 메타데이터, 셀 서식\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "value-unit",
+      "title": "수치와 단위 분리",
+      "markdown": "---\ntitle: \"수치와 단위 분리\"\ndomain: \"data_organization\"\nconcepts: [\"수치\",\"단위\",\"변환 이력\"]\nkeywords: [\"수치와 단위 분리\",\"수치\",\"단위\",\"변환 이력\"]\nsources: [\"Data Carpentry: Formatting problems\"]\n---\n\n# 수치와 단위 분리\n\n## 개요\n\n숫자는 단위와 함께 해석해야 한다.\n\n## 핵심 설명\n\n- 같은 열은 가능하면 한 단위를 사용한다.\n- 여러 단위가 필요한 자료는 단위 열과 변환 이력을 둔다.\n\n## 예시와 적용\n\n가상 길이 20 cm와 0.2 m를 합치기 전에 기준 단위를 정한다.\n\n## 적용 조건과 쟁점\n\n변환 후 반올림이나 측정 정밀도가 사라지지 않게 한다.\n\n## 주요 개념\n\n수치 · 단위 · 변환 이력\n\n## 함께 읽기\n\n[한 열에 한 변수](./variable-column.md) · [입력 검증과 범위](./input-validation.md)\n\n## 참고 자료\n\n- [Data Carpentry: Formatting problems](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/02-common-mistakes.html) — 결측값, 단위, 필드 이름, 메타데이터, 셀 서식\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "identifier-text",
+      "title": "식별자는 텍스트로 보존",
+      "markdown": "---\ntitle: \"식별자는 텍스트로 보존\"\ndomain: \"data_organization\"\nconcepts: [\"식별자\",\"텍스트\",\"자동 변환\"]\nkeywords: [\"식별자는 텍스트로 보존\",\"식별자\",\"텍스트\",\"자동 변환\"]\nsources: [\"Data Carpentry: Dates as data\",\"Data Carpentry: Formatting problems\"]\n---\n\n# 식별자는 텍스트로 보존\n\n## 개요\n\n앞자리 0이 있는 코드와 계산용 숫자를 구분한다.\n\n## 핵심 설명\n\n- 코드는 수량이 아니라 대상을 가리키는 표기다.\n- 날짜 자동 변환이나 숫자 변환을 확인한다.\n\n## 예시와 적용\n\n가상 물품 코드 0012를 가져온 뒤 12로 바뀌지 않았는지 대조한다.\n\n## 적용 조건과 쟁점\n\n이미 잃은 앞자리 0은 원자료 없이 임의 복원하지 않는다.\n\n## 주요 개념\n\n식별자 · 텍스트 · 자동 변환\n\n## 함께 읽기\n\n[날짜의 저장과 표시](./date-fields.md) · [내보낸 자료 다시 확인](./round-trip.md)\n\n## 참고 자료\n\n- [Data Carpentry: Dates as data](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/03-dates-as-data.html) — 날짜 표현과 자동 변환, 내보내기\n- [Data Carpentry: Formatting problems](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/02-common-mistakes.html) — 결측값, 단위, 필드 이름, 메타데이터, 셀 서식\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "date-fields",
+      "title": "날짜의 저장과 표시",
+      "markdown": "---\ntitle: \"날짜의 저장과 표시\"\ndomain: \"data_organization\"\nconcepts: [\"날짜 형식\",\"저장값\",\"정밀도\"]\nkeywords: [\"날짜의 저장과 표시\",\"날짜 형식\",\"저장값\",\"정밀도\"]\nsources: [\"Data Carpentry: Dates as data\"]\n---\n\n# 날짜의 저장과 표시\n\n## 개요\n\n날짜가 보이는 형식과 내부 저장값을 구분한다.\n\n## 핵심 설명\n\n- 연·월·일을 모호하지 않게 기록한다.\n- 도구의 날짜 체계와 자동 입력된 연도를 확인한다.\n\n## 예시와 적용\n\n가상 수집일 03/04를 연도와 지역 규칙을 확인한 뒤 정리한다.\n\n## 적용 조건과 쟁점\n\n불명확한 날짜를 추측해 확정하지 말고 원표기와 확인 상태를 남긴다.\n\n## 주요 개념\n\n날짜 형식 · 저장값 · 정밀도\n\n## 함께 읽기\n\n[시각과 시간대 기록](./timestamp-fields.md) · [식별자는 텍스트로 보존](./identifier-text.md)\n\n## 참고 자료\n\n- [Data Carpentry: Dates as data](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/03-dates-as-data.html) — 날짜 표현과 자동 변환, 내보내기\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "timestamp-fields",
+      "title": "시각과 시간대 기록",
+      "markdown": "---\ntitle: \"시각과 시간대 기록\"\ndomain: \"data_organization\"\nconcepts: [\"시각\",\"시간대\",\"수집 시점\"]\nkeywords: [\"시각과 시간대 기록\",\"시각\",\"시간대\",\"수집 시점\"]\nsources: [\"Data Carpentry: Dates as data\",\"IETF RFC 3339: Timestamps\"]\n---\n\n# 시각과 시간대 기록\n\n## 개요\n\n시각 자료에는 기준 시간대와 측정 시점을 기록한다.\n\n## 핵심 설명\n\n- 시각 표시를 바꿔도 동일한 순간인지 확인한다.\n- 수집 시각과 파일 작성 시각을 구분한다.\n\n## 예시와 적용\n\n가상 서울 기록과 UTC 기록을 동일한 기준 시각으로 비교한다.\n\n## 적용 조건과 쟁점\n\n날짜만 있는 자료에 임의의 시각을 덧붙이지 않는다.\n\n## 주요 개념\n\n시각 · 시간대 · 수집 시점\n\n## 함께 읽기\n\n[날짜의 저장과 표시](./date-fields.md) · [정리 작업의 이력](./change-log.md)\n\n## 참고 자료\n\n- [Data Carpentry: Dates as data](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/03-dates-as-data.html) — 날짜 표현과 자동 변환, 내보내기\n- [IETF RFC 3339: Timestamps](https://www.rfc-editor.org/rfc/rfc3339) — 5: 날짜와 UTC 오프셋을 포함한 시각 표기\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "category-values",
+      "title": "범주값과 허용 목록",
+      "markdown": "---\ntitle: \"범주값과 허용 목록\"\ndomain: \"data_organization\"\nconcepts: [\"범주\",\"허용 목록\",\"표기\"]\nkeywords: [\"범주값과 허용 목록\",\"범주\",\"허용 목록\",\"표기\"]\nsources: [\"Data Carpentry: Quality control\",\"Data Carpentry: Formatting problems\"]\n---\n\n# 범주값과 허용 목록\n\n## 개요\n\n같은 분류를 여러 표기로 입력하지 않도록 목록을 정한다.\n\n## 핵심 설명\n\n- 대소문자·공백·철자 차이를 확인한다.\n- 알 수 없음과 해당 없음은 의미를 구별한다.\n\n## 예시와 적용\n\n가상 상태 완료와 complete를 정의에 따라 같은 코드로 정리한다.\n\n## 적용 조건과 쟁점\n\n다른 의미의 범주를 편의를 위해 합치지 않는다.\n\n## 주요 개념\n\n범주 · 허용 목록 · 표기\n\n## 함께 읽기\n\n[입력 검증과 범위](./input-validation.md) · [데이터 사전](./data-dictionary.md)\n\n## 참고 자료\n\n- [Data Carpentry: Quality control](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/04-quality-control.html) — 입력 검증과 정렬을 통한 오류 점검\n- [Data Carpentry: Formatting problems](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/02-common-mistakes.html) — 결측값, 단위, 필드 이름, 메타데이터, 셀 서식\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "input-validation",
+      "title": "입력 검증과 범위",
+      "markdown": "---\ntitle: \"입력 검증과 범위\"\ndomain: \"data_organization\"\nconcepts: [\"입력 검증\",\"범위\",\"자료형\"]\nkeywords: [\"입력 검증과 범위\",\"입력 검증\",\"범위\",\"자료형\"]\nsources: [\"Data Carpentry: Quality control\"]\n---\n\n# 입력 검증과 범위\n\n## 개요\n\n열의 의미에 맞는 자료형과 범위로 입력 오류를 줄인다.\n\n## 핵심 설명\n\n- 수량에는 정수 여부와 허용 범위를 정할 수 있다.\n- 목록 선택으로 범주 오타를 줄인다.\n\n## 예시와 적용\n\n가상 주문 수량에 음수 입력을 막되 반품은 별도 거래 구분으로 기록한다.\n\n## 적용 조건과 쟁점\n\n입력 규칙 통과는 값의 사실성이나 완전성을 보장하지 않는다.\n\n## 주요 개념\n\n입력 검증 · 범위 · 자료형\n\n## 함께 읽기\n\n[범주값과 허용 목록](./category-values.md) · [원자료와 작업 사본](./raw-data.md)\n\n## 참고 자료\n\n- [Data Carpentry: Quality control](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/04-quality-control.html) — 입력 검증과 정렬을 통한 오류 점검\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "sort-filter",
+      "title": "정렬·필터와 행 보존",
+      "markdown": "---\ntitle: \"정렬·필터와 행 보존\"\ndomain: \"data_organization\"\nconcepts: [\"정렬\",\"필터\",\"행 보존\"]\nkeywords: [\"정렬·필터와 행 보존\",\"정렬\",\"필터\",\"행 보존\"]\nsources: [\"Data Carpentry: Quality control\"]\n---\n\n# 정렬·필터와 행 보존\n\n## 개요\n\n정렬할 때 관측 한 행의 열들이 함께 이동해야 한다.\n\n## 핵심 설명\n\n- 일부 열만 정렬하면 대상과 값이 어긋날 수 있다.\n- 필터는 보이는 행을 바꾸며 원자료 삭제와 다르다.\n\n## 예시와 적용\n\n가상 측정표 전체를 선택해 값순으로 정렬하고 ID와 원값을 대조한다.\n\n## 적용 조건과 쟁점\n\n필터 상태에서 복사·삭제하는 동작은 도구에 따라 확인한다.\n\n## 주요 개념\n\n정렬 · 필터 · 행 보존\n\n## 함께 읽기\n\n[한 행에 한 관측](./observation-row.md) · [원자료와 작업 사본](./raw-data.md)\n\n## 참고 자료\n\n- [Data Carpentry: Quality control](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/04-quality-control.html) — 입력 검증과 정렬을 통한 오류 점검\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "duplicate-records",
+      "title": "중복 기록 확인",
+      "markdown": "---\ntitle: \"중복 기록 확인\"\ndomain: \"data_organization\"\nconcepts: [\"중복\",\"식별자\",\"재측정\"]\nkeywords: [\"중복 기록 확인\",\"중복\",\"식별자\",\"재측정\"]\nsources: [\"Hadley Wickham: Tidy Data\",\"Data Carpentry: Quality control\"]\n---\n\n# 중복 기록 확인\n\n## 개요\n\n같은 값이 두 번 나온 이유를 식별자와 수집 조건으로 확인한다.\n\n## 핵심 설명\n\n- 동일 대상의 재측정은 정상적인 별도 기록일 수 있다.\n- 중복 제거 기준과 제외 목록을 남긴다.\n\n## 예시와 적용\n\n가상 주문 ID가 두 번 나온 경우 수정 이력인지 중복 전송인지 확인한다.\n\n## 적용 조건과 쟁점\n\n값이 같다는 이유만으로 행을 삭제하지 않는다.\n\n## 주요 개념\n\n중복 · 식별자 · 재측정\n\n## 함께 읽기\n\n[한 행에 한 관측](./observation-row.md) · [정리 작업의 이력](./change-log.md)\n\n## 참고 자료\n\n- [Hadley Wickham: Tidy Data](https://www.jstatsoft.org/article/view/v059i10) — 변수·관측·관측 단위별 표 구성\n- [Data Carpentry: Quality control](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/04-quality-control.html) — 입력 검증과 정렬을 통한 오류 점검\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "combined-tables",
+      "title": "여러 표 합치기",
+      "markdown": "---\ntitle: \"여러 표 합치기\"\ndomain: \"data_organization\"\nconcepts: [\"표 결합\",\"열 대응\",\"출처\"]\nkeywords: [\"여러 표 합치기\",\"표 결합\",\"열 대응\",\"출처\"]\nsources: [\"Hadley Wickham: Tidy Data\",\"Data Carpentry: Formatting problems\"]\n---\n\n# 여러 표 합치기\n\n## 개요\n\n같은 열의 의미와 자료형을 맞춘 뒤 여러 표를 합친다.\n\n## 핵심 설명\n\n- 날짜별 파일은 날짜·지점 열을 유지해 출처를 구별한다.\n- 열 이름과 단위 차이를 먼저 대조한다.\n\n## 예시와 적용\n\n가상 1월·2월 기록을 동일한 구조로 모으되 원파일 이름을 남긴다.\n\n## 적용 조건과 쟁점\n\n요약 표와 상세 표를 같은 수준으로 결합하지 않는다.\n\n## 주요 개념\n\n표 결합 · 열 대응 · 출처\n\n## 함께 읽기\n\n[표의 경계와 머리글](./one-table.md) · [열 이름과 의미 통일](./column-names.md)\n\n## 참고 자료\n\n- [Hadley Wickham: Tidy Data](https://www.jstatsoft.org/article/view/v059i10) — 변수·관측·관측 단위별 표 구성\n- [Data Carpentry: Formatting problems](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/02-common-mistakes.html) — 결측값, 단위, 필드 이름, 메타데이터, 셀 서식\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "raw-data",
+      "title": "원자료와 작업 사본",
+      "markdown": "---\ntitle: \"원자료와 작업 사본\"\ndomain: \"data_organization\"\nconcepts: [\"원자료\",\"작업 사본\",\"재현성\"]\nkeywords: [\"원자료와 작업 사본\",\"원자료\",\"작업 사본\",\"재현성\"]\nsources: [\"Data Carpentry: Formatting data tables\"]\n---\n\n# 원자료와 작업 사본\n\n## 개요\n\n정리와 분석은 원자료를 보존한 사본에서 수행한다.\n\n## 핵심 설명\n\n- 입력 당시 자료를 다시 비교할 수 있게 남긴다.\n- 수정은 이유와 규칙을 기록한다.\n\n## 예시와 적용\n\n가상 오타 정리는 원본 파일을 두고 cleaned 파일에서 진행한다.\n\n## 적용 조건과 쟁점\n\n파일 이름만 다르게 해도 실제 저장 위치가 같아 덮어쓸 수 있으니 확인한다.\n\n## 주요 개념\n\n원자료 · 작업 사본 · 재현성\n\n## 함께 읽기\n\n[정리 작업의 이력](./change-log.md) · [입력 검증과 범위](./input-validation.md)\n\n## 참고 자료\n\n- [Data Carpentry: Formatting data tables](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/01-format-data.html) — 변수·관측의 배치, 원자료와 정리 기록\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "change-log",
+      "title": "정리 작업의 이력",
+      "markdown": "---\ntitle: \"정리 작업의 이력\"\ndomain: \"data_organization\"\nconcepts: [\"정리 이력\",\"파생 자료\",\"작업 순서\"]\nkeywords: [\"정리 작업의 이력\",\"정리 이력\",\"파생 자료\",\"작업 순서\"]\nsources: [\"Data Carpentry: Formatting data tables\",\"W3C PROV-O\"]\n---\n\n# 정리 작업의 이력\n\n## 개요\n\n무엇을 왜 바꿨는지 기록하면 결과를 다시 검토할 수 있다.\n\n## 핵심 설명\n\n- 제외·단위 변환·범주 통일의 순서를 남긴다.\n- 사람의 판단과 자동 변환을 구별한다.\n\n## 예시와 적용\n\n가상 값 999를 제외한 이유와 대상 ID, 정리 날짜를 기록한다.\n\n## 적용 조건과 쟁점\n\n기록에 개인정보나 접근 자격 증명을 넣지 않는다.\n\n## 주요 개념\n\n정리 이력 · 파생 자료 · 작업 순서\n\n## 함께 읽기\n\n[원자료와 작업 사본](./raw-data.md) · [데이터 사전](./data-dictionary.md)\n\n## 참고 자료\n\n- [Data Carpentry: Formatting data tables](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/01-format-data.html) — 변수·관측의 배치, 원자료와 정리 기록\n- [W3C PROV-O](https://www.w3.org/TR/prov-o/) — 개체·활동·행위자와 파생 자료의 계보\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "csv-export",
+      "title": "CSV 내보내기",
+      "markdown": "---\ntitle: \"CSV 내보내기\"\ndomain: \"data_organization\"\nconcepts: [\"CSV\",\"구분자\",\"인용 규칙\"]\nkeywords: [\"CSV 내보내기\",\"CSV\",\"구분자\",\"인용 규칙\"]\nsources: [\"Data Carpentry: Exporting data\",\"IETF RFC 4180: CSV\"]\n---\n\n# CSV 내보내기\n\n## 개요\n\nCSV는 표의 값을 텍스트로 교환하는 형식이다.\n\n## 핵심 설명\n\n- 쉼표나 줄바꿈을 포함한 값은 적절한 인용 규칙이 필요하다.\n- 수식·서식·여러 시트가 그대로 보존되는 형식은 아니다.\n\n## 예시와 적용\n\n가상 주소에 쉼표가 있는 CSV를 표준 파서로 다시 열어 열 수를 확인한다.\n\n## 적용 조건과 쟁점\n\n구분자·인코딩·날짜·결측 해석은 가져오기 설정과 함께 확인한다.\n\n## 주요 개념\n\nCSV · 구분자 · 인용 규칙\n\n## 함께 읽기\n\n[내보낸 자료 다시 확인](./round-trip.md) · [식별자는 텍스트로 보존](./identifier-text.md)\n\n## 참고 자료\n\n- [Data Carpentry: Exporting data](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/05-exporting-data.html) — CSV 내보내기와 다른 프로그램에서의 재사용\n- [IETF RFC 4180: CSV](https://www.rfc-editor.org/rfc/rfc4180) — 2: 레코드, 따옴표, 쉼표, 줄바꿈. 정보 제공 RFC이며 모든 CSV의 단일 구현을 보장하지 않는다.\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    },
+    {
+      "key": "round-trip",
+      "title": "내보낸 자료 다시 확인",
+      "markdown": "---\ntitle: \"내보낸 자료 다시 확인\"\ndomain: \"data_organization\"\nconcepts: [\"재읽기\",\"값 대조\",\"품질 확인\"]\nkeywords: [\"내보낸 자료 다시 확인\",\"재읽기\",\"값 대조\",\"품질 확인\"]\nsources: [\"Data Carpentry: Exporting data\",\"Data Carpentry: Quality control\"]\n---\n\n# 내보낸 자료 다시 확인\n\n## 개요\n\n저장 성공과 의미 보존은 별도로 확인한다.\n\n## 핵심 설명\n\n- 내보낸 파일을 다시 읽어 행·열·핵심 값을 대조한다.\n- 코드·날짜·결측·한글을 우선 확인한다.\n\n## 예시와 적용\n\n가상 120행 자료를 CSV로 저장한 뒤 120행인지와 첫자리 0을 확인한다.\n\n## 적용 조건과 쟁점\n\n일부 값이 맞아도 전체 의미가 보존됐다는 보증은 아니므로 검토 기준을 남긴다.\n\n## 주요 개념\n\n재읽기 · 값 대조 · 품질 확인\n\n## 함께 읽기\n\n[CSV 내보내기](./csv-export.md) · [입력 검증과 범위](./input-validation.md)\n\n## 참고 자료\n\n- [Data Carpentry: Exporting data](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/05-exporting-data.html) — CSV 내보내기와 다른 프로그램에서의 재사용\n- [Data Carpentry: Quality control](https://datacarpentry.github.io/spreadsheet-ecology-lesson/instructor/04-quality-control.html) — 입력 검증과 정렬을 통한 오류 점검\n\n조사일: 2026-10-11. 공개 자료의 사실·개념을 바탕으로 새로 작성한 한국어 기초 안내다. 예시는 별도 표시가 없는 한 설명용 가상 사례다. 참고 링크는 해당 논의의 출처이며, 독립 사실 검증 완료를 뜻하지 않는다. 함께 읽기는 편집상 연결이며 영향·인과 관계를 주장하지 않는다.\n"
+    }
+  ]
+}

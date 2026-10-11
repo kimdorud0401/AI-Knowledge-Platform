@@ -1,0 +1,36 @@
+{
+  "status": "installed",
+  "installedAt": "2026-10-11T04:47:45.495Z",
+  "tenant": "acme",
+  "addedDocuments": 130,
+  "addedWikiPages": 130,
+  "preserved": true,
+  "repeatSync": "passed",
+  "integrity": "ok",
+  "missingTenantObjects": 0,
+  "packs": [
+    {
+      "key": "marketing-science",
+      "documents": 30,
+      "pages": 30
+    },
+    {
+      "key": "human-psychology",
+      "documents": 30,
+      "pages": 30
+    },
+    {
+      "key": "audiovisual-theory",
+      "documents": 30,
+      "pages": 30
+    },
+    {
+      "key": "youtube-production",
+      "documents": 40,
+      "pages": 40
+    }
+  ],
+  "backupId": "2026-10-11T04-44-59-391Z-755ce166",
+  "backupVerified": false,
+  "backupNote": "Existing test-tenant missing source objects; acme objects and SQLite integrity passed. No unrelated records repaired."
+}

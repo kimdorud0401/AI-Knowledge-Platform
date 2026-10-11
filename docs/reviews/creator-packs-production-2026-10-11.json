@@ -1,0 +1,326 @@
+{
+  "status": "deployed",
+  "deployedAt": "2026-10-11T05:08:56Z",
+  "deployedAtKst": "2026-10-11 14:08:56 KST",
+  "origin": "https://graph.cratos112.com",
+  "release": "creator-d1abb81-20261011-044708",
+  "sourceCommit": "d1abb813df7926ba26871663f39402c9cbaab587",
+  "image": "paikp:creator-d1abb81-20261011-044708",
+  "imageId": "sha256:032d56b5276dc32dc9dc5b98cae8cb4f568839265ca753223642b3310d031ee8",
+  "archiveSha256": "ebb39009c59e187f48fa44c594f9ecfa6816c8c78fb5a29989d594b3a3e8e2fb",
+  "previousImage": "paikp:scholarly-e4f8d29-20261011-032631",
+  "added": {
+    "documents": 130,
+    "wikiPages": 130,
+    "activeOntologyProfiles": 4,
+    "packs": [
+      {
+        "key": "marketing-science",
+        "expected": 30,
+        "documents": 30,
+        "pages": 30,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 30,
+        "evidenceMissing": 0
+      },
+      {
+        "key": "human-psychology",
+        "expected": 30,
+        "documents": 30,
+        "pages": 30,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 30,
+        "evidenceMissing": 0
+      },
+      {
+        "key": "audiovisual-theory",
+        "expected": 30,
+        "documents": 30,
+        "pages": 30,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 30,
+        "evidenceMissing": 0
+      },
+      {
+        "key": "youtube-production",
+        "expected": 40,
+        "documents": 40,
+        "pages": 40,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 40,
+        "evidenceMissing": 0
+      }
+    ],
+    "crossPackLinks": 95
+  },
+  "referenceTotals": {
+    "packs": 25,
+    "documents": 605,
+    "wikiPages": 605,
+    "activeOntologyProfiles": 25
+  },
+  "existing": {
+    "legacyDocuments": 778,
+    "legacyVersions": 778,
+    "legacyPages": 777
+  },
+  "preserved": {
+    "legacyDocuments": true,
+    "legacyDocumentHash": true,
+    "legacyVersions": true,
+    "legacyVersionHash": true,
+    "legacyPages": true,
+    "legacyPageHash": true,
+    "accountHash": true,
+    "runtimeSettingsAndMounts": true
+  },
+  "backup": {
+    "path": "/opt/paikp/data-before-creator-d1abb81-20261011-044708.tar.gz",
+    "sha256": "d674758e0540a1ee2032c86e8ede6c2bd8957907a6ea60bc8254342254e91374",
+    "source": "/opt/paikp/app-before-creator-d1abb81-20261011-044708",
+    "compose": "/opt/paikp/compose-before-creator-d1abb81-20261011-044708.yaml",
+    "previousImageAlias": "paikp:before-creator-d1abb81-20261011-044708",
+    "rehearsalBackupId": "2026-10-11T04-49-04-988Z-526dd8d0",
+    "rehearsalVerified": true
+  },
+  "research": {
+    "researchedAt": "2026-10-11",
+    "uniqueSourceUrls": 97,
+    "sourceMappings": 131,
+    "sourceIndexes": [
+      "docs/wiki/marketing-science/SOURCES.md",
+      "docs/wiki/human-psychology/SOURCES.md",
+      "docs/wiki/audiovisual-theory/SOURCES.md",
+      "docs/wiki/youtube-production/SOURCES.md"
+    ],
+    "scope": "Foundational theories, 2024–2026 studies, current official guidance and editorial applications are distinguished. Access scope is recorded per source; examples are editorial hypothetical cases.",
+    "currentGuidance": "YouTube August 24, 2026 views definitions and title/thumbnail tests were checked against current official documents.",
+    "attribution": "No exhaustive global coverage, guaranteed channel growth, diagnostic profiling, independent validation or full-text access beyond recorded scope is claimed."
+  },
+  "validation": {
+    "productAndEvaluationTypes": "passed",
+    "build": "passed",
+    "linuxTestFiles": 121,
+    "testsPassed": 884,
+    "testsSkipped": 0,
+    "realOcr": "passed, required",
+    "targetedTestsPassed": 14,
+    "productionCopySeed": "passed",
+    "productionCopyRepeatSync": "passed",
+    "integrity": "ok",
+    "missingSourceObjects": 0,
+    "https": {
+      "status": "passed",
+      "origin": "https://graph.cratos112.com",
+      "checks": [
+        {
+          "key": "statistics-scientific-thinking",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "computer-ai-foundations",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "knowledge-organization",
+          "categoryPages": 10,
+          "packItems": 10,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "modern-philosophy",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "korean-history",
+          "categoryPages": 40,
+          "packItems": 40,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "economics-industry",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "climate-energy",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "everyday-context",
+          "categoryPages": 15,
+          "packItems": 15,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "digital-safety",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "learning-memory",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "project-work",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "personal-finance",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "health-literacy",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "everyday-law",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "natural-science",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "data-organization",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "basic-mathematics",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "connected-reading",
+          "categoryPages": 10,
+          "packItems": 10,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "media-literacy",
+          "categoryPages": 15,
+          "packItems": 15,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "disaster-safety",
+          "categoryPages": 15,
+          "packItems": 15,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "scholarly-thinking",
+          "categoryPages": 40,
+          "packItems": 40,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "marketing-science",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "human-psychology",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "audiovisual-theory",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "youtube-production",
+          "categoryPages": 40,
+          "packItems": 40,
+          "ontology": "active",
+          "search": "passed"
+        }
+      ],
+      "health": 200,
+      "home": 200,
+      "assets": [
+        "/assets/index-D21OBq-P.js",
+        "/assets/index-BMFQJpdy.css"
+      ],
+      "creatorPages": 130,
+      "creatorCrossPackLinks": 95,
+      "scholarlyPages": 40,
+      "feynmanPages": 8,
+      "scholarlyFoundationLinks": 10,
+      "readingGuides": 10,
+      "crossPackLinks": 40,
+      "temporarySessionRevoked": true,
+      "graph": {
+        "status": "passed",
+        "pages": 130,
+        "groundedCrossPackReferences": 95,
+        "referenceEvidenceRecords": 95,
+        "resolvedWikiLinks": 355
+      }
+    },
+    "serverLogs": "/opt/paikp/check-creator-d1abb81-20261011-044708"
+  },
+  "serverManifest": "/opt/paikp/release-creator-d1abb81-20261011-044708.json",
+  "limitations": [
+    "Browser click-through, channel performance experiments, new external AI calls and a live production rollback were not performed.",
+    "Some sources were only accessible through abstracts or indexed excerpts; full-text reading and independent validation are not claimed.",
+    "The local backup has preexisting test-tenant missing source objects; acme source objects/integrity and production backup were verified."
+  ]
+}

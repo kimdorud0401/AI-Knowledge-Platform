@@ -1,6 +1,6 @@
 # 운영 배포 방법
 
-최종 확인: 2026-10-11 19:39:17 KST. 현재 배포는 `ontology-graph-20261011`, 소스 커밋은 `531ea41`이다. 온톨로지 그래프 페이지(`/#/ontology-graph`)를 추가했다. 관련 UI 검사 24개·타입·빌드·CI 검증을 통과했으며 문서/버전 988개, Wiki 987개, 계정·의미 검증 설정과 운영 환경을 보존했다. [배포 기록](../docs/reviews/ontology-graph-production-2026-10-11.json)에 백업 및 검증 결과를 기록했다. 아래 명령은 실행 위치를 구분해서 사용하며 실패하면 다음 단계로 넘어가지 않는다.
+최종 확인: 2026-10-11 20:44:35 KST. 현재 배포는 `password-min10-20261011`, 소스 커밋은 `e50a194`이다. 회원가입·비밀번호 변경·관리자 초기화의 최소 비밀번호 길이를 10자로 낮췄다. 최대 128자는 유지한다. 인증 검사 9개, 타입·웹 빌드, 운영 이미지와 서버의 길이 경계 검사 및 데이터 보존 검사를 통과했다. [배포 기록](../docs/reviews/password-min10-production-2026-10-11.json)에 백업과 검증 결과가 있다. 아래 명령은 실패하면 다음 단계로 넘어가지 않는다.
 
 ## 운영 환경
 
@@ -436,3 +436,12 @@ Compose는 인증 디렉터리를 `/home/node/.codex`에 연결하고 `CODEX_HOM
 - 백업 SHA-256: `15d83a1708b2ba864960d245a361796fab60d7d4de05051b3a0303d86febb6c7`
 - Compose 백업: `/opt/paikp/compose-before-ontology-graph-20261011.yaml`
 - 새 이미지와 이전 이미지 모두 백업 사본 기동·자료 해시 보존을 확인했다. 운영의 Codex 인증 마운트와 외부 모델·답변 설정은 변경하지 않았다.
+
+## 2026-10-11 최소 비밀번호 10자 배포
+
+- 릴리스 / 소스: `password-min10-20261011` / `e50a1949fcae8bcf18c95c3a8c07760c99e90f6c`
+- 이전 이미지: `paikp:ontology-graph-20261011`
+- 데이터 백업: `/opt/paikp/data-before-password-min10-20261011.tar.gz`
+- 백업 SHA-256: `1789148d8310c813cd0989a83bb2c44eff8ea58b0f7713ac68885f676cb626ee`
+- Compose 백업: `/opt/paikp/compose-before-password-min10-20261011.yaml`
+- 기존 비밀번호·계정·자료·모델 설정은 유지했다. 실제 롤백과 전체 운영 사본 기동 검증은 이번 정책 변경에서 반복하지 않았다.

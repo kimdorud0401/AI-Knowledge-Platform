@@ -1,6 +1,6 @@
 # 운영 배포 방법
 
-최종 확인: 2026-10-11 10:02:02 KST. 현재 배포는 `semantic-auth-20261011`, 소스 커밋은 `ae541d0`이다. 현재 PC의 승인된 인증으로 Codex CLI Luna/high 의미 검증을 활성화했다. 전체 880개 검사와 서버의 실제 합성 자료 검증이 통과했으며 문서/버전 483개와 Wiki 482개의 해시를 보존했다. OpenAI API 예비 연결은 별도 API 키 등록 전까지 비활성 상태다. [배포 기록](../docs/reviews/semantic-auth-production-2026-10-11.json)에 백업·검증 결과와 한계를 기록했다. 아래 명령은 실행 위치를 구분해서 사용하며 실패하면 다음 단계로 넘어가지 않는다.
+최종 확인: 2026-10-11 11:02:11 KST. `https://graph.cratos112.com`의 현재 배포는 `practical-5ee51e6-20261011-014847`, 소스 커밋은 `5ee51e6`이다. 시간·장소·수량, 생활 보안, 학습, 업무, 개인 금융, 건강정보, 생활 법령, 기초 과학을 순서대로 총 170편 추가해 참고 자료는 15개 팩·350편이 됐다. Linux 121개 파일·881개 검사와 제품/평가 타입·빌드, 실제 OCR 필수 검사를 생략 없이 통과했다. 운영 백업 사본의 최초 등록·재실행과 기존 문서/버전 483개·Wiki 482개·계정·실행 설정·인증 마운트 보존을 확인했다. 공개 HTTPS 자료 목록·근거·검색·자산 검사도 통과했고 임시 세션은 폐기했다. 결과와 복구 경로는 [실용 자료팩 배포 기록](../docs/reviews/practical-packs-production-2026-10-11.json)에 있다. 기존 Codex 인증과 모델 설정은 유지한다. 아래 명령은 실행 위치를 구분해서 사용하며 실패하면 다음 단계로 넘어가지 않는다.
 
 ## 운영 환경
 
@@ -318,3 +318,22 @@ PY
 - 인증 디렉터리: `/opt/paikp/codex-service` (0700, UID/GID 1000), 인증 파일 0600. 코드·이미지에 포함하지 않는다.
 
 Compose는 인증 디렉터리를 `/home/node/.codex`에 연결하고 `CODEX_HOME`을 지정한다. `PAIKP_OFFLINE=false`, `PAIKP_CODEX_ENABLED=true`, `PAIKP_MODEL_ADAPTER=builtin`으로 의미 검증 연결을 활성화하고 기존 답변기는 유지한다. ChatGPT 로그인은 OpenAI API 키를 대신하지 않는다. API 예비 연결은 [설정 문서](../docs/CODEX_LUNA.md)에 따라 별도 등록한다. 복구 시 위 Compose 백업을 함께 복원해야 기존 오프라인 설정으로 돌아간다. 인증 자료는 애플리케이션 데이터 백업과 별도로 보호한다.
+
+## 2026-10-11 실용 참고 자료팩 배포 기록
+
+- 배포 시각: 2026-10-11 11:02:11 KST
+- 릴리스 / 이미지: `practical-5ee51e6-20261011-014847` / `paikp:practical-5ee51e6-20261011-014847`
+- 소스 커밋: `5ee51e6ff04ba5de8de33041e321d9b81d0306f3`
+- 전송 파일 SHA-256: `821379365d22cb71361fa37708bf59eca91a435bc2610024eccf04d18ac7eaa9`
+- 이전 이미지: `paikp:semantic-auth-20261011`
+- 서버 manifest: `/opt/paikp/release-practical-5ee51e6-20261011-014847.json`
+- 소스 백업: `/opt/paikp/app-before-practical-5ee51e6-20261011-014847`
+- Compose 백업: `/opt/paikp/compose-before-practical-5ee51e6-20261011-014847.yaml`
+- 데이터 백업: `/opt/paikp/data-before-practical-5ee51e6-20261011-014847.tar.gz`
+- 데이터 백업 SHA-256: `c8a3051523d6a8d37ca0d26b4d63b8357231070d6a103fbb5b10c54d1c98a342`
+- 이전 이미지 별칭: `paikp:before-practical-5ee51e6-20261011-014847`
+- 공개 자산: `/assets/index-D21OBq-P.js`, `/assets/index-BMFQJpdy.css`
+- 검사 결과: 121개 파일·881개 검사 통과, 생략 없음, 실제 OCR 포함
+- 상세 기록: [실용 자료팩 운영 배포 기록](../docs/reviews/practical-packs-production-2026-10-11.json)
+
+추가 팩 8개는 순서대로 15·20·20·20·20·20·25·30편이다. 신규 문서·Wiki 170개와 온톨로지 8개를 확인했다. 기존 문서/버전 483개·Wiki 482개·계정은 해시가 동일하며 실행 설정과 Codex 인증 마운트도 유지됐다. 운영 원문 누락은 없고 백업 검증은 정상이다. 로컬 개발 DB의 기존 테스트 테넌트 원문 누락 101건은 [로컬 설치 기록](../docs/reviews/practical-packs-local-2026-10-11.json)에 별도로 남겼으며 acme 원문 누락은 없다. 브라우저 직접 조작·실제 운영 롤백·새 외부 모델 호출은 수행하지 않았다.

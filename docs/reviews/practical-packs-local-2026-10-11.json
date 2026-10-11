@@ -1,0 +1,62 @@
+{
+  "status": "installed",
+  "installedAt": "2026-10-11T01:47:57.718Z",
+  "tenant": "acme",
+  "addedDocuments": 170,
+  "addedWikiPages": 170,
+  "packs": [
+    {
+      "key": "everyday-context",
+      "documents": 15,
+      "pages": 15,
+      "ontology": "active"
+    },
+    {
+      "key": "digital-safety",
+      "documents": 20,
+      "pages": 20,
+      "ontology": "active"
+    },
+    {
+      "key": "learning-memory",
+      "documents": 20,
+      "pages": 20,
+      "ontology": "active"
+    },
+    {
+      "key": "project-work",
+      "documents": 20,
+      "pages": 20,
+      "ontology": "active"
+    },
+    {
+      "key": "personal-finance",
+      "documents": 20,
+      "pages": 20,
+      "ontology": "active"
+    },
+    {
+      "key": "health-literacy",
+      "documents": 20,
+      "pages": 20,
+      "ontology": "active"
+    },
+    {
+      "key": "everyday-law",
+      "documents": 25,
+      "pages": 25,
+      "ontology": "active"
+    },
+    {
+      "key": "natural-science",
+      "documents": 30,
+      "pages": 30,
+      "ontology": "active"
+    }
+  ],
+  "backupId": "2026-10-11T01-47-05-042Z-22ed64f1",
+  "backupVerified": false,
+  "missingSourceObjects": 101,
+  "targetTenantMissingSourceObjects": 0,
+  "backupLimitation": "전체 로컬 DB에는 기존 테스트 테넌트의 원문 누락이 있어 백업 전체 검증은 실패했다. 대상 acme의 원문 누락과 운영 서버 검증은 별도로 확인한다."
+}

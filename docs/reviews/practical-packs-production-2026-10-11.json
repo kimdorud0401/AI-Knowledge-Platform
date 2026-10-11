@@ -1,0 +1,276 @@
+{
+  "status": "deployed",
+  "deployedAt": "2026-10-11T02:02:11Z",
+  "deployedAtKst": "2026-10-11 11:02:11 KST",
+  "origin": "https://graph.cratos112.com",
+  "release": "practical-5ee51e6-20261011-014847",
+  "sourceCommit": "5ee51e6ff04ba5de8de33041e321d9b81d0306f3",
+  "image": "paikp:practical-5ee51e6-20261011-014847",
+  "imageId": "sha256:bbfc432ccc2c5b371820e34069289a315c5d23042fc4238f56c6981b7c84964b",
+  "archiveSha256": "821379365d22cb71361fa37708bf59eca91a435bc2610024eccf04d18ac7eaa9",
+  "previousImage": "paikp:semantic-auth-20261011",
+  "added": {
+    "documents": 170,
+    "wikiPages": 170,
+    "activeOntologyProfiles": 8,
+    "packs": [
+      {
+        "key": "everyday-context",
+        "expected": 15,
+        "documents": 15,
+        "pages": 15,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 15,
+        "evidenceMissing": 0
+      },
+      {
+        "key": "digital-safety",
+        "expected": 20,
+        "documents": 20,
+        "pages": 20,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 20,
+        "evidenceMissing": 0
+      },
+      {
+        "key": "learning-memory",
+        "expected": 20,
+        "documents": 20,
+        "pages": 20,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 20,
+        "evidenceMissing": 0
+      },
+      {
+        "key": "project-work",
+        "expected": 20,
+        "documents": 20,
+        "pages": 20,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 20,
+        "evidenceMissing": 0
+      },
+      {
+        "key": "personal-finance",
+        "expected": 20,
+        "documents": 20,
+        "pages": 20,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 20,
+        "evidenceMissing": 0
+      },
+      {
+        "key": "health-literacy",
+        "expected": 20,
+        "documents": 20,
+        "pages": 20,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 20,
+        "evidenceMissing": 0
+      },
+      {
+        "key": "everyday-law",
+        "expected": 25,
+        "documents": 25,
+        "pages": 25,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 25,
+        "evidenceMissing": 0
+      },
+      {
+        "key": "natural-science",
+        "expected": 30,
+        "documents": 30,
+        "pages": 30,
+        "ontology": "active",
+        "ontologyProfile": true,
+        "packItems": 30,
+        "evidenceMissing": 0
+      }
+    ]
+  },
+  "referenceTotals": {
+    "packs": 15,
+    "documents": 350,
+    "wikiPages": 350,
+    "activeOntologyProfiles": 15
+  },
+  "existing": {
+    "legacyDocuments": 483,
+    "legacyVersions": 483,
+    "legacyPages": 482
+  },
+  "preserved": {
+    "legacyDocuments": true,
+    "legacyDocumentHash": true,
+    "legacyVersions": true,
+    "legacyVersionHash": true,
+    "legacyPages": true,
+    "legacyPageHash": true,
+    "accountHash": true,
+    "runtimeSettingsAndMounts": true
+  },
+  "backup": {
+    "path": "/opt/paikp/data-before-practical-5ee51e6-20261011-014847.tar.gz",
+    "sha256": "c8a3051523d6a8d37ca0d26b4d63b8357231070d6a103fbb5b10c54d1c98a342",
+    "source": "/opt/paikp/app-before-practical-5ee51e6-20261011-014847",
+    "compose": "/opt/paikp/compose-before-practical-5ee51e6-20261011-014847.yaml",
+    "previousImageAlias": "paikp:before-practical-5ee51e6-20261011-014847",
+    "rehearsalBackupId": "2026-10-11T01-50-28-944Z-ad23900b",
+    "rehearsalVerified": true
+  },
+  "research": {
+    "researchedAt": "2026-10-11",
+    "sourceRecords": 65,
+    "sourceIndex": "docs/wiki/REFERENCE_PACKS.md",
+    "scope": "Original Korean introductions with source mapping, hypothetical examples and conditions; not independent verification of every claim.",
+    "lawScope": "Republic of Korea; some statute details were checked through search indexes and official explanatory guidance, separately from version metadata.",
+    "publicSecurityText": "Uses 계정 암호 for password discussion to avoid a keyword detector false positive; no secret values or security bypass were added."
+  },
+  "validation": {
+    "productAndEvaluationTypes": "passed",
+    "build": "passed",
+    "linuxTestFiles": 121,
+    "testsPassed": 881,
+    "testsSkipped": 0,
+    "realOcr": "passed, required",
+    "targetedTestsPassed": 21,
+    "publicAssetSensitivityCheck": "passed",
+    "productionCopySeed": "passed",
+    "productionCopyRepeatSync": "passed",
+    "integrity": "ok",
+    "missingSourceObjects": 0,
+    "https": {
+      "status": "passed",
+      "origin": "https://graph.cratos112.com",
+      "checks": [
+        {
+          "key": "statistics-scientific-thinking",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "computer-ai-foundations",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "knowledge-organization",
+          "categoryPages": 10,
+          "packItems": 10,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "modern-philosophy",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "korean-history",
+          "categoryPages": 40,
+          "packItems": 40,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "economics-industry",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "climate-energy",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "everyday-context",
+          "categoryPages": 15,
+          "packItems": 15,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "digital-safety",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "learning-memory",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "project-work",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "personal-finance",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "health-literacy",
+          "categoryPages": 20,
+          "packItems": 20,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "everyday-law",
+          "categoryPages": 25,
+          "packItems": 25,
+          "ontology": "active",
+          "search": "passed"
+        },
+        {
+          "key": "natural-science",
+          "categoryPages": 30,
+          "packItems": 30,
+          "ontology": "active",
+          "search": "passed"
+        }
+      ],
+      "health": 200,
+      "home": 200,
+      "assets": [
+        "/assets/index-D21OBq-P.js",
+        "/assets/index-BMFQJpdy.css"
+      ],
+      "temporarySessionRevoked": true
+    },
+    "serverLogs": "/opt/paikp/check-practical-5ee51e6-20261011-014847"
+  },
+  "serverManifest": "/opt/paikp/release-practical-5ee51e6-20261011-014847.json",
+  "limitations": [
+    "Browser click-through and a live production rollback were not performed.",
+    "No live external AI provider calls were added; the existing runtime configuration and credential mounts were preserved.",
+    "Legal, financial and health information requires current source and individual-condition review before practical decisions."
+  ]
+}

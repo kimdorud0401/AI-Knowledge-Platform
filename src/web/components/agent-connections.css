@@ -24,3 +24,10 @@
 .executor-settings code, .executor-settings pre { overflow-wrap: anywhere; white-space: pre-wrap; }
 .executor-settings .connection-form + .connection-form { border-top: 1px solid var(--line); padding-top: 20px; }
 @media (max-width: 620px) { .agent-connections { padding: 18px; }.connection-fields { grid-template-columns: 1fr; }.connection-list article { align-items: flex-start; flex-direction: column; } }
+
+.connection-form .connection-wide { flex-basis: 100%; }
+.connection-form p, .connection-form .connection-actions span { font-size: 12px; line-height: 1.6; color: var(--ink-soft); }
+.connection-list details { margin-block: 10px; font-size: 12px; overflow-wrap: anywhere; }
+.connection-list li { margin-block: 5px; }
+.connection-list small { display: block; margin-top: 8px; }
+.agent-connections > details { margin-block: 12px; font-size: 13px; line-height: 1.7; }

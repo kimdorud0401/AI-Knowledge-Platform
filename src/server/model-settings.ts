@@ -6,7 +6,7 @@ import { getDb, transaction } from './db.js';
 import { nowIso } from './id.js';
 import { getActiveLocalAccount } from './local-auth.js';
 import { modelSelection, type ModelKind, type ModelSelection } from './model-selection.js';
-import { checkProviderModelConfiguration } from './providers.js';
+import { checkProviderModelConfiguration, probeProviderConnection, providerIndexStatus } from './providers.js';
 import { assertTenantActive } from './tenant-access.js';
 import type { EffectiveScope, Principal } from '../shared/types.js';
 
@@ -20,22 +20,23 @@ export function getModelSettings(principal: Principal, scope: EffectiveScope) {
     const selection = modelSelection(scope.tenantId, kind);
     const adapterKind = kind === 'llm' ? 'model' : 'vectorIndex';
     const adapter = tenantAdapterName(scope.tenantId, adapterKind);
-    let readiness = 'unavailable', modelId: string | null = null, message: string | null = null;
+    let readiness = 'unavailable', modelId: string | null = null, message: string | null = null, index: ReturnType<typeof providerIndexStatus> | undefined;
     try {
       adapterRegistry.resolve(adapterKind, adapter);
       if (adapter === 'builtin') readiness = 'builtin';
       else if (adapter === 'http' || adapter === 'codex') {
         modelId = checkProviderModelConfiguration(scope, kind).model_id;
         readiness = 'configured';
+        if (kind === 'embedding') index = providerIndexStatus(scope);
       } else { readiness = 'configured'; message = '사용자 정의 연결의 실제 실행 상태는 해당 실행 결과에서 확인하세요.'; }
-    } catch (error) { message = error instanceof Error ? error.message : '모델 설정을 확인하세요.'; }
+    } catch (error) { readiness = 'unavailable'; message = error instanceof Error ? error.message : '모델 설정을 확인하세요.'; }
     return { kind, settings: { ...selection, updated_by: canManage(principal) ? selection.updated_by : undefined },
-      adapter, readiness, effective_model_id: modelId, message, connection_checked: false };
+      adapter, readiness, effective_model_id: modelId, message, connection_checked: false, ...(index ? {index} : {}) };
   });
   return { can_manage: canManage(principal), components,
     models: canManage(principal) ? getDb().prepare("SELECT id,name,kind,health,status FROM model_registry WHERE tenant_id=? AND kind IN ('llm','embedding') ORDER BY kind,name,id").all(scope.tenantId) : [] };
 }
-export function saveModelSettings(principal: Principal, scope: EffectiveScope, kind: string, input: unknown, correlationId: string) {
+function assertModelAdmin(principal: Principal, scope: EffectiveScope) {
   assertTenantActive(scope.tenantId);
   if (!canManage(principal) || principal.tenantId !== scope.tenantId || principal.principalId !== scope.principalId) {
     throw new ModelSettingsError('MODEL_ADMIN_REQUIRED', '모델 설정은 관리자 사용자 계정에서 변경하세요.', 403);
@@ -46,6 +47,29 @@ export function saveModelSettings(principal: Principal, scope: EffectiveScope, k
       throw new ModelSettingsError('MODEL_ADMIN_REQUIRED', '관리자 권한이 변경되었습니다. 다시 로그인하세요.', 403);
     }
   }
+}
+
+export async function testModelConnection(principal: Principal, scope: EffectiveScope, kind: string, input: unknown, correlationId: string) {
+  assertModelAdmin(principal, scope);
+  const value = input as Record<string, unknown>;
+  if (!['llm', 'embedding'].includes(kind) || !value || typeof value !== 'object' || Array.isArray(value)
+    || Object.keys(value).some(key => key !== 'revision') || !Number.isSafeInteger(value.revision) || Number(value.revision) < 0) {
+    throw new ModelSettingsError('INVALID_ARGUMENT', '모델 종류와 현재 설정 버전을 확인하세요.');
+  }
+  const selection = modelSelection(scope.tenantId, kind as ModelKind);
+  if (selection.revision !== value.revision) throw new ModelSettingsError('MODEL_SELECTION_CONFLICT', '모델 설정이 변경되었습니다. 새로고침 후 검사하세요.', 409);
+  const adapter = tenantAdapterName(scope.tenantId, kind === 'llm' ? 'model' : 'vectorIndex');
+  if (!['http', 'codex'].includes(adapter)) throw new ModelSettingsError('MODEL_PROBE_UNSUPPORTED', '이 연결에는 외부 모델 연결 검사가 필요하지 않거나 지원되지 않습니다.');
+  const result = await probeProviderConnection(scope, kind as ModelKind);
+  assertModelAdmin(principal, scope);
+  if (modelSelection(scope.tenantId, kind as ModelKind).revision !== selection.revision) throw new ModelSettingsError('MODEL_SELECTION_CONFLICT', '검사 중 모델 설정이 변경되었습니다.', 409);
+  appendAudit({tenantId: scope.tenantId, principalId: scope.principalId, action: 'model.connection.test', resourceType: 'model',
+    resourceId: result.model_id, correlationId, details: {kind, revision: selection.revision, elapsed_ms: result.elapsed_ms}});
+  return result;
+}
+
+export function saveModelSettings(principal: Principal, scope: EffectiveScope, kind: string, input: unknown, correlationId: string) {
+  assertModelAdmin(principal, scope);
   const value = input as Record<string, unknown>;
   if (!['llm','embedding'].includes(kind) || !value || typeof value !== 'object' || Array.isArray(value)
     || Object.keys(value).some(key => !['revision','mode','model_id','reason'].includes(key))

@@ -5,7 +5,7 @@ import ts from 'typescript';
 
 const verbs = new Set(['get', 'post', 'put', 'patch', 'delete']);
 export function routeInventory() {
-  const files = ['src/server/app.ts', 'src/server/portal-auth.ts', 'src/server/routes/knowledge-management.ts', 'src/server/routes/mcp.ts', 'src/server/document-packs.ts'];
+  const files = ['src/server/app.ts', 'src/server/portal-auth.ts', 'src/server/routes/knowledge-management.ts', 'src/server/routes/mcp.ts', 'src/server/document-packs.ts', 'src/server/routes/model-settings.ts'];
   const routes = new Map();
   for (const file of files) {
     const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
@@ -40,7 +40,7 @@ export function syncOpenApi() {
   const filename = 'spec/v1.1/paikp_openapi_3.1.1.json';
   const spec = JSON.parse(fs.readFileSync(filename, 'utf8'));
   spec.components.securitySchemes.localSession = { type: 'apiKey', in: 'cookie', name: 'paikp_session', description: 'Local authentication; state-changing browser calls require a same-origin Origin header.' };
-  spec.security = [{ oidc: [] }, { localSession: [] }];
+  spec.security ||= [{ oidc: [] }, { localSession: [] }];
   const appSource = fs.readFileSync('src/server/app.ts', 'utf8');
   const protectedBlock = appSource.match(/const protectedPaths = new Set\(\[([\s\S]*?)\]\)/)?.[1] || '';
   const protectedRoutes = new Set([...protectedBlock.matchAll(/'([^']+)'/g)].map((m) => m[1]));
@@ -125,8 +125,14 @@ export function syncOpenApi() {
     clearance: { enum: ['public', 'internal', 'confidential', 'restricted'] }, roles: { type: 'array', items: { enum: ['employee', 'knowledge-curator', 'knowledge-admin', 'admin'] } },
     collection_ids: { type: 'array', maxItems: 100, items: { type: 'string' } }, project_ids: { type: 'array', maxItems: 100, items: { type: 'string', pattern: '^[A-Za-z0-9_.-]{1,100}$' }, description: 'Empty denies project-bound documents. Only service admins have all-project access.' },
   } } } } };
-  spec.paths['/models/embeddings/index'].post.requestBody = { content: { 'application/json': { schema: { type: 'object', properties: { after: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 128, default: 32 } } } } } };
+  spec.paths['/models/embeddings/index'].post.requestBody = { content: { 'application/json': { schema: { type: 'object', properties: { after: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 128, default: 32 }, model_id: {type: 'string'}, selection_revision: {type: 'integer', minimum: 0} } } } } };
   spec.paths['/models/embeddings/index'].post.description = 'Administrator-only bounded embedding batch. Follow next_cursor until null; interactive search never embeds source documents.';
+  const probe = spec.paths['/model-settings/{kind}/test'].post;
+  probe.summary = 'Test the saved model connection using synthetic input';
+  probe.security = [{oidc: []}, {localSession: []}];
+  probe.description = 'Administrator user and same-origin request required. May consume model usage. Revision conflicts reject the test; success confirms response format, not answer quality or future availability.';
+  probe.parameters.find(parameter => parameter.in === 'path' && parameter.name === 'kind').schema = {enum: ['llm', 'embedding']};
+  probe.requestBody = {required: true, content: {'application/json': {schema: {type: 'object', additionalProperties: false, required: ['revision'], properties: {revision: {type: 'integer', minimum: 0}}}}}};
   for (const key of ['/telemetry', '/telemetry/export']) spec.paths[key].get.description = 'Tenant administrator access required.';
   fs.writeFileSync(filename, JSON.stringify(spec, null, 2) + '\n');
   return routeInventory().length;

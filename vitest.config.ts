@@ -20,10 +20,11 @@ export default defineConfig({
     testTimeout: 15000,
     // Keep resource use bounded; file fixtures no longer inherit earlier writes.
     fileParallelism: false,
-    // Isolate native SQLite connections in separate processes. Reusing a
-    // thread across module resets can abort Node on Windows during cleanup.
+    // Isolate native SQLite connections in separate processes.
     pool: 'forks',
     maxWorkers: 1,
+    // shortcut: Avoid Windows Maglev native crashes; remove after verifying a fixed Node release.
+    execArgv: process.platform === 'win32' ? ['--no-maglev'] : [],
     coverage: {
       provider: 'v8',
       include: [

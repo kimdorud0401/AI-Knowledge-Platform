@@ -72,6 +72,7 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
   const [searchSeed, setSearchSeed] = useState('');
   const [managementSeed, setManagementSeed] = useState('');
   const [graphSeed, setGraphSeed] = useState('');
+  const [documentSeed, setDocumentSeed] = useState<{collectionId?: string; documentId?: string}>({});
   const [ontologyPacks, setOntologyPacks] = useState<Array<{ id: string; name: string; version: string; collection_id?: string | null }>>([]);
   const [wikiCategories, setWikiCategories] = useState<Array<{ id: string; name: string; page_count: number }>>([]);
   const [mobileNav, setMobileNav] = useState(false);
@@ -141,7 +142,7 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
       </button>
       <nav aria-label="주요 메뉴">
         <span className="nav-eyebrow">Find · understand · govern</span>
-        {visibleNavItems.map(({ id: itemId, label, icon: Icon }) => <button key={itemId} type="button" aria-current={view === itemId ? 'page' : undefined} className={view === itemId ? 'active' : ''} onClick={() => { navigate(itemId); setMobileNav(false); }}>
+        {visibleNavItems.map(({ id: itemId, label, icon: Icon }) => <button key={itemId} type="button" aria-current={view === itemId ? 'page' : undefined} className={view === itemId ? 'active' : ''} onClick={() => { if (itemId === 'documents') setDocumentSeed({}); navigate(itemId); setMobileNav(false); }}>
           <Icon size={18} strokeWidth={1.8} /><span>{label}</span>{view === itemId && <i aria-hidden="true" />}
         </button>)}
       </nav>
@@ -177,9 +178,9 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
       </header>
       <main id="main-content" tabIndex={-1}>
         {sessionError && <ErrorNotice message={sessionError} />}
-        {view === 'home' && <HomeView navigate={navigate} onSearch={goSearch} profile={profile} />}
+        {view === 'home' && <HomeView navigate={navigate} onSearch={goSearch} profile={profile} onOpenDocuments={target => {setDocumentSeed(target); navigate('documents');}} />}
         {view === 'search' && <SearchView seed={searchSeed} ontologyPacks={ontologyPacks} wikiCategories={wikiCategories} onSeedConsumed={() => setSearchSeed('')} />}
-        {view === 'documents' && <DocumentsView />}
+        {view === 'documents' && <DocumentsView key={personalScope} initialCollectionId={documentSeed.collectionId} initialDocumentId={documentSeed.documentId} />}
         {view === 'graph' && <GraphView initialRootId={graphSeed} />}
         {view === 'ontology-graph' && <OntologyGraphView key={personalScope} />}
         {view === 'research' && <ResearchView key={personalScope} scopeKey={personalScope} packs={ontologyPacks} onGraph={(id) => { setGraphSeed(id); navigate('graph'); }} />}

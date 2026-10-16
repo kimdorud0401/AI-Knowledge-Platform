@@ -110,6 +110,7 @@ describe('remaining feature completion', () => {
     const f = fixture(); await f.upload().expect(201);
     const previousOrigins = config.providerOrigins, previousVector = config.adapterNames.vectorIndex, previousTimeout = config.providerTimeoutMs;
     const restoreVector = adapterRegistry.select('vectorIndex', 'http');
+    const restoreModel = adapterRegistry.select('model', 'http');
     config.providerOrigins = ['http://127.0.0.1:9999']; config.adapterNames.vectorIndex = 'http';
     for (const kind of ['embedding', 'llm']) getDb().prepare("INSERT INTO model_registry (id, tenant_id, name, kind, endpoint, capabilities_json, data_policy, health, status, updated_at) VALUES (?, ?, ?, ?, 'http://127.0.0.1:9999/v1', '{}', 'local', 'healthy', 'active', ?)").run(`${f.token}_${kind}`, f.principal.tenantId, kind, kind, nowIso());
     storeSecret(f.principal.tenantId, 'model-key', 'test-only-provider-key');
@@ -121,11 +122,14 @@ describe('remaining feature completion', () => {
       expect(new Headers(init.headers).get('authorization')).toBe('Bearer test-only-provider-key');
       if (String(url).endsWith('/embeddings')) { if (body.input[0].includes('Customer records')) batches++; return Response.json({ data: body.input.map((_: string, index: number) => ({ index, embedding: [1, 0.5, 0.2] })) }); }
       const payload = JSON.parse(body.messages[1].content);
+      if (payload.claims) return Response.json({choices: [{message: {content: JSON.stringify({claims: payload.claims.map((claim: any) => ({claim_id: claim.id, verdict: 'supported',
+        checks: {entities: true, numbers_dates_units: true, conditions: true, negation: true, time: true, attribution: true},
+        support: claim.evidence_ids.map((eid: string) => ({evidence_id: eid, quote: payload.evidence.find((e: any) => e.id === eid).text})), conflicts: []}))})}}]});
       return Response.json({ choices: [{ message: { content: JSON.stringify({ sentences: [{ text: 'Records are retained for three years.', evidenceIds: [invalidCitation ? 'invented' : payload.evidence[0].id], quotes: [payload.evidence[0].text] }] }) } }] });
     });
     vi.stubGlobal('fetch', fetcher);
     try {
-      await expect(httpVectorIndexAdapter.search('customer records', f.scope)).rejects.toMatchObject({ code: 'EMBEDDING_INDEX_INCOMPLETE' });
+      expect((await httpVectorIndexAdapter.search('customer records', f.scope)).plan.retrievalWarnings).toContain('EMBEDDING_INDEX_INCOMPLETE');
       expect(fetcher).not.toHaveBeenCalled();
       await indexProviderFragments(f.scope);
       const first = await httpVectorIndexAdapter.search('customer records', f.scope);
@@ -149,6 +153,6 @@ describe('remaining feature completion', () => {
         else init.signal?.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
       })));
       await expect(httpVectorIndexAdapter.search('customer records', f.scope)).rejects.toMatchObject({ code: 'MODEL_TIMEOUT' });
-    } finally { restoreVector(); config.providerOrigins = previousOrigins; config.adapterNames.vectorIndex = previousVector; config.providerTimeoutMs = previousTimeout; }
+    } finally { restoreVector(); restoreModel(); config.providerOrigins = previousOrigins; config.adapterNames.vectorIndex = previousVector; config.providerTimeoutMs = previousTimeout; }
   });
 });

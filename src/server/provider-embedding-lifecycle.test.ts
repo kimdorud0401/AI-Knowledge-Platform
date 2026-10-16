@@ -5,10 +5,11 @@ import { getDb } from './db.js';
 import { encryptTenantSecret } from './enterprise.js';
 import { id, nowIso } from './id.js';
 import { ingestDocument } from './ingest.js';
-import { httpVectorIndexAdapter, indexProviderFragments } from './providers.js';
+import { httpVectorIndexAdapter, indexProviderFragments, providerIndexStatus } from './providers.js';
 import { resolveActiveModelId } from './quota.js';
 import { revokeCredential } from './security-ops.js';
 import { storeSecret } from './secrets.js';
+import {visibleFragmentRows} from './search.js';
 import type { Principal } from '../shared/types.js';
 
 const origins = config.providerOrigins;
@@ -80,7 +81,9 @@ it('indexes the replacement separately, preserves knowledge and answer model, an
   const documents = getDb().prepare('SELECT * FROM documents WHERE tenant_id=?').all(f.tenantId);
   const replacement = id('replacement'); f.insertModel(replacement, 'embedding', nowIso());
   const fetcher = respond();
-  await expect(httpVectorIndexAdapter.search('customer records', f.scope)).rejects.toMatchObject({ code: 'EMBEDDING_INDEX_INCOMPLETE' });
+  const partial = await httpVectorIndexAdapter.search('customer records', f.scope);
+  expect(partial.results.length).toBeGreaterThan(0);
+  expect(partial.plan.retrievalWarnings).toContain('EMBEDDING_INDEX_INCOMPLETE');
   expect(fetcher).not.toHaveBeenCalled();
   const next = await indexProviderFragments(f.scope);
   expect(next.provider_key).not.toBe(original.provider_key);
@@ -93,6 +96,64 @@ it('indexes the replacement separately, preserves knowledge and answer model, an
   expect((await httpVectorIndexAdapter.search('customer records', f.scope)).results.length).toBeGreaterThan(0);
   expect(fetcher).toHaveBeenCalledTimes(1); // Only the query; stored original fragment vectors are reused.
   expect(JSON.parse(String(fetcher.mock.calls[0][1].body)).input).toEqual(['customer records']);
+});
+
+it('keeps existing semantic results and keyword retrieval available while new documents await indexing', async () => {
+  const f = await fixture(); respond(); await indexProviderFragments(f.scope);
+  await ingestDocument({tenantId: f.tenantId, principalId: 'owner', collectionId: f.scope.pushdown.collectionIds[0],
+    title: 'New policy', filename: 'new.md', mimeType: 'text/markdown', securityLabel: 'internal', buffer: Buffer.from('A newly published policy about office access.')});
+  const old = await httpVectorIndexAdapter.search('customer records', f.scope);
+  expect(old.results.some(row => row.documentId === f.document.documentId)).toBe(true);
+  expect(old.plan.retrievalWarnings).toContain('EMBEDDING_INDEX_INCOMPLETE');
+  expect((await httpVectorIndexAdapter.search('office access', f.scope)).results.some(row => row.title === 'New policy')).toBe(true);
+  await indexProviderFragments(f.scope);
+  expect((await httpVectorIndexAdapter.search('customer records', f.scope)).plan.retrievalWarnings || []).not.toContain('EMBEDDING_INDEX_INCOMPLETE');
+});
+
+it('finds a semantic match beyond 5,000 fragments without truncating coverage', async () => {
+  const f = await fixture(), db = getDb(); respond(); await indexProviderFragments(f.scope);
+  const original = db.prepare('SELECT * FROM fragments WHERE document_id=?').get(f.document.documentId)!;
+  const stored = db.prepare('SELECT * FROM provider_vectors WHERE tenant_id=?').get(f.tenantId)!;
+  const fields = Object.keys(original), insert = db.prepare(`INSERT INTO fragments(${fields.join(',')}) VALUES(${fields.map(() => '?').join(',')})`);
+  db.prepare("UPDATE fragments SET created_at='2000-01-01' WHERE id=?").run(original.id);
+  db.exec('BEGIN');
+  try {
+    for (let n = 0; n < 5010; n++) {
+      const fragmentId = id('newer_fragment');
+      insert.run(...fields.map(field => field === 'id' ? fragmentId : field === 'content' ? 'Unrelated material.' : original[field]));
+      db.prepare("INSERT INTO evidence(id,tenant_id,document_id,fragment_id,quote,location,confidence,security_label,created_at) VALUES(?,?,?,?,'Unrelated material.','test',1,'internal','2026-01-01')")
+        .run(id('evidence'), f.tenantId, f.document.documentId, fragmentId);
+      // No provider vector for the newer material: the older indexed evidence must still be searched.
+    }
+    db.exec('COMMIT');
+  } catch (error) {db.exec('ROLLBACK'); throw error;}
+  expect(visibleFragmentRows(f.scope, {}, 240).some(row => row.id === stored.fragment_id)).toBe(false);
+  expect(providerIndexStatus(f.scope)).toMatchObject({checked: 5011, indexed: 1, pending: 5010, truncated: false});
+  const result = await httpVectorIndexAdapter.search('quasarxylophone', f.scope, {type: 'fragment'});
+  expect(result.results.some(row => row.id === stored.fragment_id && row.matchedBy.includes('vector'))).toBe(true);
+  expect(result.plan.retrievalWarnings).toContain('EMBEDDING_INDEX_INCOMPLETE');
+  expect(result.plan.retrievalWarnings).not.toContain('VECTOR_RETRIEVAL_LIMIT');
+});
+
+it('rejects index changes during a query and never ranks a forbidden collection', async () => {
+  const f = await fixture(); respond(); await indexProviderFragments(f.scope);
+  respond(() => getDb().prepare("UPDATE provider_vectors SET vector_json='[0,1,0]' WHERE tenant_id=?").run(f.tenantId));
+  await expect(httpVectorIndexAdapter.search('customer records', f.scope)).rejects.toMatchObject({code: 'INDEX_REVISION_CHANGED'});
+  const fetcher = respond();
+  const hidden = await httpVectorIndexAdapter.search('customer records', f.scope, {collectionId: 'not-readable'});
+  expect(hidden.results).toEqual([]); expect(fetcher).not.toHaveBeenCalled();
+});
+
+it('reuses unchanged vectors and invalidates a cursor when a partial index becomes complete', async () => {
+  const f = await fixture('Customer records retention.\n\n' + 'Retention details '.repeat(2000));
+  const fetcher = respond(); await indexProviderFragments(f.scope, {limit: 1});
+  const first = await httpVectorIndexAdapter.search('customer records retention', f.scope, {type: 'fragment', limit: 1});
+  expect(first.cursor).toBeTruthy();
+  await indexProviderFragments(f.scope, {limit: 128}); fetcher.mockClear();
+  await indexProviderFragments(f.scope, {limit: 128}); expect(fetcher).not.toHaveBeenCalled();
+  await expect(httpVectorIndexAdapter.search('customer records retention', f.scope, {type: 'fragment', limit: 1, cursor: first.cursor}))
+    .rejects.toMatchObject({code: 'CURSOR_INVALID'});
+  expect(fetcher).not.toHaveBeenCalled();
 });
 
 it('does not send later batches or store returned vectors after document access is revoked', async () => {

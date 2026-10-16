@@ -19,7 +19,8 @@ const headers = { 'x-principal-id': 'reference-reviewer', 'x-clearance': 'public
 const marks = collections.map(() => '?').join(',');
 
 describe('reference Wiki packs', () => {
-  beforeAll(async () => { await seedReferenceWiki(); }, 240000);
+  // The complete 685-document fixture is also built under coverage; throughput has a separate benchmark gate.
+  beforeAll(async () => { await seedReferenceWiki(); }, 600000);
 
   it('ships 685 complete source-mapped pages and importable ontology definitions', () => {
     expect(referencePacks).toHaveLength(27);

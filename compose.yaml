@@ -10,6 +10,8 @@ services:
     environment:
       PAIKP_DATA_DIR: /var/lib/paikp
       PAIKP_OFFLINE: "true"
+      PAIKP_MALWARE_SCANNER: clamd
+      PAIKP_CLAMD_HOST: clamav
       PAIKP_AUTH_MODE: "${PAIKP_AUTH_MODE:-oidc}"
       PAIKP_PUBLIC_ORIGIN: "${PAIKP_PUBLIC_ORIGIN:-}"
       PAIKP_LOCAL_SIGNUP_ENABLED: "${PAIKP_LOCAL_SIGNUP_ENABLED:-true}"
@@ -21,6 +23,25 @@ services:
     volumes:
       - paikp-data:/var/lib/paikp
     restart: unless-stopped
+    depends_on:
+      clamav:
+        condition: service_healthy
+
+  clamav:
+    image: clamav/clamav@sha256:638d90201ee7ee6a82d249a2fc23b132e578673b5f1f2766852b127676ca1ef6
+    volumes:
+      - clamav-signatures:/var/lib/clamav
+      - ./deploy/clamd.conf:/etc/clamav/clamd.conf:ro
+    mem_limit: 2g
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD", "clamdscan", "--ping=1:1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 120s
+      retries: 3
+    restart: unless-stopped
 
 volumes:
   paikp-data:
+  clamav-signatures:

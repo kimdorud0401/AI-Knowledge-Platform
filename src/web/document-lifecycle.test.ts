@@ -26,6 +26,50 @@ function button(text: string) {
 async function click(text: string) { await act(async () => button(text).click()); }
 
 describe('document lifecycle screens', () => {
+  it('uploads files sequentially, reports progress and retries only unfinished files', async () => {
+    let fail = true, finish!: (value: unknown) => void;
+    const posted: string[] = [];
+    vi.mocked(api).mockImplementation(async (path, options) => {
+      if (options?.method === 'POST') {
+        const name = ((options.body as FormData).get('file') as File).name; posted.push(name);
+        if (name === 'one.md') return new Promise(resolve => {finish = resolve;});
+        if (fail) throw new Error('임시 처리 오류');
+        return {status: 'indexed'};
+      }
+      return path === '/api/v1/overview' ? {collections: [{id: 'col_1', name: '업무'}], recent_jobs: []} : {documents: [], total: 0};
+    });
+    await render(React.createElement(DocumentsView)); await click('문서 업로드');
+    const input = host.querySelector<HTMLInputElement>('input[type=file]')!;
+    Object.defineProperty(input, 'files', {value: [new File(['one'], 'one.md'), new File(['two'], 'two.md')]});
+    await act(async () => input.dispatchEvent(new Event('change', {bubbles: true})));
+    expect(posted).toEqual(['one.md']); expect(host.textContent).toContain('0/2개 처리');
+    await act(async () => finish({status: 'indexed'}));
+    expect(posted).toEqual(['one.md', 'two.md']); expect(host.textContent).toContain('미완료 1개');
+    fail = false; await click('미완료 1개 다시 업로드');
+    expect(posted).toEqual(['one.md', 'two.md', 'two.md']); expect(host.querySelector('[role="alert"]')).toBeNull();
+  });
+  it('loads a targeted document and filters the requested collection', async () => {
+    vi.mocked(api).mockImplementation(async path => {
+      if (path === '/api/v1/overview') return {collections: [{id: 'col_target', name: '선택한 문서 모음'}], recent_jobs: []};
+      if (path.startsWith('/api/v1/documents?')) return {documents: [], total: 0};
+      return {id: 'doc_target', title: '직접 연 문서', current_version: 1, content_hash: 'hash', versions: [], fragments: []};
+    });
+    await render(React.createElement(DocumentsView, {initialCollectionId: 'col_target', initialDocumentId: 'doc_target'}));
+    expect(vi.mocked(api).mock.calls.some(([path]) => path === '/api/v1/documents?collection=col_target')).toBe(true);
+    expect(host.querySelector('.detail-drawer h2')?.textContent).toBe('직접 연 문서');
+  });
+  it('uploads dropped files and prevents the browser from navigating to the file', async () => {
+    vi.mocked(api).mockImplementation(async (path, options) => options?.method === 'POST' ? {status: 'indexed'}
+      : path === '/api/v1/overview' ? {collections: [{id: 'col_1', name: '업무'}], recent_jobs: []} : {documents: [], total: 0});
+    await render(React.createElement(DocumentsView)); await click('문서 업로드');
+    const drop = new Event('drop', {bubbles: true, cancelable: true});
+    Object.defineProperty(drop, 'dataTransfer', {value: {files: [new File(['source'], 'dropped.md')]}});
+    await act(async () => host.querySelector('.drop-zone')!.dispatchEvent(drop));
+    expect(drop.defaultPrevented).toBe(true);
+    const submitted = vi.mocked(api).mock.calls.find(([, options]) => options?.method === 'POST')!;
+    expect(((submitted[1]!.body as FormData).get('file') as File).name).toBe('dropped.md');
+    expect(host.textContent).toContain('1개 처리 완료');
+  });
   it('submits an explicit base version once and displays changes between the selected source versions', async () => {
     const onUpdated = vi.fn();
     const record = { id: 'doc_version', current_version: 2, can_update: true, versions: [{ id: 'v2', version: 2, created_at: '2026-10-08' }, { id: 'v1', version: 1, created_at: '2026-10-07' }] };

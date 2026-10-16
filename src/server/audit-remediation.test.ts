@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import {DatabaseSync} from 'node:sqlite';
+import {config} from './config.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApp } from './app.js';
@@ -110,6 +112,26 @@ describe('audit defect regressions', () => {
         expect(verifyBackup(backup.manifestFile).findings.some((finding) => finding.code === 'BACKUP_REFERENCE_MISSING')).toBe(true);
       } finally { fs.writeFileSync(backup.manifestFile, original); }
     } finally { for (const [key, value] of memory) base.write(key, value); restore(); }
+  });
+
+  it('creates an integrity-checked snapshot from a read-only maintenance connection', () => {
+    const reader = new DatabaseSync(config.databasePath, {readOnly: true});
+    try {expect(createBackup(undefined, reader).verified).toBe(true);}
+    finally {reader.close();}
+  });
+
+  it('backs up committed WAL writes while another connection retains an older snapshot', () => {
+    const reader = new DatabaseSync(config.databasePath, {readOnly: true});
+    reader.exec('BEGIN'); reader.prepare('SELECT count(*) FROM collections').get();
+    const marker = `snapshot_${crypto.randomUUID()}`;
+    try {
+      getDb().prepare("INSERT INTO collections(id,tenant_id,name,updated_at) VALUES(?,'acme',?,?)").run(marker, marker, nowIso());
+      const backup = createBackup();
+      expect(backup.verified).toBe(true);
+      const restored = new DatabaseSync(backup.databaseFile, {readOnly: true});
+      try {expect(restored.prepare('SELECT name FROM collections WHERE id=?').get(marker)?.name).toBe(marker);}
+      finally {restored.close();}
+    } finally {reader.exec('ROLLBACK'); reader.close();}
   });
 
   it('enforces the serialized context budget without falsifying usage', async () => {

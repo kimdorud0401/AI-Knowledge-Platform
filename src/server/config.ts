@@ -1,4 +1,5 @@
 import path from 'node:path';
+import {availableParallelism} from 'node:os';
 import { resolveProjectAi } from '../shared/project-ai.js';
 
 const rootDir = process.cwd();
@@ -47,7 +48,16 @@ export const config = {
     || `http://localhost:${process.env.PAIKP_PORT || 4310},http://127.0.0.1:${process.env.PAIKP_PORT || 4310},http://[::1]:${process.env.PAIKP_PORT || 4310},http://localhost:4311`)
     .split(',').map((origin) => origin.trim()).filter(Boolean),
   defaultTenant: process.env.PAIKP_DEFAULT_TENANT || 'acme',
-  maxUploadBytes: Number(process.env.PAIKP_MAX_UPLOAD_MB || 25) * 1024 * 1024,
+  maxUploadBytes: integerSetting('PAIKP_MAX_UPLOAD_MB', 25, 1) * 1024 * 1024,
+  maxUploadBatchBytes: integerSetting('PAIKP_MAX_UPLOAD_BATCH_MB', 50, 1) * 1024 * 1024,
+  maxConcurrentUploads: Math.min(16, integerSetting('PAIKP_MAX_CONCURRENT_UPLOADS', 2, 1)),
+  searchWorkers: Math.min(8, integerSetting('PAIKP_SEARCH_WORKERS', process.env.NODE_ENV === 'production' ? Math.max(1, availableParallelism() - 1) : 0, 0)),
+  malware: {
+    adapter: process.env.PAIKP_MALWARE_SCANNER || (process.env.NODE_ENV === 'production' ? 'clamd' : 'disabled'),
+    host: process.env.PAIKP_CLAMD_HOST || '127.0.0.1',
+    port: integerSetting('PAIKP_CLAMD_PORT', 3310, 1),
+    timeoutMs: Math.min(60000, integerSetting('PAIKP_CLAMD_TIMEOUT_MS', 20000, 100)),
+  },
   offline: projectAi.offline,
   seedDemo: process.env.PAIKP_SEED_DEMO !== 'false' && process.env.NODE_ENV !== 'production',
   seedWorldClassics: process.env.PAIKP_SEED_WORLD_CLASSICS === 'true'

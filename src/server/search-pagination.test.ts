@@ -4,6 +4,9 @@ import { createApp } from './app.js';
 import { ingestDocument } from './ingest.js';
 import { getDb } from './db.js';
 import { id } from './id.js';
+import {AuthorizationService} from './authz.js';
+import {searchKnowledge} from './search.js';
+import {buildVector} from './analyzers.js';
 
 const app = createApp();
 async function fixture() {
@@ -76,4 +79,35 @@ it('filters entity classes before totals and paging in both channels', async () 
   expect(rest.total).toBe(6);
   expect(ids(rest)).not.toEqual(ids(first));
   expect(ids(data(await f.mcp({ filters, max_results: 1, cursor: first.cursor })))).toEqual(ids(rest));
+});
+
+it('ranks a strong lexical match beyond the first 480 postings without relying on recency', async () => {
+  const f = await fixture(), db = getDb(), term = 'precisionarchivex';
+  const template = db.prepare('SELECT * FROM fragments WHERE tenant_id=? LIMIT 1').get(f.tenantId)!;
+  const filler = `${term} ${'filler '.repeat(100)}`, vector = JSON.stringify(buildVector(filler));
+  const fields = Object.keys(template), insert = db.prepare(`INSERT INTO fragments(${fields.join(',')}) VALUES(${fields.map(() => '?').join(',')})`);
+  db.exec('BEGIN');
+  try {
+    for (let n = 0; n < 500; n++) {
+      const fragmentId = id('weak_match');
+      insert.run(...fields.map(field => field === 'id' ? fragmentId : field === 'content' ? filler : field === 'vector_json' ? vector : template[field]));
+      db.prepare('INSERT INTO fragment_fts_morph VALUES(?,?,?,?,?,?,?)')
+        .run(fragmentId, f.tenantId, f.collectionId, template.security_label, '', '', filler);
+      db.prepare("INSERT INTO evidence(id,tenant_id,document_id,fragment_id,quote,location,confidence,security_label,created_at) VALUES(?,?,?,?,?,'test',1,'public','2026-01-01')")
+        .run(id('evidence'), f.tenantId, template.document_id, fragmentId, `${term} filler`);
+    }
+    db.exec('COMMIT');
+  } catch (error) {db.exec('ROLLBACK'); throw error;}
+  const best = await ingestDocument({tenantId: f.tenantId, principalId: 'reader', collectionId: f.collectionId,
+    title: 'Precise source', filename: 'best.md', mimeType: 'text/markdown', securityLabel: 'public', buffer: Buffer.from(`${term} retention policy.`)});
+  db.prepare("UPDATE fragments SET created_at='2000-01-01' WHERE document_id=?").run(best.documentId);
+  const scope = AuthorizationService.resolveScope({tenantId: f.tenantId, principalId: 'reader', displayName: 'Reader', roles: ['employee'],
+    collectionIds: [f.collectionId], projectIds: [], clearance: 'internal', locale: 'en'});
+  // Isolate lexical selection from unrelated synthetic vector scores.
+  const result = searchKnowledge(term, scope, {type: 'fragment', vectorIds: [], noCache: true});
+  expect(result.results.some(row => row.documentId === best.documentId && row.matchedBy.includes('keyword'))).toBe(true);
+  expect(result.plan.routes).not.toContain('ngram');
+  const partial = searchKnowledge(`${term.slice(0, -1)} policy`, scope, {type: 'fragment', noCache: true});
+  expect(partial.plan.routes).toContain('ngram');
+  expect(partial.results.some(row => row.documentId === best.documentId && row.matchedBy.includes('ngram'))).toBe(true);
 });

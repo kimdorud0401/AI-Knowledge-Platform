@@ -247,9 +247,11 @@ describe('source-grounded semantic publication', () => {
 
   it('scans later corpus batches and never publishes after a conflict in the final batch', async () => {
     const f = await fixture();
-    for (let index = 0; index < 5; index++) await f.upload('여러 주제의 별도 기록이다. '.repeat(1700), `비교 문서 ${index}`);
+    for (let index = 0; index < 5; index++) await f.upload('여러 주제의 별도 기록이다. '.repeat(1700) + `고유 기록 ${index}`, `비교 문서 ${index}`);
     const last = getDb().prepare(`SELECT e.id FROM evidence e JOIN documents d ON d.id=e.document_id
-      WHERE d.collection_id=? AND d.id<>? ORDER BY e.id DESC LIMIT 1`).get(f.principal.collectionIds[0], f.source.documentId)!;
+      JOIN fragments f ON f.id=e.fragment_id WHERE d.collection_id=? AND d.id<>?
+      AND e.id=(SELECT a.id FROM evidence a WHERE a.fragment_id=f.id ORDER BY a.created_at,a.id LIMIT 1)
+      ORDER BY f.id DESC LIMIT 1`).get(f.principal.collectionIds[0], f.source.documentId)!;
     const reviewer = model(input => {
       const payload = JSON.parse(input.messages[1].content), response = supported(input);
       if (payload.corpus.some((passage: any) => passage.id === last.id)) response.claims[0].conflicts = [last.id];

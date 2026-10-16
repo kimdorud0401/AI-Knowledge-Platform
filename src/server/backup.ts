@@ -210,15 +210,14 @@ export function verifyBackup(input: string): BackupVerification {
   };
 }
 
-export function createBackup(tenantId?: string): BackupResult {
-  const db = getDb();
-  db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+export function createBackup(tenantId?: string, db = getDb()): BackupResult {
   const createdAt = nowIso();
   const backupId = `${createdAt.replace(/[.:]/g, '-')}-${sha256(`${tenantId || 'all'}:${createdAt}`).slice(0, 8)}`;
   const backupDir = path.join(config.backupPath, backupId);
   fs.mkdirSync(backupDir, { recursive: true });
   const databaseFile = path.join(backupDir, 'paikp.sqlite');
-  fs.copyFileSync(config.databasePath, databaseFile, fs.constants.COPYFILE_EXCL);
+  // SQLite snapshots WAL atomically even when a separate process is writing.
+  db.prepare('VACUUM INTO ?').run(databaseFile);
   const databaseHash = sha256(fs.readFileSync(databaseFile));
   const objectStoreName = adapterRegistry.selectedName('objectStore');
   const objectStore = adapterRegistry.resolve('objectStore');

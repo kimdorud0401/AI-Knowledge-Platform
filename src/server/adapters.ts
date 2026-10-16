@@ -6,6 +6,7 @@ import { modelSelection } from './model-selection.js';
 import { codexModelAdapter, httpModelAdapter, httpVectorIndexAdapter } from './providers.js';
 import { analyzeImpact, findPath, getGraph } from './graph.js';
 import { answerFromSearch, answerQuestion, searchKnowledge } from './search.js';
+import {searchKnowledgeAsync} from './search-service.js';
 import type {
   AnswerResponse,
   EffectiveScope,
@@ -227,13 +228,14 @@ export const builtinModelAdapter: ModelAdapter = {
       return Promise.resolve(resolveTenantAdapter('vectorIndex', scope).search(query, scope, { ...options, limit: 8 }))
         .then(search => answerFromSearch(query, scope, search));
     }
+    if (config.searchWorkers) return searchKnowledgeAsync(query, scope, {...options, limit: 8}).then(search => answerFromSearch(query, scope, search));
     return answerQuestion(query, scope, options);
   },
 };
 
 export const builtinVectorIndexAdapter: VectorIndexAdapter = {
   search(query, scope, options = {}) {
-    return searchKnowledge(query, scope, options);
+    return config.searchWorkers ? searchKnowledgeAsync(query, scope, options) : searchKnowledge(query, scope, options);
   },
 };
 

@@ -53,6 +53,11 @@ describe('portal accessibility source contract', () => {
         && attribute.name.getText(sourceFile) === 'type' && attribute.initializer
         && ts.isStringLiteral(attribute.initializer) && attribute.initializer.text === 'hidden');
       if (hidden) return false;
+      let parent: ts.Node | undefined = node.parent;
+      while (parent) {
+        if (ts.isJsxElement(parent) && tagName(parent.openingElement) === 'label' && hasAccessibleText(parent)) return false;
+        parent = parent.parent;
+      }
       return !hasAttribute(opening, 'aria-label') && !hasAttribute(opening, 'aria-labelledby');
     });
 

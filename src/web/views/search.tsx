@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { AnswerResponse, SearchResponse, SearchResult } from '../../shared/types';
+import type { AnswerResponse, QueryPlan, SearchResponse, SearchResult } from '../../shared/types';
 import { api, formatDate } from '../api';
 import { ArrowRight, Check, ChevronRight, CircleHelp, FileSearch, FileText, Filter, Fingerprint, Gauge, Hash, Link2, LoaderCircle, LockKeyhole, MessageSquareWarning, PanelRight, Search, Send, ShieldCheck, Sparkles, X } from '../components/icons';
 import { Badge, Empty, ErrorNotice, handleTabKey, IconButton, Loading, PageHeading } from '../components/ui';
@@ -111,12 +111,22 @@ export function SearchView({ seed, onSeedConsumed, ontologyPacks = [], wikiCateg
     {error && <ErrorNotice message={error} onRetry={retry} />}
     {loading && <div className="search-loading"><div className="scan-line" aria-hidden="true" /><Loading label="권한 범위 안에서 네 경로를 병렬 검색하고 있습니다" /><div className="loading-stages"><span>형태소</span><span>n-gram</span><span>Vector</span><span>Graph</span></div></div>}
     {!loading && !error && !answer && !results && <Empty icon={Search} title={mode === 'ask' ? '질문을 시작하세요' : '검색어를 입력하세요'} body="근거가 부족하거나 상충하면 추측하지 않고 그 상태를 그대로 알려드립니다." />}
+    {current && <RetrievalWarnings plan={current.plan} />}
     {answer && <AnswerPanel answer={answer} selectedEvidence={selectedEvidence} onSelectEvidence={setSelectedEvidence} onOpenResource={setResource} />}
     {results && <><ResultsPanel response={results} onOpenResource={setResource} />{results.truncated && results.cursor && <div className="results-pagination"><span role="status">{results.total}개 중 {results.results.length}개 표시</span><button className="outline-button" disabled={loadingMore} onClick={() => run(results.query, 'search', typeFilter, results.cursor, ontologyPackId, wikiCategoryId)}>{loadingMore ? '더 불러오는 중…' : '결과 더 보기'}</button></div>}</>}
     {current && <section className="pipeline-bar"><div className="pipeline-label"><Gauge size={17} /><div><b>검색 파이프라인</b><small>총 {stages.reduce((sum, stage) => sum + stage.elapsedMs, 0).toFixed(0)}ms · P95 예산 2,000ms</small></div></div><div className="pipeline-stages">{stages.map((stage) => <div key={stage.stage} title={`${stage.elapsedMs}ms / ${stage.budgetMs}ms`}><span aria-hidden="true" style={{ width: `${Math.max(8, Math.min(100, (stage.elapsedMs / stage.budgetMs) * 100))}%` }} /><small>{stage.stage.replaceAll('_', ' ')}</small><b>{stage.elapsedMs}ms</b></div>)}</div></section>}
     {showPlan && current && <QueryPlanDrawer data={current} onClose={() => setShowPlan(false)} />}
     {resource && <ResourceDrawer key={`${resource.type}:${resource.id}`} target={resource} onClose={() => setResource(null)} />}
   </div>;
+}
+
+function RetrievalWarnings({plan}: {plan: QueryPlan}) {
+  return <>
+    {plan.retrievalWarnings?.includes('GRAPH_RETRIEVAL_LIMIT') && <p role="status">그래프 검색 한도에 도달해 일부 근거가 생략됐습니다. 문서 모음이나 검색어로 범위를 좁혀 다시 조회하세요. 아래 결과 수는 수집된 후보의 수입니다.</p>}
+    {plan.retrievalWarnings?.includes('EMBEDDING_INDEX_INCOMPLETE') && <p role="status">일부 자료의 의미 검색 색인을 준비 중입니다. 해당 자료는 키워드로 검색할 수 있으며, 관리자가 모델 설정에서 색인을 갱신할 수 있습니다.</p>}
+    {plan.retrievalWarnings?.includes('ANSWER_VERIFICATION_FAILED') && <p role="status">생성한 답변을 원문과 대조해 확인하지 못했습니다. 관련 자료를 확인하거나 질문 범위를 좁혀 주세요.</p>}
+    {plan.retrievalWarnings?.includes('VECTOR_RETRIEVAL_LIMIT') && <p role="status">의미 검색 범위가 처리 한도를 넘었습니다. 문서 모음으로 범위를 좁혀 다시 조회하세요. 현재 결과가 모든 관련 자료를 포함하지 않을 수 있습니다.</p>}
+  </>;
 }
 
 function AnswerPanel({ answer, selectedEvidence, onSelectEvidence, onOpenResource }: { answer: AnswerResponse; selectedEvidence: number; onSelectEvidence: (index: number) => void; onOpenResource: (target: ResourceTarget) => void }) {
@@ -189,7 +199,6 @@ function AnswerPanel({ answer, selectedEvidence, onSelectEvidence, onOpenResourc
 
 function ResultsPanel({ response, onOpenResource }: { response: SearchResponse; onOpenResource: (target: ResourceTarget) => void }) {
   return <section className="results-panel">
-    {response.plan.retrievalWarnings?.includes('GRAPH_RETRIEVAL_LIMIT') && <p role="status">그래프 검색 한도에 도달해 일부 근거가 생략됐습니다. 문서 모음이나 검색어로 범위를 좁혀 다시 조회하세요. 아래 결과 수는 수집된 후보의 수입니다.</p>}
     <div className="results-summary"><div><strong>{response.total}</strong>개의 접근 가능한 결과<small>{response.cache === 'hit' ? '권한 결합 Cache에서 반환됨' : '네 검색 경로를 새로 실행함'}</small></div><span>RRF fusion · ACL post-check</span></div>
     {response.total === 0 ? <Empty title="검색 결과가 없습니다" body="다른 검색어를 입력하거나 유형 필터를 ‘전체’로 바꿔보세요." /> : <div className="result-list" role="list">{response.results.map((item, index) => <SearchResultCard key={`${item.type}-${item.id}`} item={item} rank={index + 1} onOpen={() => onOpenResource({ type: item.documentId ? 'document' : item.type, id: item.documentId || item.id, title: item.title, fragmentId: item.evidence?.fragmentId })} />)}</div>}
   </section>;

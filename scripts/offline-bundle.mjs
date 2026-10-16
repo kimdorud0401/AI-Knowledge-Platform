@@ -28,7 +28,14 @@ export function createBundle(imageTar, outputDir, modelsDir, imageReference = 'p
   fs.mkdirSync(path.join(output, 'deploy'), { recursive: true });
   fs.mkdirSync(path.join(output, 'contracts'), { recursive: true });
   fs.copyFileSync(image, path.join(output, 'paikp-image.tar'));
-  fs.writeFileSync(path.join(output, 'compose.yaml'), JSON.stringify({ services: { paikp: { image: imageReference, pull_policy: 'never', ports: ['4310:4310'], env_file: ['deploy/offline.env'], volumes: ['paikp-data:/var/lib/paikp'], restart: 'unless-stopped' } }, volumes: { 'paikp-data': {} } }, null, 2));
+  const scannerImage = 'clamav/clamav:1.5.4';
+  fs.writeFileSync(path.join(output, 'compose.yaml'), JSON.stringify({ services: {
+    paikp: { image: imageReference, pull_policy: 'never', ports: ['4310:4310'], env_file: ['deploy/offline.env'], volumes: ['paikp-data:/var/lib/paikp'], restart: 'unless-stopped', depends_on: {clamav: {condition: 'service_healthy'}} },
+    clamav: {image: scannerImage, pull_policy: 'never', environment: {CLAMAV_NO_FRESHCLAMD: 'true'},
+      volumes: ['./deploy/clamd.conf:/etc/clamav/clamd.conf:ro'], mem_limit: '2g', cpus: 1,
+      healthcheck: {test: ['CMD', 'clamdscan', '--ping=1:1'], interval: '30s', timeout: '5s', start_period: '120s', retries: 3}, restart: 'unless-stopped'},
+  }, volumes: { 'paikp-data': {} } }, null, 2));
+  fs.copyFileSync(path.join(projectRoot, 'deploy', 'clamd.conf'), path.join(output, 'deploy', 'clamd.conf'));
   fs.copyFileSync(path.join(projectRoot, 'deploy', 'offline.env.example'), path.join(output, 'deploy', 'offline.env'));
   for (const name of ['context_pack.schema.json', 'workflow_definition.schema.json', 'mcp_tool_catalog_84.json', 'paikp_openapi_3.1.1.json']) {
     fs.copyFileSync(path.join(projectRoot, 'spec', 'v1.1', name), path.join(output, 'contracts', name));
@@ -44,8 +51,8 @@ export function createBundle(imageTar, outputDir, modelsDir, imageReference = 'p
   })).sort((left, right) => left.path.localeCompare(right.path));
   const manifest = {
     schema_version: '1.0.0', kind: 'paikp.offline-update-bundle', app_version: packageJson.version,
-    created_at: new Date().toISOString(), image_reference: imageReference, files,
-    apply: ['sha256 manifest 검증', 'docker load -i paikp-image.tar', 'deploy/offline.env의 OIDC·경로 설정', 'docker compose --env-file deploy/offline.env up -d', 'GET /healthz 및 restore smoke'],
+    created_at: new Date().toISOString(), image_reference: imageReference, scanner_image_reference: scannerImage, files,
+    apply: ['sha256 manifest 검증', 'docker load -i paikp-image.tar (애플리케이션과 clamav/clamav:1.5.4 두 이미지 필요)', 'deploy/offline.env의 OIDC·경로 설정', 'docker compose --env-file deploy/offline.env up -d', 'GET /healthz 및 restore smoke'],
   };
   fs.writeFileSync(path.join(output, 'manifest.json'), JSON.stringify(manifest, null, 2), { flag: 'wx' });
   return { output, manifest, verified: verifyBundle(output).verified };

@@ -48,6 +48,17 @@ async function fixture() {
 }
 
 describe('verified knowledge changes', () => {
+  it('checks one complete passage once even when more than 5,000 evidence anchors reference it', async () => {
+    const f = await fixture(), db = getDb();
+    const original = db.prepare('SELECT * FROM evidence WHERE id=?').get(f.anchor.evidence_id)!;
+    const columns = Object.keys(original), insert = db.prepare(`INSERT INTO evidence(${columns.join(',')}) VALUES(${columns.map(() => '?').join(',')})`);
+    db.exec('BEGIN');
+    try {
+      for (let n = 0; n < 5005; n++) insert.run(...columns.map(column => column === 'id' ? id('extra_anchor') : original[column]));
+      db.exec('COMMIT');
+    } catch (error) {db.exec('ROLLBACK'); throw error;}
+    expect(verifyProposedClaims(f.scope, f.claims)).toMatchObject({passed: true, conflict_scan_complete: true});
+  });
   it('provides an ACL-checked current revision through REST and MCP for updating existing knowledge', async () => {
     const f = await fixture(), remote = f.agent(), readonly = f.agent(false), auth = `Bearer ${remote.access_token}`;
     const created = (await request(app).post('/api/v1/knowledge-changes').set('Authorization', auth).send(f.propose({target_type: 'faq'})).expect(201)).body;

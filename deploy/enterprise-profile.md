@@ -49,7 +49,7 @@ Portal(NFR-002)은 월 99.9%, Gateway(NFR-003)는 월 99.95%를 목표로 한다
 
 ## RPO 15분 백업 정책
 
-운영 스케줄러가 15분 이하 간격으로 고유한 `Idempotency-Key`와 운영자 서비스 토큰을 사용해 `POST /api/v1/backups`를 호출한다. 이 경로는 `src/server/backup.ts`의 WAL checkpoint, SQLite와 Object Store 복사, manifest SHA-256 검증, 복사 DB의 `PRAGMA integrity_check`와 `documents` 조회 smoke를 한 번에 수행한다.
+아래는 별도 복제 인프라를 구성하는 기업용 목표이며 현재 단일 노드의 일일 백업이 이 목표를 충족한다는 뜻은 아니다. 운영 스케줄러가 15분 이하 간격으로 고유한 `Idempotency-Key`와 운영자 서비스 토큰을 사용해 `POST /api/v1/backups`를 호출한다. 이 경로는 `src/server/backup.ts`의 일관된 SQLite snapshot 생성, Object Store 복사, manifest SHA-256 검증, 복사 DB의 `PRAGMA integrity_check`와 `documents` 조회 smoke를 한 번에 수행한다.
 
 ```powershell
 $base = "https://knowledge.example.com"

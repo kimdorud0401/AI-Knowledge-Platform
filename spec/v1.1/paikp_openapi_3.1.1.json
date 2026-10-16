@@ -11866,9 +11866,7 @@
                     "default": 32
                   },
                   "model_id": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 150
+                    "type": "string"
                   },
                   "selection_revision": {
                     "type": "integer",
@@ -11879,7 +11877,7 @@
             }
           }
         },
-        "description": "Administrator-only batched indexing of current visible fragments. Uses provider budgets and usage accounting. Optional model_id and selection_revision pin all pages to the same selected configuration; changes return MODEL_REVISION_CHANGED. processed counts examined fragments, not saved vectors."
+        "description": "Administrator-only bounded embedding batch. Follow next_cursor until null; interactive search never embeds source documents."
       }
     },
     "/auth/local/register": {
@@ -19165,6 +19163,97 @@
             }
           }
         }
+      }
+    },
+    "/model-settings/{kind}/test": {
+      "post": {
+        "operationId": "post__api_v1_model_settings_kind_test",
+        "summary": "Test the saved model connection using synthetic input",
+        "x-contract-detail": "Route and input names checked against source. Dynamic response payloads remain extensible.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "correlation_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-source-route": "src/server/routes/model-settings.ts",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "llm",
+                "embedding"
+              ]
+            }
+          }
+        ],
+        "description": "Administrator user and same-origin request required. May consume model usage. Revision conflicts reject the test; success confirms response format, not answer quality or future availability.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "revision"
+                ],
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "localSession": []
+          }
+        ]
       }
     }
   },

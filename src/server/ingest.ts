@@ -11,6 +11,7 @@ import pdf from 'pdf-parse';
 import JSZip from 'jszip';
 import WordExtractor from 'word-extractor';
 import { config } from './config.js';
+import {scanUpload, MalwareScanError} from './malware-scan.js';
 import { getDb, relativeObjectPath, transaction } from './db.js';
 import { buildVector, getOcrAdapter, morphAnalyzer, ngramAnalyzer, type OcrRegion } from './analyzers.js';
 import { appendAudit } from './audit.js';
@@ -131,41 +132,43 @@ async function parsePptx(buffer: Buffer): Promise<string> {
   return content.join('\n\n');
 }
 
-function decodeXml(value: string): string {
-  return value.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
-}
-
 async function parseXlsx(buffer: Buffer): Promise<string> {
   const zip = await JSZip.loadAsync(buffer);
-  const sharedXml = await zip.file('xl/sharedStrings.xml')?.async('text');
-  const sharedStrings = sharedXml
-    ? [...sharedXml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map((match) => decodeXml([...match[1].matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map((part) => part[1]).join('')))
-    : [];
-  const workbookXml = await zip.file('xl/workbook.xml')?.async('text') || '';
-  const relationshipsXml = await zip.file('xl/_rels/workbook.xml.rels')?.async('text') || '';
-  const relationTargets = new Map([...relationshipsXml.matchAll(/<Relationship\b[^>]*Id="([^"]+)"[^>]*Target="([^"]+)"[^>]*\/>/g)]
-    .map((match) => [match[1], match[2].replace(/^\//, '')] as const));
-  const sheets = [...workbookXml.matchAll(/<sheet\b[^>]*name="([^"]+)"[^>]*r:id="([^"]+)"[^>]*\/>/g)]
-    .map((match) => ({ name: decodeXml(match[1]), target: relationTargets.get(match[2]) }));
+  const shared = cheerio.load(await zip.file('xl/sharedStrings.xml')?.async('text') || '', {xml: true});
+  const sharedStrings = shared('si').toArray().map(cell => shared(cell).find('t').text());
+  const workbook = cheerio.load(await zip.file('xl/workbook.xml')?.async('text') || '', {xml: true});
+  const relationships = cheerio.load(await zip.file('xl/_rels/workbook.xml.rels')?.async('text') || '', {xml: true});
+  const relationTargets = new Map(relationships('Relationship').toArray()
+    .filter(item => relationships(item).attr('TargetMode') !== 'External')
+    .map(item => [relationships(item).attr('Id'), relationships(item).attr('Target')]));
   const output: string[] = [];
-  for (const sheet of sheets) {
-    if (!sheet.target) continue;
-    const target = sheet.target.startsWith('xl/') ? sheet.target : `xl/${sheet.target.replace(/^\.\//, '')}`;
+  let characters = 0;
+  for (const sheet of workbook('sheet').toArray()) {
+    const reference = relationTargets.get(workbook(sheet).attr('r:id'));
+    if (!reference) throw new IngestError('XLSX_SHEET_INVALID', '엑셀 시트 연결이 없거나 외부 자료입니다. 원본 파일을 확인하세요.', 422);
+    const target = reference.startsWith('/') ? reference.slice(1) : path.posix.normalize(`xl/${reference}`);
     const xml = await zip.file(target)?.async('text');
-    if (!xml) continue;
+    if (!xml) throw new IngestError('XLSX_SHEET_INVALID', '엑셀 시트 원문이 누락되었습니다. 원본 파일을 확인하세요.', 422);
+    const worksheet = cheerio.load(xml, {xml: true});
     const rows: string[] = [];
-    for (const rowMatch of xml.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)) {
+    for (const row of worksheet('sheetData > row').toArray()) {
       const cells: string[] = [];
-      for (const cellMatch of rowMatch[1].matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/g)) {
-        const attributes = cellMatch[1];
-        const body = cellMatch[2];
-        const type = attributes.match(/\bt="([^"]+)"/)?.[1];
-        const raw = body.match(/<v>([\s\S]*?)<\/v>/)?.[1] ?? body.match(/<t\b[^>]*>([\s\S]*?)<\/t>/)?.[1] ?? '';
-        cells.push(type === 's' ? (sharedStrings[Number(raw)] || '') : decodeXml(raw));
+      for (const element of worksheet(row).children('c').toArray()) {
+        const cell = worksheet(element), address = cell.attr('r');
+        if (address && !/^[A-Z]{1,3}[1-9]\d{0,6}$/.test(address)) throw new IngestError('XLSX_CELL_INVALID', '엑셀 셀 주소가 잘못되었습니다.', 422);
+        const column = address ? [...address.replace(/\d/g, '')].reduce((n, letter) => n * 26 + letter.charCodeAt(0) - 64, 0) - 1 : cells.length;
+        if (column >= 16384 || Object.hasOwn(cells, column)) throw new IngestError('XLSX_CELL_INVALID', '엑셀 열 범위 또는 중복 셀을 확인하세요.', 422);
+        const type = cell.attr('t'), raw = cell.children('v').text();
+        if (cell.children('f').length && !cell.children('v').length) throw new IngestError('XLSX_FORMULA_UNCALCULATED', '수식 결과가 없습니다. 엑셀에서 계산 후 저장한 파일을 업로드하세요.', 422);
+        if (type === 's' && (!/^\d+$/.test(raw) || !Object.hasOwn(sharedStrings, Number(raw)))) throw new IngestError('XLSX_CELL_INVALID', '엑셀 공유 문자열을 찾지 못했습니다.', 422);
+        cells[column] = type === 's' ? sharedStrings[Number(raw)] : type === 'inlineStr' ? cell.find('t').text() : raw;
       }
-      rows.push(cells.map((cell) => cell.includes(',') ? `"${cell.replaceAll('"', '""')}"` : cell).join(','));
+      const text = Array.from(cells, cell => /[,"\r\n]/.test(cell || '') ? `"${cell.replaceAll('"', '""')}"` : cell || '').join(',');
+      characters += text.length + 1;
+      if (characters > 2_000_000) throw new IngestError('XLSX_TEXT_TOO_LARGE', '추출한 표가 너무 큽니다. 시트 또는 파일을 나누어 업로드하세요.', 422);
+      rows.push(text);
     }
-    output.push(`# 시트: ${sheet.name}\n${rows.join('\n')}`);
+    output.push(`# 시트: ${workbook(sheet).attr('name') || ''}\n${rows.join('\n')}`);
   }
   return output.join('\n\n');
 }
@@ -190,7 +193,7 @@ export async function parseDocument(filename: string, mimeType: string, buffer: 
     parserId = 'mammoth@1.9.0';
   } else if (extension === '.xlsx') {
     text = await parseXlsx(buffer);
-    parserId = 'paikp-ooxml-xlsx@1.0.0';
+    parserId = 'paikp-ooxml-xlsx@1.1.0';
   } else if (extension === '.pptx') {
     text = await parsePptx(buffer);
     parserId = 'pptx-xml@1.0.0';
@@ -428,7 +431,6 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
   const objectPath = relativeObjectPath(contentHash, extension || '.bin').replaceAll('\\', '/');
   const store = await objectStore();
   assertIngestAccess(input);
-  if (!store.exists(objectPath)) store.write(objectPath, input.buffer, { overwrite: false });
   const ingestCheckpoint = {
     callerManaged: Boolean(input.commit),
     contentHash, objectPath,
@@ -447,6 +449,10 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
     db.prepare(`INSERT INTO jobs (id, tenant_id, job_type, lane, status, stage, progress, attempts, checkpoint_json, created_at, updated_at)
       VALUES (?, ?, 'ingest', ?, 'running', 'security_scan', 0.05, 1, ?, ?, ?)`)
       .run(jobId, input.tenantId, lane, JSON.stringify(ingestCheckpoint), createdAt, createdAt);
+    try {await scanUpload(input.buffer);}
+    catch (error) {if (error instanceof MalwareScanError) throw new IngestError(error.code, error.message, error.status); throw error;}
+    assertIngestAccess(input);
+    if (!store.exists(objectPath)) store.write(objectPath, input.buffer, { overwrite: false });
     const parsed = await parseWithSelectiveOcr(input.filename, input.mimeType, input.buffer);
     assertIngestAccess(input);
     if (!parsed.text) throw new IngestError('PARSER_EMPTY', '문서에서 검색 가능한 텍스트를 추출하지 못했습니다.', 422);

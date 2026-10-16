@@ -44,8 +44,11 @@ function provider(change: () => void = () => {}) {
   const fetcher = vi.fn(async (url: URL, init: RequestInit) => {
     const body = JSON.parse(String(init.body)); change();
     if (String(url).endsWith('/embeddings')) return Response.json({ data: body.input.map((_: string, index: number) => ({ index, embedding: [1, 0.5, 0.2] })) });
-    if (body.response_format.type === 'json_schema') return Response.json({ choices: [{ finish_reason: 'stop', message: { content: '{}' } }] });
+    if (!['knowledge_answer', 'fact_verification'].includes(body.response_format.json_schema?.name)) return Response.json({ choices: [{ finish_reason: 'stop', message: { content: '{}' } }] });
     const payload = JSON.parse(body.messages[1].content), source = payload.evidence[0];
+    if (payload.claims) return Response.json({choices: [{message: {content: JSON.stringify({claims: payload.claims.map((claim: any) => ({claim_id: claim.id, verdict: 'supported',
+      checks: {entities: true, numbers_dates_units: true, conditions: true, negation: true, time: true, attribution: true},
+      support: claim.evidence_ids.map((eid: string) => ({evidence_id: eid, quote: payload.evidence.find((e: any) => e.id === eid).text})), conflicts: []}))})}}]});
     return Response.json({ choices: [{ message: { content: JSON.stringify({ sentences: [{ text: source.text, evidenceIds: [source.id], quotes: [source.text] }] }) } }] });
   });
   vi.stubGlobal('fetch', fetcher); return fetcher;
@@ -73,6 +76,38 @@ it('pins each component independently with revision and audit, persists across r
   expect(resolveActiveModelId(f.tenantId, 'llm')).toBe(f.models.answerB);
 });
 
+it('probes saved models with synthetic input, admin authorization and a pinned revision', async () => {
+  const f = await fixture(); await f.save('llm', 'model', f.models.answer).expect(200);
+  const fetcher = vi.fn(async (_url: URL, init: RequestInit) => {
+    const body = JSON.parse(String(init.body));
+    expect(JSON.stringify(body)).not.toContain('Customer records');
+    expect(body.model).toBe(f.models.answer);
+    return Response.json({choices: [{finish_reason: 'stop', message: {content: '{"ok":true}'}}]});
+  });
+  vi.stubGlobal('fetch', fetcher);
+  const endpoint = '/api/v1/model-settings/llm/test';
+  await request(app).post(endpoint).set({...f.headers, 'x-roles': 'employee'}).send({revision: 1}).expect(403);
+  await request(app).post(endpoint).set(f.headers).send({revision: 0}).expect(409);
+  expect(fetcher).not.toHaveBeenCalled();
+  await request(app).post(endpoint).set(f.headers).send({revision: 1}).expect(200)
+    .expect(({body}) => expect(body).toMatchObject({model_id: f.models.answer, connection_checked: true}));
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(component(f, 'llm').connection_checked).toBe(false); // A past probe does not promise present availability.
+});
+
+it('reports configuration uncertainty and partial indexing without claiming service health', async () => {
+  const f = await fixture(); provider();
+  await f.save('llm', 'model', f.models.answer).expect(200);
+  await request(app).get('/api/v1/health').set(f.headers).expect(200).expect(({body}) => expect(body.status).toBe('unknown'));
+  await f.save('embedding', 'model', f.models.embedding).expect(200);
+  expect(component(f, 'embedding').index).toMatchObject({pending: 1, indexed: 0});
+  await request(app).get('/api/v1/health').set(f.headers).expect(200).expect(({body}) => expect(body.status).toBe('degraded'));
+  await indexProviderFragments(f.scope);
+  expect(component(f, 'embedding').index).toMatchObject({pending: 0, indexed: 1});
+  getDb().prepare("UPDATE model_registry SET status='disabled' WHERE id=?").run(f.models.answer);
+  await request(app).get('/api/v1/health').set(f.headers).expect(200).expect(({body}) => expect(body.status).toBe('degraded'));
+});
+
 it('uses the same selected providers for REST, MCP, and context packs and reports matching readiness', async () => {
   const f = await fixture(), fetcher = provider();
   await f.save('llm', 'model', f.models.answer).expect(200);
@@ -86,7 +121,7 @@ it('uses the same selected providers for REST, MCP, and context packs and report
   const pack = await buildContextPackAsync(f.scope, { objective: 'customer records', tokenBudget: 2400 });
   expect(pack.evidence.length).toBeGreaterThan(0);
   const bodyModels = fetcher.mock.calls.map(([, init]) => JSON.parse(String(init.body)).model);
-  expect(bodyModels.filter(model => model === f.models.answer)).toHaveLength(3);
+  expect(bodyModels.filter(model => model === f.models.answer)).toHaveLength(9);
   expect(bodyModels).not.toContain(f.models.answerB);
   expect(bodyModels).toContain(f.models.embedding);
   const capabilities = await callTool('agent.get_capabilities', {}, f.principal, f.scope) as any;
@@ -107,11 +142,11 @@ it('retains an unavailable explicit selection and never falls back to another he
   expect(fetcher).not.toHaveBeenCalled();
 });
 
-it('uses the selected embedding provider with extractive answers and rejects an unavailable index', async () => {
+it('uses the selected embedding provider with extractive answers and reports a partial index', async () => {
   const f = await fixture(); await f.save('llm', 'builtin').expect(200);
   await f.save('embedding', 'model', f.models.embedding).expect(200);
   const fetcher = provider();
-  await expect(resolveTenantAdapter('model', f.scope).answer('customer records', f.scope)).rejects.toMatchObject({ code: 'EMBEDDING_INDEX_INCOMPLETE' });
+  expect((await resolveTenantAdapter('model', f.scope).answer('customer records', f.scope)).plan.retrievalWarnings).toContain('EMBEDDING_INDEX_INCOMPLETE');
   expect(fetcher).not.toHaveBeenCalled();
   await indexProviderFragments(f.scope); fetcher.mockClear();
   const answer = await resolveTenantAdapter('model', f.scope).answer('customer records', f.scope);

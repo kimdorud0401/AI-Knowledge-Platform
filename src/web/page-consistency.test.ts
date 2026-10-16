@@ -79,7 +79,7 @@ it('preserves sequential edits and other users drafts when saving an account', a
   const users = ['one', 'two'].map((id) => ({ id, email: `${id}@example.test`, username: id, display_name: id,
     roles: ['employee'], status: 'pending', clearance: 'internal', collection_ids: [], created_at: '2026-09-24' }));
   vi.mocked(api).mockImplementation(async (_url, options) => options?.method === 'PATCH'
-    ? { ...users[0], ...JSON.parse(String(options.body)) } : { users });
+    ? { ...users[0], ...JSON.parse(String(options.body)) } : { users, collections: [] });
   await act(async () => root.render(React.createElement(UsersView)));
   await input('[aria-label="one@example.test 표시 이름"]', '변경 이름');
   await input('.user-card select', 'active');
@@ -112,4 +112,25 @@ it('never labels a damaged audit chain as healthy', async () => {
   await act(async () => root.render(React.createElement(OperationsView)));
   expect(host.textContent).toContain('서비스 점검이 필요합니다');
   expect(host.textContent).not.toContain('모든 핵심 서비스 정상');
+});
+
+it('opens the selected collection or recent document from home', async () => {
+  mockPageData(); const original = vi.mocked(api).getMockImplementation()!;
+  vi.mocked(api).mockImplementation(async (url, options) => url === '/api/v1/overview'
+    ? {...overview, recent_documents: [{id: 'doc_recent', title: '최근 업무 문서', author: '작성자', updated_at: '2026-10-16'}]} : original(url, options));
+  const onOpenDocuments = vi.fn();
+  await act(async () => root.render(React.createElement(HomeView, {navigate: vi.fn(), onSearch: vi.fn(), profile: 'employee', onOpenDocuments})));
+  await act(async () => host.querySelector<HTMLButtonElement>('.collection-card')!.click());
+  expect(onOpenDocuments).toHaveBeenLastCalledWith({collectionId: 'col_custom'});
+  await act(async () => button('최근 업무 문서').click());
+  expect(onOpenDocuments).toHaveBeenLastCalledWith({documentId: 'doc_recent'});
+});
+
+it('shows unverified model connections and recovery goals as requiring checks', async () => {
+  mockPageData(); const original = vi.mocked(api).getMockImplementation()!;
+  vi.mocked(api).mockImplementation(async (url, options) => url === '/api/v1/health' ? {...healthy, status: 'unknown'} : original(url, options));
+  await act(async () => root.render(React.createElement(OperationsView)));
+  expect(host.textContent).toContain('외부 모델 연결 확인 필요');
+  expect(host.textContent).toContain('별도 복원 시험 필요');
+  expect(host.textContent).not.toContain('Release gate');
 });

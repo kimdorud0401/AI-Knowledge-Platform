@@ -95,7 +95,7 @@ export interface QueryPlan {
   ontologyVersion?: string;
   ontologyMatches?: Array<{ kind: 'class' | 'property' | 'relation' | 'constraint'; name: string }>;
   ontologyRelationTypes?: string[];
-  retrievalWarnings?: Array<'GRAPH_RETRIEVAL_LIMIT'>;
+  retrievalWarnings?: Array<'GRAPH_RETRIEVAL_LIMIT' | 'EMBEDDING_INDEX_INCOMPLETE' | 'VECTOR_RETRIEVAL_LIMIT' | 'ANSWER_VERIFICATION_FAILED'>;
 }
 
 export interface SearchResponse {

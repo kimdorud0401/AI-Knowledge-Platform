@@ -9,7 +9,8 @@ import type { Json, View } from '../types';
 import { useResource } from '../use-resource';
 import { GettingStarted } from '../components/workspace-tools';
 
-export function HomeView({ navigate, onSearch, profile }: { navigate: (view: View) => void; onSearch: (query: string) => void; profile: AccessProfile }) {
+export function HomeView({ navigate, onSearch, profile, onOpenDocuments }: { navigate: (view: View) => void; onSearch: (query: string) => void; profile: AccessProfile; onOpenDocuments?: (target: {collectionId?: string; documentId?: string}) => void }) {
+  const openDocuments = (target: {collectionId?: string; documentId?: string} = {}) => onOpenDocuments ? onOpenDocuments(target) : navigate('documents');
   const loadHome = useCallback((signal: AbortSignal) => api<Json>('/api/v1/overview', { signal }), [profile]);
   const { data, loading, error, reload } = useResource(loadHome);
   const [query, setQuery] = useState('개인정보 보존 기간과 파기 절차는 어떻게 되나요?');
@@ -41,14 +42,14 @@ export function HomeView({ navigate, onSearch, profile }: { navigate: (view: Vie
       </section>
       <section className="home-grid">
         <div className="panel collection-panel">
-          <div className="panel-head"><div><span className="eyebrow">Collections</span><h2>지식이 모이는 곳</h2></div><button className="text-button" onClick={() => navigate('documents')}>전체 문서 <ArrowRight size={15} /></button></div>
-          <div className="collection-grid">{data.collections.length === 0 && <Empty title="접근 가능한 컬렉션이 없습니다" body="관리자에게 문서 열람 권한을 요청하세요." />}{data.collections.map((collection: Json) => <button key={collection.id} className="collection-card" onClick={() => navigate('documents')} style={{ '--collection': collection.color } as React.CSSProperties}>
+          <div className="panel-head"><div><span className="eyebrow">Collections</span><h2>지식이 모이는 곳</h2></div><button className="text-button" onClick={() => openDocuments()}>전체 문서 <ArrowRight size={15} /></button></div>
+          <div className="collection-grid">{data.collections.length === 0 && <Empty title="접근 가능한 컬렉션이 없습니다" body="관리자에게 문서 열람 권한을 요청하세요." />}{data.collections.map((collection: Json) => <button key={collection.id} className="collection-card" onClick={() => openDocuments({collectionId: collection.id})} style={{ '--collection': collection.color } as React.CSSProperties}>
             <span className="collection-glyph" aria-hidden="true"><FileText size={20} /></span><div><strong>{collection.name}</strong><p>{collection.description}</p><small>{collection.document_count}개 문서</small></div><ChevronRight size={18} />
           </button>)}</div>
         </div>
         <div className="panel activity-panel">
           <div className="panel-head"><div><span className="eyebrow">Fresh evidence</span><h2>최근 들어온 근거</h2></div><Clock3 size={18} /></div>
-          <div className="recent-list">{data.recent_documents.length === 0 && <Empty title="최근 문서가 없습니다" body="문서를 업로드하면 이곳에서 확인할 수 있습니다." />}{data.recent_documents.map((doc: Json) => <button key={doc.id} onClick={() => navigate('documents')}>
+          <div className="recent-list">{data.recent_documents.length === 0 && <Empty title="최근 문서가 없습니다" body="문서를 업로드하면 이곳에서 확인할 수 있습니다." />}{data.recent_documents.map((doc: Json) => <button key={doc.id} onClick={() => openDocuments({documentId: doc.id})}>
             <span className={`doc-icon ${doc.source_type}`} aria-hidden="true"><FileText size={17} /></span><span><b>{doc.title}</b><small>{doc.author} · {formatDate(doc.updated_at)}</small></span><Badge tone={doc.security_label === 'public' ? 'green' : 'neutral'}>{statusLabels[doc.security_label]}</Badge>
           </button>)}</div>
         </div>

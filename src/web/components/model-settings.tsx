@@ -42,6 +42,7 @@ function ComponentSettings({ component, models, canManage, saved }: { component:
   const name = names[component.kind], setting = component.settings;
   const [mode, setMode] = useState(setting.mode), [modelId, setModelId] = useState(setting.model_id || ''), [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false), [error, setError] = useState('');
+  const [testing, setTesting] = useState(false), [probe, setProbe] = useState<Json | null>(null);
   const available = models.filter(model => model.kind === component.kind);
   const status = { builtin: '내장 기능 사용', configured: '모델 설정 확인됨', unavailable: '설정 확인 필요' }[String(component.readiness)] || '설정 확인 필요';
   const save = async (event: React.FormEvent) => {
@@ -54,10 +55,23 @@ function ComponentSettings({ component, models, canManage, saved }: { component:
     } catch (value) { setError(value instanceof Error ? value.message : '설정을 저장하지 못했습니다.'); }
     finally { setSaving(false); }
   };
+  const test = async () => {
+    if (testing || saving) return;
+    setTesting(true); setProbe(null); setError('');
+    try {setProbe(await api<Json>(`/api/v1/model-settings/${component.kind}/test`, {method: 'POST', body: JSON.stringify({revision: setting.revision})}));}
+    catch (value) {setError(value instanceof Error ? value.message : '연결을 확인하지 못했습니다.');}
+    finally {setTesting(false);}
+  };
   return <section className="model-component" aria-label={`${name} 선택`}>
     <h3>{name}</h3><p role="status">{status}{component.effective_model_id && ` · ${available.find(model => model.id === component.effective_model_id)?.name || component.effective_model_id}`}</p>
     {component.message && <p>{component.message}</p>}
-    {component.readiness === 'configured' && <p>실제 연결 응답과 처리 품질은 아직 확인하지 않았습니다.</p>}
+    {component.readiness === 'configured' && !probe && <p>실제 연결 응답과 처리 품질은 아직 확인하지 않았습니다.</p>}
+    {component.index && <p role="status">현재 권한 범위의 원문 {component.index.checked}개 중 의미 검색 색인 {component.index.indexed}개 · 대기 {component.index.pending}개{component.index.truncated ? ' · 검사 한도 초과: 문서 모음별로 확인하세요.' : ''}</p>}
+    {canManage && component.readiness === 'configured' && ['http', 'codex'].includes(component.adapter) && <div>
+      <p>연결 검사는 합성 문장만 전송하며 모델 사용량이 발생할 수 있습니다. 저장된 설정을 검사합니다.</p>
+      <button type="button" className="outline-button" disabled={testing || saving} onClick={test}>{testing ? '연결 확인 중…' : `${name} 연결 검사`}</button>
+      {probe && <p role="status">응답 형식 확인 완료 · {probe.elapsed_ms}ms · {new Date(probe.checked_at).toLocaleString()} (답변 품질 검수는 별도)</p>}
+    </div>}
     {error && <ErrorNotice message={error} />}
     {canManage ? <form onSubmit={save}>
       <label>{name} 선택 방식<select aria-label={`${name} 선택 방식`} value={mode} disabled={saving} onChange={event => setMode(event.target.value)}>
@@ -71,7 +85,7 @@ function ComponentSettings({ component, models, canManage, saved }: { component:
         ? component.kind === 'llm' ? '생성 모델을 호출하지 않고 검색된 원문에서 근거 문장을 선택합니다. 임베딩 설정은 별도로 적용됩니다.' : '학습된 임베딩 대신 내장 토큰 특징으로 검색합니다.'
         : '이 모델을 사용할 수 없으면 처리를 중단합니다. 다른 모델로 자동 전환하지 않습니다.'}</p>
       <label>변경 이유<textarea aria-label={`${name} 변경 이유`} value={reason} disabled={saving} required minLength={5} maxLength={2000} onChange={event => setReason(event.target.value)} /></label>
-      <button className="primary-button" disabled={saving || reason.trim().length < 5 || mode === 'model' && !modelId}>{saving ? '저장 중…' : `${name} 저장`}</button>
+      <button className="primary-button" disabled={saving || testing || reason.trim().length < 5 || mode === 'model' && !modelId}>{saving ? '저장 중…' : `${name} 저장`}</button>
     </form> : <p>모델 선택은 관리자 사용자 계정에서 변경할 수 있습니다.</p>}
     {canManage && component.kind === 'embedding' && component.adapter === 'http' && component.readiness === 'configured' && <EmbeddingIndex component={component} />}
   </section>;

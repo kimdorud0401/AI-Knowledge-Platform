@@ -15,6 +15,9 @@ it('creates a source-independent offline compose with a pinned local image and b
   const compose = JSON.parse(fs.readFileSync(path.join(result.output, 'compose.yaml'), 'utf8'));
   expect(compose.services.paikp).toMatchObject({ image: 'paikp:1.1.0', pull_policy: 'never', env_file: ['deploy/offline.env'] });
   expect(compose.services.paikp).not.toHaveProperty('build');
+  expect(compose.services.clamav).toMatchObject({image: 'clamav/clamav:1.5.4', pull_policy: 'never', environment: {CLAMAV_NO_FRESHCLAMD: 'true'}});
+  expect(compose.services.paikp.depends_on.clamav.condition).toBe('service_healthy');
+  expect(fs.existsSync(path.join(result.output, 'deploy/clamd.conf'))).toBe(true);
   expect(fs.existsSync(path.join(result.output, compose.services.paikp.env_file[0]))).toBe(true);
   fs.appendFileSync(path.join(result.output, 'compose.yaml'), 'tampered');
   expect(verifyBundle(result.output).verified).toBe(false);

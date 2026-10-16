@@ -2,7 +2,9 @@
 
 ## 설치와 시작
 
-Node.js 24 환경에서는 `npm ci && npm run build && npm start`로 시작한다. 컨테이너 환경에서는 `.env.example`을 `.env`로 복사해 설정한 뒤 `docker compose up --build -d`를 사용한다. `PAIKP_AUTH_MODE`는 `local`, `oidc`, `demo`를 지원한다. `demo` 모드는 로컬 시연 전용이며 신뢰할 수 없는 네트워크에 노출하면 안 된다.
+Node.js 24.21.0에서 출시 검증을 수행했으며 Docker 이미지도 이 버전을 사용한다. `npm ci && npm run build && npm start`로 시작한다. 컨테이너 환경에서는 `.env.example`을 `.env`로 복사해 설정한 뒤 `docker compose up --build -d`를 사용한다. `PAIKP_AUTH_MODE`는 `local`, `oidc`, `demo`를 지원한다. `demo` 모드는 로컬 시연 전용이며 신뢰할 수 없는 네트워크에 노출하면 안 된다.
+
+`start`, `dev:api`, HTTP 벤치마크는 `--no-maglev`로 실행한다. Windows 11 빌드 26200·Node 24.15.0에서 작업자 네이티브 종료 코드 `0xC0000409`가 재현되어 적용한 호환 설정이며, Windows 테스트 작업자에도 같은 설정을 사용한다. [Node.js 관련 오류 보고](https://github.com/nodejs/node/issues/62260)와 증상이 일치하지만 네이티브 덤프로 동일 원인을 확정한 것은 아니다. 수정된 Node 릴리스에서 반복 검증하기 전까지 유지한다. Windows에서 Node를 직접 실행하는 경우에도 이 인수를 지정한다. 다른 JIT 단계는 유지하며, 처리량은 해당 설정으로 측정한다.
 
 ## 자체 이메일 계정
 
@@ -19,9 +21,9 @@ python3 -c 'import getpass,json; print(json.dumps({"email":"admin@graph.cratos11
 
 데이터는 `PAIKP_DATA_DIR` 하나에 모인다.
 
-로컬 Node 서버는 `.env`를 자동 로드하지 않는다. `.env`를 사용할 때는 빌드 후 `node --env-file=.env dist-server/server/index.js`로 실행한다. Docker Compose의 환경변수 주입과 구분한다. 포털 OIDC 로그인·갱신·로그아웃과 HTTP 모델 어댑터 설정은 [연결과 관리 기능 안내](COMPLETION_2026-09-23.md)를 따른다.
+`npm start`는 `.env`와 `.env.codex`가 있으면 로드한다. Node 진입점을 직접 실행할 때는 `node --no-maglev --env-file=.env dist-server/server/index.js`로 환경파일을 지정한다. Docker Compose의 환경변수 주입과 구분한다. 포털 OIDC 로그인·갱신·로그아웃과 HTTP 모델 어댑터 설정은 [연결과 관리 기능 안내](COMPLETION_2026-09-23.md)를 따른다.
 
-`npm run check`, `npm test`, `npm run coverage`는 실행마다 별도 임시 DB를 사용한다. `PAIKP_TEST_DATA_DIR`를 지정하면 그 폴더를 시험용으로 재사용하므로 실사용 저장소를 지정하지 않는다. `eval`, `seed`, 벤치마크는 별도로 `PAIKP_DATA_DIR`를 지정해야 한다.
+`npm run check`, `npm test`, `npm run coverage`는 실행마다 별도 임시 DB를 사용한다. `PAIKP_TEST_DATA_DIR`를 지정하면 그 폴더를 시험용으로 재사용하므로 실사용 저장소를 지정하지 않는다. 평가기와 HTTP 벤치마크도 시험 저장소를 분리한다. `seed`는 실제 자료를 추가하므로 실행 대상의 `PAIKP_DATA_DIR`를 반드시 확인한다.
 
 - `paikp.sqlite`: WAL 기반 정규 데이터·FTS·Audit·Job
 - `objects/`: Content hash 기반 불변 원본
@@ -29,7 +31,9 @@ python3 -c 'import getpass,json; print(json.dumps({"email":"admin@graph.cratos11
 
 ## Health와 진단
 
-그래프 검색의 `plan.retrievalWarnings: ["GRAPH_RETRIEVAL_LIMIT"]`는 후보 수집 한도에 도달했다는 뜻이다. 조회 범위를 컬렉션·문서 등으로 좁힌다. 페이지 커서로 수집 한도 밖의 전체 그래프를 읽을 수 있는 것은 아니다. 문서·근거·개체·관계가 바뀌거나 관계 유효기간 경계를 지나면 이전 검색 커서는 무효가 되므로 새 검색을 시작한다. DB 이관은 `graph_search_revisions`와 관련 테이블 7개의 INSERT/UPDATE/DELETE 트리거 21개를 만든다. 이 테이블과 트리거를 제외해 DB를 부분 복원하지 않는다. 검증한 운영 릴리스·원본 백업·이전 이미지 정보는 [개발·배포 기록](IMPLEMENTATION_RELEASE_2026_10_08.md)에 남긴다.
+그래프 검색의 `plan.retrievalWarnings: ["GRAPH_RETRIEVAL_LIMIT"]`는 후보 수집 한도에 도달했다는 뜻이다. 조회 범위를 컬렉션·문서 등으로 좁힌다. 페이지 커서로 수집 한도 밖의 전체 그래프를 읽을 수 있는 것은 아니다. 문서·근거·개체·관계가 바뀌거나 관계 유효기간 경계를 지나면 이전 검색 커서는 무효가 되므로 새 검색을 시작한다. DB의 `graph_search_revisions`, `search_read_revisions`, `provider_vector_revisions`와 관련 트리거를 제외해 부분 복원하지 않는다. 최신 결과는 [출시 보완 기록](RELEASE_READINESS_PLAN_2026_10_16.md)에 남긴다.
+
+운영의 내장 검색은 독립 프로세스에서 실행한다. `PAIKP_SEARCH_WORKERS`는 0~8이며 운영 기본값은 CPU 수에 따라 정해진다. 0은 동기 검색이다. 대기와 실행 합계는 200개, 요청 제한 시간은 대기 시간을 포함해 15초다. 처리 중 자료·권한이 바뀌면 409/403으로 중단하고, 과부하는 429, 작업자 장애는 503으로 반환한다. 작업자 수를 올릴 때 전체 프로세스의 메모리와 디스크 부하를 함께 측정한다.
 
 `GET /api/v1/health`에서 노드 상태, 데이터 개수, DB 크기와 Audit hash-chain 검증 결과를 확인한다. 검색 응답의 `stages`는 다음 P95 예산을 가진다.
 
@@ -50,13 +54,45 @@ python3 -c 'import getpass,json; print(json.dumps({"email":"admin@graph.cratos11
 
 `POST /api/v1/backups`에 고유한 `Idempotency-Key`를 보내면 다음을 수행한다.
 
-1. WAL checkpoint
-2. SQLite snapshot 복사
+1. `VACUUM INTO`로 WAL을 포함하는 일관된 SQLite snapshot 생성
+2. snapshot의 SHA-256 계산
 3. Object Store를 백업 안의 `objects/`로 복사하고 파일별 SHA-256 manifest 생성
 4. DB와 모든 Object 복사본의 크기·해시 검증
 5. 복사본에서 `PRAGMA integrity_check`와 문서 테이블 restore smoke
 
-응답의 `verified=true`를 확인한다. 기본 운영 목표는 RPO 24시간, RTO 4시간이다. 복구 시 동일 애플리케이션 버전을 새 노드에 설치하고 snapshot을 `paikp.sqlite`로, 백업의 `objects/`를 Object Store에 복원한 뒤 Health, 검색, `pkp://` Resource read와 MCP initialize를 확인한다.
+응답의 `verified=true`를 확인한다. 이는 파일 무결성과 복사본 DB 검사 결과이며 실제 서비스 복원 완료를 의미하지 않는다. RPO·RTO는 운영 백업 주기와 별도 노드의 복구 시험으로 정하고 측정 결과를 기록한다. 복구 시 동일 애플리케이션 버전을 새 노드에 설치하고 snapshot을 `paikp.sqlite`로, 백업의 `objects/`를 Object Store에 복원한 뒤 Health, 검색, `pkp://` Resource read와 MCP initialize를 확인한다.
+
+현재 백업은 전체 노드의 DB와 Object Store를 동기식으로 복사한다. 테넌트 ID는 관리 목록의 소유 표시이며 고객별 분리 백업이 아니다. 큰 백업은 요청 처리를 지연시킬 수 있으므로 사내 단일 노드 배포에서는 유지보수 시간에 실행하고, 다중 고객 서비스에는 별도의 격리·온라인 백업 경로를 검증해야 한다.
+
+서비스를 멈추지 않는 운영 백업에는 `npm run backup:create` 또는 `docker exec paikp-paikp-1 node dist-server/server/backup-cli.js`를 사용한다. 별도 읽기 연결을 사용하므로 진행 중인 작업을 복구 대상으로 변경하지 않는다. 기본 테넌트의 관리 목록에 기록하되 백업 범위는 전체 노드다. `deploy/paikp-backup.service`와 `.timer`는 매일 02:00 UTC에 검증 백업을 만들고 자동 생성 표시와 manifest가 일치하는 14일 초과 백업만 정리한다. 수동·배포 백업은 정리하지 않는다. 설치 후 `systemctl enable --now paikp-backup.timer`, `systemctl start paikp-backup.service`를 실행하고 `journalctl -u paikp-backup.service`, `systemctl list-timers paikp-backup.timer`로 성공과 다음 실행을 확인한다. 백업 전 여유 공간 2GiB 미만이면 실패한다.
+
+같은 서버의 일일 백업은 서버 전체 손실에 대한 복구 보장이 아니다. DB·원본과 별도로 환경파일의 암호화 키와 Codex 인증 자료를 보호해 보관해야 한다. 이번 복구 시험의 Windows 보관본은 현재 Windows 계정의 DPAPI로 암호화되므로 해당 사용자 프로필과 장비에 의존한다. 조직의 별도 키 보관소와 자동 외부 복제는 별도 인프라가 있어야 한다.
+
+## 모델 교체와 색인 상태
+
+운영 화면의 **답변과 검색 모델**에서 답변 모델과 임베딩 모델을 각각 선택한다. 설정 저장 후 **연결 검사**를 실행하면 고객 문서 대신 합성 입력으로 응답 형식을 확인한다. 검사는 사용량을 소모할 수 있고, 검사 성공은 실제 질문의 정답률을 보장하지 않는다. `POST /api/v1/model-settings/{llm|embedding}/test`의 요청 본문은 현재 설정의 `{"revision": 숫자}`다. 관리자 사용자·동일 출처 요청만 허용한다.
+
+HTTP 모델의 `capabilities_json.api="responses"`는 답변과 사실 검증에 동일하게 적용한다. Codex 연결은 등록된 `model`과 `reasoning_effort`를 사용한다. 실제 모델 지원 여부는 연결 검사로 확인한다. 답변 생성 후 설정된 사실 검증기가 원문 전체 문맥을 두 차례 대조한다. 검증기가 꺼져 있거나 문맥이 너무 크거나 의미가 확인되지 않으면 생성 문장을 반환하지 않는다. 이 검사는 검색된 출처에 대한 검증이며 전체 지식의 진위를 보증하지 않는다.
+
+정상 생성 답변은 보통 답변 1회와 의미 검증 2회의 모델 호출을 사용한다. 의미 검증에 실패하면 한 번만 다시 작성하며 같은 두 검토를 다시 통과해야 한다. 추가 호출도 사용량과 예산에 반영한다. 권한·원문·모델 변경이나 검증 비활성화는 재작성으로 우회하지 않는다. 원문 문맥 합계 160,000자 및 검증기의 입력 바이트 상한을 초과하면 보류한다. 실제 답변 완료 시간과 비용은 검색 HTTP 지연과 별도로 측정한다. 두 검토는 서로 다른 검토 지시를 사용하며, 독립 공급자 검증이 필요하면 별도 사실 검증 모델을 지정한다.
+
+임베딩 모델을 바꾼 뒤 **원문 색인 시작**을 실행한다. 저장된 동일 내용의 벡터는 재사용한다. 새 문서는 색인 전에도 키워드로 검색할 수 있고, 기존 벡터는 계속 사용한다. 이전 모델의 벡터는 보존하므로 모델을 되돌리면 재사용할 수 있다. 색인 상태가 바뀌면 이전 검색 커서는 무효화되므로 첫 페이지부터 다시 조회한다.
+
+HTTP 의미 검색은 현재 권한과 검색 조건에 맞는 전체 저장 벡터를 순회하고 상위 160개만 메모리에 유지한다. 이전 5,000개 절단은 제거했다. 미색인 자료가 있으면 `EMBEDDING_INDEX_INCOMPLETE`를 결과와 Context Pack에 표시하며 키워드 검색을 함께 사용한다. 현재 구현은 선형 순회이므로 대규모 의미 검색의 지연은 별도 측정해야 한다. 내장 검색은 학습된 의미 모델이 아닌 토큰 특징을 사용한다.
+
+키워드 검색은 접근 가능한 후보를 FTS 순위로 정렬한다. 키워드 후보가 상한 160개에 도달하면 공통 글자 조합의 광범위한 n-gram 탐색을 생략하고, 후보가 부족할 때 보완 탐색한다. 실행한 검색 경로는 `plan.routes`에서 확인한다.
+
+관리자 Health의 `healthy`는 기본 구성과 감사 기록 점검, `unknown`은 외부 연결 미검증, `degraded`는 구성 오류·미완료 색인·점검 한도 등을 나타낸다. `/healthz`는 프로세스 생존 확인용이며 출시 합격 판정에 사용하지 않는다.
+
+## 업로드 용량과 진행 확인
+
+운영 업로드는 ClamAV 검사에 통과한 파일만 저장한다. Compose는 사설 네트워크에 검사기를 연결하며 3310 포트를 외부에 공개하지 않는다. `PAIKP_MALWARE_SCANNER=clamd`, `PAIKP_CLAMD_HOST`를 설정하고 운영 화면에서 버전과 응답 여부를 확인한다. 검사기 장애·시간 초과·불완전한 응답은 503으로 업로드를 차단하고, 악성 파일은 422로 거부한다. 운영에서 `disabled`를 지정해도 검사를 우회할 수 없다. 폐쇄망에서는 승인된 최신 서명 파일을 별도로 반입해야 한다.
+
+기본 상한은 파일당 25MiB, 요청 전체 파일 합계 50MiB, 동시에 처리하는 업로드 요청 2개다. `PAIKP_MAX_UPLOAD_MB`, `PAIKP_MAX_UPLOAD_BATCH_MB`, `PAIKP_MAX_CONCURRENT_UPLOADS`로 변경할 수 있다. 동시 처리 상한은 최대 16이며 메모리·파서·OCR 처리량을 측정한 뒤 올린다. 전체 용량은 스트림을 수신하면서 검사한다. `UPLOAD_BUSY`는 429와 `Retry-After: 5`, 전체 용량 초과는 413을 반환한다.
+
+문서 화면은 파일을 하나씩 전송해 파일별 처리 진행률을 표시한다. **현재 파일 완료 후 중단**과 **미완료 파일 다시 업로드**를 지원한다. 화면을 떠나면 다음 파일 전송을 중단하며, 재접속 시 파일 선택 상태는 복원하지 않는다. 등록 완료는 키워드 검색 가능 상태다. 외부 의미 검색 색인, 위키 발행, 온톨로지 관계 검증은 별도로 확인한다.
+
+엑셀 빈 열과 셀 주소를 보존하며 계산 결과가 없는 수식은 업로드를 거부한다. 파일을 엑셀에서 계산·저장한 뒤 다시 업로드한다. 기존 잘못 파싱된 엑셀 자료는 원문을 대조하고 재처리해야 한다. 수식의 최신 여부와 날짜·숫자 표시 형식 전체를 재계산하는 스프레드시트 엔진은 포함하지 않는다.
 
 ## 폐쇄망 업데이트 Bundle
 
@@ -64,7 +100,8 @@ python3 -c 'import getpass,json; print(json.dumps({"email":"admin@graph.cratos11
 
 ```powershell
 docker build -t paikp:1.1.0 .
-docker save -o paikp-image.tar paikp:1.1.0
+docker pull clamav/clamav:1.5.4
+docker save -o paikp-image.tar paikp:1.1.0 clamav/clamav:1.5.4
 npm.cmd run bundle:offline -- paikp-image.tar C:\staging\paikp-1.1.0-bundle C:\staging\approved-models paikp:1.1.0
 npm.cmd run bundle:verify -- C:\staging\paikp-1.1.0-bundle
 ```
@@ -86,7 +123,7 @@ docker compose --env-file deploy/offline.env up -d --no-build --pull never
 - 삭제된 테넌트는 기존 로컬·OIDC 인증으로 접근할 수 없다. 로컬/MCP 세션과 대기·실행 Task는 취소된다. 테넌트 레지스트리 도입 전 데이터 호환을 위해 등록 행이 없는 기존 테넌트는 유지한다.
 - 이미지·텍스트 없는 PDF는 실제 OCR 엔진을 `selectOcrAdapter`로 등록해야 한다. 기본 구현은 `OCR_UNAVAILABLE`을 반환한다. 등록된 엔진의 영역 신뢰도가 Evidence에 반영된다.
 - Workflow의 파일 변경은 기존 preview·승인 절차로 실행한다. 다른 단계와 보상은 `registerStepExecutor`로 등록한 동기 실행기가 필요하다. 미지원 wait·manual·connector·agent를 자동 완료하지 않는다. 요청의 `outputs`/`step_outputs`는 실행 결과로 사용하지 않는다. 프로세스 재시작 시 중단 작업은 실패로 표시되며, 파일 승인 대기는 재개 가능하다.
-- HTTP 벡터 어댑터 전환 후 관리자가 `POST /api/v1/models/embeddings/index`에 `{ "limit": 32 }`를 보내고 반환된 `next_cursor`를 `after`에 넣어 끝까지 반복한다. 모델 버전이 바뀌면 다시 색인한다. 검색 시 미색인 후보가 있으면 `EMBEDDING_INDEX_INCOMPLETE`로 실패한다. 재정렬 후보는 최대 400개로, 대규모 전역 ANN 검색을 제공하는 구현은 아니다.
+- HTTP 벡터 어댑터 전환 후 관리자가 `POST /api/v1/models/embeddings/index`에 `{ "limit": 32 }`를 보내고 반환된 `next_cursor`를 `after`에 넣어 끝까지 반복한다. `model_id`와 `selection_revision`을 함께 보내 색인 대상을 고정한다. 2026-10-16부터 미색인 후보는 `EMBEDDING_INDEX_INCOMPLETE` 경고로 표시하며 키워드와 기존 벡터 검색을 계속한다. 현재 검색 한도와 재사용 규칙은 위의 모델 교체 절차를 따른다.
 - Context Pack은 최종 JSON 크기/3.6으로 Token 수를 추정한다. 모델 tokenizer의 실제 Token 수와 다르다. 필수 메타데이터조차 담을 수 없는 예산은 `CONTEXT_BUDGET_TOO_SMALL`로 거절된다.
 - 기존 데이터에서 원본이 누락된 백업은 이제 `verified=false`가 된다. `BACKUP_REFERENCE_MISSING` 또는 `BACKUP_REFERENCE_HASH_INVALID`를 확인하고 원본을 복구한 후 다시 백업한다.
 

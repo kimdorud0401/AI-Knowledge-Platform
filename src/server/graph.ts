@@ -36,6 +36,9 @@ function visibleNode(scope: EffectiveScope, id: string): Row | undefined {
   return row && entityVisible(scope, row) ? row : undefined;
 }
 function adjacent(scope: EffectiveScope, nodeId: string, direction = 'both') {
+  if (direction === 'both') return getDb().prepare(`SELECT * FROM relations INDEXED BY idx_relations_source WHERE tenant_id=? AND source_id=?
+    UNION SELECT * FROM relations INDEXED BY idx_relations_target WHERE tenant_id=? AND target_id=? ORDER BY id`)
+    .iterate(scope.tenantId, nodeId, scope.tenantId, nodeId);
   const clause = direction === 'in' ? 'target_id = ?' : direction === 'out' ? 'source_id = ?' : '(source_id = ? OR target_id = ?)';
   return getDb().prepare(`SELECT * FROM relations WHERE tenant_id = ? AND ${clause} ORDER BY id`).iterate(scope.tenantId, nodeId, ...(direction === 'both' ? [nodeId] : []));
 }

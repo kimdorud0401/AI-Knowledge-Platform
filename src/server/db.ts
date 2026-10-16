@@ -3,6 +3,7 @@ import path from 'node:path';
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import { config } from './config.js';
 import { sha256 } from './id.js';
+export const searchReadWorker = Boolean(process.send) && process.env.PAIKP_SEARCH_CHILD === '1';
 
 let database: DatabaseSync | undefined;
 const preparedReads=new Map<string,StatementSync>();
@@ -654,6 +655,18 @@ CREATE TABLE IF NOT EXISTS provider_vectors (
   provider_key TEXT NOT NULL, content_hash TEXT NOT NULL, vector_json TEXT NOT NULL,
   PRIMARY KEY (tenant_id, fragment_id, provider_key)
 );
+CREATE INDEX IF NOT EXISTS idx_provider_vectors_binding ON provider_vectors(tenant_id,provider_key,fragment_id);
+CREATE TABLE IF NOT EXISTS provider_vector_revisions (tenant_id TEXT PRIMARY KEY, revision INTEGER NOT NULL DEFAULT 0);
+CREATE TRIGGER IF NOT EXISTS provider_vectors_insert_revision AFTER INSERT ON provider_vectors BEGIN
+  INSERT INTO provider_vector_revisions VALUES(NEW.tenant_id,1) ON CONFLICT(tenant_id) DO UPDATE SET revision=revision+1;
+END;
+CREATE TRIGGER IF NOT EXISTS provider_vectors_delete_revision AFTER DELETE ON provider_vectors BEGIN
+  INSERT INTO provider_vector_revisions VALUES(OLD.tenant_id,1) ON CONFLICT(tenant_id) DO UPDATE SET revision=revision+1;
+END;
+CREATE TRIGGER IF NOT EXISTS provider_vectors_update_revision AFTER UPDATE ON provider_vectors BEGIN
+  INSERT INTO provider_vector_revisions VALUES(OLD.tenant_id,1) ON CONFLICT(tenant_id) DO UPDATE SET revision=revision+1;
+  INSERT INTO provider_vector_revisions VALUES(NEW.tenant_id,1) ON CONFLICT(tenant_id) DO UPDATE SET revision=revision+1;
+END;
 
 CREATE TABLE IF NOT EXISTS page_revisions (
   id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, page_id TEXT NOT NULL,
@@ -1698,6 +1711,8 @@ CREATE INDEX IF NOT EXISTS idx_sensitivity_findings_fragment ON sensitivity_find
 CREATE INDEX IF NOT EXISTS idx_entities_scope ON entities(tenant_id, type, security_label);
 CREATE INDEX IF NOT EXISTS idx_relations_source ON relations(tenant_id, source_id);
 CREATE INDEX IF NOT EXISTS idx_relations_target ON relations(tenant_id, target_id);
+CREATE INDEX IF NOT EXISTS idx_relations_valid_from ON relations(tenant_id,valid_from) WHERE valid_from IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_relations_valid_to ON relations(tenant_id,valid_to) WHERE valid_to IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_ontology_extensions_tenant_status ON ontology_extensions(tenant_id, status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ontology_extensions_package ON ontology_extensions(tenant_id, package_id, status);
 CREATE INDEX IF NOT EXISTS idx_ontology_packs_tenant_status ON ontology_packs(tenant_id, status, updated_at DESC);
@@ -2184,14 +2199,21 @@ function applyDefensiveMigrations(db: DatabaseSync): void {
     )
     BEGIN UPDATE jobs SET lane = 'batch' WHERE id = NEW.id; END`);
   // This index must be created after the defensive ALTER so existing databases can still open.
+  db.exec('CREATE INDEX IF NOT EXISTS idx_relations_verified ON relations(tenant_id,id) WHERE verification_json IS NOT NULL');
   db.exec('CREATE INDEX IF NOT EXISTS idx_jobs_lane_status_created ON jobs(lane, status, created_at, id)');
   // Durable invalidation shared by REST, MCP, other processes and old cursors.
   db.exec('CREATE TABLE IF NOT EXISTS graph_search_revisions(tenant_id TEXT PRIMARY KEY,revision INTEGER NOT NULL DEFAULT 0)');
+  db.exec('CREATE TABLE IF NOT EXISTS search_read_revisions(tenant_id TEXT PRIMARY KEY,revision INTEGER NOT NULL DEFAULT 0)');
+  const readTables = ['collections','materialized_pages','wiki_categories','resource_acl','connector_items','connectors','package_document_access',
+    'verified_source_versions','verified_source_links','statements','local_users','agent_connections','ontology_extensions','ontology_pack_versions'];
   for (const table of ['relations','entities','entity_aliases','evidence','fragments','documents','document_versions','entity_identities','entity_mention_bindings',
-    'source_provenance','ontology_versions','ontology_packs','knowledge_grounding_rules','ontology_relation_candidates']) {
+    'source_provenance','ontology_versions','ontology_packs','knowledge_grounding_rules','ontology_relation_candidates',
+    ...readTables]) {
     for (const operation of ['INSERT','UPDATE','DELETE']) {
       const record=operation==='DELETE'?'OLD':'NEW';
-      const trigger=`trg_graph_search_${table}_${operation.toLowerCase()}`;
+      const revisionTable = readTables.includes(table) ? 'search_read_revisions' : 'graph_search_revisions';
+      const trigger=`trg_${readTables.includes(table) ? 'search_read' : 'graph_search'}_${table}_${operation.toLowerCase()}`;
+      if (readTables.includes(table)) db.exec(`DROP TRIGGER IF EXISTS trg_graph_search_${table}_${operation.toLowerCase()}`);
       // Periodic candidate checks update checked_at without changing any search or proof input.
       const condition=table==='ontology_relation_candidates'&&operation==='UPDATE'
         ? 'WHEN '+['relation_id','tenant_id','document_id','version_id','extractor_version','ontology_revision','sentence',
@@ -2201,9 +2223,9 @@ function applyDefensiveMigrations(db: DatabaseSync): void {
         db.exec(`DROP TRIGGER IF EXISTS ${trigger}`);
       }
       db.exec(`CREATE TRIGGER IF NOT EXISTS ${trigger} AFTER ${operation} ON ${table} ${condition}
-        BEGIN INSERT INTO graph_search_revisions(tenant_id,revision) VALUES(${record}.tenant_id,1)
+        BEGIN INSERT INTO ${revisionTable}(tenant_id,revision) VALUES(${record}.tenant_id,1)
           ON CONFLICT(tenant_id) DO UPDATE SET revision=revision+1;
-          ${operation==='UPDATE'?`INSERT INTO graph_search_revisions(tenant_id,revision) SELECT OLD.tenant_id,1 WHERE OLD.tenant_id<>NEW.tenant_id
+          ${operation==='UPDATE'?`INSERT INTO ${revisionTable}(tenant_id,revision) SELECT OLD.tenant_id,1 WHERE OLD.tenant_id<>NEW.tenant_id
             ON CONFLICT(tenant_id) DO UPDATE SET revision=revision+1;`:''} END`);
     }
   }
@@ -2228,10 +2250,10 @@ export function getDb(): DatabaseSync {
     fs.mkdirSync(config.dataDir, { recursive: true });
     fs.mkdirSync(config.objectStorePath, { recursive: true });
     fs.mkdirSync(config.backupPath, { recursive: true });
-    database = new DatabaseSync(config.databasePath);
+    database = new DatabaseSync(config.databasePath, {readOnly: searchReadWorker});
     database.function('supply_chain_sha256', { deterministic: true, varargs: true }, (...parts) => sha256(JSON.stringify(parts)));
-    database.exec(schema);
-    applyDefensiveMigrations(database);
+    if (searchReadWorker) database.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA query_only=ON; PRAGMA cache_size=-16384; PRAGMA mmap_size=268435456');
+    else {database.exec(schema); applyDefensiveMigrations(database);}
   }
   return database;
 }

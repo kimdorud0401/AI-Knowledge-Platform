@@ -15,8 +15,12 @@ it('uses a real HTTP transport in an isolated evaluation process without opening
     const chunks:Buffer[]=[];for await(const chunk of req)chunks.push(Buffer.from(chunk));
     const input=JSON.parse(Buffer.concat(chunks).toString()),context=JSON.parse(input.messages[1].content);
     const source=context.evidence[0],sentence=source.text.split(/(?<=\.)\s/u)[0];
+    const result=context.claims?{claims:context.claims.map((claim:any)=>({claim_id:claim.id,verdict:'supported',
+      checks:{entities:true,numbers_dates_units:true,conditions:true,negation:true,time:true,attribution:true},
+      support:claim.evidence_ids.map((evidenceId:string)=>({evidence_id:evidenceId,quote:context.evidence.find((e:any)=>e.id===evidenceId).text})),conflicts:[]}))}
+      :{sentences:[{text:sentence,evidenceIds:[source.id],quotes:[sentence]}]};
     res.writeHead(200,{'content-type':'application/json'});
-    res.end(JSON.stringify({choices:[{message:{content:JSON.stringify({sentences:[{text:sentence,evidenceIds:[source.id],quotes:[sentence]}]})}}]}));
+    res.end(JSON.stringify({choices:[{message:{content:JSON.stringify(result)}}]}));
   });
   await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
   const origin=`http://127.0.0.1:${(server.address() as {port:number}).port}`;
@@ -30,7 +34,7 @@ it('uses a real HTTP transport in an isolated evaluation process without opening
       let stdout='',stderr='';child.stdout.on('data',value=>{stdout+=value.toString();});child.stderr.on('data',value=>{stderr+=value.toString();});
       child.on('error',reject);child.on('exit',code=>resolve({code,stdout,stderr}));
     });
-    expect(requests,result.stderr+result.stdout).toBe(1);expect(authorization).toBe('Bearer synthetic-evaluation-secret');
+    expect(requests,result.stderr+result.stdout).toBe(3);expect(authorization).toBe('Bearer synthetic-evaluation-secret');
     expect(result.stderr).not.toContain('EVAL_RUN_FAILED');
     const report=JSON.parse(fs.readFileSync(reportFile,'utf8'));
     expect(report.runtime).toMatchObject({model_adapter:'http',vector_adapter:'builtin'});

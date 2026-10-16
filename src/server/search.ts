@@ -268,27 +268,32 @@ export function buildQueryPlan(query: string, scope: EffectiveScope, options: Se
   };
 }
 
-export function visibleFragmentRows(scope: EffectiveScope, options: SearchOptions, cap = 240, ids?: string[]): FragmentRow[] {
+export function fragmentReadFilter(scope: EffectiveScope, options: SearchOptions, ids?: string[]) {
   const params: Array<string | number | null> = [];
   const clauses: string[] = ['f.version_id IN (SELECT id FROM document_versions WHERE tenant_id=d.tenant_id AND document_id=d.id AND version=d.current_version)'];
   const documentAcl = AuthorizationService.documentPushdown(scope, 'd');
   const fragmentAcl = AuthorizationService.sqlPushdown(scope, 'f');
   clauses.push(documentAcl.clause, fragmentAcl.clause);
   params.push(...documentAcl.params as Array<string | number | null>, ...fragmentAcl.params as Array<string | number | null>);
-  if (scope.pushdown.collectionIds.length === 0) return [];
+  if (scope.pushdown.collectionIds.length === 0) clauses.push('0=1');
   if (options.collectionId) { clauses.push('f.collection_id = ?'); params.push(options.collectionId); }
   if (options.documentIds) {
-    if (!options.documentIds.length) return [];
+    if (!options.documentIds.length) clauses.push('0=1');
     clauses.push(`f.document_id IN (${options.documentIds.map(() => '?').join(',')})`); params.push(...options.documentIds);
   }
   if (options.projectId) { clauses.push('f.project_id = ?'); params.push(options.projectId); }
   if (options.securityLabel) { clauses.push('f.security_label = ?'); params.push(options.securityLabel); }
   if (options.language) { clauses.push('f.language LIKE ?'); params.push(`${options.language}%`); }
   if (ids) {
-    if (ids.length === 0) return [];
+    if (ids.length === 0) clauses.push('0=1');
     clauses.push(`f.id IN (${ids.map(() => '?').join(',')})`);
     params.push(...ids);
   }
+  return {clause: clauses.join(' AND '), params};
+}
+
+export function visibleFragmentRows(scope: EffectiveScope, options: SearchOptions, cap = 240, ids?: string[]): FragmentRow[] {
+  const filter = fragmentReadFilter(scope, options, ids), params = filter.params;
   // Merge bounded per-project windows so newer forbidden projects cannot force
   // a full tenant scan. Large/wildcard scopes retain the general query plan.
   const projects = !ids && !scope.pushdown.projectIds.includes('*') && scope.pushdown.projectIds.length <= 16
@@ -300,7 +305,7 @@ export function visibleFragmentRows(scope: EffectiveScope, options: SearchOption
     JOIN evidence e ON e.id = (SELECT anchor.id FROM evidence anchor
       WHERE anchor.fragment_id = f.id AND anchor.tenant_id = f.tenant_id
       ORDER BY anchor.created_at, anchor.id LIMIT 1)
-    WHERE ${clauses.join(' AND ')} ${projects ? 'AND f.project_id IS ?' : ''} ORDER BY f.created_at DESC LIMIT ?`);
+    WHERE ${filter.clause} ${projects ? 'AND f.project_id IS ?' : ''} ORDER BY f.created_at DESC LIMIT ?`);
   const rows = (projects ? projects.flatMap((project) => statement.all(...params, project, cap)) : statement.all(...params, cap)) as unknown as FragmentRow[];
   rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
   rows.splice(cap);
@@ -315,7 +320,7 @@ function keywordRanks(table: 'fragment_fts_morph' | 'fragment_fts_ngram', query:
   if (!query || scope.pushdown.collectionIds.length === 0) return [];
   try {
     // Keep FTS as the outer loop: a metadata-first join can rerun MATCH and
-    // BM25 for every fragment. Apply full ACL before the bounded posting window.
+    // BM25 for every fragment. FTS rank ordering stops after the best ACL-visible matches.
     const pushdown = AuthorizationService.documentPushdown(scope, 'd');
     const fragmentAcl = AuthorizationService.sqlPushdown(scope, 'f');
     const filters: string[] = ['f.version_id IN (SELECT id FROM document_versions WHERE tenant_id=d.tenant_id AND document_id=d.id AND version=d.current_version)'];
@@ -329,11 +334,11 @@ function keywordRanks(table: 'fragment_fts_morph' | 'fragment_fts_ngram', query:
       filters.push(`f.${column} ${column === 'language' ? 'LIKE' : '='} ?`);
       params.push(column === 'language' ? `${value}%` : value);
     }
-    const matches = prepareRead(`SELECT ${table}.fragment_id, bm25(${table}) AS rank FROM ${table}
+    const matches = prepareRead(`SELECT ${table}.fragment_id FROM ${table}
       CROSS JOIN fragments f ON f.id = ${table}.fragment_id CROSS JOIN documents d ON d.id = f.document_id AND d.tenant_id = f.tenant_id
-      WHERE ${table} MATCH ? AND ${pushdown.clause} AND ${fragmentAcl.clause} ${filters.length ? `AND ${filters.join(' AND ')}` : ''} LIMIT 480`)
-      .all(query, ...(pushdown.params as Array<string | number | null>), ...(fragmentAcl.params as Array<string | number | null>), ...params) as Array<{ fragment_id: string; rank: number }>;
-    return matches.sort((left, right) => left.rank - right.rank).slice(0, 160).map((row) => row.fragment_id);
+      WHERE ${table} MATCH ? AND ${pushdown.clause} AND ${fragmentAcl.clause} ${filters.length ? `AND ${filters.join(' AND ')}` : ''} ORDER BY ${table}.rank LIMIT 160`)
+      .all(query, ...(pushdown.params as Array<string | number | null>), ...(fragmentAcl.params as Array<string | number | null>), ...params) as Array<{ fragment_id: string }>;
+    return matches.map((row) => row.fragment_id);
   } catch {
     return [];
   }
@@ -387,14 +392,16 @@ function graphRows(plan: QueryPlan, scope: EffectiveScope, options: SearchOption
     frontier=frontier.slice(0,scanLimit);
     const remaining=scanLimit-scanned.size;
     if(remaining<=0){if(!fitsScan)truncated=true;break;}
-    const entityClause=frontier.length?`(r.source_id IN (${marks(frontier)}) OR r.target_id IN (${marks(frontier)}))`:'';
+    const entityClause=frontier.length?`r.id IN (SELECT id FROM relations INDEXED BY idx_relations_source WHERE tenant_id=? AND source_id IN (${marks(frontier)})
+      UNION SELECT id FROM relations INDEXED BY idx_relations_target WHERE tenant_id=? AND target_id IN (${marks(frontier)}))`:'';
+    const selectorParams = frontier.length ? [scope.tenantId,...frontier,scope.tenantId,...frontier,...relationTypes] : relationTypes;
     const selector=[entityClause,typeClause].filter(Boolean).join(' AND ');
     if(!selector)break;
     // An exhausted frontier needs no repeated ACL/provenance join. This is
     // only an existence probe; every returned edge still takes the full path.
     if(depth>0&&!prepareRead(`SELECT 1 FROM relations r WHERE r.tenant_id=? AND (${selector})
       AND r.id NOT IN (${marks([...scanned])}) AND r.status IN ('approved','published','validated') AND r.superseded=0 LIMIT 1`)
-      .get(scope.tenantId,...frontier,...frontier,...relationTypes,...scanned))break;
+      .get(scope.tenantId,...selectorParams,...scanned))break;
     const relations = prepareRead(`SELECT r.* FROM relations r JOIN entities s ON s.tenant_id=r.tenant_id AND s.id=r.source_id
     JOIN entities t ON t.tenant_id=r.tenant_id AND t.id=r.target_id
     WHERE r.tenant_id=? AND (${selector}) ${scanned.size?`AND r.id NOT IN (${marks([...scanned])})`:''}
@@ -405,7 +412,7 @@ function graphRows(plan: QueryPlan, scope: EffectiveScope, options: SearchOption
         AND e.security_label IN (${marks(labels)}) AND f.security_label IN (${marks(labels)}) AND ${relationDoc.clause}
         AND f.version_id IN (SELECT id FROM document_versions WHERE tenant_id=d.tenant_id AND document_id=d.id AND version=d.current_version)))${fitsScan?'))':''}
       ORDER BY r.id LIMIT ?`)
-      .all(scope.tenantId,...frontier,...frontier,...relationTypes,...scanned,...labels,...sourceAcl.params as any[],...targetAcl.params as any[],
+      .all(scope.tenantId,...selectorParams,...scanned,...labels,...sourceAcl.params as any[],...targetAcl.params as any[],
         ...labels,...labels,...relationDoc.params as any[],remaining+1) as Array<Record<string, unknown>>;
     if(relations.length>remaining)truncated=true;
     prefetchRelationVisibility(scope,relations.slice(0,remaining));
@@ -613,7 +620,10 @@ function searchKnowledgeInRead(query: string, scope: EffectiveScope, options: Se
     && morphAnalyzer.analyze(query).length <= 2
     && keywordList.length === 0
     && plan.entityIds.length === 0;
-  const ngramList = sparseUnknownLatin ? [] : keywordRanks('fragment_fts_ngram', ftsQuery(ngramTokens.slice(0, 14)), scope, options);
+  // Broad character matches add latency and noise once the lexical candidate window is full.
+  const useNgram = !sparseUnknownLatin && keywordList.length < 160;
+  const ngramList = useNgram ? keywordRanks('fragment_fts_ngram', ftsQuery(ngramTokens.slice(0, 14)), scope, options) : [];
+  if (!useNgram) plan.routes = plan.routes.filter(route => route !== 'ngram');
   const matchedIds = [...new Set([...keywordList, ...ngramList, ...(options.vectorIds || [])])];
   const matchedRows = visibleFragmentRows(scope, options, Math.max(1, matchedIds.length), matchedIds);
   const graph=searchEvaluationMode() === 'C' ? graphRows(plan,scope,options,[...recentRows,...matchedRows]) : {rows:[],truncated:false};
@@ -628,7 +638,7 @@ function searchKnowledgeInRead(query: string, scope: EffectiveScope, options: Se
   const rankedLists = new Map<string, string[]>([
     ['keyword', keywordList],
     ['ngram', ngramList],
-    ['vector', options.vectorIds ?? (sparseUnknownLatin ? [] : vectorRanks(plan.expandedTerms.join(' '), recentRows))],
+    ['vector', options.vectorIds ?? (sparseUnknownLatin ? [] : vectorRanks(plan.expandedTerms.join(' '), rows))],
     ['graph', graph.rows.map(row=>row.id)],
   ]);
   stages.push(timing('retrieval', started));
@@ -780,7 +790,8 @@ export function answerFromSearch(query: string, scope: EffectiveScope, retrieved
       .run(gapId, scope.tenantId, scope.principalId, query, JSON.stringify(['질의를 더 구체적으로 바꾸기', '관련 Collection 선택하기', '문서 Owner에게 질문 전달하기']), nowIso());
     return {
       answerStatus: 'insufficient',
-      summary: '현재 접근 가능한 지식에서는 이 질문을 뒷받침할 근거를 찾지 못했습니다.',
+      summary: search.plan.locale.startsWith('ko') ? '현재 접근 가능한 지식에서는 이 질문을 뒷받침할 근거를 찾지 못했습니다.'
+        : 'No accessible evidence was found to support this question.',
       sentences: [], evidence: [], related: search.results.slice(0, 4), plan: search.plan,
       stages: [...search.stages, timing('answer', started)], correlationId: search.correlationId,
       gap: { gapId, question: query, suggestions: ['질의를 더 구체적으로 바꾸기', '관련 Collection 선택하기', '문서 Owner에게 질문 전달하기'] },

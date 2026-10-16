@@ -4,6 +4,7 @@
 
 | 목적 | 문서 |
 |---|---|
+| 2026-10-16 상용 서비스 보완 범위·구현·출시 조건 | [출시 보완 계획](RELEASE_READINESS_PLAN_2026_10_16.md) |
 | 설치와 구현 범위 | [프로젝트 README](../README.md) |
 | 화면 사용과 문제 해결 | [사용자 매뉴얼](USER_MANUAL.html) |
 | 연구 공간·작업 결과 저장·검토함·구독 | [작업 공간 편의 기능](WORKSPACE_CONVENIENCE.md) |

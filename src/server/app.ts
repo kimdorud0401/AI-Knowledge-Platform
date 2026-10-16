@@ -1,6 +1,6 @@
 import { indexProviderFragments } from './providers.js';
 import {entityIdentityKind} from '../shared/entity-identity.js';
-import { ModelSettingsError } from './model-settings.js';
+import { ModelSettingsError, getModelSettings } from './model-settings.js';
 import { registerModelSettingsRoutes } from './routes/model-settings.js';
 import { ProviderError } from './providers.js';
 import { registerKnowledgeManagement } from './routes/knowledge-management.js';
@@ -27,11 +27,12 @@ import { KnowledgeChangeError } from './knowledge-changes.js';
 import { FactVerificationError } from './fact-verifier.js';
 import {FactVerifierSettingsError} from './fact-verifier-settings.js';
 import { StructuredKnowledgeError } from './structured-knowledge.js';
-import { AgentAuthError, assertAgentHttpAccess } from './agent-auth.js';
+import { AgentAuthError, assertAgentHttpAccess, assertAgentActive } from './agent-auth.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
+import {createUpload, UploadError} from './uploads.js';
 import JSZip from 'jszip';
 import { config } from './config.js';
 import { TenantCryptoError } from './crypto.js';
@@ -60,6 +61,7 @@ import { createBackup, listBackups, verifyStoredArtifacts } from './backup.js';
 import { canUseAgentProfile, getToolCatalog, readResource, ToolError } from './mcp.js';
 import { adapterRegistry, resolveTenantAdapter } from './adapters.js';
 import { getOcrReadiness } from './ocr-provider.js';
+import {getMalwareReadiness} from './malware-scan.js';
 import {
   exportKnowledgePackage, finalizePackageImportApproval, importKnowledgePackage, previewKnowledgePackageImport, assertPackageReadAccess,
   listKnowledgePackages, PackageError, readKnowledgePackage,
@@ -489,7 +491,7 @@ async function answerAsDocx(question: string, answer: AnswerResponse): Promise<B
 export function createApp() {
   const app = express();
   const inFlightWrites = new Set<string>();
-  const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: config.maxUploadBytes, files: 100 } });
+  const upload = createUpload();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use((req, res, next) => {
@@ -630,6 +632,7 @@ export function createApp() {
   });
 
   app.get('/api/v1/health', async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const { scope, principal } = context(res);
     if (!hasAdminRole(principal)) {
       res.json({ status: 'healthy', version: '1.1.0', protocol: 'MCP 2025-11-25', mode: config.offline ? 'offline' : 'connected', checked_at: nowIso() });
@@ -641,7 +644,14 @@ export function createApp() {
       (SELECT count(*) FROM fragments WHERE tenant_id = ?) fragments,
       (SELECT count(*) FROM entities WHERE tenant_id = ?) entities,
       (SELECT count(*) FROM jobs WHERE tenant_id = ? AND status = 'failed') failed_jobs`).get(scope.tenantId, scope.tenantId, scope.tenantId, scope.tenantId);
-    res.json({ status: 'healthy', version: '1.1.0', protocol: 'MCP 2025-11-25', mode: config.offline ? 'offline' : 'connected', database_bytes: databaseSizeBytes(), counts, audit_chain: verifyAuditChain(scope.tenantId), ocr: await getOcrReadiness(), checked_at: nowIso() });
+    const auditChain = verifyAuditChain(scope.tenantId), models = getModelSettings(principal, scope).components;
+    const malware = await getMalwareReadiness();
+    const status = !auditChain.valid || (process.env.NODE_ENV === 'production' || config.malware.adapter !== 'disabled') && !malware.available || models.some(model => model.readiness === 'unavailable' || model.index?.pending || model.index?.truncated) ? 'degraded'
+      : models.some(model => model.readiness === 'configured') ? 'unknown' : 'healthy';
+    res.json({ status, version: '1.1.0', protocol: 'MCP 2025-11-25', mode: config.offline ? 'offline' : 'connected', database_bytes: databaseSizeBytes(), counts,
+      audit_chain: auditChain, models, malware, ocr: await getOcrReadiness(), checked_at: nowIso(),
+      upload_limits: {file_bytes: config.maxUploadBytes, batch_bytes: config.maxUploadBatchBytes, concurrent_requests: config.maxConcurrentUploads},
+      recovery: {status: 'not_verified', message: '복구 목표는 이 노드의 백업 주기와 별도 복원 시험 결과로 확인하세요.'} });
   });
 
   app.get('/api/v1/me', (_req, res) => {
@@ -1613,6 +1623,7 @@ export function createApp() {
       locale: req.query.locale ? String(req.query.locale) : principal.locale,
       diagnostics,
     });
+    assertAgentActive(principal);
     appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'search', resourceType: 'query', correlationId: response.correlationId, details: { queryHash: sha256(query), resultCount: response.total, aclFingerprint: scope.aclFingerprint, diagnostics } });
     recordExperimentExposures({
       tenantId: scope.tenantId,
@@ -3468,7 +3479,7 @@ export function createApp() {
       ));
       return;
     }
-    if (error instanceof IngestError) { res.status(error.status).json(problem(error.status, error.code, 'Ingest failed', error.message, correlationId)); return; }
+    if (error instanceof IngestError || error instanceof UploadError) { res.status(error.status).json(problem(error.status, error.code, 'Ingest failed', error.message, correlationId)); return; }
     if (error instanceof WorkflowError) {
       const title = error.code === 'WORKFLOW_DEFINITION_INVALID' ? 'Invalid workflow definition' : 'Workflow request failed';
       res.status(error.status).type('application/problem+json').json(problem(error.status, error.code, title, error.message, correlationId));

@@ -47,6 +47,15 @@ it('blocks execution in offline mode or when Codex is disabled', async () => {
   await expect(generateWithCodex([])).rejects.toMatchObject({ code: 'CODEX_DISABLED' });
   expect(spawn).not.toHaveBeenCalled();
 });
+it('uses a selected model and effort without permitting CLI argument or configuration injection', async () => {
+  await generateWithCodex([], {model: 'test-model-v2', reasoningEffort: 'medium'});
+  const args = vi.mocked(spawn).mock.calls[0][1] as string[];
+  expect(args[args.indexOf('--model') + 1]).toBe('test-model-v2');
+  expect(args).toContain('model_reasoning_effort="medium"');
+  expect(() => codexArguments('schema', 'directory', {model: '--dangerously-bypass-approvals-and-sandbox'})).toThrow();
+  expect(() => codexArguments('schema', 'directory', {reasoningEffort: 'high"\nsandbox="unsafe'})).toThrow();
+  expect(vi.mocked(spawn)).toHaveBeenCalledTimes(1);
+});
 it('passes a server-owned structured schema without changing sandbox or model restrictions', async () => {
   const schema = {type: 'object', additionalProperties: false, required: ['verified'], properties: {verified: {type: 'boolean'}}};
   const original = vi.mocked(spawn).getMockImplementation()!;

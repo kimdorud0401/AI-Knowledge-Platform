@@ -44,6 +44,14 @@ it('shows unavailable selections without granting reader write or index controls
   expect(host.querySelector('form')).toBeNull(); expect(button('원문 색인 시작')).toBeUndefined();
   expect(host.textContent).toContain('설정 확인 필요');
 });
+it('probes the saved model revision and distinguishes connectivity from answer quality', async () => {
+  vi.mocked(api).mockImplementation(async url => url.endsWith('/test') ? {connection_checked: true, elapsed_ms: 20, checked_at: '2026-10-16T00:00:00Z'} : fixture());
+  await open(); await act(async () => button('임베딩 모델 연결 검사').click());
+  const call = vi.mocked(api).mock.calls.find(([url]) => url.endsWith('/test'))!;
+  expect(call[0]).toBe('/api/v1/model-settings/embedding/test');
+  expect(JSON.parse(String(call[1]?.body))).toEqual({revision: 3});
+  expect(host.textContent).toContain('응답 형식 확인 완료'); expect(host.textContent).toContain('답변 품질 검수는 별도');
+});
 it('indexes every page against the same model revision and resets the cursor for a new pass', async () => {
   let page = 0;
   vi.mocked(api).mockImplementation(async (url) => url === '/api/v1/model-settings' ? fixture() : { processed: 5, next_cursor: ++page % 2 ? 'next-fragment' : null });

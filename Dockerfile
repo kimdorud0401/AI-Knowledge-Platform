@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim AS build
+FROM node:24.21.0-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -11,7 +11,7 @@ COPY scripts/setup-ocr.mjs ./scripts/
 RUN npm ci --prefix addons/ocr --ignore-scripts --omit=dev && node scripts/setup-ocr.mjs
 RUN npm run build && npm prune --omit=dev
 
-FROM node:24-bookworm-slim AS runtime
+FROM node:24.21.0-bookworm-slim AS runtime
 ENV NODE_ENV=production PAIKP_PORT=4310 PAIKP_DATA_DIR=/var/lib/paikp PAIKP_OFFLINE=true PAIKP_AUTH_MODE=oidc PAIKP_OCR_ADAPTER=tesseract
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates poppler-utils && rm -rf /var/lib/apt/lists/*
 WORKDIR /app

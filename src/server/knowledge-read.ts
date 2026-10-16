@@ -1,4 +1,4 @@
-import {getDb} from './db.js';
+import {getDb, searchReadWorker} from './db.js';
 import type {DatabaseSync,StatementSync} from 'node:sqlite';
 import {config} from './config.js';
 import {sha256} from './id.js';
@@ -142,7 +142,9 @@ export function withKnowledgeSnapshot<T>(tenantId:string,read:()=>T,onRetry:()=>
         if(error instanceof Error&&error.message==='KNOWLEDGE_READ_CHANGED'){onRetry();continue;}
         throw error;
       }
-      if(version.get()!.data_version===before)return result;
+      // The parent checks the durable knowledge revision before releasing worker results.
+      // Audit/usage commits on that parent must not invalidate a read-only worker snapshot.
+      if(searchReadWorker||version.get()!.data_version===before)return result;
       onRetry();
     }
     throw new Error('KNOWLEDGE_READ_CHANGED');

@@ -1,0 +1,12 @@
+[Unit]
+Description=PAIKP verified backup and managed retention
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/paikp/app/deploy/scheduled-backup.py
+TimeoutStartSec=1000
+Nice=10
+IOSchedulingClass=idle
+UMask=0077

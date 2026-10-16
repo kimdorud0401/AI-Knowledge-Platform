@@ -6,9 +6,9 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently -k -n api,web -c blue,magenta \"npm run dev:api\" \"vite\"",
-    "dev:api": "node --env-file-if-exists=.env --env-file-if-exists=.env.codex --import tsx --watch src/server/index.ts",
+    "dev:api": "node --no-maglev --env-file-if-exists=.env --env-file-if-exists=.env.codex --import tsx --watch src/server/index.ts",
     "build": "tsc -b && vite build",
-    "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.codex dist-server/server/index.js",
+    "start": "node --no-maglev --env-file-if-exists=.env --env-file-if-exists=.env.codex dist-server/server/index.js",
     "model:codex": "node --env-file-if-exists=.env --env-file-if-exists=.env.codex dist-server/server/configure-codex.js",
     "verify:codex": "tsx scripts/verify-codex-pack.ts",
     "auth:bootstrap-admin": "node dist-server/server/bootstrap-admin.js",
@@ -24,15 +24,16 @@
     "eval:facts:independent": "tsx eval/independent-fact-smoke.ts",
     "ocr:install": "npm ci --prefix addons/ocr --ignore-scripts && node scripts/setup-ocr.mjs",
     "verify:ocr": "node scripts/verify-ocr.mjs",
-    "benchmark": "node scripts/performance-spike.mjs --rows=100000 --concurrency=25",
-    "benchmark:full": "node scripts/performance-spike.mjs --rows=1000000 --concurrency=50",
+    "benchmark": "node --no-maglev scripts/performance-spike.mjs --rows=100000 --concurrency=25",
+    "benchmark:full": "node --no-maglev scripts/performance-spike.mjs --rows=1000000 --concurrency=50",
     "benchmark:ingest": "tsx scripts/ingest-spike.ts",
     "bundle:offline": "node scripts/offline-bundle.mjs create",
     "bundle:verify": "node scripts/offline-bundle.mjs verify",
     "seed": "tsx src/server/seed.ts",
     "pack:ancient-philosophy": "node scripts/build-ancient-philosophy-pack.mjs",
     "pack:references": "tsx scripts/build-reference-packs.ts",
-    "knowledge:sync": "node --env-file-if-exists=.env --env-file-if-exists=.env.codex --import tsx scripts/sync-knowledge.ts"
+    "knowledge:sync": "node --env-file-if-exists=.env --env-file-if-exists=.env.codex --import tsx scripts/sync-knowledge.ts",
+    "backup:create": "node --no-maglev --env-file-if-exists=.env --env-file-if-exists=.env.codex dist-server/server/backup-cli.js"
   },
   "dependencies": {
     "@openai/codex": "0.159.0",
@@ -71,5 +72,10 @@
   },
   "engines": {
     "node": ">=24"
+  },
+  "overrides": {
+    "mammoth": {
+      "argparse": "2.0.1"
+    }
   }
 }

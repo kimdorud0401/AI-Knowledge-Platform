@@ -63,7 +63,8 @@ function corpusContentHash(rows:Row[]) {
   return sha256(JSON.stringify(rows.map(({id:_,...content})=>JSON.stringify(content)).sort()));
 }
 const prefaces=new Set(['접근 가능한 근거를 종합하면 다음과 같습니다.','확인된 범위에서 답변할 수 있는 내용입니다.','The available evidence supports the following.','This is what the available evidence supports.']);
-const abstentions=new Set(['현재 접근 가능한 지식에서는 이 질문을 뒷받침할 근거를 찾지 못했습니다.','현재 근거만으로 답변할 수 없습니다.']);
+const abstentions=new Set(['현재 접근 가능한 지식에서는 이 질문을 뒷받침할 근거를 찾지 못했습니다.','현재 근거만으로 답변할 수 없습니다.',
+  'No accessible evidence was found to support this question.','The available evidence is insufficient to answer this question.']);
 function assertAnswer(value:AnswerResponse):void {
   if(!value||!['supported','partial','insufficient','conflicting','stale'].includes(value.answerStatus)||typeof value.summary!=='string'
     ||!Array.isArray(value.sentences)||!Array.isArray(value.evidence)||!Array.isArray(value.related)

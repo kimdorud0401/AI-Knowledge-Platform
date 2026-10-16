@@ -144,7 +144,7 @@ npm.cmd run verify:agent -- "Atlas 주요 위험"
 
 `scripts/verify-agent.mjs`는 서버 내부 모듈을 import하지 않는 독립 HTTP 클라이언트다. 초기화·알림·ping·도구 발견·검색·원문 조회·질문·Context Pack을 확인한다. 결과가 없는 데이터셋에서는 `sourceReadable: false`가 나올 수 있으므로 `connection: passed`만으로 검색 품질을 판단하지 않는다. 감사 로그와 Context Pack이 생성된다.
 
-운영 OIDC 서버를 검사할 때에는 `PAIKP_URL`과 `PAIKP_ACCESS_TOKEN`을 환경변수로 주입한다. 토큰 값은 스크립트 출력에 포함하지 않는다. 서버에는 issuer·audience·JWKS를 설정하고, 토큰에 `tenant_id`, `sub`, `roles`, `collection_ids`, `project_ids`, `clearance` 등 실제 접근 범위를 제공해야 한다. demo 헤더는 운영 인증을 대체하지 않는다. OAuth 자동 발견이나 토큰 발급 UI는 이 프로젝트에서 제공하지 않으므로 기존 토큰을 주입할 수 있는 클라이언트가 필요하다.
+운영 OIDC 서버를 검사할 때에는 `PAIKP_URL`과 `PAIKP_ACCESS_TOKEN`을 환경변수로 주입한다. 토큰 값은 스크립트 출력에 포함하지 않는다. 서버에는 issuer·audience·JWKS를 설정하고, 토큰에 `tenant_id`, `sub`, `roles`, `collection_ids`, `project_ids`, `clearance` 등 실제 접근 범위를 제공해야 한다. demo 헤더는 운영 인증을 대체하지 않는다. `/.well-known/oauth-protected-resource/mcp`에서 OIDC 인증 서버를 발견할 수 있지만, 동적 클라이언트 등록과 토큰 발급 UI는 이 프로젝트가 제공하지 않는다. 토큰은 구성한 인증 서버에서 발급받는다. 로컬 계정용 원격 실행기 위임은 OIDC 위임과 별도 기능이며 현재 로컬 인증에서만 지원한다.
 
 브라우저 기반 MCP 클라이언트는 `PAIKP_MCP_ALLOWED_ORIGINS` 허용 목록과 별도 CORS/리버스 프록시 구성이 필요하다. 기본 로컬 Origin만 허용하며, 허용 목록에 넣는 것만으로 CORS가 자동 설정되지는 않는다. 운영 원격 연결에는 HTTPS와 위의 로컬 Agent 토큰 또는 OIDC 구성을 사용한다.
 

@@ -86,17 +86,35 @@ function inspectProposedClaims(scope: EffectiveScope, claims: ProposedClaim[], a
   const asOf = asOfValue === undefined ? nowIso() : new Date(asOfValue).toISOString();
   if (asOf > nowIso()) throw new FactVerificationError('INVALID_AS_OF', '미래 시점의 사실은 자동 검증할 수 없습니다.');
   const acl = AuthorizationService.documentPushdown(scope, 'd');
-  const corpus = db.prepare(`SELECT e.id AS evidence_id, e.quote, e.security_label AS evidence_label, f.content, f.heading, f.security_label AS fragment_label,
+  const sourceQuery = `SELECT e.id AS evidence_id, e.quote, e.security_label AS evidence_label, f.id AS fragment_id, f.content, f.heading, f.security_label AS fragment_label,
       v.id AS version_id, v.version, v.content_hash, d.id AS document_id, d.title,
       p.trust_level, p.content_origin, p.derived_from_json, p.source_class, p.origin_group, p.published_at, p.valid_from, p.valid_to
     FROM evidence e JOIN documents d ON d.id = e.document_id AND d.tenant_id = e.tenant_id
     JOIN fragments f ON f.id = e.fragment_id AND f.tenant_id = e.tenant_id
     JOIN document_versions v ON v.id = f.version_id AND v.document_id = d.id AND v.version = d.current_version
     LEFT JOIN source_provenance p ON p.version_id = v.id AND p.tenant_id = v.tenant_id
-    WHERE ${acl.clause} ORDER BY e.id LIMIT 5001`).all(...acl.params as any[]) as Row[];
-  const complete = corpus.length <= 5000;
-  const visible = corpus.filter((row) => [row.fragment_label, row.evidence_label].every((securityLabel) => AuthorizationService.canRead(scope, { tenantId: scope.tenantId, securityLabel }))
-    && evidenceVisible(scope, row.evidence_id));
+    WHERE ${acl.clause}`;
+  const proofIds = [...new Set(claims.flatMap(claim => claim.evidence.map(anchor => anchor.evidence_id)))];
+  const labels = ['public','internal','confidential','restricted'].filter(securityLabel => AuthorizationService.canRead(scope, {tenantId: scope.tenantId, securityLabel}));
+  const visible: Row[] = [], seen = new Set<string>(), scannedFragments = new Set<string>();
+  let complete = true, corpusBytes = 0;
+  const collect = (row: Row) => {
+    if (seen.has(row.evidence_id) || ![row.fragment_label, row.evidence_label].every(securityLabel => AuthorizationService.canRead(scope, {tenantId: scope.tenantId, securityLabel}))
+      || !evidenceVisible(scope, row.evidence_id)) return;
+    corpusBytes += Buffer.byteLength(JSON.stringify(row));
+    if (corpusBytes > 4 * 1024 * 1024) {complete = false; return;}
+    visible.push(row); seen.add(row.evidence_id); scannedFragments.add(row.fragment_id);
+  };
+  if (proofIds.length) for (const row of db.prepare(`${sourceQuery} AND e.id IN (${proofIds.map(() => '?').join(',')}) ORDER BY e.id`).iterate(...acl.params as any[], ...proofIds)) {
+    collect(row); if (!complete) break;
+  }
+  // Many evidence anchors can point at the same passage; scan its full text once, retaining every cited anchor.
+  if (complete) for (const row of db.prepare(`${sourceQuery} AND e.id=(SELECT anchor.id FROM evidence anchor
+    WHERE anchor.tenant_id=e.tenant_id AND anchor.fragment_id=e.fragment_id AND anchor.security_label IN (${labels.map(() => '?').join(',')})
+    ORDER BY anchor.created_at,anchor.id LIMIT 1) ORDER BY f.id`).iterate(...acl.params as any[], ...labels)) {
+    if (!scannedFragments.has(String(row.fragment_id))) collect(row);
+    if (!complete) break;
+  }
   // Full parsed versions are loaded once for claimed sources only, under a combined bound.
   const originals = new Map<string, string>();
   let parsedCharacters = 0;

@@ -66,7 +66,7 @@ python3 -c 'import getpass,json; print(json.dumps({"email":"admin@graph.cratos11
 
 서비스를 멈추지 않는 운영 백업에는 `npm run backup:create` 또는 `docker exec paikp-paikp-1 node dist-server/server/backup-cli.js`를 사용한다. 별도 읽기 연결을 사용하므로 진행 중인 작업을 복구 대상으로 변경하지 않는다. 기본 테넌트의 관리 목록에 기록하되 백업 범위는 전체 노드다. `deploy/paikp-backup.service`와 `.timer`는 매일 02:00 UTC에 검증 백업을 만들고 자동 생성 표시와 manifest가 일치하는 14일 초과 백업만 정리한다. 수동·배포 백업은 정리하지 않는다. 설치 후 `systemctl enable --now paikp-backup.timer`, `systemctl start paikp-backup.service`를 실행하고 `journalctl -u paikp-backup.service`, `systemctl list-timers paikp-backup.timer`로 성공과 다음 실행을 확인한다. 백업 전 여유 공간 2GiB 미만이면 실패한다.
 
-같은 서버의 일일 백업은 서버 전체 손실에 대한 복구 보장이 아니다. DB·원본과 별도로 환경파일의 암호화 키와 Codex 인증 자료를 보호해 보관해야 한다. 이번 복구 시험의 Windows 보관본은 현재 Windows 계정의 DPAPI로 암호화되므로 해당 사용자 프로필과 장비에 의존한다. 조직의 별도 키 보관소와 자동 외부 복제는 별도 인프라가 있어야 한다.
+같은 서버의 일일 백업은 서버 전체 손실에 대한 복구 보장이 아니다. DB·원본과 별도로 환경파일의 암호화 키와 Codex 인증 자료를 보호해 보관해야 한다. 이번 복구 시험의 Windows 보관본은 `%LOCALAPPDATA%\PAIKP\recovery\release-20261016`에 있으며 현재 사용자와 SYSTEM만 접근한다. 환경파일과 Codex 인증은 현재 Windows 계정의 DPAPI로 암호화되므로 해당 사용자 프로필과 장비에 의존한다. 조직의 별도 키 보관소와 자동 외부 복제는 별도 인프라가 있어야 한다.
 
 ## 모델 교체와 색인 상태
 

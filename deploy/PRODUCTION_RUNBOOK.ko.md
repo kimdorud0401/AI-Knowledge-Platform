@@ -1,6 +1,6 @@
 # 운영 배포 방법
 
-최종 확인: 2026-10-11 20:44:35 KST. 현재 배포는 `password-min10-20261011`, 소스 커밋은 `e50a194`이다. 회원가입·비밀번호 변경·관리자 초기화의 최소 비밀번호 길이를 10자로 낮췄다. 최대 128자는 유지한다. 인증 검사 9개, 타입·웹 빌드, 운영 이미지와 서버의 길이 경계 검사 및 데이터 보존 검사를 통과했다. [배포 기록](../docs/reviews/password-min10-production-2026-10-11.json)에 백업과 검증 결과가 있다. 아래 명령은 실패하면 다음 단계로 넘어가지 않는다.
+최종 확인: 2026-10-16 20:06:22 KST. 현재 배포는 `readiness-20261016-r5`, 소스 커밋은 `fc03709561a87ff4ad6030a164bd206c3975458f`이다. 검색·근거 검증·모델 설정·업로드·Agent 연계·백업을 보완했다. 959개 회귀 검사와 실제 모델 66문항 의미 검수, 운영 데이터 복원·보존 검사를 완료했다. [출시 검증 기록](../docs/reviews/release-readiness-2026-10-16.json)에 판정 기준과 결과가 있다. 아래 명령은 실패하면 다음 단계로 넘어가지 않는다.
 
 ## 운영 환경
 
@@ -17,7 +17,7 @@
 | Compose 서비스 / 컨테이너 | `paikp` / `paikp-paikp-1` |
 | 애플리케이션 포트 | `127.0.0.1:4310` |
 | 인증 방식 | `local` |
-| 실행 환경 | Docker 이미지의 Node.js 24 |
+| 실행 환경 | Docker 이미지의 Node.js 24.21.0 |
 
 접속에는 기존 SSH 자격 증명을 사용한다. 비밀번호·개인 키·실제 `.env` 값은 이 문서나 배포 압축 파일에 넣지 않는다. 서버의 `/opt/paikp/.env`와 영구 데이터는 소스 교체와 별도로 유지한다. TLS·암호화 키 관리 설명은 [배포 환경 안내](README.md)를 참고한다.
 
@@ -135,7 +135,7 @@ docker image inspect --format '{{.Id}}' "paikp:$RELEASE"
 
 ## 4. 일관된 백업과 서비스 교체
 
-아래 스크립트는 이전 이미지와 Compose 파일을 보존하고, `paikp`만 중지한 상태에서 데이터 전체를 백업한다. 이후 준비한 소스와 이미지로 교체한다. 준비한 경로와 백업 경로가 `/opt/paikp` 안에 있는지 검사한다.
+아래 스크립트는 이전 이미지와 Compose 파일을 보존하고, `paikp`만 중지한 상태에서 DB와 원본 파일을 백업한다. 기존 `data/backups`는 중첩 압축하지 않고 서버에 유지한다. 이후 준비한 소스와 이미지로 교체한다. 준비한 경로와 백업 경로가 `/opt/paikp` 안에 있는지 검사한다.
 
 ```bash
 python3 - <<'PY'
@@ -164,7 +164,7 @@ shutil.copy2(compose,old_compose)
 old_compose.chmod(0o600)
 subprocess.run(command+['stop','paikp'], check=True)
 with tarfile.open(old_data,'w:gz') as tar:
-    tar.add(data,arcname='data',recursive=True)
+    tar.add(data,arcname='data',filter=lambda item: None if item.name == 'data/backups' or item.name.startswith('data/backups/') else item)
 old_data.chmod(0o600)
 record.update({'source_backup':str(old_app),'compose_backup':str(old_compose),
                'data_backup':str(old_data),'previous_image_alias':'paikp:before-'+release,
@@ -173,7 +173,7 @@ record_path.write_text(json.dumps(record,indent=2)+'\n')
 app.rename(old_app)
 stage.rename(app)
 compose.write_text(text.replace('image: '+record['previous_image'],'image: paikp:'+release))
-subprocess.run(command+['up','-d','--no-build','--pull','never','paikp'],check=True)
+subprocess.run(command+['up','-d','--no-build','--pull','never','--no-deps','paikp'],check=True)
 PY
 ```
 
@@ -244,7 +244,8 @@ old_app=base/('app-before-'+release)
 old_compose=base/('compose-before-'+release+'.yaml')
 backup=base/('data-before-'+release+'.tar.gz')
 assert old_app.is_dir() and old_compose.is_file() and backup.is_file()
-previous=json.loads(subprocess.check_output(['docker','image','inspect',record['previous_image']]))[0]
+previous_alias=record['previous_image_alias']
+previous=json.loads(subprocess.check_output(['docker','image','inspect',previous_alias]))[0]
 assert previous['Id']==record['previous_image_id']
 with tarfile.open(backup,'r:gz') as tar:
     for member in tar.getmembers():
@@ -261,12 +262,19 @@ subprocess.run(command+['stop','paikp'],check=True)
 if (base/'app').exists():
     (base/'app').rename(failed_app)
 old_app.rename(base/'app')
-shutil.copy2(old_compose,base/'compose.yaml')
+compose_text=old_compose.read_text()
+app_service=re.search(r'(?ms)^  paikp:\n.*?(?=^  [a-zA-Z0-9_-]+:|^volumes:|\Z)',compose_text)
+assert app_service
+service_text,count=re.subn(r'(?m)^    image: .+$','    image: '+previous_alias,app_service.group(),count=1)
+assert count==1
+(base/'compose.yaml').write_text(compose_text[:app_service.start()]+service_text+compose_text[app_service.end():])
 (base/'data').rename(failed_data)
 with tarfile.open(backup,'r:gz') as tar:
     tar.extractall(base)
-subprocess.run(command+['up','-d','--no-build','--pull','never','paikp'],check=True)
-print(json.dumps({'restored_image':record['previous_image'],
+if (failed_data/'backups').exists() and not (base/'data'/'backups').exists():
+    shutil.copytree(failed_data/'backups',base/'data'/'backups')
+subprocess.run(command+['up','-d','--no-build','--pull','never','--no-deps','paikp'],check=True)
+print(json.dumps({'restored_image':previous_alias,
                   'preserved_data':str(failed_data),'preserved_source':str(failed_app)}))
 PY
 ```
@@ -445,3 +453,24 @@ Compose는 인증 디렉터리를 `/home/node/.codex`에 연결하고 `CODEX_HOM
 - 백업 SHA-256: `1789148d8310c813cd0989a83bb2c44eff8ea58b0f7713ac68885f676cb626ee`
 - Compose 백업: `/opt/paikp/compose-before-password-min10-20261011.yaml`
 - 기존 비밀번호·계정·자료·모델 설정은 유지했다. 실제 롤백과 전체 운영 사본 기동 검증은 이번 정책 변경에서 반복하지 않았다.
+
+## 2026-10-16 출시 보완 배포
+
+- 릴리스: `readiness-20261016-r5`, 코드: `fc03709561a87ff4ad6030a164bd206c3975458f`
+- 이미지 ID: `sha256:1f0f02bc3ef1347c5079e2965351af0f92150ddc719dfe65251430d196718e2d`
+- 서버 기록: `/opt/paikp/release-readiness-20261016-r5.json`
+- 복구 자료: `/opt/paikp/data-before-readiness-20261016-r5.tar.gz`, `/opt/paikp/app-before-readiness-20261016-r5`, `/opt/paikp/compose-before-readiness-20261016-r5.yaml`
+- 실제 이전 이미지: `paikp:before-readiness-20261016-r4`, 보존 별칭: `paikp:before-readiness-20261016-r5`
+- 최초 배포 전 Compose의 이미지 태그와 실제 실행 이미지가 달랐으므로, 실제 이미지 ID로 보존한 위 별칭을 복구에 사용한다.
+- 앱만 53.87초 교체했다. 기존 원문·버전 988개, Wiki 987개, 계정 3개와 환경파일을 보존했다.
+- ClamAV는 사설 Compose 서비스 `clamav`/컨테이너 `paikp-clamav`로 관리한다. 검사기 장애 시 업로드는 503으로 차단한다.
+- `paikp-backup.timer`가 매일 11:00 KST(02:00 UTC)에 최대 5분 지연을 두고 검증 백업을 만든다. 관리 표시가 있는 14일 초과 백업만 정리한다. 확인 당시 다음 실행은 2026-10-17 11:03:35 KST였다.
+- Windows 복구 사본: `C:\Users\solus\AppData\Local\PAIKP\recovery\release-20261016`. DPAPI는 해당 Windows 계정과 장비에 의존한다.
+
+`systemctl status paikp-backup.timer`, `journalctl -u paikp-backup.service -n 20`, `docker inspect --format '{{.State.Health.Status}}' paikp-clamav`로 운영 상태를 확인한다.
+
+이번 자동 배포는 검증 실패 시 이전 이미지·소스·Compose로 돌아가면서 현재 데이터를 유지하도록 구성했다. 이전 이미지가 새 스키마의 격리 사본을 읽는 것도 확인했다. 다른 스키마 변경의 되돌리기는 호환성을 다시 검증하고, 불가능하면 위 6절의 데이터 복원을 사용한다. 데이터 복원 전에 배포 이후 쓰기를 별도로 보존한다.
+
+공개 경로를 Python으로 검사할 때는 `User-Agent: PAIKP-Release-Verification/1.0`을 명시한다. 기본 urllib 식별자는 Cloudflare 1010/403으로 차단됐다. 이 경우 보안 정책을 끄지 말고 외부 클라이언트와 서버의 loopback 응답을 각각 확인한다. 정적 파일은 컨테이너의 `/app/dist/web/index.html`과 `/app/dist/web/assets/`에 있다.
+
+출시 보완 이전 소스로 되돌리는 경우 `deploy/scheduled-backup.py`와 `dist-server/server/backup-cli.js`가 있는지 먼저 확인한다. 호환되는 백업 실행 파일이 없으면 `systemctl disable --now paikp-backup.timer`로 스케줄을 중지하고 일관된 수동 백업을 유지한다. 새 소스로 복귀한 뒤 백업 서비스의 성공을 확인하고 타이머를 다시 활성화한다.

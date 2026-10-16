@@ -1,12 +1,12 @@
 {
   "schema": "release-readiness@2",
-  "recorded_at": "2026-10-16T05:54:46.337Z",
-  "status": "candidate_under_final_verification",
+  "recorded_at": "2026-10-16T11:08:14.281Z",
+  "status": "deployed_and_verified",
   "scope": "Current single-node multi-user service; no HA or multi-customer SaaS certification",
   "base_commit": "c236dbe0c4af629af8ef37404d1a60feca9e279c",
   "source_fingerprint": {
-    "algorithm": "sha256 of sorted path and LF-normalized file sha256",
-    "sha256": "63a5b4af34d1e9c61ddce5c17568a2c46e5dd12e97516160efe642ed9e4880dc",
+    "algorithm": "sha256 of JSON.stringify(sorted [{path,sha256}]); text normalized CRLF to LF; PNG/JPEG/PDF/GIF/WebP raw bytes",
+    "sha256": "5f6265e4cbde0edfc7df14e0753f7ebdbedfe523dd8762b725824d6115836f1f",
     "files": [
       ".env.example",
       "Dockerfile",
@@ -426,8 +426,14 @@
     "duration_seconds": 474.83
   },
   "final_regression": {
-    "status": "running",
-    "report": "output/release-readiness-2026-10-16/release-check.json"
+    "status": "passed",
+    "report": "output/release-readiness-2026-10-16/release-check-r3.json",
+    "files": 128,
+    "tests": 959,
+    "failed": 0,
+    "skipped": 0,
+    "node": "24.21.0",
+    "duration_seconds": 319.95
   },
   "runtime_targeted": {
     "files": 3,
@@ -437,9 +443,10 @@
   },
   "coverage": {
     "scope": "seven core modules",
-    "statements": 93.53,
-    "lines": 96.51,
-    "functions": 96.73
+    "statements": 93.37,
+    "lines": 96.3,
+    "functions": 96.73,
+    "branches": 88.38
   },
   "performance": [
     {
@@ -686,11 +693,58 @@
     "assessment": "output/release-readiness-2026-10-16/golden-repair-semantic-assessment.json",
     "language_pass_rate": 0.8939393939393939,
     "passed": false,
-    "reason": "English query language mismatch, corrected and rerunning all 66 cases"
+    "reason": "English query language mismatch; retained as a failed earlier run. The final 66-case run and assistant semantic review are recorded separately."
   },
   "final_model_66": {
-    "status": "running",
-    "report": "output/release-readiness-2026-10-16/golden-release.json"
+    "status": "reviewed_pass",
+    "report": "output/release-readiness-2026-10-16/golden-release.json",
+    "assessment": "output/release-readiness-2026-10-16/golden-release-semantic-assessment.json",
+    "metrics": {
+      "hit_rate_at_20": 1,
+      "citation_coverage": 1,
+      "extractive_grounding": 0,
+      "answerable_response_rate": 1,
+      "abstention_precision": 1,
+      "abstention_recall": 1,
+      "expected_answer_source_rate": 1,
+      "korean_response_rate": 0.9705882352941176,
+      "summary_consistency": 1,
+      "existence_leaks": 0,
+      "scope_violations": 0,
+      "adapter_errors": 0,
+      "search_p95_ms": 16.63,
+      "answer_p95_ms": 34157.4,
+      "recall_by_language": {
+        "ko": 1,
+        "mixed": 1,
+        "en": 1
+      }
+    },
+    "automatic_gates": {
+      "recall": true,
+      "citations": false,
+      "abstention": true,
+      "acl": true,
+      "latency": true,
+      "answer_quality": true,
+      "execution": true
+    },
+    "semantic_metrics": {
+      "grounded": 1,
+      "relevant": 1,
+      "language": 0.9848484848484849
+    },
+    "reviewer": {
+      "name": "Codex",
+      "kind": "assistant",
+      "method": "Read all 66 final saved queries, summaries, individual sentences and source titles in three batches, after rereading all nine distinct original passages. Verified final passage text equals those passages. Checked subject, numbers, conditions, relevance, selected scope and actual query language. Explicitly failed CTX-08 language for the mixed-language token 안내ed. This is an assistant review, not independent customer or human acceptance."
+    },
+    "execution_schedule": {
+      "concurrency": 4,
+      "method": "Four workers over the same 66-case fixture; original validation and thresholds unchanged"
+    },
+    "validated_commit": "5f644685072fdf11b8a3e7252da5a2d55bfa324b",
+    "later_change": "Document and Wiki reconciliation joins and their indexes changed afterward; answer generation and semantic verification are unchanged. Final regression and full restored-server startup cover the later change."
   },
   "production_snapshot": {
     "snapshot": "release-acceptance-20261016",
@@ -717,7 +771,7 @@
     "cases": 100
   },
   "production_image_restore": {
-    "checked_at": "2026-10-16T05:36:42.438Z",
+    "checked_at": "2026-10-16T10:48:30.109Z",
     "node": "v24.21.0",
     "counts": {
       "documents": 988,
@@ -744,7 +798,7 @@
       "adapter": "clamd",
       "available": true,
       "version": "ClamAV 1.5.4/28154/Thu Oct 15 06:24:22 2026",
-      "checked_at": "2026-10-16T05:36:57.978Z",
+      "checked_at": "2026-10-16T10:48:43.299Z",
       "message": "파일 보안 검사기가 응답합니다."
     },
     "ocr": {
@@ -762,7 +816,7 @@
       "verified": true,
       "objects": 989
     },
-    "elapsed_ms": 21432.716045,
+    "elapsed_ms": 19076.670935000002,
     "passed": true
   },
   "production_image_ocr": {
@@ -793,22 +847,84 @@
   },
   "backup_key_recovery": [
     {
+      "protection": "Windows DPAPI CurrentUser",
+      "refreshed_at": "2026-10-16T11:07:16.3410724Z",
       "name": "production-env",
-      "protected_file": "C:\\Users\\solus\\AppData\\Local\\Temp\\paikp-production-restore-20261016\\production-env.dpapi",
-      "sha256": "75A8B4B3555894F0791705593050399610946BB57A2DEBCD1CBE4D382835E2FF",
-      "roundtrip_verified": true,
-      "protection": "Windows DPAPI CurrentUser"
+      "protected_file": "C:\\Users\\solus\\AppData\\Local\\PAIKP\\recovery\\release-20261016\\production-env.dpapi",
+      "sha256": "C5603DFE991327ED668AC64DEC000C690C970EF63C1B3327A39B5D949F78E972",
+      "roundtrip_verified": true
     },
     {
+      "protection": "Windows DPAPI CurrentUser",
+      "refreshed_at": "2026-10-16T11:07:17.0574345Z",
       "name": "codex-auth",
-      "protected_file": "C:\\Users\\solus\\AppData\\Local\\Temp\\paikp-production-restore-20261016\\codex-auth.dpapi",
-      "sha256": "ECCEAEEF783AFC7999BC952CD691C06CE05EF1C2EC7D7D0BF6790A7971CA1DEF",
-      "roundtrip_verified": true,
-      "protection": "Windows DPAPI CurrentUser"
+      "protected_file": "C:\\Users\\solus\\AppData\\Local\\PAIKP\\recovery\\release-20261016\\codex-auth.dpapi",
+      "sha256": "FBCB73876676E315409DB3F58B846E7EFF43F370E746D83B71D793072CF7BDC9",
+      "roundtrip_verified": true
     }
   ],
   "production_deployment": {
-    "status": "not_yet_applied"
+    "git_commit": "fc03709561a87ff4ad6030a164bd206c3975458f",
+    "release": "readiness-20261016-r5",
+    "sha256": "d610aaf66322d48e222e3745bb82bc1147c5520705de7f2327d6d4233184da21",
+    "prepared_at": "2026-10-16T11:04:49.198386+00:00",
+    "image": "paikp:readiness-20261016-r5",
+    "image_id": "sha256:1f0f02bc3ef1347c5079e2965351af0f92150ddc719dfe65251430d196718e2d",
+    "previous_image": "paikp:before-readiness-20261016-r4",
+    "previous_image_id": "sha256:4ef74b7fd8e6200f07db8858ad48b6a61650147c9f87aa733901e89612c9891c",
+    "before_counts": {
+      "documents": 988,
+      "document_versions": 988,
+      "fragments": 1076,
+      "evidence": 16764,
+      "entities": 16960,
+      "relations": 18762,
+      "materialized_pages": 987,
+      "local_users": 3
+    },
+    "environment_sha256": "abe39d790db4d8f0c1bb5d25d609094bd08bedd9c3667fffba6fc963e3fc94f7",
+    "source_backup": "/opt/paikp/app-before-readiness-20261016-r5",
+    "compose_backup": "/opt/paikp/compose-before-readiness-20261016-r5.yaml",
+    "data_backup": "/opt/paikp/data-before-readiness-20261016-r5.tar.gz",
+    "previous_image_alias": "paikp:before-readiness-20261016-r5",
+    "predeploy_backup": {
+      "backupId": "2026-10-16T11-05-18-702Z-47782fc6",
+      "databaseFile": "/var/lib/paikp/backups/2026-10-16T11-05-18-702Z-47782fc6/paikp.sqlite",
+      "manifestFile": "/var/lib/paikp/backups/2026-10-16T11-05-18-702Z-47782fc6/manifest.json",
+      "databaseHash": "dd6d92f9c0e2b4a6bfab4e09c2eba2aa278a5c53127f5df7b0d5faf22463225a",
+      "objectCount": 988,
+      "verified": true,
+      "createdAt": "2026-10-16T11:05:18.702Z"
+    },
+    "restart_window_seconds": 53.87,
+    "phase": "complete",
+    "after_counts": {
+      "documents": 988,
+      "document_versions": 988,
+      "fragments": 1076,
+      "evidence": 16764,
+      "entities": 16960,
+      "relations": 18762,
+      "materialized_pages": 987,
+      "local_users": 3
+    },
+    "original_documents_preserved": 988,
+    "accounts_preserved": true,
+    "public_health": 200,
+    "anonymous_mcp": 401,
+    "assets": [
+      {
+        "path": "/assets/index-D-BiR19T.js",
+        "sha256": "bfe7721f22d12936ea81e20e5b2abf2de708a0eef0bb183f516bc5b08dc0931b"
+      },
+      {
+        "path": "/assets/index-DBDFReFT.css",
+        "sha256": "7e9d78ebe28854223f5655528082965e7ecc1b332a24d469641d2bb518cecbb3"
+      }
+    ],
+    "backup_timer": "Fri 2026-10-16 22:03:35 EDT",
+    "completed_at": "2026-10-16T11:06:22.794815+00:00",
+    "status": "deployed"
   },
   "limits": [
     "Finite synthetic model evaluations and title-based production retrieval checks; no independent customer answer approval.",
@@ -817,6 +933,16 @@
     "No four-week KPI, HA or continuous off-site replication certification."
   ],
   "artifacts": [
+    {
+      "path": "output/release-readiness-2026-10-16/_release_cli.ts",
+      "bytes": 4491,
+      "sha256": "c1a25dec299dcb058b45dbec17293a81f5d8653b7ea86c3411eed2ed75c705ce"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/_release_parallel.ts",
+      "bytes": 16073,
+      "sha256": "03b59f1442448f42fb399a3c3296927e9f80175ce20b7ec739681c3a3822a6e2"
+    },
     {
       "path": "output/release-readiness-2026-10-16/actual-corpus-queries.json",
       "bytes": 14964,
@@ -883,6 +1009,16 @@
       "sha256": "fba5dd3ad2ab8fc05d42807b98f439c9ec7c8b95b78435a8b9e5a183a535447c"
     },
     {
+      "path": "output/release-readiness-2026-10-16/benchmark-million-r3.json",
+      "bytes": 1725,
+      "sha256": "b4747b0444e89a3f684a133a0465d4890c25a0691a2158e96b9454cefb993491"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/benchmark-million-r3.log",
+      "bytes": 349,
+      "sha256": "764379eeab43f8d2099ca32c7f5a8a9f732517e6f55517eaef3b495129f1614d"
+    },
+    {
       "path": "output/release-readiness-2026-10-16/benchmark-million-shutdown-diagnostic.json",
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
@@ -903,9 +1039,24 @@
       "sha256": "c6334dfcf2282be9bb574b4d705178033436a31d71cbe93c05a2af00c821f7e5"
     },
     {
+      "path": "output/release-readiness-2026-10-16/browser-acceptance.json",
+      "bytes": 748,
+      "sha256": "92053f07ba7bd965d830b9d3ed76938420e03c022e0b991a003a841d67a94905"
+    },
+    {
       "path": "output/release-readiness-2026-10-16/build-extended.log",
       "bytes": 777,
       "sha256": "42e6401e00d7c426b76a0c67eac3a441326c0693c21639f09142bca0834a94ea"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/candidate-20261016.tar.gz",
+      "bytes": 1749639,
+      "sha256": "3d0cc4ebafe89ebd935d032516c50713028f0a1228f960bfc6e35f8ef075c4e1"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/candidate-v2-20261016.tar.gz",
+      "bytes": 1749983,
+      "sha256": "7b362456f1fc313d3a25525b9a14189f34a21680415d9bfedfe8592a81300217"
     },
     {
       "path": "output/release-readiness-2026-10-16/clamav-production-acceptance.log",
@@ -918,14 +1069,54 @@
       "sha256": "fa8601e11349ab147d00b8c04a310bc7ea9cdc584ec53c4216a392df8a0e20b2"
     },
     {
+      "path": "output/release-readiness-2026-10-16/deploy-release-r2.py",
+      "bytes": 12436,
+      "sha256": "6c79591e7188f48c6ca175e4d51d78f0c9ef8cd4a4ed10d0eca4e5812e1c312b"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/deploy-release-r4.py",
+      "bytes": 12444,
+      "sha256": "164b990a4d9e9dd534b37404bce308f349ee583fd0c278e7b4047f8834399a2f"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/deploy-release-r5.py",
+      "bytes": 13486,
+      "sha256": "092e4c6240d4d5dffd7c224dc02782e88d6e13b5e6eb28249b567f0e9b7f3d24"
+    },
+    {
       "path": "output/release-readiness-2026-10-16/deploy-release.py",
       "bytes": 11935,
       "sha256": "97331994bc5a9e6a94cf0101de36adbf50393b54e1093392393f8b006f1a452c"
     },
     {
+      "path": "output/release-readiness-2026-10-16/deployment-verifier-correction.json",
+      "bytes": 245,
+      "sha256": "a8521a326899e434538546cd6c60e282d488b2a552c8b9a77ffb716d40adfb3b"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/deployment-verifier-resolution.json",
+      "bytes": 1194,
+      "sha256": "3472b7d9699e406c2e9f205cda81fe2ca258b3b139a1d1ddd0af15bdafc09d9f"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/durable-recovery-copy.json",
+      "bytes": 341,
+      "sha256": "60b4443305353d24aabfcfeac6e06b03812e04079b2de735f152d7e74419dda2"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/evaluation-resume.json",
+      "bytes": 457,
+      "sha256": "f2b85aad75b107decdab5425bcc91ed9b6df99478835730933ecc5a7ee6b9c7a"
+    },
+    {
       "path": "output/release-readiness-2026-10-16/extended-targeted-tests.log",
       "bytes": 243,
       "sha256": "a5e9f75e26c2a63a08e01838dea1480c593a38fcc79ababff5a330ec60ddb254"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/external-production-verification.json",
+      "bytes": 474,
+      "sha256": "89a83e4d7036d0879281fb3eb95782eb3e36c7e95d2cc0dfe7bd2e872a92787d"
     },
     {
       "path": "output/release-readiness-2026-10-16/facts-live-final.json",
@@ -998,9 +1189,34 @@
       "sha256": "1ad8bcdbc8e4b080018bc018eaa1fd9d3c5d515fd71e5f816e5c1bfb57a3279f"
     },
     {
+      "path": "output/release-readiness-2026-10-16/finalize-record.mjs",
+      "bytes": 16092,
+      "sha256": "18779bd07f209397fe626ae63ec11149826f74c3a5ecd54026b114336c28de47"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/first-attempt-recovery-events.json",
+      "bytes": 245,
+      "sha256": "9f26ff53ee98a9dd1ad84d76d6e1940b4e35cb4076ee91d2f6a5eab25756cb63"
+    },
+    {
       "path": "output/release-readiness-2026-10-16/fts-optimize.log",
       "bytes": 159,
       "sha256": "ab417f3dfd185c46211957868753c479b7807f2d73abf0c437865331c4ca8186"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/full-startup-r2-acceptance.log",
+      "bytes": 125,
+      "sha256": "35269b4e01b7376cb6434ac1e163684b941e7620081c95abdc23dcab7caca122"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/full-startup-r3-acceptance.log",
+      "bytes": 1132,
+      "sha256": "e77ea88ca61b7dcb40daf3c6c87ddf27925d1a30185b2fd08c671bf568cef930"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/full-startup-r3.py",
+      "bytes": 2549,
+      "sha256": "4d8dc079d04d27421de623dc387e7b468b84bf7558547002c2ce8737360cd30e"
     },
     {
       "path": "output/release-readiness-2026-10-16/golden-corrected-diagnostic.json",
@@ -1048,9 +1264,29 @@
       "sha256": "41e11a9b4c1cb58378e6e2586402caad350623fa1ccc594cb8cbdcd405071ba9"
     },
     {
+      "path": "output/release-readiness-2026-10-16/golden-release-interrupted.log",
+      "bytes": 112,
+      "sha256": "34ad53c5bc06ba4c238e40afddbb0125c306eec9a7743041d0d93759fd2572dc"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/golden-release-semantic-assessment.json",
+      "bytes": 3744,
+      "sha256": "8b576a572b61a77f5413ac94fbc026bcb330804b3c772392d83415cad8065972"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/golden-release-semantic-review.json",
+      "bytes": 15367,
+      "sha256": "f2ea8bfb65ec019ccef2e40f6984bcb184f1a7b58a71a3be7fc8c93344e1de72"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/golden-release.json",
+      "bytes": 229378,
+      "sha256": "39a329d57a99e5eafa2805c1b5fe0d9f64e1e2d02fd17f09696d8938411df140"
+    },
+    {
       "path": "output/release-readiness-2026-10-16/golden-release.log",
-      "bytes": 58,
-      "sha256": "986cf44b57943f10f3c7733154a8389332cae1e16d9f29d6029b126d1b42fa1d"
+      "bytes": 233785,
+      "sha256": "44b277046b59f6c7d7758508c0ec237eac97e91075eae74b841dc166ff30211d"
     },
     {
       "path": "output/release-readiness-2026-10-16/golden-repair-semantic-assessment.json",
@@ -1071,6 +1307,11 @@
       "path": "output/release-readiness-2026-10-16/ingest-final.log",
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/locale-deadline-fixture.log",
+      "bytes": 236,
+      "sha256": "e9bcecc216ba49b072b1b62fd6320ba8710aca2fa0b4bb19dd757ef053d75f53"
     },
     {
       "path": "output/release-readiness-2026-10-16/locale-evaluation-restart.json",
@@ -1096,6 +1337,11 @@
       "path": "output/release-readiness-2026-10-16/optimize-benchmark.mjs",
       "bytes": 804,
       "sha256": "601ca730f844f245e07cef91cb5f99194ff4560a01488d87ccfaafb8de046ef4"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/original-data-preservation.json",
+      "bytes": 255,
+      "sha256": "f05a1807545a4a35cbd08a932639f42be91dff78df3f83f27f38cc0eb956a26d"
     },
     {
       "path": "output/release-readiness-2026-10-16/paikp-release-agent.log",
@@ -1248,9 +1494,109 @@
       "sha256": "aae83b43d065d82453315b87913001f09c6cfe5821e5abbf6b7f6a7027b39353"
     },
     {
+      "path": "output/release-readiness-2026-10-16/previous-image-compatibility-fixed.log",
+      "bytes": 310,
+      "sha256": "29fe3e0b5ab4ef9a90a49348186895c51bb8c929cadde9ea125df44bb5d283d1"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/previous-image-compatibility.log",
+      "bytes": 1474,
+      "sha256": "7907aaf67e58740dbaf9c85e68a3ad9d7058a641f4ae12f593e775159a087b6c"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/production-check-r3.log",
+      "bytes": 553,
+      "sha256": "13bb57d4ee565a039dcbf69a5d41733f676aded0daa6f1b1c10f4a4061a584f6"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/production-check-r5.log",
+      "bytes": 553,
+      "sha256": "103f70a26655594ecf315b3b6036b7d9c9c8fecdbb70eb49556198b994e11741"
+    },
+    {
       "path": "output/release-readiness-2026-10-16/production-corpus-and-role-acceptance.json",
       "bytes": 16604,
       "sha256": "6d6f583143bc94476bde42319b7f2e8311e65e6acfaaf5e45d6e44299ad9a6b0"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/production-deployment-r3.log",
+      "bytes": 710,
+      "sha256": "6fc7dbb02a7e909e85035af6e578b3dd9395dcbf9336df469d2d36f10e79a0ea"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/production-deployment-r4.log",
+      "bytes": 3195,
+      "sha256": "ba97a053fb06235bd0f7db0594bdddabb5d9cfa7b9f6d26df0bbdb17e76eba22"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/production-deployment-r5.log",
+      "bytes": 2644,
+      "sha256": "c14194a7b3d2495ed106a0ae1436a8b1feffa757669e22bdb072b689600a4ff7"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/production-deployment.json",
+      "bytes": 2382,
+      "sha256": "b8842be9269e09ced38c114e053723a05c5268f6d61d3f84d2df0ed0a90e0b06"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/production-deployment.log",
+      "bytes": 2745,
+      "sha256": "2c29ece4e904f1aa30fc2c9e47013a2ccfc0407848228cddd8b2574dbc7ff4ec"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/production-first-attempt.json",
+      "bytes": 1728,
+      "sha256": "9dd28d82fd8959c5fb8023ee15457d423cdeb340916cd39e297883fdc8cc9410"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/production-index-maintenance.json",
+      "bytes": 762,
+      "sha256": "b1d3c7a93f7663b2d44f765a0cc8df3dfae23b68e182429d6382f73d4e161dde"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/production-operations-verification.json",
+      "bytes": 389,
+      "sha256": "471ab8986c09d094c92f08f78ec63cf1c53142ff87f9f44be2c812a50da9cda6"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/production-prepare-r1.log",
+      "bytes": 729,
+      "sha256": "1d41d929294331ed4fd62ca2bdf1e1691fed42b5ce7035bf051ff589f537294e"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/production-prepare-r2.log",
+      "bytes": 181,
+      "sha256": "31eae2b198a99fbf0101e65f134875c4c4958b08c9efd4fbaa20bf9331e27617"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/production-prepare-r3.log",
+      "bytes": 181,
+      "sha256": "0713c199154667ca50279895449e6f095c709d04bd550468efc35d4ad754bebd"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/production-prepare-r4.log",
+      "bytes": 928,
+      "sha256": "433c4c7785499e816588e5551e17f7b280ae39adadc9b324570b97a9d646965f"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/production-prepare-r5.log",
+      "bytes": 317,
+      "sha256": "72988660e4d9fc8097b3a78720b9b8598a701bf73a506c83ad67711b1a843c87"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/production-prepare.log",
+      "bytes": 173,
+      "sha256": "19b584b83e796560c712c8fc290b8d1cbe04de1dfa54a089a07513c01443635a"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/production-r4-rolled-back.json",
+      "bytes": 1690,
+      "sha256": "13fe3bdcdc9fd02cef23864839977e81be77375c1a2fcca3ab52628a6b7a0472"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/production-recovery-maintenance.json",
+      "bytes": 168,
+      "sha256": "473df1367ef220faceb7cb1580026e85de989ac03e0d81f442811fad0eb2c2c7"
     },
     {
       "path": "output/release-readiness-2026-10-16/production-restore-functional.json",
@@ -1268,9 +1614,59 @@
       "sha256": "7911b7d00422b6902fe64cefb55df0addeb3d6308b44795a653b6a7436e04f03"
     },
     {
+      "path": "output/release-readiness-2026-10-16/public-http-preflight-r5.log",
+      "bytes": 350,
+      "sha256": "03fdc551b2dedaea9cb3d0bf836f4e017d9aaee037e3dd766d3d9b580640b264"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/public-preflight-headers.txt",
+      "bytes": 624,
+      "sha256": "63b4bb36c9a8e1c2c96fa3e3eab001054450c7fc3792e65824e3b43ec24e672f"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/public-preflight-health.txt",
+      "bytes": 78,
+      "sha256": "f972b559debb8194652c208de14425715485763798f2335ce66e1088122982f2"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/readiness-20261016-r1.tar.gz",
+      "bytes": 3041309,
+      "sha256": "dbfa01f416a34214ddeb29d73151ce28815ea8a7457f4216eb485f7f3e598a90"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/readiness-20261016-r2.tar.gz",
+      "bytes": 3041928,
+      "sha256": "e18b6d020e2bf132ae348059adf7efe4914be05c4e38de8071449d3fd383cce3"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/readiness-20261016-r3.tar.gz",
+      "bytes": 3041980,
+      "sha256": "d610aaf66322d48e222e3745bb82bc1147c5520705de7f2327d6d4233184da21"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/readiness-20261016-r4.tar.gz",
+      "bytes": 3041980,
+      "sha256": "d610aaf66322d48e222e3745bb82bc1147c5520705de7f2327d6d4233184da21"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/readiness-20261016.tar.gz",
+      "bytes": 3041235,
+      "sha256": "355753c3bd1e2d95c3b737aac56a49fc6671b33865973b1e364475c2e37f494f"
+    },
+    {
       "path": "output/release-readiness-2026-10-16/recovery-key-backup.json",
-      "bytes": 651,
-      "sha256": "044e02279fdb8c70426250ff15c72fa4870f48c34aa83b6ed12925c84b085dd3"
+      "bytes": 745,
+      "sha256": "f4c7ccf29f1c9f04521d342f7d16089e7b05075abbe2b1166b81dadd25177cc9"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/release-build-r3.log",
+      "bytes": 777,
+      "sha256": "a2e767280cb71090b034d8b04fcefa1e853a8d76731be72c7c3ec0bec4691989"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/release-build.log",
+      "bytes": 777,
+      "sha256": "89edd71a124eaa7f86662a0b9a3b18d6859946b83d1124c18e66195a72c89f16"
     },
     {
       "path": "output/release-readiness-2026-10-16/release-check-locale-partial.log",
@@ -1278,14 +1674,74 @@
       "sha256": "d36f6c8fdbcb8d54eed2e7c8dfdddb0b599478afa05936457b60aa15a19ede60"
     },
     {
-      "path": "output/release-readiness-2026-10-16/release-check.json",
+      "path": "output/release-readiness-2026-10-16/release-check-missing-fixture.json",
       "bytes": 714427,
       "sha256": "3ecdde9012f06ae4f5ab1731dce504c491df9413c6125f7b6f38ff81879dc771"
     },
     {
-      "path": "output/release-readiness-2026-10-16/release-check.log",
+      "path": "output/release-readiness-2026-10-16/release-check-missing-fixture.log",
       "bytes": 17081,
       "sha256": "e5c317f2457c256b23e13c4f02d0908c09b77ed9c48a064daae5f520497f128d"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/release-check-r2.json",
+      "bytes": 714408,
+      "sha256": "46c662782350e23deba7eb15b1fd4482168c2ecea55f42287e6889dcb18c1af7"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/release-check-r2.log",
+      "bytes": 17648,
+      "sha256": "28862ff122a82bef9e4883a2b9699a0a16d8adae33818280430e1c3a46a69c82"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/release-check-r3.json",
+      "bytes": 714413,
+      "sha256": "0d08339d3f75336275ec40b89b69cdd163513af6451155896e926f0e8f7f60fd"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/release-check-r3.log",
+      "bytes": 17076,
+      "sha256": "77ebe13ae169db268664e1444e094b6e006cc42aad3a3e3c9d9650057e423bda"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/release-check.json",
+      "bytes": 714049,
+      "sha256": "3b31d936ae0cf7acf56b85608af13fc5d4437fd807c4f986a3a7a824565dc85d"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/release-check.log",
+      "bytes": 17184,
+      "sha256": "d7c56d4aca5f04ac1fad2d018c91469d82039dbae951670e35f409ad39db958f"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/release-image-acceptance.log",
+      "bytes": 1140,
+      "sha256": "3d5e41272d555ce52ae3609d4c0c4a71480ca2673a1b97cd8d78d095812cc1a5"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/release-spec-20261016.json",
+      "bytes": 186,
+      "sha256": "db70e084d2281344b77c323930c390583b8a64ea33311b2541d6b000ebd941f4"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/release-spec-r2-20261016.json",
+      "bytes": 186,
+      "sha256": "df060c95b48f732de2f58a4ebdaea645461635fab4076a1b06e9d5494db2d80e"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/release-spec-r3-20261016.json",
+      "bytes": 186,
+      "sha256": "0cee0d50317b49c8655d9443d74e61ac2cf015d10cc94df3078e89932020463b"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/release-spec-r4-20261016.json",
+      "bytes": 186,
+      "sha256": "efcee4eaec2e265c8b96dc323fe1b6b6506239c0fc3941417f41cf4dec5ef146"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/release-spec-r5-20261016.json",
+      "bytes": 181,
+      "sha256": "8c5f778d08ce713a43e8845c13c01ba4abefd4d3c1fea4227cd7f6e9104d56fa"
     },
     {
       "path": "output/release-readiness-2026-10-16/remote-acceptance-final.log",
@@ -1301,6 +1757,11 @@
       "path": "output/release-readiness-2026-10-16/remote-acceptance.mjs",
       "bytes": 5609,
       "sha256": "83c3c8ee4bc6192aedec8b0b0ccb736398e078a4ace5e807b1b45b2398a938e9"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/remote-model-probe.mjs",
+      "bytes": 862,
+      "sha256": "ba738811f7be3a798e4fbf027eb659a3e9a7f2ea35e6698734540a8e5e4477e5"
     },
     {
       "path": "output/release-readiness-2026-10-16/remote-ocr-final.log",
@@ -1326,6 +1787,11 @@
       "path": "output/release-readiness-2026-10-16/restore-uat.mjs",
       "bytes": 3595,
       "sha256": "0cfecf8828fc8fee8ff23ba0500f07538de9b9eaf7cabdecae09fc11e9750fd5"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/review-release-run.mjs",
+      "bytes": 3476,
+      "sha256": "fd4aa7fdf4c351f0f88251d64374bde7709a8f2fb6e59d61d6e86420894a96b3"
     },
     {
       "path": "output/release-readiness-2026-10-16/review-repair-run.mjs",
@@ -1368,6 +1834,46 @@
       "sha256": "4bcdeadc3ef2ff68ab395d28c9f052e41745d6b0aabdcc0cf2ce90e411d7a6eb"
     },
     {
+      "path": "output/release-readiness-2026-10-16/startup-analyzed-profile.json",
+      "bytes": 83,
+      "sha256": "a4c651a37721b83a787c7373b7c36168c2a381adf55c1145e709fb45f9f6bdbb"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/startup-fix-tests.log",
+      "bytes": 239,
+      "sha256": "be4a941a1010ca8150e68d60fe56425aa50adbe0f9aedaa51f87f8dd42c6b452"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/startup-index-profile.json",
+      "bytes": 121,
+      "sha256": "85329ef4351903bc7981c3df6604af030e533adff2b3f63d4bc3ad4b1ebed7a0"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/startup-profile.json",
+      "bytes": 2018,
+      "sha256": "cbf225494f799adeb9fb2164ce7b4a9d8776da104578a4451d779c25566dc852"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/startup-r2-pack-profile.json",
+      "bytes": 1353,
+      "sha256": "00568ce05a16f0e1965f002aecf686ea7d0a0f6b06f420fd44c0381044cd0b19"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/startup-r2-reference-profile.json",
+      "bytes": 1921,
+      "sha256": "1a07faa2a1e3cb5d99e2bb4302865bdd9a3b99a5d32aea5fa57309dd4cf738e4"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/startup-r3-pack-query.json",
+      "bytes": 59,
+      "sha256": "7314af5b5dad84b92600468234289d205ad1cc1db237172e333fe27e971e7716"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/startup-r3-tests.log",
+      "bytes": 239,
+      "sha256": "6c6cae44fdea0fa49e308c5996d87663ff35d5e90ee9c0411911c1b78f0ebbb4"
+    },
+    {
       "path": "output/release-readiness-2026-10-16/uat-operations.md",
       "bytes": 251,
       "sha256": "336f987f4929a9afacaa62e609535144686b80896a1c77bca29dc69ffb3a4a66"
@@ -1396,6 +1902,297 @@
       "path": "output/release-readiness-2026-10-16/validation-runtime.json",
       "bytes": 257,
       "sha256": "37874395deff8ac2da9e8fa498b98b0addef395e8285e509ab7cb0870beebc4b"
+    },
+    {
+      "path": "output/release-readiness-2026-10-16/verify-original-data.mjs",
+      "bytes": 1999,
+      "sha256": "816ad32514578dd96657cd4b0fb5cbc21ee076958866499ad7619a94c62a4b6d"
     }
-  ]
+  ],
+  "runtime_commit": "fc03709561a87ff4ad6030a164bd206c3975458f",
+  "build": {
+    "passed": true,
+    "report": "output/release-readiness-2026-10-16/release-build-r3.log",
+    "warning": "Single JS chunk 604.90 kB (175.98 kB gzip); no Lighthouse or Web Vitals certification."
+  },
+  "full_startup": {
+    "image": "paikp:readiness-20261016-r3",
+    "full_entrypoint": true,
+    "all_default_bundled_seed_flags": true,
+    "external_models": false,
+    "baseline_documents": 988,
+    "health": 200,
+    "startup_seconds": 26.61,
+    "passed": true
+  },
+  "production_model_connection": {
+    "scope": "Synthetic JSON connection test only; isolated database and existing production Codex credential",
+    "model_id": "mdl_4bd4406f4b5d0d0bbc95",
+    "connection_checked": true,
+    "elapsed_ms": 6193,
+    "checked_at": "2026-10-16T06:01:51.333Z"
+  },
+  "previous_image_compatibility": {
+    "image": "paikp:password-min10-20261011",
+    "scope": "Previous image loads the private copy migrated by the new release; no production rollback",
+    "counts": {
+      "documents": 989,
+      "document_versions": 989,
+      "fragments": 1077,
+      "evidence": 16765,
+      "entities": 16961,
+      "relations": 18762,
+      "local_users": 4
+    },
+    "integrity": "ok",
+    "passed": true
+  },
+  "durable_recovery_copy": {
+    "path": "C:\\Users\\solus\\AppData\\Local\\PAIKP\\recovery\\release-20261016",
+    "database_sha256": "AC1154B8DF7FD31464CFCB9C7341C520DE7E402FA70538657EED614EA517F0B5",
+    "restricted_to_current_user_and_system": true,
+    "temporary_directory": false,
+    "copied_at": "2026-10-16T10:16:35.5629408Z",
+    "object_files_verified": 988
+  },
+  "external_production_verification": {
+    "passed": true,
+    "anonymous_mcp": 401,
+    "client": "external Windows HttpClient",
+    "checked_at": "2026-10-16T11:07:17.5329957Z",
+    "assets": [
+      {
+        "sha256": "bfe7721f22d12936ea81e20e5b2abf2de708a0eef0bb183f516bc5b08dc0931b",
+        "path": "/assets/index-D-BiR19T.js"
+      },
+      {
+        "sha256": "7e9d78ebe28854223f5655528082965e7ecc1b332a24d469641d2bb518cecbb3",
+        "path": "/assets/index-DBDFReFT.css"
+      }
+    ],
+    "public_health": 200
+  },
+  "production_operations_verification": {
+    "checked_at": "2026-10-16T11:07:52.832468+00:00",
+    "image": "paikp:readiness-20261016-r5",
+    "app_health": "healthy",
+    "scanner_health": "healthy",
+    "backup_timer_enabled": true,
+    "backup_timer_active": true,
+    "backup_service_result": "success",
+    "backup_id": "2026-10-16T11-06-20-508Z-98e5fde0",
+    "verified_backup_objects": 988,
+    "backup_next_run": "Fri 2026-10-16 22:03:35 EDT",
+    "passed": true
+  },
+  "original_production_preservation": {
+    "checked_at": "2026-10-16T11:07:20.302Z",
+    "compared_with": "original production snapshot before any deployment attempt",
+    "counts": {
+      "documents": 988,
+      "versions": 988,
+      "wiki": 987,
+      "accounts": 3
+    },
+    "original_object_hashes_verified": 988,
+    "integrity": "ok",
+    "passed": true
+  },
+  "production_image_equivalence": {
+    "same_image_as_full_startup_acceptance": true,
+    "image_id": "sha256:1f0f02bc3ef1347c5079e2965351af0f92150ddc719dfe65251430d196718e2d"
+  },
+  "deployment_verifier_correction": {
+    "early_intervention": {
+      "stopped_deployment_helpers": [
+        3124679
+      ],
+      "reason": "Correct post-deployment asset verification to /app/dist/web; application assets are not modified",
+      "record_status": null,
+      "image": "paikp:before-readiness-20261016-r3",
+      "health": "starting"
+    },
+    "resolution": {
+      "checked_at": "2026-10-16T11:03:24Z",
+      "failure": "The r4 deployment became healthy, then Python urllib's default User-Agent received HTTP 403 / Cloudflare error 1010 at public /healthz. The recorded automatic rollback restored the previous image while retaining data.",
+      "diagnostics": {
+        "server_default_python_user_agent": 403,
+        "server_named_verifier_user_agent": 200,
+        "server_loopback_health": 200,
+        "external_windows_curl_health": 200
+      },
+      "correction": "Use User-Agent PAIKP-Release-Verification/1.0 for all verification requests and the actual /app/dist/web static directory. Save failure state before beginning rollback.",
+      "security_policy_changed": false,
+      "preflight_report": "output/release-readiness-2026-10-16/public-http-preflight-r5.log",
+      "preflight": "Public health 200, exact JS/CSS content hashes, and unauthenticated MCP 401 passed against the existing service before another deployment.",
+      "earlier_r3_note": "The helper was interrupted during rollback while correcting the static-file path. That path defect was real, but it was not established as the cause of the r3 rollback; the r4 traceback conclusively identifies the public health 403."
+    },
+    "failed_r4": {
+      "git_commit": "fc03709561a87ff4ad6030a164bd206c3975458f",
+      "release": "readiness-20261016-r4",
+      "sha256": "d610aaf66322d48e222e3745bb82bc1147c5520705de7f2327d6d4233184da21",
+      "prepared_at": "2026-10-16T10:57:32.332206+00:00",
+      "image": "paikp:readiness-20261016-r4",
+      "image_id": "sha256:1f0f02bc3ef1347c5079e2965351af0f92150ddc719dfe65251430d196718e2d",
+      "previous_image": "paikp:before-readiness-20261016-r3",
+      "previous_image_id": "sha256:4ef74b7fd8e6200f07db8858ad48b6a61650147c9f87aa733901e89612c9891c",
+      "before_counts": {
+        "documents": 988,
+        "document_versions": 988,
+        "fragments": 1076,
+        "evidence": 16764,
+        "entities": 16960,
+        "relations": 18762,
+        "materialized_pages": 987,
+        "local_users": 3
+      },
+      "environment_sha256": "abe39d790db4d8f0c1bb5d25d609094bd08bedd9c3667fffba6fc963e3fc94f7",
+      "source_backup": "/opt/paikp/app-before-readiness-20261016-r4",
+      "compose_backup": "/opt/paikp/compose-before-readiness-20261016-r4.yaml",
+      "data_backup": "/opt/paikp/data-before-readiness-20261016-r4.tar.gz",
+      "previous_image_alias": "paikp:before-readiness-20261016-r4",
+      "predeploy_backup": {
+        "backupId": "2026-10-16T10-57-48-365Z-49bc0ea0",
+        "databaseFile": "/var/lib/paikp/backups/2026-10-16T10-57-48-365Z-49bc0ea0/paikp.sqlite",
+        "manifestFile": "/var/lib/paikp/backups/2026-10-16T10-57-48-365Z-49bc0ea0/manifest.json",
+        "databaseHash": "62f2c111a6b6c4894da5bece42fb7320a29d2983118ee875c1a5613a13f584ff",
+        "objectCount": 988,
+        "verified": true,
+        "createdAt": "2026-10-16T10:57:48.365Z"
+      },
+      "restart_window_seconds": 55.48,
+      "failure": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "rolled_back_data_retained"
+    }
+  },
+  "final_retrieval_performance": {
+    "kind": "production-http-synthetic-corpus",
+    "rows": 1000000,
+    "graph_nodes": 100000,
+    "concurrency": 50,
+    "requests": 5000,
+    "data_directory": "C:\\Users\\solus\\AppData\\Local\\Temp\\paikp-http-bench-lfpDlK",
+    "limitations": [
+      "Synthetic repeated source fragments; use representative customer corpora before capacity claims.",
+      "Built-in adapters only; no external provider capacity claim."
+    ],
+    "elapsed_ms": 117619.6768,
+    "hit_rate_at_20": 1,
+    "acl_leaks": 0,
+    "cache_misses": 4000,
+    "errors": [],
+    "stage_sample": [
+      {
+        "stage": "authorization",
+        "elapsedMs": 0.02,
+        "budgetMs": 40,
+        "withinBudget": true
+      },
+      {
+        "stage": "query_understanding",
+        "elapsedMs": 4.01,
+        "budgetMs": 60,
+        "withinBudget": true
+      },
+      {
+        "stage": "retrieval",
+        "elapsedMs": 209.58,
+        "budgetMs": 700,
+        "withinBudget": true
+      },
+      {
+        "stage": "fusion",
+        "elapsedMs": 1.5,
+        "budgetMs": 120,
+        "withinBudget": true
+      },
+      {
+        "stage": "acl_postcheck",
+        "elapsedMs": 0.42,
+        "budgetMs": 120,
+        "withinBudget": true
+      },
+      {
+        "stage": "evidence_pack",
+        "elapsedMs": 0.95,
+        "budgetMs": 180,
+        "withinBudget": true
+      }
+    ],
+    "latency": {
+      "search": {
+        "p95_ms": 1683.3478000000032,
+        "p99_ms": 1755.7961000000068
+      },
+      "graph": {
+        "p95_ms": 13.451300000000629,
+        "p99_ms": 32.6868000000004
+      }
+    },
+    "event_loop_p99_ms": 24.117247,
+    "peak_rss_mb": 1934.80859375,
+    "memory_measurement": "Parent RSS plus the sum of each live search child peak RSS sampled after completed queries.",
+    "search_workers": 8,
+    "audit_search_events": 4000,
+    "passed": true
+  },
+  "deployment_incident": {
+    "attempt": {
+      "git_commit": "5f644685072fdf11b8a3e7252da5a2d55bfa324b",
+      "release": "readiness-20261016-r1",
+      "sha256": "dbfa01f416a34214ddeb29d73151ce28815ea8a7457f4216eb485f7f3e598a90",
+      "prepared_at": "2026-10-16T05:59:28.172127+00:00",
+      "image": "paikp:readiness-20261016-r1",
+      "image_id": "sha256:76e5ca0558f71e2879973739648c2a70638ca271d40431165d2c9e6bb0dcf32e",
+      "previous_image": "paikp:password-min10-20261011",
+      "previous_image_id": "sha256:4ef74b7fd8e6200f07db8858ad48b6a61650147c9f87aa733901e89612c9891c",
+      "before_counts": {
+        "documents": 988,
+        "document_versions": 988,
+        "fragments": 1076,
+        "evidence": 16764,
+        "entities": 16960,
+        "relations": 18762,
+        "materialized_pages": 987,
+        "local_users": 3
+      },
+      "environment_sha256": "abe39d790db4d8f0c1bb5d25d609094bd08bedd9c3667fffba6fc963e3fc94f7",
+      "source_backup": "/opt/paikp/app-before-readiness-20261016-r1",
+      "compose_backup": "/opt/paikp/compose-before-readiness-20261016-r1.yaml",
+      "data_backup": "/opt/paikp/data-before-readiness-20261016-r1.tar.gz",
+      "previous_image_alias": "paikp:before-readiness-20261016-r1",
+      "predeploy_backup": {
+        "backupId": "2026-10-16T10-22-51-453Z-d5a27fba",
+        "databaseFile": "/var/lib/paikp/backups/2026-10-16T10-22-51-453Z-d5a27fba/paikp.sqlite",
+        "manifestFile": "/var/lib/paikp/backups/2026-10-16T10-22-51-453Z-d5a27fba/manifest.json",
+        "databaseHash": "ce41dfcd1c38904103a06df56870626c313ff6a4c9dc751898190289c0253112",
+        "objectCount": 988,
+        "verified": true,
+        "createdAt": "2026-10-16T10:22:51.453Z"
+      },
+      "failure": "RuntimeError: paikp-paikp-1 did not become healthy",
+      "status": "rollback_requires_attention",
+      "rollback_failure": "paikp-paikp-1 stopped during startup"
+    },
+    "maintenance": {
+      "action": "Maintenance while stopped: evidence indexes and planner statistics; restarted previous image",
+      "elapsed_seconds": 12.713858544826508,
+      "schema_only": true
+    },
+    "recovered": {
+      "events": [
+        {
+          "at": "2026-10-16T10:35:29.632626+00:00",
+          "action": "health_status: healthy",
+          "image": "paikp:before-readiness-20261016-r1",
+          "name": "paikp-paikp-1"
+        }
+      ],
+      "current_health": "healthy",
+      "checked_at": "2026-10-16T10:37:11.763987+00:00"
+    },
+    "new_container_started_at": "2026-10-16T10:24:14.760579562Z",
+    "first_restored_healthy_at": "2026-10-16T10:35:29.632626Z",
+    "observed_unavailable_seconds": 674.87
+  }
 }

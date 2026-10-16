@@ -268,9 +268,10 @@ export function syncCollectionKnowledgePack(tenantId: string, collectionId: stri
     WHERE d.tenant_id = ? AND d.collection_id = ? AND d.status IN ('published','approved','validated') ORDER BY d.created_at, d.id`)
     .all(tenantId, collectionId) as Array<{ id: string; title: string; version_id: string }>;
   if (!documents.length && !existing) return;
+  // Expand each page's evidence once; do not rescan every page for each collection document.
   const pageRows = db.prepare(`SELECT e.document_id, p.id AS page_id FROM materialized_pages p
-    JOIN json_each(p.evidence_ids_json) pe JOIN evidence e ON e.tenant_id = p.tenant_id AND e.id = pe.value
-    JOIN documents d ON d.tenant_id = e.tenant_id AND d.id = e.document_id
+    CROSS JOIN json_each(p.evidence_ids_json) pe CROSS JOIN evidence e ON e.tenant_id = p.tenant_id AND e.id = pe.value
+    CROSS JOIN documents d ON d.tenant_id = e.tenant_id AND d.id = e.document_id
     WHERE p.tenant_id = ? AND d.collection_id = ? AND p.page_type = 'wiki' AND p.stale = 0
       AND p.status IN ('draft','rework','pending_approval','published','approved','validated') ORDER BY p.updated_at DESC`)
     .all(tenantId, collectionId) as Array<{ document_id: string; page_id: string }>;

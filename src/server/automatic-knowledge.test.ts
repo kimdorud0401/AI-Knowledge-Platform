@@ -29,11 +29,12 @@ describe('automatic document knowledge packs and ontology', () => {
     const f = fixture();
     const document = await ingestDocument(f.input('# 재기동 검증\n\n현재 문서의 연결만 확인합니다.'));
     const db = getDb(), prepare = vi.spyOn(db, 'prepare');
-    let queries: string[];
+    let queries: string[], packQuery: string | undefined;
     try {
       backfillAutomaticKnowledge(f.tenantId);
       queries = [...new Set(prepare.mock.calls.map(([sql]) => sql)
         .filter(sql => /SELECT [rn]\.id FROM /u.test(sql) && sql.includes('e.document_id = ?')))];
+      packQuery = prepare.mock.calls.map(([sql]) => sql).find(sql => sql.includes('SELECT e.document_id, p.id AS page_id'));
     } finally { prepare.mockRestore(); }
     expect(queries!).toHaveLength(2);
     for (const sql of queries!) {
@@ -43,6 +44,13 @@ describe('automatic document knowledge packs and ontology', () => {
       expect(plan[0].detail).toContain('idx_evidence_document (tenant_id=? AND document_id=?)');
       expect(plan[1].detail).toContain(`${relation ? 'idx_relations_evidence' : 'idx_entities_evidence'} (tenant_id=? AND evidence_id=?)`);
     }
+    expect(packQuery).toBeDefined();
+    const packPlan = db.prepare(`EXPLAIN QUERY PLAN ${packQuery!}`).all(f.tenantId, f.collectionId) as Array<{ detail: string }>;
+    expect(packPlan.find(row => row.detail.startsWith('SEARCH e '))?.detail).toMatch(/\bid=\?/u);
+    expect(packPlan.find(row => row.detail.startsWith('SEARCH d '))?.detail).toMatch(/\bid=\?/u);
+    const aliases = db.prepare('EXPLAIN QUERY PLAN DELETE FROM entity_aliases WHERE tenant_id = ? AND entity_id = ?')
+      .all(f.tenantId, 'any-entity') as Array<{ detail: string }>;
+    expect(aliases[0].detail).toContain('idx_entity_aliases_entity (tenant_id=? AND entity_id=?)');
   });
 
   it('creates collection packs on ordinary upload and updates the same pack on subsequent uploads', async () => {

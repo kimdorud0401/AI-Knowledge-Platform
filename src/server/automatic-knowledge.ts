@@ -235,15 +235,16 @@ export function syncDocumentKnowledge(tenantId: string, documentId: string, sync
     }
   }
   // Also retire projections when the collection has no active ontology.
-  const previous = db.prepare(`SELECT r.id FROM relations r JOIN evidence e ON e.tenant_id = r.tenant_id AND e.id = r.evidence_id
-    WHERE r.tenant_id = ? AND e.document_id = ? AND r.extractor_version = ? AND r.status <> 'deprecated'`)
+  // Start with this document's evidence even before SQLite has planner statistics.
+  const previous = db.prepare(`SELECT r.id FROM evidence e CROSS JOIN relations r ON r.tenant_id = e.tenant_id AND r.evidence_id = e.id
+    WHERE e.tenant_id = ? AND e.document_id = ? AND r.extractor_version = ? AND r.status <> 'deprecated'`)
     .all(tenantId, documentId, AUTOMATIC_KNOWLEDGE_EXTRACTOR) as Array<{ id: string }>;
   for (const relation of previous) if (!expected.has(relation.id)) {
     db.prepare("UPDATE relations SET status = 'deprecated', superseded = 1, superseded_at = ?, valid_to = ? WHERE tenant_id = ? AND id = ?")
       .run(timestamp, timestamp, tenantId, relation.id);
   }
-  const oldNodes = db.prepare(`SELECT n.id FROM entities n JOIN evidence e ON e.tenant_id = n.tenant_id AND e.id = n.evidence_id
-    WHERE n.tenant_id = ? AND e.document_id = ? AND n.external_id LIKE 'document-knowledge:%'`)
+  const oldNodes = db.prepare(`SELECT n.id FROM evidence e CROSS JOIN entities n ON n.tenant_id = e.tenant_id AND n.evidence_id = e.id
+    WHERE e.tenant_id = ? AND e.document_id = ? AND n.external_id LIKE 'document-knowledge:%'`)
     .all(tenantId, documentId) as Array<{ id: string }>;
   for (const oldNode of oldNodes) if (!entityIds.has(oldNode.id)) {
     db.prepare("UPDATE entities SET status = 'deprecated', updated_at = ? WHERE tenant_id = ? AND id = ?")

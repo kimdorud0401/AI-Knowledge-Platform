@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { createApp } from './app.js';
 import { backfillAutomaticKnowledge, AUTOMATIC_KNOWLEDGE_EXTRACTOR } from './automatic-knowledge.js';
@@ -25,6 +25,26 @@ function fixture() {
 }
 
 describe('automatic document knowledge packs and ontology', () => {
+  it('bounds reconciliation lookups to document evidence without relying on planner statistics', async () => {
+    const f = fixture();
+    const document = await ingestDocument(f.input('# 재기동 검증\n\n현재 문서의 연결만 확인합니다.'));
+    const db = getDb(), prepare = vi.spyOn(db, 'prepare');
+    let queries: string[];
+    try {
+      backfillAutomaticKnowledge(f.tenantId);
+      queries = [...new Set(prepare.mock.calls.map(([sql]) => sql)
+        .filter(sql => /SELECT [rn]\.id FROM /u.test(sql) && sql.includes('e.document_id = ?')))];
+    } finally { prepare.mockRestore(); }
+    expect(queries!).toHaveLength(2);
+    for (const sql of queries!) {
+      const relation = sql.includes('r.extractor_version');
+      const plan = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(f.tenantId, document.documentId,
+        ...(relation ? [AUTOMATIC_KNOWLEDGE_EXTRACTOR] : [])) as Array<{ detail: string }>;
+      expect(plan[0].detail).toContain('idx_evidence_document (tenant_id=? AND document_id=?)');
+      expect(plan[1].detail).toContain(`${relation ? 'idx_relations_evidence' : 'idx_entities_evidence'} (tenant_id=? AND evidence_id=?)`);
+    }
+  });
+
   it('creates collection packs on ordinary upload and updates the same pack on subsequent uploads', async () => {
     const f = fixture();
     for (const text of ['# 설치 안내\n\n설치 순서를 확인합니다.', '# 운영 안내\n\n운영 절차를 확인합니다.']) {

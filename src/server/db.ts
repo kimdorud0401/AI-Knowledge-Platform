@@ -1709,8 +1709,10 @@ CREATE INDEX IF NOT EXISTS idx_fragments_scope_recent ON fragments(tenant_id, co
 CREATE INDEX IF NOT EXISTS idx_sensitivity_findings_document ON sensitivity_findings(tenant_id, document_id);
 CREATE INDEX IF NOT EXISTS idx_sensitivity_findings_fragment ON sensitivity_findings(fragment_id);
 CREATE INDEX IF NOT EXISTS idx_entities_scope ON entities(tenant_id, type, security_label);
+CREATE INDEX IF NOT EXISTS idx_entities_evidence ON entities(tenant_id, evidence_id);
 CREATE INDEX IF NOT EXISTS idx_relations_source ON relations(tenant_id, source_id);
 CREATE INDEX IF NOT EXISTS idx_relations_target ON relations(tenant_id, target_id);
+CREATE INDEX IF NOT EXISTS idx_relations_evidence ON relations(tenant_id, evidence_id);
 CREATE INDEX IF NOT EXISTS idx_relations_valid_from ON relations(tenant_id,valid_from) WHERE valid_from IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_relations_valid_to ON relations(tenant_id,valid_to) WHERE valid_to IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_ontology_extensions_tenant_status ON ontology_extensions(tenant_id, status, created_at DESC);

@@ -68,7 +68,7 @@ it('retains the Codex answer deadline when the HTTP provider has a shorter timeo
     capabilities_json='{"model":"gpt-6-luna","reasoning_effort":"high"}' WHERE id=?`).run(f.modelId);
   const restore = adapterRegistry.override('vectorIndex', 'synthetic-deadline', {search: () => ({results: [
     {id: 'synthetic', type: 'fragment', evidence: {evidenceId: 'synthetic', quote: 'Synthetic timeout fixture.'}},
-  ], stages: [], correlationId: 'synthetic'} as any)});
+  ], plan: {locale: 'en-US'}, stages: [], correlationId: 'synthetic'} as any)});
   vi.spyOn(codex, 'generateWithCodex').mockImplementation(async (_messages, options) => new Promise((resolve, reject) => {
     const abort = () => {clearTimeout(timer); reject(new codex.CodexProviderError('CODEX_CANCELLED', 'cancelled'));};
     const timer = setTimeout(() => {options?.signal?.removeEventListener('abort', abort); resolve('{"sentences":[]}');}, 30);

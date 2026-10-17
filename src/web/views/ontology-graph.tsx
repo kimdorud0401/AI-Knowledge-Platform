@@ -4,6 +4,7 @@ import { useResource } from '../use-resource';
 import { definitionLabel, definitionName, type Definition, type Vocabulary } from '../ontology-editor-model';
 import { definitionSources as sources, definitionTargets as targets, ontologyConnections } from '../../shared/ontology-graph';
 import { GraphifyPanel } from '../components/graphify-panel';
+import { KnowledgePackGraphView } from './knowledge-pack-graph';
 export { ontologyConnections } from '../../shared/ontology-graph';
 import { Empty, ErrorNotice, Loading, PageHeading, RefreshButton } from '../components/ui';
 import './ontology-graph.css';
@@ -12,18 +13,32 @@ type Pack = { id: string; name: string; version: string };
 const description = (item: Definition) => typeof item === 'string' ? '' : String(item.description ?? item.comment ?? '');
 
 export function OntologyGraphView() {
+  const [mode, setMode] = useState<'packs' | 'ontology'>('packs');
   const [packId, setPackId] = useState('');
+  return <div className="page ontology-graph-page">
+    <PageHeading eyebrow="Ontology atlas" title="온톨로지 그래프" description="지식팩 사이의 연결을 살펴보고, 각 팩 안의 지식 종류와 관계까지 탐색하세요." />
+    <div className="ontology-map-toolbar">
+      <div className="ontology-map-modes" role="group" aria-label="그래프 범위">
+        <button type="button" aria-pressed={mode === 'packs'} onClick={() => setMode('packs')}>전체 지식팩</button>
+        <button type="button" aria-pressed={mode === 'ontology'} onClick={() => setMode('ontology')}>팩 내부 구조</button>
+      </div>
+      <a className="outline-button" href="#/graph">실제 개체 연결 탐색 →</a>
+    </div>
+    {mode === 'packs' ? <KnowledgePackGraphView onOpenPack={id => { setPackId(id); setMode('ontology'); }} /> : <PackOntologyView packId={packId} onSelectPack={setPackId} />}
+  </div>;
+}
+
+function PackOntologyView({ packId, onSelectPack }: { packId: string; onSelectPack: (id: string) => void }) {
   const catalog = useResource(useCallback((signal: AbortSignal) => api<{ packs: Pack[] }>('/api/v1/ontology/packs?available=true', { signal }), []));
   const selectedPack = catalog.data?.packs.find(pack => pack.id === packId) || catalog.data?.packs[0];
-  return <div className="page ontology-graph-page">
-    <PageHeading eyebrow="Ontology atlas" title="온톨로지 그래프" description="지식의 종류와 관계 방향을 살펴보고, 각 종류에 정의된 속성을 확인하세요." />
-    <div className="ontology-map-toolbar"><label>자료팩 <select aria-label="시각화할 자료팩" value={selectedPack?.id || ''} onChange={event => setPackId(event.target.value)} disabled={catalog.loading}>
+  return <>
+    <div className="ontology-map-toolbar"><label>자료팩 <select aria-label="시각화할 자료팩" value={selectedPack?.id || ''} onChange={event => onSelectPack(event.target.value)} disabled={catalog.loading}>
       {!selectedPack && <option value="">자료팩 선택</option>}{catalog.data?.packs.map(pack => <option key={pack.id} value={pack.id}>{pack.name}</option>)}
-    </select></label><a className="outline-button" href="#/graph">실제 개체 연결 탐색 →</a><RefreshButton onClick={catalog.reload} loading={catalog.loading} /></div>
+    </select></label><RefreshButton onClick={catalog.reload} loading={catalog.loading} /></div>
     {catalog.error ? <ErrorNotice message={catalog.error} onRetry={catalog.reload} /> : catalog.loading ? <Loading label="접근 가능한 자료팩을 불러오고 있습니다" /> : selectedPack
       ? <OntologyMap key={`${selectedPack.id}:${selectedPack.version}`} pack={selectedPack} />
       : <Empty title="표시할 온톨로지가 없습니다" body="접근 가능한 활성 자료팩이 필요합니다. 온톨로지 관리에서 자료팩의 상태와 접근 권한을 확인하세요." />}
-  </div>;
+  </>;
 }
 
 function OntologyMap({ pack }: { pack: Pack }) {

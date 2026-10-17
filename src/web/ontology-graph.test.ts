@@ -9,6 +9,7 @@ import { downloadGraphify } from './components/graphify-panel';
 import type { GraphifyVisualization } from '../shared/ontology-graph';
 
 vi.mock('./api', () => ({ api: vi.fn() }));
+vi.mock('./views/knowledge-pack-graph', () => ({ KnowledgePackGraphView: () => null }));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const vocabulary: Vocabulary = { classes: [{ name: 'Topic', label: '주제' }, { name: 'Document', label: '문서' }],
   relation_types: [{ name: 'CITES', label: '인용', domain: ['Topic', 'Topic'], range: 'Document' }, 'UNBOUND', { name: 'LOOP', domain: 'Topic', range: 'Topic' }, { name: 'MISSING', domain: 'Topic', range: 'Hidden' }],
@@ -19,7 +20,10 @@ beforeEach(() => {
   host = document.createElement('div'); document.body.append(host); root = createRoot(host);
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
-const render = () => act(async () => root.render(React.createElement(OntologyGraphView)));
+const render = async () => {
+  await act(async () => root.render(React.createElement(OntologyGraphView)));
+  await act(async () => [...host.querySelectorAll('button')].find(button => button.textContent === '팩 내부 구조')!.click());
+};
 const detail = () => host.querySelector('[aria-label="선택한 종류 상세"]')!;
 
 it('creates only defined directed endpoints, deduplicates domains and keeps self relations', () => {

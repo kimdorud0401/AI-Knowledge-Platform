@@ -38,6 +38,18 @@ class OntologyRendererTest(unittest.TestCase):
         self.assertEqual(len(result['graph']['nodes']), 2)
         self.assertEqual(result['graph']['links'], [])
 
+    def test_pack_graph_preserves_provenance_and_symmetric_edge_metadata(self):
+        data = self.graph([{'source': 'A', 'target': 'B', 'relation': '공통 개념명', 'directed': False,
+                           'examples': [{'label': '</script>', 'source_document_title': '통계', 'target_document_title': '과학'}]}])
+        data['graph']['source'] = 'knowledge_pack_connections'
+        result = renderer.render(data)
+        self.assertIn('aria-label="그래프 지식팩 검색"', result['html'])
+        self.assertIn('#info-panel{min-height:0;overflow:auto;flex:1}', result['html'])
+        self.assertFalse(result['graph']['links'][0]['directed'])
+        details = json.loads(renderer.re.search(r'const ONTOLOGY_DETAILS = (.*);', result['html'])[1])
+        self.assertEqual(details['graph']['source'], 'knowledge_pack_connections')
+        self.assertEqual(details['links'][0]['examples'][0]['label'], '</script>')
+
     def test_detail_metadata_follows_exported_order_and_cannot_close_its_script(self):
         data = self.graph([
             {'source': 'B', 'target': 'A', 'key': '0', 'relation': '동명', 'description': '</script><script>alert(1)</script>'},

@@ -31,3 +31,5 @@ export interface GraphifyVisualization {
   unlinked_relations: number;
   version: string;
 }
+
+export type GraphifyInput = GraphifyVisualization['graph'] & { unlinked_relations: number };

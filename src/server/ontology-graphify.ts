@@ -1,7 +1,8 @@
 import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { config } from './config.js';
-import { definitionName, definitionSources, ontologyConnections, type Definition, type Vocabulary, type GraphifyVisualization } from '../shared/ontology-graph.js';
+import { definitionName, definitionSources, ontologyConnections, type Definition, type Vocabulary, type GraphifyInput, type GraphifyVisualization } from '../shared/ontology-graph.js';
+import type { KnowledgePackGraph } from '../shared/knowledge-pack-graph.js';
 
 export class GraphifyError extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
@@ -18,7 +19,7 @@ export function graphifyInput(vocabulary: Vocabulary, pack: { id: string; name: 
   const linked = new Set(connections.map(edge => edge.definition));
   const source = `ontology/${pack.id}`;
   return {
-    directed: true, multigraph: true,
+    directed: true as const, multigraph: true as const,
     graph: { name: pack.name, package_id: pack.id, ontology_version: pack.version, source: 'registered_ontology', schema_version: 2 },
     nodes: classes.map(item => ({ id: definitionName(item), label: label(item), file_type: 'ontology', source_file: source,
       description: typeof item === 'string' ? '' : String(item.description ?? item.comment ?? ''),
@@ -36,7 +37,25 @@ export function graphifyInput(vocabulary: Vocabulary, pack: { id: string; name: 
   };
 }
 
-export async function renderOntologyGraph(input: ReturnType<typeof graphifyInput>, signal?: AbortSignal): Promise<GraphifyVisualization> {
+export function knowledgePackGraphifyInput(data: KnowledgePackGraph): GraphifyInput {
+  if (!data.packs.length || data.packs.length > 500) throw new GraphifyError(422, 'GRAPHIFY_NODE_LIMIT', '전체 그래프에는 접근 가능한 활성 지식팩 1~500개가 필요합니다.');
+  if (data.connections.length > 5000) throw new GraphifyError(422, 'GRAPHIFY_EDGE_LIMIT', '지식팩 연결이 5,000개를 넘습니다.');
+  return {
+    directed: true, multigraph: true, unlinked_relations: 0,
+    graph: { name: '전체 지식팩 연결', source: 'knowledge_pack_connections', schema_version: 1 },
+    nodes: data.packs.map(pack => ({ id: pack.id, label: pack.name, description: pack.description,
+      file_type: 'knowledge_pack', source_file: `ontology/${pack.id}`, document_count: pack.document_count, version: pack.version })),
+    links: data.connections.map(edge => ({ ...edge, key: edge.id,
+      relation: edge.type === 'document_reference' ? `문서 참조 ${edge.count}건` : `공통 개념명 ${edge.count}개`,
+      relation_type: edge.type, directed: edge.type === 'document_reference', confidence: 'EXTRACTED',
+      description: edge.type === 'document_reference'
+        ? '현재 원문에 명시된 다른 지식팩 문서 참조입니다. 같은 문서 쌍은 한 번만 셉니다.'
+        : '양쪽의 현재 문서에서 같은 개념명을 다룹니다. 명칭의 일치이며 동일 개체나 인과관계를 뜻하지 않습니다.',
+      source_file: 'knowledge-packs' })),
+  };
+}
+
+export async function renderOntologyGraph(input: GraphifyInput, signal?: AbortSignal): Promise<GraphifyVisualization> {
   const payload = JSON.stringify(input);
   if (Buffer.byteLength(payload) > 2 * 1024 * 1024) throw new GraphifyError(422, 'GRAPHIFY_INPUT_LIMIT', '그래프 정의가 너무 큽니다. 자료팩의 범위를 줄이세요.');
   if (active >= 2) throw new GraphifyError(429, 'GRAPHIFY_BUSY', '다른 그래프를 그리고 있습니다. 잠시 후 다시 시도하세요.');

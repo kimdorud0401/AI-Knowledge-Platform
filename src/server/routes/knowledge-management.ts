@@ -1,15 +1,17 @@
-import type { Express, RequestHandler } from 'express';
+import type { Express, Request, RequestHandler } from 'express';
 import path from 'node:path';
 import { context } from '../http/context.js';
 import { getDb, transaction } from '../db.js';
 import { id, nowIso, sha256 } from '../id.js';
 import { AuthorizationService } from '../authz.js';
+import { authenticate, AuthenticationError } from '../authn.js';
 import { evidenceVisible, evidenceReadableForReview, entityVisible } from '../knowledge-visibility.js';
 import { structuredSnapshotReadable, structuredState } from '../structured-knowledge.js';
 import { adapterRegistry, resolveTenantAdapter } from '../adapters.js';
 import { createApproval } from '../approvals.js';
 import { assertOntologyRelation, getEffectiveOntology, getOntologyPack } from '../ontology.js';
-import { GraphifyError, graphifyInput, renderOntologyGraph } from '../ontology-graphify.js';
+import { GraphifyError, graphifyInput, knowledgePackGraphifyInput, renderOntologyGraph } from '../ontology-graphify.js';
+import { buildKnowledgePackGraph } from '../knowledge-pack-graph.js';
 import { appendAudit } from '../audit.js';
 import { quotaService, resolveActiveModelId } from '../quota.js';
 import { assertModelCredentialsUsable } from '../security-ops.js';
@@ -30,6 +32,13 @@ function readableOntologyPack(scope: EffectiveScope, principal: Principal, packa
   if (!pack || (!curator && pack.status !== 'active')
     || (pack.collection_id && !AuthorizationService.canRead(scope, { tenantId: scope.tenantId, collectionId: String(pack.collection_id), securityLabel: scope.pushdown.securityLabelMax }))) return undefined;
   return pack;
+}
+
+async function refreshGraphAccess(req: Request, original: EffectiveScope) {
+  const principal = await authenticate(req), scope = AuthorizationService.resolveScope(principal);
+  if (scope.tenantId !== original.tenantId || scope.principalId !== original.principalId || scope.aclFingerprint !== original.aclFingerprint)
+    throw new AuthenticationError('GRAPH_ACCESS_CHANGED', '그리는 동안 접근 권한이 변경됐습니다. 다시 로그인해 확인하세요.');
+  return { principal, scope };
 }
 
 function splitWikiSections(content: string): string[] {
@@ -106,6 +115,38 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
     }
     res.json(getEffectiveOntology(scope.tenantId, packageId));
   });
+  app.get('/api/v1/ontology/pack-graph', (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    if (Object.keys(req.query).length) { res.status(400).json({ code: 'PACK_GRAPH_QUERY_INVALID', detail: '전체 지식팩 그래프는 별도 조회 조건 없이 요청하세요.' }); return; }
+    try { res.json(buildKnowledgePackGraph(context(res).scope)); }
+    catch (error) {
+      if (error instanceof GraphifyError) res.status(error.status).json({ code: error.code, detail: error.message });
+      else next(error);
+    }
+  });
+  app.get('/api/v1/ontology/pack-graph/graphify', async (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    if (Object.keys(req.query).length) { res.status(400).json({ code: 'PACK_GRAPH_QUERY_INVALID', detail: '전체 지식팩 그래프는 별도 조회 조건 없이 요청하세요.' }); return; }
+    const { scope, correlationId } = context(res);
+    const abort = new AbortController(), cancel = () => abort.abort();
+    res.once('close', cancel);
+    try {
+      const graph = buildKnowledgePackGraph(scope), snapshot = JSON.stringify(graph);
+      const result = await renderOntologyGraph(knowledgePackGraphifyInput(graph), abort.signal);
+      const current = await refreshGraphAccess(req, scope);
+      if (abort.signal.aborted) return;
+      if (JSON.stringify(buildKnowledgePackGraph(current.scope)) !== snapshot) {
+        res.status(409).json({ code: 'PACK_GRAPH_CHANGED', detail: '그리는 동안 지식팩 또는 접근 가능한 근거가 변경됐습니다. 다시 그려주세요.' }); return;
+      }
+      appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'ontology.pack-graph', resourceType: 'ontology_pack',
+        resourceId: 'all', correlationId, details: { nodes: graph.packs.length, connections: graph.connections.length, version: result.version } });
+      res.json(result);
+    } catch (error) {
+      if (abort.signal.aborted) return;
+      if (error instanceof GraphifyError) res.status(error.status).json({ code: error.code, detail: error.message });
+      else next(error);
+    } finally { res.off('close', cancel); }
+  });
   app.get('/api/v1/ontology/graphify', async (req, res, next) => {
     res.set('Cache-Control', 'no-store');
     const { scope, principal, correlationId } = context(res);
@@ -122,8 +163,9 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
       const vocabulary = getEffectiveOntology(scope.tenantId, packageId);
       const snapshot = JSON.stringify(vocabulary);
       const result = await renderOntologyGraph(graphifyInput(vocabulary, { id: String(pack.id), name: String(pack.name), version: String(pack.version) }), abort.signal);
+      const current = await refreshGraphAccess(req, scope);
       if (abort.signal.aborted) return;
-      if (!readableOntologyPack(scope, principal, packageId)) {
+      if (!readableOntologyPack(current.scope, current.principal, packageId)) {
         res.status(404).json({ code: 'ONTOLOGY_PACK_NOT_FOUND', detail: '접근 가능한 온톨로지 자료팩이 없습니다.' }); return;
       }
       if (JSON.stringify(getEffectiveOntology(scope.tenantId, packageId)) !== snapshot) {

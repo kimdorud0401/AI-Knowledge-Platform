@@ -39,6 +39,115 @@
     }
   ],
   "paths": {
+    "/ontology/pack-graph": {
+      "get": {
+        "operationId": "get__api_v1_ontology_pack_graph",
+        "summary": "GET /api/v1/ontology/pack-graph",
+        "x-contract-detail": "Route and input names checked against source. Dynamic response payloads remain extensible.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "default": {
+            "description": "Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "correlation_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-source-route": "src/server/routes/knowledge-management.ts",
+        "parameters": []
+      }
+    },
+    "/ontology/pack-graph/graphify": {
+      "get": {
+        "operationId": "get__api_v1_ontology_pack_graph_graphify",
+        "summary": "GET /api/v1/ontology/pack-graph/graphify",
+        "x-contract-detail": "Route and input names checked against source. Dynamic response payloads remain extensible.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "default": {
+            "description": "Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "correlation_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-source-route": "src/server/routes/knowledge-management.ts",
+        "parameters": []
+      }
+    },
     "/entity-registration-sources/{id}": {
       "get": {
         "summary": "Prepare source ID registrations from a reviewed JSON document",

@@ -1,0 +1,269 @@
+{
+  "date": "2026-10-18",
+  "scope": "Authorized whole-knowledge-pack graph, reference direction, shared-name connections and evidence navigation",
+  "status": "deployed",
+  "source_commit": "755b4dbe3798ae833cc0e7b28a58ca7afc95a844",
+  "source_tree": "e8f7b142d0f5a8c7de6e73d07ca6ccb92f67c838",
+  "url": "https://graph.cratos112.com/#/ontology-graph",
+  "release": "knowledge-pack-graph-20261018-r2",
+  "image": "paikp:knowledge-pack-graph-20261018-r2",
+  "image_id": "sha256:360f71b0702297528ca792d64b78fa7e52bc038fbc946e61ce6ed42441f2dda5",
+  "previous_image": "paikp:ontology-connections-20261017-r2",
+  "completed_at": "2026-10-17T16:38:20.195654+00:00",
+  "restart_window_seconds": 60.83,
+  "graph": [
+    {
+      "tenant_id": "acme",
+      "scope_source": "current_active_local_admin",
+      "packs": 32,
+      "documents": 987,
+      "connections": 172,
+      "types": {
+        "document_reference": {
+          "connections": 46,
+          "items": 225
+        },
+        "shared_concept": {
+          "connections": 126,
+          "items": 300
+        }
+      },
+      "isolated_packs": [
+        {
+          "id": "ontology_world_history_v1",
+          "name": "세계사 온톨로지"
+        },
+        {
+          "id": "opk_21633043bfdd482fa7cb",
+          "name": "반도체 제조 8대 공정"
+        },
+        {
+          "id": "opk_2e33fdfed16fd095fb83",
+          "name": "세계 고전 문학 온톨로지"
+        },
+        {
+          "id": "opk_9d005292071b4c408de0",
+          "name": "Solaris 11.2 · Oracle 11gR2 RAC/ASM"
+        }
+      ],
+      "examples_checked": 376,
+      "build_milliseconds": 824,
+      "graph_sha256": "ada80f67f7015f29657fda3a2aa93e8b8e1b34455bcf2cdaf73a9b79ba178e12",
+      "deterministic": true,
+      "empty_scope_collection_leaks": 0,
+      "rendering": {
+        "nodes": 32,
+        "links": 172,
+        "milliseconds": 1224,
+        "version": "0.9.92"
+      },
+      "samples": [
+        {
+          "source": "석학의 이론·사고방식 온톨로지",
+          "target": "지식 분류·출처 관리 온톨로지",
+          "type": "document_reference",
+          "count": 1
+        },
+        {
+          "source": "인간 감정·관계 심리 온톨로지",
+          "target": "컴퓨터·AI 기초 온톨로지",
+          "type": "shared_concept",
+          "count": 1,
+          "shared_names": [
+            "동시성"
+          ]
+        },
+        {
+          "source": "마케팅 이론·최신 연구 온톨로지",
+          "target": "학습·기억·이해 온톨로지",
+          "type": "shared_concept",
+          "count": 2,
+          "shared_names": [
+            "근거",
+            "회상"
+          ]
+        },
+        {
+          "source": "마케팅 이론·최신 연구 온톨로지",
+          "target": "미디어·정보 판별 온톨로지",
+          "type": "shared_concept",
+          "count": 4,
+          "shared_names": [
+            "분모",
+            "불확실성",
+            "의도",
+            "전문성"
+          ]
+        },
+        {
+          "source": "시간·장소·수량 표현 온톨로지",
+          "target": "인간 감정·관계 심리 온톨로지",
+          "type": "shared_concept",
+          "count": 1,
+          "shared_names": [
+            "맥락"
+          ]
+        },
+        {
+          "source": "업무·프로젝트 운영 온톨로지",
+          "target": "건강정보 읽는 법 온톨로지",
+          "type": "shared_concept",
+          "count": 1,
+          "shared_names": [
+            "불확실성"
+          ]
+        },
+        {
+          "source": "미디어·정보 판별 온톨로지",
+          "target": "업무·프로젝트 운영 온톨로지",
+          "type": "shared_concept",
+          "count": 3,
+          "shared_names": [
+            "범위",
+            "불확실성",
+            "평가 기준"
+          ]
+        },
+        {
+          "source": "업무·프로젝트 운영 온톨로지",
+          "target": "학습·기억·이해 온톨로지",
+          "type": "shared_concept",
+          "count": 2,
+          "shared_names": [
+            "근거",
+            "완료 기준"
+          ]
+        },
+        {
+          "source": "기후·환경·에너지 온톨로지",
+          "target": "분야별 읽기·용어 연결 온톨로지",
+          "type": "shared_concept",
+          "count": 3,
+          "shared_names": [
+            "기후",
+            "날씨",
+            "조건부 전망"
+          ]
+        },
+        {
+          "source": "지식 분류·출처 관리 온톨로지",
+          "target": "업무·프로젝트 운영 온톨로지",
+          "type": "shared_concept",
+          "count": 2,
+          "shared_names": [
+            "버전",
+            "식별자"
+          ]
+        },
+        {
+          "source": "인간 심리·최신 연구 온톨로지",
+          "target": "영상학·시청자 인지 온톨로지",
+          "type": "shared_concept",
+          "count": 4,
+          "shared_names": [
+            "맥락",
+            "목표",
+            "연속성",
+            "인지부하"
+          ]
+        },
+        {
+          "source": "마케팅 이론·최신 연구 온톨로지",
+          "target": "시간·장소·수량 표현 온톨로지",
+          "type": "shared_concept",
+          "count": 1,
+          "shared_names": [
+            "맥락"
+          ]
+        }
+      ]
+    }
+  ],
+  "data": {
+    "before": {
+      "documents": 988,
+      "document_versions": 988,
+      "fragments": 1076,
+      "evidence": 18089,
+      "entities": 18285,
+      "relations": 20087,
+      "materialized_pages": 987,
+      "local_users": 3
+    },
+    "after": {
+      "documents": 988,
+      "document_versions": 988,
+      "fragments": 1076,
+      "evidence": 18089,
+      "entities": 18285,
+      "relations": 20087,
+      "materialized_pages": 987,
+      "local_users": 3
+    },
+    "original_documents_preserved": 988,
+    "accounts_preserved": true,
+    "graph_verification_read_only": true,
+    "graph_verification_preserved_records": true,
+    "migration": "none; connections are derived from current visible evidence at request time"
+  },
+  "validation": {
+    "typescript_and_vite_build": "passed",
+    "typescript_eval_check": "passed",
+    "vitest": {
+      "files": 135,
+      "passed": 996,
+      "failed": 0,
+      "pending": 0
+    },
+    "python_renderer_tests": 5,
+    "production_backup_clone": {
+      "startup_seconds": 57.89,
+      "network": "none",
+      "data": "verified backup clone",
+      "python_tests": 5
+    },
+    "browser": {
+      "tool": "BrowserOS neo",
+      "environment": "isolated synthetic seed corpus on localhost; no production authentication bypass",
+      "passed": [
+        "whole graph and isolated packs visible",
+        "pack search",
+        "shared-name relation filter",
+        "evidence document opens in resource drawer",
+        "selected pack internal view and return",
+        "iframe pack search and relation detail selection",
+        "desktop detail scrolling",
+        "390px mobile layout without horizontal overflow",
+        "mobile detail panel and refresh button"
+      ],
+      "optimized_http_milliseconds": {
+        "graph_json": 886,
+        "graphify": 2073
+      },
+      "production_authenticated_browser": "not checked; current production browser has no login session"
+    },
+    "public_health": 200,
+    "anonymous_mcp": 401,
+    "anonymous_pack_graph": 401,
+    "anonymous_pack_graphify": 401,
+    "public_asset_hashes": [
+      {
+        "path": "/assets/index-DL4Vqr00.js",
+        "sha256": "c760692ecfb043d2bdbaa2e738c44952c09aa2dd40e4d0947a5509468bd5cd2b"
+      },
+      {
+        "path": "/assets/index-BjLzrXo6.css",
+        "sha256": "8ced4daafed0613fd5964499331a83efc17c541f7e0f235592edfec8e8dddfba"
+      }
+    ],
+    "backup_timer_next": "Sat 2026-10-17 22:03:21 EDT"
+  },
+  "limits": {
+    "packs": 500,
+    "connections": 5000,
+    "examples_per_connection": 5,
+    "shared_names": "NFKC/whitespace/case-normalized exact names are exploratory connections, not identity or causal assertions",
+    "unconnected_packs": "kept visible; unsupported relations are not fabricated",
+    "visibility": "tenant, collection, document, evidence, entity and relation checks; fresh authentication after asynchronous rendering"
+  }
+}

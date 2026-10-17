@@ -267,6 +267,8 @@ curl.exe -fsS "$base/api/v1/audit?limit=100" -H $json[0]
 
 이번 기능은 등록된 정의의 시각화이다. 문서에서 새 온톨로지를 추출하거나 캔버스에서 정의를 직접 편집하는 기능은 포함하지 않는다.
 
+2026-10-17 운영 반영: `paikp:graphify-ontology-20261017`. 회귀 테스트 972개, Python 렌더러 테스트 3개, 운영 데이터 복사본의 자료팩 5개와 배포 후 렌더러 실행을 검증했다. 문서 988개·계정 3개를 보존했고 재시작 확인까지 약 60초가 걸렸다. 브라우저 연결이 없어 캔버스 배치와 실제 포인터 조작의 육안 검증은 남아 있다. 상세 근거와 복구 위치는 [검증 기록](reviews/graphify-ontology-2026-10-17.json)을 참조한다.
+
 ### Knowledge Package Export/Import
 
 온톨로지 속성에 선언한 `string`, `number`, `integer`, `boolean`, `string[]` 형식은 개체 검증과 패키지 가져오기에 적용된다. `required`는 입력 존재 여부, `nullable`은 명시적인 `null` 허용 여부를 각각 결정한다. 형식과 속성의 `schema`·`json_schema`를 모두 만족해야 하며 문자열 숫자를 자동 변환하지 않는다. 기존 클래스의 형식 제한을 추가하거나 변경하면 독립 승인 검토가 필요하다.

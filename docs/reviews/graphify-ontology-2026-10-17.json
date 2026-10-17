@@ -1,0 +1,195 @@
+{
+  "date": "2026-10-17",
+  "scope": "Graphify installation and registered ontology visualization",
+  "status": "deployed_with_visual_verification_pending",
+  "source_commit": "a201d342bf58052f89e442f11eca6f04b2f75fd7",
+  "graphify": {
+    "package": "graphifyy",
+    "version": "0.9.92",
+    "upstream": "https://github.com/Graphify-Labs/graphify",
+    "inspected_upstream_commit": "86c57be8204673c2a1b9849a3292a7dd3ab373d8",
+    "codex_skill_installed": true,
+    "skill_available_in_next_conversation": true
+  },
+  "feature": {
+    "location": "온톨로지 그래프 → 자료팩 선택 → Graphify로 그래프 그리기",
+    "capabilities": [
+      "automatic layout",
+      "pan and zoom",
+      "node search and selection",
+      "community filtering",
+      "light and dark themes",
+      "standalone HTML export",
+      "Graphify JSON export",
+      "basic keyboard-accessible diagram fallback"
+    ],
+    "model_calls": false,
+    "external_requests": false,
+    "definitions_modified": false
+  },
+  "limits": {
+    "nodes": 500,
+    "edges": 5000,
+    "input_bytes": 2097152,
+    "concurrent_renders_per_process": 2,
+    "timeout_ms": 20000
+  },
+  "verification": {
+    "typescript": "passed",
+    "evaluation_typescript": "passed",
+    "build": "passed",
+    "vitest": {
+      "files": 130,
+      "tests": 972,
+      "passed": true,
+      "duration_seconds": 315.9
+    },
+    "final_focused_tests": {
+      "files": 4,
+      "tests": 25,
+      "passed": true
+    },
+    "python_renderer_tests": {
+      "tests": 3,
+      "windows": "passed",
+      "linux": "passed"
+    },
+    "installer": "passed",
+    "html_script_checks": {
+      "status": 200,
+      "nodes": 15,
+      "links": 2,
+      "scripts": 4,
+      "script_syntax": "passed",
+      "search_and_selection": "passed",
+      "theme": "passed",
+      "community_filter": "passed",
+      "canvas_layout": "not_checked_browser_unavailable"
+    },
+    "runtime_preflight": {
+      "startup_seconds": 53.3,
+      "graphs": [
+        {
+          "package_id": "ontology_world_history_v1",
+          "nodes": 21,
+          "links": 4,
+          "version": "0.9.92",
+          "milliseconds": 491
+        },
+        {
+          "package_id": "opk_21633043bfdd482fa7cb",
+          "nodes": 30,
+          "links": 21,
+          "version": "0.9.92",
+          "milliseconds": 480
+        },
+        {
+          "package_id": "opk_25e67471916ea61f12b9",
+          "nodes": 18,
+          "links": 5,
+          "version": "0.9.92",
+          "milliseconds": 443
+        },
+        {
+          "package_id": "opk_2a398b88b74e60f6eda5",
+          "nodes": 18,
+          "links": 5,
+          "version": "0.9.92",
+          "milliseconds": 385
+        },
+        {
+          "package_id": "opk_2a75e7160ac0ed6e5fdd",
+          "nodes": 18,
+          "links": 5,
+          "version": "0.9.92",
+          "milliseconds": 376
+        }
+      ],
+      "network": "none",
+      "data": "verified backup clone",
+      "python_tests": 3
+    },
+    "live_renderer": {
+      "graphify_version": "0.9.92",
+      "nodes": 1,
+      "links": 1,
+      "live_renderer": "passed",
+      "production_data_accessed": false
+    },
+    "external_public_check": {
+      "new_bundle_present": true,
+      "html": 200,
+      "health": 200
+    }
+  },
+  "security": [
+    "Existing tenant and collection ACLs before rendering",
+    "Pack visibility and ontology snapshot rechecked before response",
+    "No response caching",
+    "No model credentials passed to renderer",
+    "Iframe sandbox allows scripts only",
+    "CSP blocks external connections and resources",
+    "Vendored vis-network 9.1.6 verified by SHA-384",
+    "Graph generation audit event",
+    "Anonymous production API returns 401"
+  ],
+  "production": {
+    "url": "https://graph.cratos112.com/#/ontology-graph",
+    "image": "paikp:graphify-ontology-20261017",
+    "image_id": "sha256:275c71765f86a9490f19e735816191ca8f5ce36a2ddcf3d3d636cc2c48832a6e",
+    "deployed_at": "2026-10-17T04:26:31.206014+00:00",
+    "restart_window_seconds": 60.42,
+    "before_counts": {
+      "documents": 988,
+      "document_versions": 988,
+      "fragments": 1076,
+      "evidence": 16764,
+      "entities": 16960,
+      "relations": 18762,
+      "materialized_pages": 987,
+      "local_users": 3
+    },
+    "after_counts": {
+      "documents": 988,
+      "document_versions": 988,
+      "fragments": 1076,
+      "evidence": 16764,
+      "entities": 16960,
+      "relations": 18762,
+      "materialized_pages": 987,
+      "local_users": 3
+    },
+    "original_documents_preserved": 988,
+    "accounts_preserved": true,
+    "public_health": 200,
+    "anonymous_graphify": 401,
+    "anonymous_mcp": 401,
+    "assets": [
+      {
+        "path": "/assets/index-whn0WXb0.js",
+        "sha256": "7eb8b5afbabd06231bfbdb0aab94b1ab6dea7ca9042eabcc4ac7a29b773d23c5"
+      },
+      {
+        "path": "/assets/index-BAI5_7dL.css",
+        "sha256": "ce48bc8b887b6849d78eb74f4ce86ba7fb7b7b2be02cb8cfacf072e46c712084"
+      }
+    ],
+    "verified_backup": "2026-10-17T04-25-24-650Z-02f284d6",
+    "rollback": {
+      "image": "paikp:before-graphify-ontology-20261017",
+      "source": "/opt/paikp/app-before-graphify-ontology-20261017",
+      "compose": "/opt/paikp/compose-before-graphify-ontology-20261017.yaml",
+      "cold_data_archive": "/opt/paikp/data-before-graphify-ontology-20261017.tar.gz"
+    },
+    "existing_backup_timer_active": true
+  },
+  "not_verified": [
+    "Real browser canvas layout, pointer interaction and responsive visual appearance: no BrowserOS or CUA browser was available. Sidebar scripts were executed with real vis datasets and a canvas network stub, which is not visual verification."
+  ],
+  "not_in_scope": [
+    "Document-driven ontology extraction",
+    "Editing ontology definitions directly on the canvas",
+    "Renewed large-corpus search or real-model accuracy benchmarks",
+    "General-commercial HA certification"
+  ]
+}

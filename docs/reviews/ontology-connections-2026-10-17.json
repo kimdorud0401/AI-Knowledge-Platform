@@ -1,0 +1,444 @@
+{
+  "date": "2026-10-17",
+  "scope": "Ontology connection definitions, graph details and existing document metadata links",
+  "status": "deployed_with_visual_verification_pending",
+  "source_commit": "fe23393ffddd51ab4c68bb089c9a6199478fe1af",
+  "source_tree": "c172e705c45268b9834cbdc4fb09093379fbc083",
+  "definition_counts_note": "Definitions are counted per active pack; shared core definitions are counted once in each pack. Rendered schema edges are not factual triples.",
+  "definitions": {
+    "active_packs": 32,
+    "before": 583,
+    "after": 742.0,
+    "missing_endpoints_before": 384,
+    "missing_endpoints_after": 0.0,
+    "missing_descriptions_before": 542,
+    "missing_descriptions_after": 0.0,
+    "core_version": "1.2.0",
+    "remaining_definition_updates": 0
+  },
+  "data": {
+    "before": {
+      "documents": 988,
+      "document_versions": 988,
+      "fragments": 1076,
+      "evidence": 16764,
+      "entities": 16960,
+      "relations": 18762,
+      "materialized_pages": 987,
+      "local_users": 3
+    },
+    "after": {
+      "documents": 988,
+      "document_versions": 988,
+      "fragments": 1076,
+      "evidence": 18089,
+      "entities": 18285,
+      "relations": 20087,
+      "materialized_pages": 987,
+      "local_users": 3
+    },
+    "added_document_section_links": 823,
+    "added_document_keyword_links": 502,
+    "added_semantic_candidates": 0.0,
+    "new_automatically_approved_semantic_facts": 0,
+    "existing_draft_semantic_relations": 1,
+    "existing_deprecated_semantic_relations": 5,
+    "refreshed_published_approved_validated_documents": 987.0
+  },
+  "behavior": [
+    "All 12 core relationship types have descriptions and domain/range definitions; Entity is a universal endpoint type.",
+    "Philosophy, world-history and reference packs include specific directional relationship definitions.",
+    "Graphify node and edge selection expose relationship meaning, direction, inverse label, self-relation restriction and entity properties.",
+    "Relationship labels can be toggled and endpoint navigation is keyboard accessible.",
+    "Maintenance fills missing profile definitions and descriptions while retaining custom endpoints, aliases and constraints.",
+    "Maintenance preserves document versions and explicit document references and leaves semantic approval gates intact."
+  ],
+  "verification": {
+    "typescript": "passed",
+    "evaluation_typescript": "passed",
+    "build": "passed",
+    "full_suite": {
+      "files": 132,
+      "tests": 975,
+      "passed": 975,
+      "failed": 0
+    },
+    "final_focused_suite": {
+      "files": 4,
+      "tests": 13,
+      "passed": true
+    },
+    "python_renderer_tests": {
+      "tests": 4,
+      "windows": "passed",
+      "linux": "passed"
+    },
+    "isolated_production_clone": {
+      "network": "none",
+      "active_packs_rendered": 32,
+      "originals_preserved": true,
+      "definition_update_idempotent": true,
+      "preserved_records": [
+        "document content and versions",
+        "accounts",
+        "paused packs",
+        "explicit-document-link@1 relations",
+        "manual or verification-bearing relations"
+      ]
+    },
+    "production": {
+      "active_packs_rendered": 32,
+      "approved_relation_type_pairs_validated": 191,
+      "original_documents_preserved": 988,
+      "accounts_preserved": true,
+      "sqlite_integrity": "ok",
+      "health": 200,
+      "anonymous_mcp": 401,
+      "anonymous_graphify": 401,
+      "static_asset_hashes": "matched"
+    }
+  },
+  "production": {
+    "url": "https://graph.cratos112.com/#/ontology-graph",
+    "image": "paikp:ontology-connections-20261017-r2",
+    "image_id": "sha256:246996807ee5e94385e630c330ff15ce73c36a98d533eb8ec1daeb36a04b0b72",
+    "archive_sha256": "2148911ea9abc64ddc3beb658ece5d3ac606cd502f2d8c0486ca09b713b55309",
+    "completed_at": "2026-10-17T22:31:56.293326+09:00",
+    "restart_window_seconds": 119.41,
+    "verified_backup": "2026-10-17T13-29-34-502Z-d20c3da5",
+    "rollback": {
+      "image": "paikp:before-ontology-connections-20261017-r2",
+      "source": "/opt/paikp/app-before-ontology-connections-20261017-r2",
+      "compose": "/opt/paikp/compose-before-ontology-connections-20261017-r2.yaml",
+      "cold_data_archive": "/opt/paikp/data-before-ontology-connections-20261017-r2.tar.gz"
+    },
+    "existing_backup_timer_active": true
+  },
+  "graph_packs": [
+    {
+      "package_id": "ontology_world_history_v1",
+      "name": "세계사 온톨로지",
+      "definition_count": 28,
+      "nodes": 24,
+      "links": 116,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 632
+    },
+    {
+      "package_id": "opk_21633043bfdd482fa7cb",
+      "name": "반도체 제조 8대 공정",
+      "definition_count": 31,
+      "nodes": 33,
+      "links": 118,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 475
+    },
+    {
+      "package_id": "opk_25e67471916ea61f12b9",
+      "name": "기후·환경·에너지 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 437
+    },
+    {
+      "package_id": "opk_2a398b88b74e60f6eda5",
+      "name": "개인 금융 기초 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 399
+    },
+    {
+      "package_id": "opk_2a75e7160ac0ed6e5fdd",
+      "name": "표·데이터 정리 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 385
+    },
+    {
+      "package_id": "opk_2e33fdfed16fd095fb83",
+      "name": "세계 고전 문학 온톨로지",
+      "definition_count": 21,
+      "nodes": 23,
+      "links": 104,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 390
+    },
+    {
+      "package_id": "opk_344b4fb62e07c63ae77a",
+      "name": "인간 심리·최신 연구 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 381
+    },
+    {
+      "package_id": "opk_3db55dc02004dbeb6fdb",
+      "name": "투자 심리·기법·전략 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 396
+    },
+    {
+      "package_id": "opk_41a338fadeb8dc3d7f68",
+      "name": "생활 계약·제도 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 401
+    },
+    {
+      "package_id": "opk_42838d45d718814cd5d1",
+      "name": "마케팅 이론·최신 연구 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 394
+    },
+    {
+      "package_id": "opk_42c65c5cef4cfa40e32b",
+      "name": "미디어·정보 판별 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 392
+    },
+    {
+      "package_id": "opk_46e7fdaa1793ddadd7ce",
+      "name": "생활 디지털 보안 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 406
+    },
+    {
+      "package_id": "opk_4aec293eae4bf060e047",
+      "name": "고대철학 온톨로지",
+      "definition_count": 30,
+      "nodes": 24,
+      "links": 116,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 433
+    },
+    {
+      "package_id": "opk_52196a80eb01892b324a",
+      "name": "기초 수학 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 430
+    },
+    {
+      "package_id": "opk_65e4317e980bd3c9dde6",
+      "name": "경제학·산업 구조 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 390
+    },
+    {
+      "package_id": "opk_78091a3461e84e81c6cc",
+      "name": "유튜브 영상 제작·분석 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 520
+    },
+    {
+      "package_id": "opk_782464e49db7b530ca5b",
+      "name": "시간·장소·수량 표현 온톨로지",
+      "definition_count": 26,
+      "nodes": 24,
+      "links": 109,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 438
+    },
+    {
+      "package_id": "opk_78a20f69f90ff1f2ea14",
+      "name": "분야별 읽기·용어 연결 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 481
+    },
+    {
+      "package_id": "opk_7b37212bdee4d4739ec7",
+      "name": "지식 분류·출처 관리 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 416
+    },
+    {
+      "package_id": "opk_7b5f3110d6a905863ba0",
+      "name": "인간 감정·관계 심리 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 420
+    },
+    {
+      "package_id": "opk_83098cfed496ef55ca7a",
+      "name": "업무·프로젝트 운영 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 460
+    },
+    {
+      "package_id": "opk_8722ff01cac64ae039ab",
+      "name": "컴퓨터·AI 기초 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 498
+    },
+    {
+      "package_id": "opk_9d005292071b4c408de0",
+      "name": "Solaris 11.2 · Oracle 11gR2 RAC/ASM",
+      "definition_count": 34,
+      "nodes": 45,
+      "links": 147,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 451
+    },
+    {
+      "package_id": "opk_a0f0b9e45de181de35dc",
+      "name": "한국사·제도·문화 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 506
+    },
+    {
+      "package_id": "opk_a2b450e66070c07155e8",
+      "name": "통계·과학적 사고 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 457
+    },
+    {
+      "package_id": "opk_c3e455b7baefa4778abe",
+      "name": "근현대 철학·논리·윤리 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 441
+    },
+    {
+      "package_id": "opk_cade3cf5df84e618a0e7",
+      "name": "석학의 이론·사고방식 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 501
+    },
+    {
+      "package_id": "opk_d7f892d3052d3bc03c53",
+      "name": "건강정보 읽는 법 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 418
+    },
+    {
+      "package_id": "opk_e5d3486af05d33889fd9",
+      "name": "영상학·시청자 인지 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 407
+    },
+    {
+      "package_id": "opk_ea9ee7e287540c7f6abf",
+      "name": "물리·화학·생명 기초 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 473
+    },
+    {
+      "package_id": "opk_fb8e4ae6a8a3a6740f0a",
+      "name": "학습·기억·이해 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 490
+    },
+    {
+      "package_id": "opk_ff97061497c38283fb19",
+      "name": "재난·생활 안전 온톨로지",
+      "definition_count": 22,
+      "nodes": 19,
+      "links": 105,
+      "unlinked": 0,
+      "missing_descriptions": 0,
+      "milliseconds": 461
+    }
+  ],
+  "limits": [
+    "New domain-specific definitions do not establish new factual claims. This refresh created no additional semantic candidates; evidence, identity and review gates remain required.",
+    "Entity identity deduplication and new natural-language extraction logic were not changed.",
+    "Real browser canvas layout, pointer interaction and responsive appearance were not visually checked because no BrowserOS or CUA browser was available. DOM behavior and actual Graphify rendering passed."
+  ]
+}

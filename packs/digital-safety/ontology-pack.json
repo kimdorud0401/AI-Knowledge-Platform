@@ -3,8 +3,8 @@
   "name": "생활 디지털 보안 온톨로지",
   "collection_id": "col_digital_safety",
   "status": "active",
-  "version": "1.0.0",
-  "description": "원문에 명시된 주제·개념·참고 출처만 연결한다.",
+  "version": "1.1.0",
+  "description": "주제·개념·참고 출처와 개념 간 세부 관계를 정의한다. 실제 연결은 원문 근거와 검증을 거친다.",
   "state": {
     "classes": [
       {
@@ -31,7 +31,8 @@
         ],
         "range": [
           "Document"
-        ]
+        ],
+        "description": "해당 주제를 설명하는 원문 문서. 문서의 독립 사실 검증 여부와 구분한다."
       },
       {
         "name": "DISCUSSES_REFERENCE_CONCEPT",
@@ -41,7 +42,8 @@
         ],
         "range": [
           "DigitalSafetyConcept"
-        ]
+        ],
+        "description": "주제의 원문 메타데이터에 명시된 개념. 함께 등장한 개념 사이의 인과 관계를 뜻하지 않는다."
       },
       {
         "name": "CITES_REFERENCE_SOURCE",
@@ -51,7 +53,91 @@
         ],
         "range": [
           "ReferenceSource"
-        ]
+        ],
+        "description": "원문이 서지정보로 명시한 참고 출처. 인용 자체는 출처의 검증·지지 여부를 보증하지 않는다."
+      },
+      {
+        "name": "NARROWER_THAN_CONCEPT",
+        "label": "더 구체적인 개념이다",
+        "aliases": [
+          "subtype of",
+          "하위 개념이다"
+        ],
+        "domain": [
+          "DigitalSafetyConcept"
+        ],
+        "range": [
+          "DigitalSafetyConcept"
+        ],
+        "allow_self": false,
+        "inverse_label": "하위 개념",
+        "description": "구체적인 개념에서 포괄하는 상위 개념으로 향하는 분류 관계. 원문에 정의된 분류 기준이 필요하다."
+      },
+      {
+        "name": "CONTRASTS_WITH_CONCEPT",
+        "label": "개념과 대조된다",
+        "aliases": [
+          "contrasts with",
+          "대조된다"
+        ],
+        "domain": [
+          "DigitalSafetyConcept"
+        ],
+        "range": [
+          "DigitalSafetyConcept"
+        ],
+        "allow_self": false,
+        "inverse_label": "대조 개념",
+        "description": "원문에 비교 기준이 명시된 개념 간 대조. 상호 배제·모순·인과를 자동 추론하지 않는다."
+      },
+      {
+        "name": "REQUIRES_CONCEPT",
+        "label": "개념을 전제로 한다",
+        "aliases": [
+          "requires",
+          "전제로 한다"
+        ],
+        "domain": [
+          "DigitalSafetyConcept"
+        ],
+        "range": [
+          "DigitalSafetyConcept"
+        ],
+        "allow_self": false,
+        "inverse_label": "이 개념을 전제로 하는 개념",
+        "description": "설명·적용에 필요한 전제 개념. 추천 읽기 순서나 단순 관련 링크만으로 선수 관계를 만들지 않는다."
+      },
+      {
+        "name": "APPLIED_IN_TOPIC",
+        "label": "주제에 적용된다",
+        "aliases": [
+          "applied in",
+          "적용된다"
+        ],
+        "domain": [
+          "DigitalSafetyConcept"
+        ],
+        "range": [
+          "DigitalSafetyTopic"
+        ],
+        "inverse_label": "적용 개념",
+        "description": "원문이 명시한 개념의 적용 주제. 적용 조건과 예외를 근거와 함께 검토한다."
+      },
+      {
+        "name": "DEFINED_IN_SOURCE",
+        "label": "출처에서 정의된다",
+        "aliases": [
+          "defined in",
+          "정의된다"
+        ],
+        "domain": [
+          "DigitalSafetyConcept"
+        ],
+        "range": [
+          "ReferenceSource"
+        ],
+        "inverse_label": "정의하는 개념",
+        "description": "개념의 정의를 실제로 제시하는 특정 출처. 문서 참고문헌 전체를 모든 개념의 정의 출처로 연결하지 않는다."
       }
     ],
     "constraints": [],

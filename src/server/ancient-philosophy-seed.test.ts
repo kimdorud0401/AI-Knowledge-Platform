@@ -43,7 +43,8 @@ describe('ancient philosophy reference Wiki', () => {
       .get(config.defaultTenant, ANCIENT_PHILOSOPHY_COLLECTION_ID) as { id: string; state_json: string };
     const state = JSON.parse(pack.state_json);
     expect(state.classes).toHaveLength(10);
-    expect(state.relation_types).toHaveLength(10);
+    expect(state.relation_types).toHaveLength(18);
+    expect(state.relation_types).toContainEqual(expect.objectContaining({ name: 'INFLUENCED_PHILOSOPHER', domain: ['Philosopher'], range: ['Philosopher'], allow_self: false }));
     expect(getEffectiveOntology(config.defaultTenant, pack.id).classes).toContainEqual(expect.objectContaining({ name: 'PhilosophicalTopic' }));
     const nodes = db.prepare(`SELECT n.type,count(*) AS n FROM entities n JOIN evidence e ON e.id=n.evidence_id
       JOIN documents d ON d.id=e.document_id WHERE d.collection_id=? AND n.status='published' GROUP BY n.type`)

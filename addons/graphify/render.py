@@ -50,8 +50,13 @@ def render(data):
             '>Communities</h3>': '>연결 묶음</h3>', '>Select All</label>': '>모두 선택</label>',
         }.items():
             html = html.replace(original, translated, 1)
+        # Match the pinned exporter's edge iteration, including parallel edges with identical labels.
+        edges = [{'source': source, 'target': target, **attributes} for source, target, attributes in graph.edges(data=True)]
+        details = json.dumps({'nodes': data['nodes'], 'links': edges}, ensure_ascii=True).replace('<', r'\u003c')
+        behavior = (pathlib.Path(__file__).parent / 'ontology-detail.js').read_text(encoding='utf-8')
+        html = html.replace('</body>', '<script>const ONTOLOGY_DETAILS = ' + details + ';\n' + behavior + '\n</script>\n</body>', 1)
         html = html.replace('</head>', '''<meta name="viewport" content="width=device-width, initial-scale=1">
-<style>@media(max-width:600px){body{flex-direction:column}#graph{flex:none;height:55%}#sidebar{width:100%;height:45%;border-left:0;border-top:1px solid var(--border);overflow:auto}#sidebar>*{flex-shrink:0}#legend-wrap{overflow:visible;flex:none}}</style>
+<style>#info-content{white-space:normal}#info-content p{margin:8px 0;line-height:1.6}#info-content button{display:block;width:100%;margin:6px 0;padding:8px;text-align:left;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:5px;cursor:pointer}#info-content button:focus-visible{outline:2px solid #147d92}#ontology-labels{display:flex;gap:6px;padding:8px 16px;font-size:12px}@media(max-width:600px){body{flex-direction:column}#graph{flex:none;height:55%}#sidebar{width:100%;height:45%;border-left:0;border-top:1px solid var(--border);overflow:auto}#sidebar>*{flex-shrink:0}#legend-wrap{overflow:visible;flex:none}}</style>
 </head>''', 1)
         return {'html': html, 'graph': json.loads((destination / 'graph.json').read_text(encoding='utf-8')),
                 'version': '0.9.92', 'unlinked_relations': data['unlinked_relations']}

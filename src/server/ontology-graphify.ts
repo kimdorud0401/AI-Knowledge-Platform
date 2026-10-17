@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { config } from './config.js';
-import { definitionName, ontologyConnections, type Definition, type Vocabulary, type GraphifyVisualization } from '../shared/ontology-graph.js';
+import { definitionName, definitionSources, ontologyConnections, type Definition, type Vocabulary, type GraphifyVisualization } from '../shared/ontology-graph.js';
 
 export class GraphifyError extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
@@ -19,11 +19,19 @@ export function graphifyInput(vocabulary: Vocabulary, pack: { id: string; name: 
   const source = `ontology/${pack.id}`;
   return {
     directed: true, multigraph: true,
-    graph: { name: pack.name, package_id: pack.id, ontology_version: pack.version, source: 'registered_ontology', schema_version: 1 },
+    graph: { name: pack.name, package_id: pack.id, ontology_version: pack.version, source: 'registered_ontology', schema_version: 2 },
     nodes: classes.map(item => ({ id: definitionName(item), label: label(item), file_type: 'ontology', source_file: source,
-      description: typeof item === 'string' ? '' : String(item.description ?? item.comment ?? '') })),
-    links: connections.map((edge, index) => ({ source: edge.source, target: edge.target, key: String(index), relation: label(edge.definition),
-      relation_type: definitionName(edge.definition), confidence: 'EXTRACTED', source_file: source })),
+      description: typeof item === 'string' ? '' : String(item.description ?? item.comment ?? ''),
+      properties: (vocabulary.properties || []).filter(property => !definitionSources(property).length || definitionSources(property).includes(definitionName(item)))
+        .map(property => ({ name: definitionName(property), label: label(property), description: typeof property === 'string' ? '' : String(property.description ?? ''), value_type: typeof property === 'string' ? '' : String(property.value_type ?? '') })) })),
+    links: connections.map((edge, index) => {
+      const definition = typeof edge.definition === 'string' ? {} : edge.definition;
+      return { source: edge.source, target: edge.target, key: String(index), relation: label(edge.definition),
+        relation_type: definitionName(edge.definition), description: String(definition.description ?? definition.comment ?? ''),
+        inverse_label: String(definition.inverse_label ?? ''),
+        allow_self: ['DEPENDS_ON', 'PART_OF'].includes(definitionName(edge.definition)) || definition.allow_self === false || definition.disallow_self === true ? false : undefined,
+        confidence: 'EXTRACTED', source_file: source };
+    }),
     unlinked_relations: (vocabulary.relation_types || []).filter(item => !linked.has(item)).length,
   };
 }

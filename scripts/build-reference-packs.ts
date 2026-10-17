@@ -56,8 +56,8 @@ for (const pack of referencePacks.filter(pack => !selected || pack.key === selec
   assert.ok(Buffer.byteLength(serialized) < 8_000_000);
   fs.writeFileSync(path.join(packDir, 'document-pack.json'), serialized);
   fs.writeFileSync(path.join(packDir, 'ontology-pack.json'), JSON.stringify({ format: 'ontology-definition-pack@1',
-    name: `${pack.name} 온톨로지`, collection_id: referenceCollectionId(pack.key), status: 'active', version: '1.0.0',
-    description: '원문에 명시된 주제·개념·참고 출처만 연결한다.', state: referenceOntologyState(pack) }, null, 2) + '\n');
+    name: `${pack.name} 온톨로지`, collection_id: referenceCollectionId(pack.key), status: 'active', version: '1.1.0',
+    description: '주제·개념·참고 출처와 개념 간 세부 관계를 정의한다. 실제 연결은 원문 근거와 검증을 거친다.', state: referenceOntologyState(pack) }, null, 2) + '\n');
   fs.writeFileSync(path.join(wikiDir, 'SOURCES.md'), `# ${pack.name} 출처 색인\n\n조사일: ${researchedAt}. 기관·표준 문서 또는 전문 학술 개설의 해당 논의를 확인했다. 원문 전문·도표·문제는 재배포하지 않는다.${sourceNote}\n\n${Object.entries(catalog.sources).map(([key, source]) => `- [${source.title}](${source.url}) — ${source.section}\n  사용 문서: ${catalog.entries.filter(entry => entry.sources.includes(key)).map(entry => `[${entry.title}](./${entry.key}.md)`).join(' · ')}`).join('\n')}\n`);
   fs.writeFileSync(path.join(wikiDir, 'README.md'), `# ${pack.name} Wiki\n\n${pack.count}편의 한국어 기초 안내. 각 페이지에 개요·핵심 설명·가상 예시·적용 조건·출처·관련 문서를 포함한다.\n\n${catalog.entries.map(entry => `- [${entry.title}](./${entry.key}.md)`).join('\n')}\n\n[출처 색인](./SOURCES.md) · [전체 팩 안내](../REFERENCE_PACKS.md)\n\n- 원본: catalog.json\n- 재생성: npm run pack:references\n- 반영: npm run knowledge:sync 또는 앱 시작\n- 컬렉션: ${referenceCollectionId(pack.key)}\n- 기본 등록은 기존 팩 이력 관리와 사용자 수정·삭제 보존 규칙을 따른다.\n- 온톨로지는 명시된 개념·참고 문헌을 연결한다. 문헌의 인용을 독립적인 사실 검증 결과로 사용하지 않는다.\n`);
   console.log(JSON.stringify({ pack: pack.key, documents: documents.length, sources: Object.keys(catalog.sources).length }));

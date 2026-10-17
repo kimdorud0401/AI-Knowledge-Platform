@@ -22,13 +22,14 @@ beforeEach(() => { vi.mocked(renderOntologyGraph).mockReset().mockResolvedValue(
 
 it('preserves direction, parallel and self relationships, and reports unbound definitions', () => {
   const input = graphifyInput({ classes: ['A', { name: 'B', label: '한글' }], relation_types: [
-    { name: 'first', domain: ['A', 'A'], range: 'B' }, { name: 'second', domain: 'A', range: 'B' },
+    { name: 'first', domain: ['A', 'A'], range: 'B', description: '첫 관계의 의미', inverse_label: '첫 관계의 역방향', allow_self: false }, { name: 'second', domain: 'A', range: 'B' },
     { name: 'self', domain: 'B', range: 'B' }, { name: 'bad', domain: 'A', range: 'missing' }, 'unbound',
   ] }, { id: 'safe', name: '자료팩', version: '1' });
   expect(input.links.map(edge => [edge.source, edge.target, edge.relation_type])).toEqual([['A', 'B', 'first'], ['A', 'B', 'second'], ['B', 'B', 'self']]);
   expect(input.nodes[1].label).toBe('한글');
   expect(input.unlinked_relations).toBe(2);
   expect(input.links.every(edge => edge.confidence === 'EXTRACTED')).toBe(true);
+  expect(input.links[0]).toMatchObject({ description: '첫 관계의 의미', inverse_label: '첫 관계의 역방향', allow_self: false });
 });
 it('bounds graph expansion instead of dropping nodes or relationships silently', () => {
   const pack = { id: 'safe', name: '자료팩', version: '1' };

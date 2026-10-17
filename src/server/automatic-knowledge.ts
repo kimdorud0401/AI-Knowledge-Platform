@@ -11,18 +11,19 @@ export const AUTOMATIC_KNOWLEDGE_OWNER = 'system:document-knowledge';
 export const AUTOMATIC_KNOWLEDGE_EXTRACTOR = 'document-knowledge@1.0.0';
 export const WORLD_CLASSICS_COLLECTION_ID = 'col_world_classics';
 const bundledOwners = ['system:world-classics', 'system:world-history'];
-const genericState: OntologyState = {
+export const DOCUMENT_METADATA_ONTOLOGY_STATE: OntologyState = {
   classes: [
     { name: 'DocumentSection', label: '문서 항목', description: '원문에 명시된 제목과 소제목.' },
     { name: 'DocumentKeyword', label: '문서 주제어', description: '원문에서 명시적으로 지정한 주제어.' },
   ],
   properties: [],
   relation_types: [
-    { name: 'HAS_SECTION', label: '항목을 포함', domain: ['Document'], range: ['DocumentSection'] },
-    { name: 'HAS_KEYWORD', label: '주제어를 포함', domain: ['Document'], range: ['DocumentKeyword'] },
+    { name: 'HAS_SECTION', label: '항목을 포함', domain: ['Document'], range: ['DocumentSection'], description: '문서의 현재 원문에 실제로 존재하는 제목·소제목. 내용상 인과 관계를 나타내지 않는다.' },
+    { name: 'HAS_KEYWORD', label: '주제어를 포함', domain: ['Document'], range: ['DocumentKeyword'], description: '원문 메타데이터에 작성자가 명시한 주제어. 모델이 추정한 분류와 구분한다.' },
   ],
   constraints: [], tool_aliases: {},
 };
+const genericState = DOCUMENT_METADATA_ONTOLOGY_STATE;
 const literaryFields = [
   ['author', '저자', 'LiteraryAuthor', 'WRITTEN_BY'],
   ['genre', '형식', 'LiteraryGenre', 'HAS_GENRE'],
@@ -38,10 +39,10 @@ export const WORLD_CLASSICS_ONTOLOGY_STATE: OntologyState = {
   ],
   properties: [{ name: 'original_title', label: '원제', domain: 'LiteraryWork', value_type: 'string' }],
   relation_types: [...genericState.relation_types,
-    { name: 'DESCRIBED_IN', label: '근거 문서', domain: ['LiteraryWork'], range: ['Document'] },
-    ...literaryFields.map(([, label, target, name]) => ({ name, label, domain: ['LiteraryWork'], range: [target] })),
-    { name: 'HAS_LITERARY_THEME', label: '주제를 다룸', domain: ['LiteraryWork'], range: ['LiteraryTheme'] },
-    { name: 'HAS_LITERARY_CHARACTER', label: '인물·개념을 포함', domain: ['LiteraryWork'], range: ['LiteraryCharacter'] },
+    { name: 'DESCRIBED_IN', label: '근거 문서', domain: ['LiteraryWork'], range: ['Document'], description: '작품을 설명하는 원문 문서와의 연결.' },
+    ...literaryFields.map(([, label, target, name]) => ({ name, label, domain: ['LiteraryWork'], range: [target], description: `원문 메타데이터에 명시된 작품의 ${label}.` })),
+    { name: 'HAS_LITERARY_THEME', label: '주제를 다룸', domain: ['LiteraryWork'], range: ['LiteraryTheme'], description: '원문의 주요 주제 항목에 명시된 작품 주제.' },
+    { name: 'HAS_LITERARY_CHARACTER', label: '인물·개념을 포함', domain: ['LiteraryWork'], range: ['LiteraryCharacter'], description: '원문의 주요 인물·개념 항목에 명시된 등장 대상.' },
   ],
   constraints: [], tool_aliases: {},
 };

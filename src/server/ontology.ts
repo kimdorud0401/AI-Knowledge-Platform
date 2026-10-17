@@ -110,20 +110,36 @@ interface OntologyPackVersionRow extends JsonRecord {
   created_at: string;
 }
 
-export const CORE_ONTOLOGY_VERSION = '1.1.0';
+export const CORE_ONTOLOGY_VERSION = '1.2.0';
 export const CORE_CLASSES = [
   'Person', 'Organization', 'Project', 'Product', 'Document', 'Process', 'Task', 'Rule', 'Decision',
-  'Risk', 'System', 'Event', 'Workflow',
+  'Risk', 'System', 'Event', 'Workflow', 'Entity',
 ] as const;
 export const CORE_RELATION_TYPES = [
   'OWNED_BY', 'TECH_LED_BY', 'USES', 'HAS_RISK', 'GOVERNS', 'SELECTS', 'CONSTRAINS', 'REALIZED_BY',
   'BUILDS', 'DEPENDS_ON', 'PART_OF', 'REFERENCES',
 ] as const;
 
+export const CORE_RELATION_DEFINITIONS: OntologyItem[] = [
+  { name: 'OWNED_BY', label: '담당 주체', domain: ['Project', 'Process', 'System', 'Task'], range: ['Person', 'Organization'], inverse_label: '담당 대상', description: '대상의 소유 또는 운영 책임을 맡는 사람·조직. 기술 책임자와 구분한다.' },
+  { name: 'TECH_LED_BY', label: '기술 책임자', domain: ['Project', 'Product', 'Process', 'System', 'Workflow'], range: ['Person', 'Organization'], inverse_label: '기술을 책임지는 대상', description: '설계·구현의 기술적 결정을 책임지는 사람·조직. 참여 사실만으로 책임을 부여하지 않는다.' },
+  { name: 'USES', label: '사용한다', aliases: ['uses', '사용한다'], domain: ['Entity'], range: ['Entity'], inverse_label: '사용 주체', description: '주체가 업무·실행에 실제 사용하는 자원. 모든 선언된 지식 종류에 적용하며, 사용 권한이나 도입 검토만으로 실제 사용을 주장하지 않는다.' },
+  { name: 'HAS_RISK', label: '위험을 가진다', domain: ['Person', 'Organization', 'Project', 'Product', 'Process', 'Task', 'System', 'Event', 'Workflow'], range: ['Risk'], inverse_label: '위험의 대상', description: '근거에서 식별한 위험과 그 영향을 받을 대상의 연결. 위험의 존재와 사고 발생을 구분한다.' },
+  { name: 'GOVERNS', label: '규율한다', domain: ['Rule', 'Organization'], range: ['Project', 'Product', 'Process', 'Task', 'System', 'Workflow'], inverse_label: '적용 규정·관리 주체', description: '규정 또는 조직의 관리 범위에 포함되는 대상. 적용 기간과 예외는 근거에서 확인한다.' },
+  { name: 'SELECTS', label: '선택한다', domain: ['Decision', 'Person', 'Organization'], range: ['Project', 'Product', 'Process', 'System'], inverse_label: '선택한 결정·주체', description: '결정 또는 주체가 명시적으로 채택한 대상. 후보·추천·비교 대상과 구분한다.' },
+  { name: 'CONSTRAINS', label: '제약한다', domain: ['Rule', 'Risk', 'Decision'], range: ['Project', 'Product', 'Process', 'Task', 'System', 'Workflow'], inverse_label: '적용 제약', description: '대상의 허용 범위나 실행 조건을 제한하는 규정·위험·결정.' },
+  { name: 'REALIZED_BY', label: '구현된다', domain: ['Project', 'Product', 'Decision'], range: ['Task', 'Process', 'System', 'Workflow'], inverse_label: '구현하는 대상', description: '계획·제품·결정을 실제 작업·절차·시스템으로 구현하는 관계. 계획과 완료 상태는 근거에 따라 구분한다.' },
+  { name: 'BUILDS', label: '구축한다', domain: ['Person', 'Organization', 'Project', 'Process', 'Workflow'], range: ['Product', 'System'], inverse_label: '구축 주체', description: '제품·시스템을 제작하거나 구축하는 주체와 결과물의 관계.' },
+  { name: 'DEPENDS_ON', label: '의존한다', aliases: ['depends on', '의존한다'], domain: ['Entity'], range: ['Entity'], allow_self: false, inverse_label: '의존하는 대상', description: '주체의 실행·성립에 필요한 선행 대상. 모든 선언된 지식 종류에 적용하며, 참조·연관·읽기 순서만으로 의존성을 만들지 않는다.' },
+  { name: 'PART_OF', label: '일부이다', aliases: ['part of', '일부이다'], domain: ['Entity'], range: ['Entity'], allow_self: false, inverse_label: '구성 요소', description: '구성 요소에서 그 요소를 포함하는 전체로 향한다. 모든 선언된 지식 종류에 적용하며 동일 대상의 자기 포함은 허용하지 않는다.' },
+  { name: 'REFERENCES', label: '참조한다', domain: ['Entity'], range: ['Entity'], inverse_label: '참조하는 대상', description: '원문에 명시된 지식 개체 간 참조. 문서 외의 선언된 종류도 참조할 수 있으며 사실성·지지·인과 관계를 의미하지 않는다.' },
+];
+
 const CORE_SEARCH_ALIASES: Record<string, string[]> = {
+  Entity: ['entity', '지식 개체'],
   Person: ['person', '사람', '인물', '담당자'], Organization: ['organization', '조직', '회사', '부서'],
   Project: ['project', '프로젝트'], Product: ['product', '제품'], Document: ['document', '문서', '자료'],
-  Process: ['process', '프로세스', '절차'], Task: ['task', '작업', '업무'], Rule: ['rule', '규정', '규칙', '정책'],
+  Process: ['process', '프로세스', '절차', '공정'], Task: ['task', '작업', '업무'], Rule: ['rule', '규정', '규칙', '정책'],
   Decision: ['decision', '결정', '의사결정'], Risk: ['risk', '위험', '리스크'], System: ['system', '시스템'],
   Event: ['event', '이벤트', '사건'], Workflow: ['workflow', '워크플로', '실행 절차'],
   OWNED_BY: ['owned by', '소유', '담당', '책임자'], TECH_LED_BY: ['technical lead', '기술 책임자'],
@@ -1482,11 +1498,13 @@ function getEffectiveOntologyUncached(tenantId: string, packageId?: string): Jso
   const state = combineOntologyStates(tenantState, packState);
   return {
     version: pack ? `${current.version}+${pack.id}@${pack.version}` : current.version,
+    core_version: CORE_ONTOLOGY_VERSION,
     tenant_version: current.version,
     ...(pack ? { package_id: pack.id, package_version: pack.version, package_status: pack.status, pack_state: packState } : {}),
-    classes: mergeItems([...CORE_CLASSES], state.classes),
+    classes: mergeItems(CORE_CLASSES.map(name => ({ name, label: CORE_SEARCH_ALIASES[name].find(term => /[가-힣]/u.test(term)) || name, aliases: CORE_SEARCH_ALIASES[name],
+      ...(name === 'Entity' ? { description: '온톨로지에 선언된 모든 종류를 포함하는 공통 상위 종류. 개별 관계는 자료팩에서 더 좁은 출발·대상 종류로 정의할 수 있다.' } : {}) })), state.classes),
     properties: state.properties,
-    relation_types: mergeItems([...CORE_RELATION_TYPES], state.relation_types),
+    relation_types: mergeItems(CORE_RELATION_DEFINITIONS, state.relation_types),
     constraints: state.constraints,
     tool_aliases: state.tool_aliases,
     extension_state: state,
@@ -1681,8 +1699,9 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord, p
     }
     for (const rule of rules) {
       const { sources, targets } = constraintLists(rule);
-      if (sourceType && sources.length && !sources.includes(sourceType)) errors.push(`${type} source domain must be one of ${sources.join(', ')}.`);
-      if (targetType && targets.length && !targets.includes(targetType)) errors.push(`${type} target range must be one of ${targets.join(', ')}.`);
+      // Entity is the universal base type, including declared extension classes.
+      if (sourceType && sources.length && !sources.includes('Entity') && !sources.includes(sourceType)) errors.push(`${type} source domain must be one of ${sources.join(', ')}.`);
+      if (targetType && targets.length && !targets.includes('Entity') && !targets.includes(targetType)) errors.push(`${type} target range must be one of ${targets.join(', ')}.`);
       const kind = String(rule.kind ?? rule.constraint ?? rule.type ?? '').toLocaleLowerCase();
       const disallowSelf = rule.allow_self === false || rule.disallow_self === true
         || ['no_self', 'no_self_relation', 'irreflexive'].includes(kind);

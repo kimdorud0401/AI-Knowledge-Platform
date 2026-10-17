@@ -5,7 +5,7 @@ import { assertOntologyEntity, assertOntologyRelation, assertOntologyState, type
 export const WORLD_HISTORY_ONTOLOGY_ID = 'ontology_world_history_v1';
 export const WORLD_HISTORY_CURATED_EXTRACTOR_VERSION = 'world-history-curation@1.0.0';
 
-const state: OntologyState = {
+export const WORLD_HISTORY_ONTOLOGY_STATE: OntologyState = {
   classes: [
     { name: 'HistoricalTopic', label: '역사 주제', aliases: ['세계사 주제', 'historical topic', 'history topic'], description: '세계사 Wiki에서 다루는 사건·제도·문명 등 학습 주제.' },
     { name: 'HistoricalPeriod', label: '역사 시기', aliases: ['역사 시대', '시대 구분', 'historical period', 'chronology'], description: '역사 주제를 설명하는 시간 범위 또는 시대.' },
@@ -26,10 +26,21 @@ const state: OntologyState = {
     { name: 'LOCATED_IN', label: '지역에 걸침', aliases: ['located in', '공간 범위'], domain: ['HistoricalTopic'], range: ['HistoricalRegion'], description: '편집된 지역 메타데이터에 근거한 주제와 지역의 연결.' },
     { name: 'DURING', label: '시기에 해당', aliases: ['during', 'time period'], domain: ['HistoricalTopic'], range: ['HistoricalPeriod'], description: '편집된 시기 메타데이터에 근거한 주제와 시기의 연결.' },
     { name: 'REFERENCES_TOPIC', label: '관련 주제를 참조', aliases: ['references topic', '연결해서 보기', '관련 주제'], domain: ['HistoricalTopic'], range: ['HistoricalTopic'], description: 'Wiki 본문에 명시된 내부 문서 링크.' },
+    { name: 'DISCUSSES_HISTORICAL_ENTITY', label: '역사 대상을 다룬다', domain: ['HistoricalTopic'], range: ['HistoricalPerson', 'HistoricalEvent', 'Civilization', 'HistoricalConcept', 'HistoricalSource'], description: '역사 주제의 원문이 명시적으로 다루는 인물·사건·문명·개념·사료. 주제 분류와 사건 참여를 구분한다.' },
+    { name: 'PARTICIPATED_IN_EVENT', label: '사건에 참여했다', aliases: ['participated in', '참여했다', '참여하였다'], domain: ['HistoricalPerson', 'Organization'], range: ['HistoricalEvent'], inverse_label: '참여 인물·조직', description: '원문이 참여 사실을 명시한 인물·조직에서 역사 사건으로 향한다. 단순 동시대 인물과 구분한다.' },
+    { name: 'EVENT_OCCURRED_IN', label: '사건이 발생한 지역', aliases: ['occurred in', '발생했다', '발생하였다'], domain: ['HistoricalEvent'], range: ['HistoricalRegion'], inverse_label: '발생한 사건', description: '역사 사건의 발생 지역. 보도·기록 장소와 구분하고 지명·영역의 시대 차이를 검토한다.' },
+    { name: 'EVENT_DURING_PERIOD', label: '사건이 속한 시기', domain: ['HistoricalEvent'], range: ['HistoricalPeriod'], inverse_label: '해당 시기의 사건', description: '사건의 시기를 원문에 제시된 시대·시간 범위에 연결한다.' },
+    { name: 'EVENT_PRECEDED_EVENT', label: '사건보다 앞선다', aliases: ['preceded', '앞섰다'], domain: ['HistoricalEvent'], range: ['HistoricalEvent'], allow_self: false, inverse_label: '뒤따르는 사건', description: '시간상 먼저인 사건에서 나중 사건으로 향한다. 선후 관계는 인과 관계를 뜻하지 않는다.' },
+    { name: 'EVENT_CONTRIBUTED_TO', label: '사건에 기여했다', aliases: ['contributed to', '기여했다', '기여하였다'], domain: ['HistoricalEvent'], range: ['HistoricalEvent'], allow_self: false, inverse_label: '기여한 사건', description: '사료·연구가 인과적 기여를 명시한 경우에만 연결한다. 단일 원인이나 필연성을 가정하지 않는다.' },
+    { name: 'SOURCE_DOCUMENTS_EVENT', label: '사건을 기록한다', aliases: ['records', '기록한다'], domain: ['HistoricalSource'], range: ['HistoricalEvent'], inverse_label: '기록 사료', description: '역사 사건을 기술하는 사료. 사료에 적혀 있다는 사실과 서술의 사실성은 구분한다.' },
+    { name: 'PERSON_ASSOCIATED_WITH_CIVILIZATION', label: '인물의 문명 맥락', domain: ['HistoricalPerson'], range: ['Civilization'], inverse_label: '관련 인물', description: '원문에 명시된 인물의 사회·문화적 문명 맥락. 현대 국적·민족 구분으로 대체하지 않는다.' },
+    { name: 'CIVILIZATION_IN_REGION', label: '문명의 지역 범위', domain: ['Civilization'], range: ['HistoricalRegion'], inverse_label: '관련 문명', description: '특정 시대의 문명 활동이 확인되는 지역. 고정된 국경이나 배타적 점유를 뜻하지 않는다.' },
+    { name: 'CIVILIZATION_HAS_CONCEPT', label: '문명의 제도·개념', domain: ['Civilization'], range: ['HistoricalConcept'], inverse_label: '제도·개념의 문명 맥락', description: '원문이 해당 문명과 연결한 제도·기술·사상. 기원·발명·독점을 자동 추론하지 않는다.' },
   ],
   constraints: [],
   tool_aliases: {},
 };
+const state = WORLD_HISTORY_ONTOLOGY_STATE;
 
 export function ensureWorldHistoryOntology(tenantId: string, collectionId: string): void {
   assertOntologyState(state);

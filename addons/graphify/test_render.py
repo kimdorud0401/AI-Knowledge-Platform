@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import pathlib
 import unittest
 
@@ -28,12 +29,27 @@ class OntologyRendererTest(unittest.TestCase):
         self.assertIn('aria-label="그래프 종류 검색"', result['html'])
         self.assertIn("applyTheme(themePref() || 'light');", result['html'])
         self.assertIn('@media(max-width:600px)', result['html'])
+        self.assertIn('모든 관계명 표시', result['html'])
+        self.assertIn('showOntologyRelation', result['html'])
         self.assertEqual(result['unlinked_relations'], 1)
 
     def test_isolated_nodes_are_kept(self):
         result = renderer.render(self.graph([]))
         self.assertEqual(len(result['graph']['nodes']), 2)
         self.assertEqual(result['graph']['links'], [])
+
+    def test_detail_metadata_follows_exported_order_and_cannot_close_its_script(self):
+        data = self.graph([
+            {'source': 'B', 'target': 'A', 'key': '0', 'relation': '동명', 'description': '</script><script>alert(1)</script>'},
+            {'source': 'A', 'target': 'B', 'key': '1', 'relation': '동명', 'description': '첫 의미'},
+            {'source': 'A', 'target': 'B', 'key': '2', 'relation': '동명', 'description': '다른 의미'},
+        ])
+        html = renderer.render(data)['html']
+        raw = json.loads(renderer.re.search(r'const RAW_EDGES = (.*);', html)[1])
+        details = json.loads(renderer.re.search(r'const ONTOLOGY_DETAILS = (.*);', html)[1])
+        self.assertEqual([(e['from'], e['to']) for e in raw], [(e['source'], e['target']) for e in details['links']])
+        self.assertEqual([e['description'] for e in details['links']], ['첫 의미', '다른 의미', '</script><script>alert(1)</script>'])
+        self.assertNotIn('</script><script>alert(1)</script>', html)
 
     def test_invalid_edges_and_oversize_graphs_are_rejected(self):
         with self.assertRaises(AssertionError):

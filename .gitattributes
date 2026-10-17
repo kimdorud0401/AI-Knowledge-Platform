@@ -1,0 +1,2 @@
+# Preserve the vendored bundle's integrity hash across platforms.
+addons/graphify/vis-network.min.js -text

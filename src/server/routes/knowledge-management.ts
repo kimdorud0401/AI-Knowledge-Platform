@@ -9,19 +9,28 @@ import { structuredSnapshotReadable, structuredState } from '../structured-knowl
 import { adapterRegistry, resolveTenantAdapter } from '../adapters.js';
 import { createApproval } from '../approvals.js';
 import { assertOntologyRelation, getEffectiveOntology, getOntologyPack } from '../ontology.js';
+import { GraphifyError, graphifyInput, renderOntologyGraph } from '../ontology-graphify.js';
 import { appendAudit } from '../audit.js';
 import { quotaService, resolveActiveModelId } from '../quota.js';
 import { assertModelCredentialsUsable } from '../security-ops.js';
 import { invalidateSearchCache } from '../search.js';
 import { ingestDocument } from '../ingest.js';
 import { syncKnowledgePacksForEvidence } from '../automatic-knowledge.js';
-import type { EffectiveScope } from '../../shared/types.js';
+import type { EffectiveScope, Principal } from '../../shared/types.js';
 
 type Row = Record<string, any>;
 const ranks: Record<string, number> = { public: 0, internal: 1, confidential: 2, restricted: 3 };
 const wikiImportExtensions = new Set([
   '.pdf', '.doc', '.docx', '.pptx', '.xlsx', '.html', '.htm', '.md', '.markdown', '.txt', '.eml', '.json', '.csv',
 ]);
+
+function readableOntologyPack(scope: EffectiveScope, principal: Principal, packageId: string) {
+  const pack = getOntologyPack(scope.tenantId, packageId);
+  const curator = principal.roles.some(role => ['knowledge-curator', 'knowledge-admin', 'admin', 'platform-admin'].includes(role));
+  if (!pack || (!curator && pack.status !== 'active')
+    || (pack.collection_id && !AuthorizationService.canRead(scope, { tenantId: scope.tenantId, collectionId: String(pack.collection_id), securityLabel: scope.pushdown.securityLabelMax }))) return undefined;
+  return pack;
+}
 
 function splitWikiSections(content: string): string[] {
   const sections: string[] = [];
@@ -90,15 +99,44 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
     const { scope, principal } = context(res);
     const packageId = req.query.package_id ? String(req.query.package_id) : undefined;
     if (packageId) {
-      const pack = getOntologyPack(scope.tenantId, packageId);
-      const curator = principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin', 'platform-admin'].includes(role));
-      if (!pack || (!curator && pack.status !== 'active')
-        || (pack.collection_id && !AuthorizationService.canRead(scope, { tenantId: scope.tenantId, collectionId: String(pack.collection_id), securityLabel: scope.pushdown.securityLabelMax }))) {
+      if (!readableOntologyPack(scope, principal, packageId)) {
         res.status(404).json({ detail: 'The ontology pack is unavailable in the current access scope.' });
         return;
       }
     }
     res.json(getEffectiveOntology(scope.tenantId, packageId));
+  });
+  app.get('/api/v1/ontology/graphify', async (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    const { scope, principal, correlationId } = context(res);
+    const packageId = req.query.package_id;
+    if (typeof packageId !== 'string' || !packageId || packageId.length > 128 || Object.keys(req.query).some(key => key !== 'package_id')) {
+      res.status(400).json({ code: 'GRAPHIFY_PACKAGE_REQUIRED', detail: '그릴 온톨로지 자료팩을 선택하세요.' }); return;
+    }
+    const pack = readableOntologyPack(scope, principal, packageId);
+    if (!pack) { res.status(404).json({ code: 'ONTOLOGY_PACK_NOT_FOUND', detail: '접근 가능한 온톨로지 자료팩이 없습니다.' }); return; }
+    const abort = new AbortController();
+    const cancel = () => abort.abort();
+    res.once('close', cancel);
+    try {
+      const vocabulary = getEffectiveOntology(scope.tenantId, packageId);
+      const snapshot = JSON.stringify(vocabulary);
+      const result = await renderOntologyGraph(graphifyInput(vocabulary, { id: String(pack.id), name: String(pack.name), version: String(pack.version) }), abort.signal);
+      if (abort.signal.aborted) return;
+      if (!readableOntologyPack(scope, principal, packageId)) {
+        res.status(404).json({ code: 'ONTOLOGY_PACK_NOT_FOUND', detail: '접근 가능한 온톨로지 자료팩이 없습니다.' }); return;
+      }
+      if (JSON.stringify(getEffectiveOntology(scope.tenantId, packageId)) !== snapshot) {
+        res.status(409).json({ code: 'ONTOLOGY_CHANGED', detail: '그리는 동안 온톨로지가 변경됐습니다. 새로고침 후 다시 그려주세요.' }); return;
+      }
+      appendAudit({ tenantId: scope.tenantId, principalId: scope.principalId, action: 'ontology.graphify', resourceType: 'ontology_pack', resourceId: packageId,
+        correlationId, details: { nodes: result.graph.nodes.length, links: result.graph.links.length, version: result.version } });
+      res.json(result);
+    } catch (error) {
+      if (abort.signal.aborted) return;
+      if (error instanceof GraphifyError) res.status(error.status).json({ code: error.code, detail: error.message });
+      else next(error);
+    } finally { res.off('close', cancel); }
   });
   app.get('/api/v1/wiki-categories', (_req, res) => {
     const { scope, principal } = context(res);

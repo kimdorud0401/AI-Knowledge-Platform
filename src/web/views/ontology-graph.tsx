@@ -1,25 +1,15 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api } from '../api';
 import { useResource } from '../use-resource';
-import { definitionLabel, definitionName, listValue, type Definition, type Vocabulary } from '../ontology-editor-model';
+import { definitionLabel, definitionName, type Definition, type Vocabulary } from '../ontology-editor-model';
+import { definitionSources as sources, definitionTargets as targets, ontologyConnections } from '../../shared/ontology-graph';
+import { GraphifyPanel } from '../components/graphify-panel';
+export { ontologyConnections } from '../../shared/ontology-graph';
 import { Empty, ErrorNotice, Loading, PageHeading, RefreshButton } from '../components/ui';
 import './ontology-graph.css';
 
 type Pack = { id: string; name: string; version: string };
-const sources = (item: Definition) => typeof item === 'string' ? [] : listValue(item.domain ?? item.source_types ?? item.source_type ?? item.entity_types ?? item.entity_type ?? item.class ?? item.class_name);
-const targets = (item: Definition) => typeof item === 'string' ? [] : listValue(item.range ?? item.target_types ?? item.target_type);
 const description = (item: Definition) => typeof item === 'string' ? '' : String(item.description ?? item.comment ?? '');
-
-export function ontologyConnections(vocabulary: Vocabulary) {
-  const names = new Set((vocabulary.classes || []).map(definitionName));
-  const edges: Array<{ source: string; target: string; definition: Definition }> = [];
-  for (const definition of vocabulary.relation_types || []) {
-    for (const source of new Set(sources(definition))) for (const target of new Set(targets(definition))) {
-      if (names.has(source) && names.has(target)) edges.push({ source, target, definition });
-    }
-  }
-  return edges;
-}
 
 export function OntologyGraphView() {
   const [packId, setPackId] = useState('');
@@ -42,6 +32,7 @@ function OntologyMap({ pack }: { pack: Pack }) {
   const [query, setQuery] = useState('');
   const [selection, setSelection] = useState('');
   const [zoom, setZoom] = useState(1);
+  const [graphify, setGraphify] = useState(false);
   const classes = data?.classes || [];
   const connections = useMemo(() => ontologyConnections(data || {}), [data]);
   const degree = new Map<string, number>();
@@ -62,11 +53,14 @@ function OntologyMap({ pack }: { pack: Pack }) {
   if (loading || !data) return <Loading label="온톨로지 구조를 불러오고 있습니다" />;
   return <>
     <div className="ontology-map-toolbar">
-      <label>종류 검색 <input type="search" aria-label="온톨로지 종류 검색" placeholder="이름 또는 설명" value={query} onChange={event => setQuery(event.target.value)} /></label>
+      {!graphify && <label>종류 검색 <input type="search" aria-label="온톨로지 종류 검색" placeholder="이름 또는 설명" value={query} onChange={event => setQuery(event.target.value)} /></label>}
       <span>{classes.length}개 종류 · {data.relation_types?.length || 0}개 관계 정의 · {data.properties?.length || 0}개 속성</span>
+      <button type="button" className="outline-button" aria-pressed={graphify} disabled={!classes.length} onClick={() => setGraphify(value => !value)}>{graphify ? '기본 구조도로 돌아가기' : 'Graphify로 그래프 그리기'}</button>
       <RefreshButton onClick={reload} loading={loading} />
     </div>
     <p className="muted">{pack.name} · v{pack.version} · 공통 정의를 포함한 적용 구조입니다. 화살표는 관계의 출발 종류에서 대상 종류를 가리킵니다.</p>
+    {graphify && <GraphifyPanel key={JSON.stringify(data)} packId={pack.id} packName={pack.name} />}
+    {!graphify && <>
     {matches.length > 60 && <p role="status">검색 결과 {matches.length}개 중 60개를 표시합니다. 검색어를 좁혀 다른 종류를 확인하세요.</p>}
     {!shown.length ? <Empty title={classes.length ? '검색 결과가 없습니다' : '정의된 종류가 없습니다'} body={classes.length ? '다른 이름이나 설명으로 검색하세요.' : '온톨로지 관리에서 종류와 관계를 정의하세요.'} /> : <div className="ontology-map-workspace">
       <section className="ontology-map-panel" aria-label="온톨로지 구조도">
@@ -99,6 +93,7 @@ function OntologyMap({ pack }: { pack: Pack }) {
         {properties.length ? <ul>{properties.map((item, index) => <li key={index}><strong>{definitionLabel(item)}</strong><code>{definitionName(item)}</code><small>{typeof item === 'object' ? String(item.value_type || '형식 미지정') : '형식 미지정'}{!sources(item).length ? ' · 공통 속성' : ''}</small><p>{description(item)}</p></li>)}</ul> : <p>정의된 속성이 없습니다.</p>}
       </aside>
     </div>}
+    </>}
     <details className="ontology-map-definitions"><summary>모든 관계 정의 ({data.relation_types?.length || 0})</summary><p>출발·대상 종류가 지정되지 않은 관계는 연결선으로 표시하지 않습니다.</p><ul>{data.relation_types?.map((item, index) => <li key={index}><strong>{definitionLabel(item)}</strong> · {sources(item).join(', ') || '출발 종류 미지정'} → {targets(item).join(', ') || '대상 종류 미지정'}<p>{description(item)}</p></li>)}</ul></details>
   </>;
 }

@@ -44,6 +44,7 @@ export const config = {
     agentRuntime: process.env.PAIKP_AGENT_RUNTIME_ADAPTER || 'builtin',
   },
   port: Number(process.env.PAIKP_PORT || 4310),
+  graphifyPython: process.env.PAIKP_GRAPHIFY_PYTHON || path.join(rootDir, 'addons/graphify/.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'),
   mcpAllowedOrigins: (process.env.PAIKP_MCP_ALLOWED_ORIGINS
     || `http://localhost:${process.env.PAIKP_PORT || 4310},http://127.0.0.1:${process.env.PAIKP_PORT || 4310},http://[::1]:${process.env.PAIKP_PORT || 4310},http://localhost:4311`)
     .split(',').map((origin) => origin.trim()).filter(Boolean),

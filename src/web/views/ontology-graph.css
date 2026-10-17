@@ -32,5 +32,15 @@
 .ontology-map-definitions { margin-top:20px; padding:16px; border:1px solid var(--line); border-radius:10px; overflow-wrap:anywhere; }
 .ontology-map-definitions summary { cursor:pointer; font-weight:650; }
 .ontology-map-definitions p { color:var(--ink-soft); margin:8px 0; }
+.graphify-panel { border:1px solid var(--line); border-radius:14px; overflow:hidden; background:var(--surface); }
+.graphify-heading { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:16px; padding:20px 24px 12px; }
+.graphify-heading h2 { margin:5px 0; font:700 24px var(--display); }
+.graphify-heading p { margin:0; color:var(--ink-soft); }
+.graphify-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.graphify-guide,.graphify-warning,.graphify-notice { margin:0; padding:12px 24px; color:var(--ink-soft); }
+.graphify-warning { border-top:1px solid var(--line); background:var(--surface-blue); }
+.graphify-panel iframe { display:block; width:100%; height:700px; border:0; border-block:1px solid var(--line); background:var(--paper); }
+.graphify-foot { margin:0; padding:12px 24px; color:var(--ink-faint); font:11px var(--mono); }
+@media(max-width:600px) { .graphify-heading { padding:16px; }.graphify-guide,.graphify-warning,.graphify-notice,.graphify-foot { padding:12px 16px; }.graphify-panel iframe { height:620px; } }
 @media(max-width:1000px) { .ontology-map-workspace { grid-template-columns:minmax(0,1fr); } .ontology-map-detail { max-height:none; } }
 @media(max-width:600px) { .ontology-map-toolbar label { width:100%; } .ontology-map-toolbar select,.ontology-map-toolbar input { flex:1; width:0; } .ontology-map-controls { align-items:start; flex-direction:column; } }

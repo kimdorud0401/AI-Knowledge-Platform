@@ -13,8 +13,11 @@ RUN npm run build && npm prune --omit=dev
 
 FROM node:24.21.0-bookworm-slim AS runtime
 ENV NODE_ENV=production PAIKP_PORT=4310 PAIKP_DATA_DIR=/var/lib/paikp PAIKP_OFFLINE=true PAIKP_AUTH_MODE=oidc PAIKP_OCR_ADAPTER=tesseract
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates poppler-utils && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates poppler-utils python3-venv && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
+COPY addons/graphify ./addons/graphify
+RUN python3 -m venv /opt/graphify && /opt/graphify/bin/pip install --no-cache-dir -r addons/graphify/requirements.txt
+ENV PAIKP_GRAPHIFY_PYTHON=/opt/graphify/bin/python
 COPY --from=build /app/package.json /app/package-lock.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist

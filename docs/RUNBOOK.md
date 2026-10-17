@@ -255,6 +255,18 @@ curl.exe -fsS "$base/api/v1/tenants/$tenantId" -H $json[0]
 curl.exe -fsS "$base/api/v1/audit?limit=100" -H $json[0]
 ```
 
+### Graphify 온톨로지 그래프
+
+**온톨로지 그래프 → 자료팩 선택 → Graphify로 그래프 그리기**에서 등록된 종류와 관계를 자동 배치한다. 노드 이동, 확대·축소, 검색, 연결 확인과 HTML/JSON 저장을 지원한다. 기본 구조도로 돌아가면 키보드로 종류·속성·관계를 탐색할 수 있다. 배치 변경은 온톨로지 정의를 수정하지 않는다. 출발·대상 종류를 지정하지 않은 관계는 연결선에서 제외하고 개수를 표시한다.
+
+개발 환경은 Python 3.11 이상에서 `npm run graphify:install`을 실행한다. Docker 이미지에는 렌더러가 포함된다. 별도 Python 환경을 사용하면 `PAIKP_GRAPHIFY_PYTHON`에 실행 파일의 절대 경로를 지정한다. Codex 스킬은 별도로 `graphify install --platform codex`로 설치하며 다음 대화부터 적용된다.
+
+공식 [Graphify](https://github.com/Graphify-Labs/graphify)의 PyPI 패키지 `graphifyy==0.9.92`를 사용한다. `addons/graphify/render.py`는 등록된 온톨로지만 전달받아 Graphify의 HTML/JSON 내보내기를 호출한다. 추출 모델이나 외부 API는 호출하지 않는다. HTML의 vis-network 9.1.6은 로컬 번들과 SHA-384 검증을 사용하며 라이선스는 같은 디렉터리에 포함한다. iframe은 스크립트만 허용하고 동일 출처 접근을 금지하며, HTML 자체의 CSP도 외부 요청을 차단한다.
+
+`GET /api/v1/ontology/graphify?package_id=...`는 기존 자료팩 읽기 권한을 적용하고 렌더링 후 권한·온톨로지 변경을 다시 확인한다. 응답은 캐시하지 않는다. 요청당 최대 500종류·5,000연결·2MiB 입력, 서버 프로세스당 동시 생성 2개, 실행 제한 20초이다. 초과하면 422/429, 생성 중 정의 변경은 409, 실행 환경 오류는 503으로 응답한다. 503 발생 시 해당 Python 환경의 `graphifyy` 버전과 실행 권한을 확인한다. 내려받은 파일에는 온톨로지가 포함되므로 원본 자료와 같은 보관·공유 기준을 적용한다.
+
+이번 기능은 등록된 정의의 시각화이다. 문서에서 새 온톨로지를 추출하거나 캔버스에서 정의를 직접 편집하는 기능은 포함하지 않는다.
+
 ### Knowledge Package Export/Import
 
 온톨로지 속성에 선언한 `string`, `number`, `integer`, `boolean`, `string[]` 형식은 개체 검증과 패키지 가져오기에 적용된다. `required`는 입력 존재 여부, `nullable`은 명시적인 `null` 허용 여부를 각각 결정한다. 형식과 속성의 `schema`·`json_schema`를 모두 만족해야 하며 문자열 숫자를 자동 변환하지 않는다. 기존 클래스의 형식 제한을 추가하거나 변경하면 독립 승인 검토가 필요하다.

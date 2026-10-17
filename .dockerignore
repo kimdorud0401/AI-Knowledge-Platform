@@ -1,4 +1,6 @@
 node_modules
+addons/graphify/.venv
+addons/graphify/__pycache__
 .data
 dist
 dist-server

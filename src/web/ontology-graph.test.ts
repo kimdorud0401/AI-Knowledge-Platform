@@ -5,6 +5,8 @@ import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { api } from './api';
 import { OntologyGraphView, ontologyConnections } from './views/ontology-graph';
 import type { Vocabulary } from './ontology-editor-model';
+import { downloadGraphify } from './components/graphify-panel';
+import type { GraphifyVisualization } from '../shared/ontology-graph';
 
 vi.mock('./api', () => ({ api: vi.fn() }));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -54,4 +56,53 @@ it('discards late responses after switching packs and hides previous data on acc
 it('shows an empty catalog without requesting a vocabulary', async () => {
   vi.mocked(api).mockResolvedValue({ packs: [] }); await render();
   expect(host.textContent).toContain('표시할 온톨로지가 없습니다'); expect(api).toHaveBeenCalledTimes(1);
+});
+
+it('draws Graphify on demand in an isolated iframe and retains a basic accessible view', async () => {
+  vi.mocked(api).mockImplementation(async path => path.includes('/packs') ? { packs: [{ id: 'A', name: '자료 A', version: '1' }] }
+    : path.includes('/graphify?') ? { html: '<!DOCTYPE html><p>Graphify test</p>', version: '0.9.92', unlinked_relations: 2, graph: { nodes: [{ id: 'Topic' }], links: [] } } : vocabulary);
+  await render();
+  expect(host.querySelector('iframe')).toBeNull();
+  const toggle = () => [...host.querySelectorAll('button')].find(button => button.textContent === 'Graphify로 그래프 그리기' || button.textContent === '기본 구조도로 돌아가기')!;
+  await act(async () => toggle().click());
+  const frame = host.querySelector('iframe')!;
+  expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
+  expect(frame.getAttribute('referrerpolicy')).toBe('no-referrer');
+  expect(frame.getAttribute('title')).toContain('자료 A');
+  expect(host.textContent).toContain('관계 정의 2개는 연결선에서 제외');
+  expect(host.textContent).toContain('Graphify JSON 저장');
+  expect(host.querySelector('[aria-label="선택한 종류 상세"]')).toBeNull();
+  await act(async () => toggle().click());
+  expect(host.querySelector('iframe')).toBeNull();
+  expect(detail()).not.toBeNull();
+});
+it('discards a pending Graphify render after switching to an inaccessible pack', async () => {
+  let finish!: (value: unknown) => void;
+  vi.mocked(api).mockImplementation(path => path.includes('/packs') ? Promise.resolve({ packs: [{ id: 'A', name: 'A', version: '1' }, { id: 'B', name: 'B', version: '1' }] })
+    : path.includes('/graphify?') ? new Promise(resolve => { finish = resolve; })
+      : path.endsWith('=B') ? Promise.reject(new Error('접근 권한 없음')) : Promise.resolve(vocabulary));
+  await render();
+  await act(async () => [...host.querySelectorAll('button')].find(button => button.textContent === 'Graphify로 그래프 그리기')!.click());
+  const select = host.querySelector('select')!;
+  await act(async () => { select.value = 'B'; select.dispatchEvent(new Event('change', { bubbles: true })); });
+  await act(async () => finish({ html: '<!DOCTYPE html><p>hidden pack</p>', graph: { nodes: [], links: [] } }));
+  expect(host.querySelector('iframe')).toBeNull();
+  expect(host.textContent).toContain('접근 권한 없음');
+});
+
+it('downloads the rendered HTML or graph JSON and releases the object URL', () => {
+  vi.useFakeTimers();
+  const create = vi.fn(() => 'blob:graphify-test'), revoke = vi.fn();
+  vi.stubGlobal('URL', { createObjectURL: create, revokeObjectURL: revoke });
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    expect(this.download).toMatch(/^ontology-graph\.(html|json)$/);
+    expect(this.href).toBe('blob:graphify-test');
+  });
+  try {
+    const value = { html: '<!DOCTYPE html><p>safe export</p>', graph: { nodes: [], links: [] } } as unknown as GraphifyVisualization;
+    downloadGraphify(value, 'html'); downloadGraphify(value, 'json');
+    expect(create.mock.calls.map(call => (call as unknown as [Blob])[0].type)).toEqual(['text/html;charset=utf-8', 'application/json;charset=utf-8']);
+    expect(click).toHaveBeenCalledTimes(2);
+    vi.runAllTimers(); expect(revoke).toHaveBeenCalledTimes(2);
+  } finally { click.mockRestore(); vi.unstubAllGlobals(); vi.useRealTimers(); }
 });

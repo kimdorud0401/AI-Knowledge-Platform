@@ -24,6 +24,7 @@
     "eval:facts:independent": "tsx eval/independent-fact-smoke.ts",
     "ocr:install": "npm ci --prefix addons/ocr --ignore-scripts && node scripts/setup-ocr.mjs",
     "verify:ocr": "node scripts/verify-ocr.mjs",
+    "graphify:install": "node scripts/setup-graphify.mjs",
     "benchmark": "node --no-maglev scripts/performance-spike.mjs --rows=100000 --concurrency=25",
     "benchmark:full": "node --no-maglev scripts/performance-spike.mjs --rows=1000000 --concurrency=50",
     "benchmark:ingest": "tsx scripts/ingest-spike.ts",

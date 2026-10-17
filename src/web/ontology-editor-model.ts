@@ -1,14 +1,11 @@
 import { typeLabels } from './labels';
 import {ontologyPropertyTypes} from '../shared/ontology-property-types';
+import { definitionName, listValue, type Definition, type DefinitionKind, type Vocabulary } from '../shared/ontology-graph';
+export { definitionName, listValue, type Definition, type DefinitionKind, type Vocabulary } from '../shared/ontology-graph';
 
-export type Definition = string | Record<string, unknown>;
-export type DefinitionKind = 'classes' | 'properties' | 'relation_types' | 'constraints';
-export type Vocabulary = Partial<Record<DefinitionKind, Definition[]>>;
 export const kindLabels: Record<DefinitionKind, string> = { classes: '지식 종류', properties: '설명 항목', relation_types: '관계', constraints: '입력 규칙' };
-export const definitionName = (item: Definition): string => typeof item === 'string' ? item : String(item.name ?? item.id ?? item.relation_type ?? item.property ?? item.class ?? item.type ?? '');
 const labels = { ...typeLabels, Organization: '조직', Product: '제품', Task: '작업', Event: '사건', Workflow: '업무 흐름' };
 export const definitionLabel = (item: Definition): string => typeof item === 'string' ? labels[item as keyof typeof labels] || item : String(item.label ?? item.title ?? labels[definitionName(item) as keyof typeof labels] ?? definitionName(item));
-export const listValue = (value: unknown): string[] => Array.isArray(value) ? value.map(String) : typeof value === 'string' && value ? [value] : [];
 export function supportsRequiredFields(original?: Definition): boolean {
   if (!original) return true;
   return typeof original === 'object' && !original.schema && !original.json_schema && !original.relation_type && !original.relationType

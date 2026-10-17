@@ -19255,6 +19255,133 @@
           }
         ]
       }
+    },
+    "/ontology/graphify": {
+      "get": {
+        "operationId": "get__api_v1_ontology_graphify",
+        "summary": "Render an authorized ontology pack with Graphify",
+        "x-contract-detail": "Route and input names checked against source. Dynamic response payloads remain extensible.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "html",
+                    "graph",
+                    "version",
+                    "unlinked_relations"
+                  ],
+                  "properties": {
+                    "html": {
+                      "type": "string",
+                      "description": "Standalone HTML with inline library and restrictive CSP; embed in an iframe sandbox allowing only scripts."
+                    },
+                    "graph": {
+                      "type": "object",
+                      "required": [
+                        "nodes",
+                        "links"
+                      ],
+                      "properties": {
+                        "nodes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "links": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        }
+                      },
+                      "additionalProperties": true
+                    },
+                    "version": {
+                      "type": "string",
+                      "const": "0.9.92"
+                    },
+                    "unlinked_relations": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "422": {
+            "description": "Ontology size limit exceeded"
+          },
+          "429": {
+            "description": "Renderer concurrency limit reached"
+          },
+          "502": {
+            "description": "Renderer output invalid"
+          },
+          "503": {
+            "description": "Graphify renderer unavailable or timed out"
+          },
+          "default": {
+            "description": "Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "correlation_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-source-route": "src/server/routes/knowledge-management.ts",
+        "parameters": [
+          {
+            "name": "package_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "description": "Locally renders registered definitions without model or external network calls. Maximum 500 nodes, 5000 edges and 2 MiB input; 20 second timeout and 2 simultaneous renders per server process. Returns no-store; permissions and ontology are rechecked after rendering."
+      }
     }
   },
   "components": {

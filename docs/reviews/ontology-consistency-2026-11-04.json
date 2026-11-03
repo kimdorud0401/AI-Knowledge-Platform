@@ -1,0 +1,535 @@
+{
+  "evaluated_at": "2026-11-03T16:51:46.313Z",
+  "code_commit": "039744be3b83e2231faab612bf82234d08b4e9fa",
+  "code_unchanged": true,
+  "dataset": "ontology@1.0.0",
+  "dataset_sha256": "e9b474bb8574672cb4c7ae4e6d07df8f51fdc81300097fdc5a578cc25c1a298c",
+  "split": "all",
+  "phase": "all",
+  "release_ready": true,
+  "relations": {
+    "approved": 25,
+    "correct": 25,
+    "precision": 1,
+    "supportedCovered": 23,
+    "supportedTotal": 23,
+    "supportedCoverage": 1,
+    "mandatoryFalseApprovals": 0,
+    "caseCount": 80,
+    "held": 43,
+    "heldRate": 0.5375,
+    "unextracted": 12,
+    "unextractedRate": 0.15,
+    "unsupported": 3,
+    "unsupportedRate": 0.0375,
+    "gates": {
+      "precision": true,
+      "coverage": true,
+      "mandatoryFalseApprovals": true,
+      "allCases": true
+    }
+  },
+  "search": {
+    "summary": {
+      "A": {
+        "relation": {
+          "found": 32,
+          "total": 40,
+          "recall": 0.8
+        },
+        "general": {
+          "found": 16,
+          "total": 18,
+          "recall": 0.8888888888888888
+        },
+        "sourceChecked": {
+          "found": 6,
+          "total": 6,
+          "recall": 1
+        },
+        "synthetic": {
+          "found": 42,
+          "total": 52,
+          "recall": 0.8076923076923077
+        },
+        "development": {
+          "found": 33,
+          "total": 39,
+          "recall": 0.8461538461538461
+        },
+        "holdout": {
+          "found": 15,
+          "total": 19,
+          "recall": 0.7894736842105263
+        }
+      },
+      "B": {
+        "relation": {
+          "found": 34,
+          "total": 40,
+          "recall": 0.85
+        },
+        "general": {
+          "found": 18,
+          "total": 18,
+          "recall": 1
+        },
+        "sourceChecked": {
+          "found": 6,
+          "total": 6,
+          "recall": 1
+        },
+        "synthetic": {
+          "found": 46,
+          "total": 52,
+          "recall": 0.8846153846153846
+        },
+        "development": {
+          "found": 36,
+          "total": 39,
+          "recall": 0.9230769230769231
+        },
+        "holdout": {
+          "found": 16,
+          "total": 19,
+          "recall": 0.8421052631578947
+        }
+      },
+      "C": {
+        "relation": {
+          "found": 40,
+          "total": 40,
+          "recall": 1
+        },
+        "general": {
+          "found": 18,
+          "total": 18,
+          "recall": 1
+        },
+        "sourceChecked": {
+          "found": 6,
+          "total": 6,
+          "recall": 1
+        },
+        "synthetic": {
+          "found": 52,
+          "total": 52,
+          "recall": 1
+        },
+        "development": {
+          "found": 39,
+          "total": 39,
+          "recall": 1
+        },
+        "holdout": {
+          "found": 19,
+          "total": 19,
+          "recall": 1
+        }
+      }
+    },
+    "gates": {
+      "sameSnapshot": true,
+      "relationRecall": true,
+      "relationImprovement": true,
+      "generalRegression": true,
+      "aclLeaks": true,
+      "invalidConfirmed": true
+    },
+    "sameSnapshot": true
+  },
+  "impact": {
+    "checks": [
+      {
+        "name": "cycle reverse direction",
+        "passed": true,
+        "actual": {
+          "root": {
+            "id": "ent_43069aa5a44c0f067743",
+            "type": "Machine",
+            "label": "Server C",
+            "identityKind": "instance",
+            "summary": "Registered source identity",
+            "securityLabel": "public"
+          },
+          "mode": "dependency",
+          "direction": "in",
+          "relationTypes": [
+            "DEPENDS_ON"
+          ],
+          "asOf": "2026-11-03T16:51:21.965Z",
+          "impacted": [
+            {
+              "id": "ent_32c0a8eafbe99b911976",
+              "type": "Machine",
+              "label": "Server B",
+              "identityKind": "instance",
+              "summary": "Registered source identity",
+              "securityLabel": "public",
+              "depth": 1,
+              "path": [
+                "ent_43069aa5a44c0f067743",
+                "ent_32c0a8eafbe99b911976"
+              ],
+              "steps": [
+                {
+                  "relationId": "rel_30433ed487f36d1ecdc8",
+                  "source": "ent_32c0a8eafbe99b911976",
+                  "target": "ent_43069aa5a44c0f067743",
+                  "type": "DEPENDS_ON",
+                  "from": "ent_43069aa5a44c0f067743",
+                  "to": "ent_32c0a8eafbe99b911976",
+                  "direction": "in",
+                  "validFrom": null,
+                  "validTo": null,
+                  "observedAt": "2026-11-03T16:51:21.823Z",
+                  "evidence": [
+                    {
+                      "evidenceId": "evd_61c487def840a8152525",
+                      "documentId": "doc_4acc2a2938694cbcbe50",
+                      "documentVersion": 1,
+                      "contentHash": "29ac652f46f51cfaef0524c3b06ecf2a4a59c4137c2aae5a939a982b49f76291"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "ent_882ba17b9bcdb9b5ab2b",
+              "type": "Machine",
+              "label": "Server A",
+              "identityKind": "instance",
+              "summary": "Registered source identity",
+              "securityLabel": "public",
+              "depth": 2,
+              "path": [
+                "ent_43069aa5a44c0f067743",
+                "ent_32c0a8eafbe99b911976",
+                "ent_882ba17b9bcdb9b5ab2b"
+              ],
+              "steps": [
+                {
+                  "relationId": "rel_30433ed487f36d1ecdc8",
+                  "source": "ent_32c0a8eafbe99b911976",
+                  "target": "ent_43069aa5a44c0f067743",
+                  "type": "DEPENDS_ON",
+                  "from": "ent_43069aa5a44c0f067743",
+                  "to": "ent_32c0a8eafbe99b911976",
+                  "direction": "in",
+                  "validFrom": null,
+                  "validTo": null,
+                  "observedAt": "2026-11-03T16:51:21.823Z",
+                  "evidence": [
+                    {
+                      "evidenceId": "evd_61c487def840a8152525",
+                      "documentId": "doc_4acc2a2938694cbcbe50",
+                      "documentVersion": 1,
+                      "contentHash": "29ac652f46f51cfaef0524c3b06ecf2a4a59c4137c2aae5a939a982b49f76291"
+                    }
+                  ]
+                },
+                {
+                  "relationId": "rel_4fa2a06eadb060d9255d",
+                  "source": "ent_882ba17b9bcdb9b5ab2b",
+                  "target": "ent_32c0a8eafbe99b911976",
+                  "type": "DEPENDS_ON",
+                  "from": "ent_32c0a8eafbe99b911976",
+                  "to": "ent_882ba17b9bcdb9b5ab2b",
+                  "direction": "in",
+                  "validFrom": null,
+                  "validTo": null,
+                  "observedAt": "2026-11-03T16:51:21.833Z",
+                  "evidence": [
+                    {
+                      "evidenceId": "evd_f58c6c830d7609423412",
+                      "documentId": "doc_10c1d93ed177435fb7ce",
+                      "documentVersion": 1,
+                      "contentHash": "af924cb81ec29506edff3b7ace45b450380dafa3be214df7fa82cc7a830b0c19"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "edges": [
+            {
+              "id": "rel_30433ed487f36d1ecdc8",
+              "source": "ent_32c0a8eafbe99b911976",
+              "target": "ent_43069aa5a44c0f067743",
+              "type": "DEPENDS_ON",
+              "label": "Server B depends on Server C.",
+              "confidence": 1,
+              "status": "published",
+              "evidenceId": "evd_61c487def840a8152525"
+            },
+            {
+              "id": "rel_4fa2a06eadb060d9255d",
+              "source": "ent_882ba17b9bcdb9b5ab2b",
+              "target": "ent_32c0a8eafbe99b911976",
+              "type": "DEPENDS_ON",
+              "label": "Server A depends on Server B.",
+              "confidence": 1,
+              "status": "published",
+              "evidenceId": "evd_f58c6c830d7609423412"
+            },
+            {
+              "id": "rel_c1a1152068bf5a9c00ce",
+              "source": "ent_43069aa5a44c0f067743",
+              "target": "ent_882ba17b9bcdb9b5ab2b",
+              "type": "DEPENDS_ON",
+              "label": "Server C depends on Server A.",
+              "confidence": 1,
+              "status": "published",
+              "evidenceId": "evd_227ce70259bda3a485ec"
+            }
+          ],
+          "truncated": false,
+          "truncationReasons": []
+        }
+      },
+      {
+        "name": "depth limit",
+        "passed": true,
+        "actual": {
+          "root": {
+            "id": "ent_43069aa5a44c0f067743",
+            "type": "Machine",
+            "label": "Server C",
+            "identityKind": "instance",
+            "summary": "Registered source identity",
+            "securityLabel": "public"
+          },
+          "mode": "dependency",
+          "direction": "in",
+          "relationTypes": [
+            "DEPENDS_ON"
+          ],
+          "asOf": "2026-11-03T16:51:21.970Z",
+          "impacted": [
+            {
+              "id": "ent_32c0a8eafbe99b911976",
+              "type": "Machine",
+              "label": "Server B",
+              "identityKind": "instance",
+              "summary": "Registered source identity",
+              "securityLabel": "public",
+              "depth": 1,
+              "path": [
+                "ent_43069aa5a44c0f067743",
+                "ent_32c0a8eafbe99b911976"
+              ],
+              "steps": [
+                {
+                  "relationId": "rel_30433ed487f36d1ecdc8",
+                  "source": "ent_32c0a8eafbe99b911976",
+                  "target": "ent_43069aa5a44c0f067743",
+                  "type": "DEPENDS_ON",
+                  "from": "ent_43069aa5a44c0f067743",
+                  "to": "ent_32c0a8eafbe99b911976",
+                  "direction": "in",
+                  "validFrom": null,
+                  "validTo": null,
+                  "observedAt": "2026-11-03T16:51:21.823Z",
+                  "evidence": [
+                    {
+                      "evidenceId": "evd_61c487def840a8152525",
+                      "documentId": "doc_4acc2a2938694cbcbe50",
+                      "documentVersion": 1,
+                      "contentHash": "29ac652f46f51cfaef0524c3b06ecf2a4a59c4137c2aae5a939a982b49f76291"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "edges": [
+            {
+              "id": "rel_30433ed487f36d1ecdc8",
+              "source": "ent_32c0a8eafbe99b911976",
+              "target": "ent_43069aa5a44c0f067743",
+              "type": "DEPENDS_ON",
+              "label": "Server B depends on Server C.",
+              "confidence": 1,
+              "status": "published",
+              "evidenceId": "evd_61c487def840a8152525"
+            }
+          ],
+          "truncated": true,
+          "truncationReasons": [
+            "depth_limit"
+          ]
+        }
+      },
+      {
+        "name": "node limit",
+        "passed": true,
+        "actual": {
+          "root": {
+            "id": "ent_43069aa5a44c0f067743",
+            "type": "Machine",
+            "label": "Server C",
+            "identityKind": "instance",
+            "summary": "Registered source identity",
+            "securityLabel": "public"
+          },
+          "mode": "dependency",
+          "direction": "in",
+          "relationTypes": [
+            "DEPENDS_ON"
+          ],
+          "asOf": "2026-11-03T16:51:21.974Z",
+          "impacted": [
+            {
+              "id": "ent_32c0a8eafbe99b911976",
+              "type": "Machine",
+              "label": "Server B",
+              "identityKind": "instance",
+              "summary": "Registered source identity",
+              "securityLabel": "public",
+              "depth": 1,
+              "path": [
+                "ent_43069aa5a44c0f067743",
+                "ent_32c0a8eafbe99b911976"
+              ],
+              "steps": [
+                {
+                  "relationId": "rel_30433ed487f36d1ecdc8",
+                  "source": "ent_32c0a8eafbe99b911976",
+                  "target": "ent_43069aa5a44c0f067743",
+                  "type": "DEPENDS_ON",
+                  "from": "ent_43069aa5a44c0f067743",
+                  "to": "ent_32c0a8eafbe99b911976",
+                  "direction": "in",
+                  "validFrom": null,
+                  "validTo": null,
+                  "observedAt": "2026-11-03T16:51:21.823Z",
+                  "evidence": [
+                    {
+                      "evidenceId": "evd_61c487def840a8152525",
+                      "documentId": "doc_4acc2a2938694cbcbe50",
+                      "documentVersion": 1,
+                      "contentHash": "29ac652f46f51cfaef0524c3b06ecf2a4a59c4137c2aae5a939a982b49f76291"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "edges": [
+            {
+              "id": "rel_30433ed487f36d1ecdc8",
+              "source": "ent_32c0a8eafbe99b911976",
+              "target": "ent_43069aa5a44c0f067743",
+              "type": "DEPENDS_ON",
+              "label": "Server B depends on Server C.",
+              "confidence": 1,
+              "status": "published",
+              "evidenceId": "evd_61c487def840a8152525"
+            }
+          ],
+          "truncated": true,
+          "truncationReasons": [
+            "node_limit"
+          ]
+        }
+      },
+      {
+        "name": "downstream does not reverse into upstream",
+        "passed": true,
+        "actual": {
+          "root": {
+            "id": "ent_882ba17b9bcdb9b5ab2b",
+            "type": "Machine",
+            "label": "Server A",
+            "identityKind": "instance",
+            "summary": "Registered source identity",
+            "securityLabel": "public"
+          },
+          "mode": "dependency",
+          "direction": "in",
+          "relationTypes": [
+            "DEPENDS_ON"
+          ],
+          "asOf": "2026-11-03T16:51:21.978Z",
+          "impacted": [],
+          "edges": [],
+          "truncated": false,
+          "truncationReasons": []
+        }
+      },
+      {
+        "name": "hidden middle cannot be bypassed",
+        "passed": true,
+        "actual": {
+          "root": {
+            "id": "ent_43069aa5a44c0f067743",
+            "type": "Machine",
+            "label": "Server C",
+            "identityKind": "instance",
+            "summary": "Registered source identity",
+            "securityLabel": "public"
+          },
+          "mode": "dependency",
+          "direction": "in",
+          "relationTypes": [
+            "DEPENDS_ON"
+          ],
+          "asOf": "2026-11-03T16:51:21.979Z",
+          "impacted": [],
+          "edges": [],
+          "truncated": false,
+          "truncationReasons": []
+        }
+      }
+    ],
+    "passed": true
+  },
+  "performance": [
+    {
+      "fragments": 1000,
+      "degree": 2,
+      "p95Ratio": 1.0947827148810831,
+      "passed": true
+    },
+    {
+      "fragments": 10000,
+      "degree": 2,
+      "p95Ratio": 1.01457956075598,
+      "passed": true
+    },
+    {
+      "fragments": 1000,
+      "degree": 64,
+      "p95Ratio": 1.1954381512371748,
+      "passed": true
+    },
+    {
+      "fragments": 10000,
+      "degree": 64,
+      "p95Ratio": 1.1267673783592767,
+      "passed": true
+    }
+  ],
+  "pending": [],
+  "limitation": "Finite deterministic retrieval and synthetic relation checks; not universal factual accuracy or external model qualification.",
+  "verification": {
+    "fullSuite": {
+      "files": 135,
+      "passed": 1001,
+      "skipped": 2
+    },
+    "additionalRoundtrip": {
+      "files": 1,
+      "passed": 1
+    },
+    "productTypes": true,
+    "evaluationTypes": true,
+    "productionBuild": true,
+    "claude": {
+      "model": "claude-opus-5-5",
+      "effort": "medium",
+      "pane": "w5:p4",
+      "codeBlockers": 0
+    }
+  }
+}

@@ -1526,7 +1526,7 @@ export interface OntologySearchExpansion {
 function ontologyItemTerms(item: OntologyItem): string[] {
   const name = namedItem(item);
   if (typeof item === 'string') return [...new Set([item, ...(CORE_SEARCH_ALIASES[item] || [])])];
-  const direct = [name, item.label, item.title, item.description, item.comment]
+  const direct = [name, item.label, item.title]
     .filter((value): value is string => typeof value === 'string' && value.trim().length > 0);
   const lists = [item.aliases, item.synonyms, item.search_terms, item.searchTerms]
     .flatMap((value) => Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : []);

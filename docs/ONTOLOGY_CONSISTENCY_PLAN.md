@@ -15,3 +15,5 @@ Compatibility: stricter validation may expose invalid historical entities. Diagn
 Status: plan established; implementation pending. Each subsequent commit records its checks here.
 
 Step 2 complete: shared Entity applicability covers relation validation/extraction, properties/storage and Entity-targeted class constraints. Concrete endpoint predicates suppress universal fallbacks only at identical spans (Claude discussion). Explicit extraction domain/range and verification gates remain required. Targeted 46 tests passed, then expanded extraction suite 5 passed; TypeScript build passed.
+
+Step 3 complete: descriptions/comments no longer act as search vocabulary. Positive aliases and the reference-versus-dependency negative case pass; 24 search/evaluation regression tests passed.

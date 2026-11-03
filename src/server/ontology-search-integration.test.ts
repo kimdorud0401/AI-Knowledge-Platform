@@ -31,6 +31,13 @@ beforeAll(() => {
 });
 
 describe('ontology-driven retrieval and write enforcement', () => {
+  it('does not interpret explanatory negations as relation aliases', () => {
+    const expansion = expandQueryWithOntology(tenantId, '참조');
+    expect(expansion.relationTypes).toContain('REFERENCES');
+    expect(expansion.relationTypes).not.toContain('DEPENDS_ON');
+    expect(expansion.terms.some(term => term.includes('만으로'))).toBe(false);
+    expect(expandQueryWithOntology(tenantId, 'depends on').relationTypes).toContain('DEPENDS_ON');
+  });
   it('uses approved class and relation vocabulary to build the query plan', () => {
     const className = `ServiceCapability${token}`;
     const relationName = `SUPPORTED_BY_${token.toLocaleUpperCase()}`;

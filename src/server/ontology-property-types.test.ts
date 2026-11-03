@@ -27,6 +27,19 @@ function fixture() {
  return {tenant,pack,validate};
 }
 
+it('applies universal properties and constraints to concrete types and preserves their values',()=>{
+ const tenant=id('universal'),pack=id('universal_pack');
+ applyOntologyPackImport(tenant,'tester',pack,'col_universal',{properties:[{name:'origin',domain:'Entity',required:true,value_type:'string'}],
+  constraints:[{class:'Entity',required_properties:['owner']}],classes:[{name:'Entity',required_properties:['reference']}]},true);
+ const validate=(entity:Record<string,unknown>)=>validateOntologyPayload(tenant,{entity:{type:'Document',name:'D',...entity}},pack);
+ expect(validate({}).errors.join(' ')).toMatch(/origin/u);
+ expect(validate({origin:'source'}).errors.join(' ')).toMatch(/owner/u);
+ expect(validate({origin:'source',owner:'team'}).errors.join(' ')).toMatch(/reference/u);
+ expect(validate({origin:7,owner:'team',reference:'r'}).valid).toBe(false);
+ const stored=ontologyEntityForStorage(tenant,{type:'Document',name:'D',origin:'source',owner:'team',reference:'r'},pack);
+ expect(JSON.parse(String(stored.properties_json)).origin).toBe('source');
+});
+
 it('requires independent review before adding new typed constraints to an existing class',async()=>{
  const tenant=id('type_review'),app=createApp(),headers={'x-tenant-id':tenant,'x-principal-id':'requester','x-roles':'knowledge-curator','idempotency-key':id('req')};
  const pending=(await request(app).post('/api/v1/ontology/extensions').set(headers).send({scope_type:'tenant',description:'Add typed property',

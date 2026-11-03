@@ -1511,6 +1511,10 @@ function getEffectiveOntologyUncached(tenantId: string, packageId?: string): Jso
   };
 }
 
+export function ontologyTypeApplies(types: string[], entityType: string): boolean {
+  return !types.length || types.includes('Entity') || types.includes(entityType);
+}
+
 export interface OntologySearchExpansion {
   version: string;
   terms: string[];
@@ -1628,9 +1632,9 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord, p
         errors.push(`${entityType}.${name} has conflicting top-level and properties values.`);
     }
     if (!entityTypes.has(entityType)) errors.push('Entity.type is not declared in the ontology.');
-    const classDefinition = (ontology.classes as OntologyItem[])
-      .find((item) => namedItem(item) === entityType && typeof item === 'object');
-    if (classDefinition && typeof classDefinition === 'object') {
+    const classDefinitions = (ontology.classes as OntologyItem[])
+      .filter((item) => typeof item === 'object' && ontologyTypeApplies([namedItem(item)], entityType));
+    for (const classDefinition of classDefinitions as JsonRecord[]) {
       for (const property of stringList(classDefinition.required_properties ?? classDefinition.required)) {
         if (!hasSubjectProperty(subject, property)) errors.push(`${entityType} requires property ${property}.`);
       }
@@ -1639,7 +1643,7 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord, p
     for (const propertyDefinition of ontology.properties as OntologyItem[]) {
       if (typeof propertyDefinition === 'string') continue;
       const domains = stringList(propertyDefinition.domain ?? propertyDefinition.entity_types ?? propertyDefinition.entity_type);
-      if (domains.length && !domains.includes(entityType)) continue;
+      if (!ontologyTypeApplies(domains, entityType)) continue;
       const propertyName = namedItem(propertyDefinition);
       if (propertyDefinition.required === true && !hasSubjectProperty(subject, propertyName)) {
         errors.push(`${entityType} requires property ${propertyName}.`);
@@ -1659,8 +1663,8 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord, p
       if (typeof constraint === 'string' || constraint.relation_type || constraint.relationType) continue;
       const targetKind = String(constraint.target ?? constraint.subject ?? '').toLocaleLowerCase();
       const constrainedClass = String(constraint.entity_type ?? constraint.class ?? constraint.class_name ?? '');
-      if (!(targetKind === 'entity' || constrainedClass === entityType)) continue;
-      if (constrainedClass && constrainedClass !== entityType) continue;
+      if (!(targetKind === 'entity' || (constrainedClass && ontologyTypeApplies([constrainedClass], entityType)))) continue;
+      if (constrainedClass && !ontologyTypeApplies([constrainedClass], entityType)) continue;
       for (const property of stringList(constraint.required_properties ?? constraint.required)) {
         if (!hasSubjectProperty(subject, property)) errors.push(`${entityType} requires property ${property}.`);
       }
@@ -1700,8 +1704,8 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord, p
     for (const rule of rules) {
       const { sources, targets } = constraintLists(rule);
       // Entity is the universal base type, including declared extension classes.
-      if (sourceType && sources.length && !sources.includes('Entity') && !sources.includes(sourceType)) errors.push(`${type} source domain must be one of ${sources.join(', ')}.`);
-      if (targetType && targets.length && !targets.includes('Entity') && !targets.includes(targetType)) errors.push(`${type} target range must be one of ${targets.join(', ')}.`);
+      if (sourceType && !ontologyTypeApplies(sources, sourceType)) errors.push(`${type} source domain must be one of ${sources.join(', ')}.`);
+      if (targetType && !ontologyTypeApplies(targets, targetType)) errors.push(`${type} target range must be one of ${targets.join(', ')}.`);
       const kind = String(rule.kind ?? rule.constraint ?? rule.type ?? '').toLocaleLowerCase();
       const disallowSelf = rule.allow_self === false || rule.disallow_self === true
         || ['no_self', 'no_self_relation', 'irreflexive'].includes(kind);
@@ -1757,7 +1761,7 @@ export function ontologyEntityForStorage(tenantId:string,entity:JsonRecord,packa
   for(const definition of getEffectiveOntology(tenantId,packageId).properties) {
     if(typeof definition==='string') continue;
     const domains=stringList(definition.domain ?? definition.entity_types ?? definition.entity_type),name=namedItem(definition);
-    if((!domains.length || domains.includes(String(entity.type))) && Object.hasOwn(entity,name) && entity[name]!==undefined)
+    if(ontologyTypeApplies(domains, String(entity.type)) && Object.hasOwn(entity,name) && entity[name]!==undefined)
       Object.defineProperty(properties,name,{value:entity[name],enumerable:true,configurable:true,writable:true});
   }
   return {...entity,properties_json:JSON.stringify(properties)};

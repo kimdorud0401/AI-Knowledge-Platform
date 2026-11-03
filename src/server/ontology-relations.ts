@@ -3,7 +3,7 @@ import { getDb } from './db.js';
 import { nowIso, sha256, stableId } from './id.js';
 import {
   activeOntologyPackForCollection, assertOntologyEntity, assertOntologyRelation,
-  getEffectiveOntology, type OntologyItem,
+  getEffectiveOntology, ontologyTypeApplies, type OntologyItem,
 } from './ontology.js';
 import { invalidateSearchCache } from './search.js';
 import {resolveRegisteredMention} from './entity-identities.js';
@@ -92,7 +92,7 @@ function bestClassMatch(
   sourceOrder: 'nearest' | 'first' = 'nearest',
 ): { type: string; match: SurfaceMatch } | undefined {
   const candidates = definitions.flatMap((definition) => {
-    if (!allowedTypes.includes(definition.name)) return [];
+    if (!ontologyTypeApplies(allowedTypes, definition.name)) return [];
     const validMatches = termMatches(sentence, definition.terms).filter((match) => side === 'source'
       ? match.end <= predicate.index
       : match.index >= predicate.end
@@ -151,13 +151,14 @@ function extractCandidates(input: {
 
   const fragmentText = normalized(input.content);
   for (const sentence of input.sentences.filter(text => fragmentText.includes(normalized(text)))) {
+    const local: Array<{key: string; span: string; universal: boolean; value: Omit<RelationCandidate, 'evidenceId'>}> = [];
     for (const relation of relationDefinitions) {
       const rule = relation.definition!;
       const sources = typeList(rule.domain ?? rule.source_types ?? rule.source_type);
       const targets = typeList(rule.range ?? rule.target_types ?? rule.target_type);
 
       const endpointTerms = new Set([
-        ...classDefinitions.filter((definition) => sources.includes(definition.name) || targets.includes(definition.name))
+        ...classDefinitions.filter((definition) => ontologyTypeApplies(sources, definition.name) || ontologyTypeApplies(targets, definition.name))
           .flatMap((definition) => definition.terms.map(normalized)),
       ]);
       // An endpoint synonym alone must not act as the predicate (for example, "조치 방법").
@@ -193,12 +194,19 @@ function extractCandidates(input: {
         // Conditions, negations, attribution and questions are part of the evidence.
         const evidenceSentence = sentence;
         const key = `${relation.name}\u0000${source.type}\u0000${target.type}\u0000${evidenceSentence}`;
-        candidates.set(key, {
+        local.push({key, span: [predicateMatch.index,predicateMatch.end,source.match.index,source.match.end,target.match.index,target.match.end].join(':'),
+          universal: sources.includes('Entity') || targets.includes('Entity'), value: {
           fragmentId: input.fragmentId, sentence: evidenceSentence, relationType: relation.name, relationLabel,
           sourceType: source.type, targetType: target.type, sourceName,targetName,confidence: 0,
-        });
-        if (candidates.size >= MAX_RELATIONS_PER_DOCUMENT) return [...candidates.values()];
+        }});
       }
+    }
+    // Concrete endpoint definitions override universal fallbacks only at identical source/predicate/target spans.
+    const concrete = new Set(local.filter(candidate => !candidate.universal).map(candidate => candidate.span));
+    for (const candidate of local) {
+      if (candidate.universal && concrete.has(candidate.span)) continue;
+      candidates.set(candidate.key, candidate.value);
+      if (candidates.size >= MAX_RELATIONS_PER_DOCUMENT) return [...candidates.values()];
     }
   }
   return [...candidates.values()];

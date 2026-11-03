@@ -13,3 +13,5 @@ Acceptance: universal relations generate candidates without bypassing verificati
 Compatibility: stricter validation may expose invalid historical entities. Diagnose on a backup before rollout; never fabricate missing values or delete historical facts. Re-extraction must retain candidate review gates. Hierarchy cycles, subclass inference and OWL adoption require explicit domain requirements and are not automatically added.
 
 Status: plan established; implementation pending. Each subsequent commit records its checks here.
+
+Step 2 complete: shared Entity applicability covers relation validation/extraction, properties/storage and Entity-targeted class constraints. Concrete endpoint predicates suppress universal fallbacks only at identical spans (Claude discussion). Explicit extraction domain/range and verification gates remain required. Targeted 46 tests passed, then expanded extraction suite 5 passed; TypeScript build passed.

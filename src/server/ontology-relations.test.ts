@@ -4,6 +4,16 @@ import {id,nowIso} from './id.js';
 import {applyOntologyPackImport} from './ontology.js';
 import {ingestDocument} from './ingest.js';
 
+it.each([false,true])('extracts universal core candidates when no concrete predicate applies (mismatch=%s)',async(mismatch)=>{
+ const db=getDb(),tenant=id('universal'),collection=id('collection'),at=nowIso();
+ db.prepare('INSERT INTO tenants(id,name,created_at) VALUES(?,?,?)').run(tenant,tenant,at);
+ db.prepare('INSERT INTO collections(id,tenant_id,name,updated_at) VALUES(?,?,?,?)').run(collection,tenant,collection,at);
+ applyOntologyPackImport(tenant,'fixture',id('pack'),collection,{classes:[{name:'Machine',label:'Server'},{name:'Disk',label:'Disk'}],
+  ...(mismatch?{relation_types:[{name:'LINKS',label:'depends on',domain:'Machine',range:'Disk'}]}:{})},true);
+ await ingestDocument({tenantId:tenant,principalId:'fixture',collectionId:collection,title:'Dependency',filename:'dependency.md',mimeType:'text/markdown',buffer:Buffer.from('Server A depends on Server B.'),securityLabel:'public'});
+ expect(db.prepare("SELECT status FROM relations WHERE tenant_id=? AND type='DEPENDS_ON'").all(tenant)).toEqual([{status:'draft'}]);
+});
+
 it.each([
   ['서버 A는 서버 B에 의존한다.','서버 A','서버 B'],
   ['서버 B는 서버 A에 의존한다.','서버 B','서버 A'],

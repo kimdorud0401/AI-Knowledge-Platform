@@ -3,7 +3,7 @@ import { getDb } from './db.js';
 import { nowIso, sha256, stableId } from './id.js';
 import {
   activeOntologyPackForCollection, assertOntologyEntity, assertOntologyRelation,
-  getEffectiveOntology, ontologyTypeApplies, type OntologyItem,
+  getEffectiveOntology, ontologyTypeApplies, OntologyError, type OntologyItem,
 } from './ontology.js';
 import { invalidateSearchCache } from './search.js';
 import {resolveRegisteredMention} from './entity-identities.js';
@@ -206,7 +206,7 @@ function extractCandidates(input: {
     for (const candidate of local) {
       if (candidate.universal && concrete.has(candidate.span)) continue;
       candidates.set(candidate.key, candidate.value);
-      if (candidates.size >= MAX_RELATIONS_PER_DOCUMENT) return [...candidates.values()];
+      if (candidates.size > MAX_RELATIONS_PER_DOCUMENT) return [...candidates.values()];
     }
   }
   return [...candidates.values()];
@@ -283,14 +283,6 @@ export function reconcileDocumentOntologyRelations(input: {
     } | undefined;
   if (!document) return { documentId: input.documentId, relationsCreated: 0, relationsUpdated: 0, relationsDeprecated: 0 };
 
-  // Legacy rows did not record a candidate baseline. Preserve documented human edits
-  // instead of reconstructing them as machine-generated facts during migration.
-  db.prepare(`UPDATE relations SET extractor_version='manual@1.2' WHERE tenant_id=? AND extractor_version LIKE 'ontology-auto@%'
-    AND evidence_id IN (SELECT id FROM evidence WHERE tenant_id=? AND document_id=?)
-    AND NOT EXISTS(SELECT 1 FROM ontology_relation_candidates c WHERE c.tenant_id=relations.tenant_id AND c.relation_id=relations.id)
-    AND EXISTS(SELECT 1 FROM audit_log a WHERE a.tenant_id=relations.tenant_id AND a.resource_id=relations.id AND a.action='relation.edit')`)
-    .run(input.tenantId,input.tenantId,input.documentId);
-
   const packageId = activeOntologyPackForCollection(input.tenantId, document.collection_id);
   const ontology = getEffectiveOntology(input.tenantId, packageId);
   const sourceVersion = db.prepare('SELECT id,normalized_content FROM document_versions WHERE tenant_id=? AND document_id=? AND version=?')
@@ -314,10 +306,22 @@ export function reconcileDocumentOntologyRelations(input: {
       title: document.title, content: fragment.content, sentences, ontology })) {
       const evidenceId = stableId('evd', `${input.tenantId}:ontology-auto:${fragment.id}:${candidate.relationType}:${sha256(candidate.sentence)}`);
       candidates.push({ ...candidate, evidenceId });
-      if (candidates.length >= MAX_RELATIONS_PER_DOCUMENT) break;
+      if (candidates.length > MAX_RELATIONS_PER_DOCUMENT) break;
     }
-    if (candidates.length >= MAX_RELATIONS_PER_DOCUMENT) break;
+    if (candidates.length > MAX_RELATIONS_PER_DOCUMENT) break;
   }
+
+  if (candidates.length > MAX_RELATIONS_PER_DOCUMENT) {
+    throw new OntologyError(422, 'ONTOLOGY_RELATION_LIMIT', 'Relation extraction exceeds 500 candidates; split the document before reprocessing. Existing relations were preserved.');
+  }
+
+  // Legacy rows did not record a candidate baseline. Preserve documented human edits
+  // instead of reconstructing them as machine-generated facts during migration.
+  db.prepare(`UPDATE relations SET extractor_version='manual@1.2' WHERE tenant_id=? AND extractor_version LIKE 'ontology-auto@%'
+    AND evidence_id IN (SELECT id FROM evidence WHERE tenant_id=? AND document_id=?)
+    AND NOT EXISTS(SELECT 1 FROM ontology_relation_candidates c WHERE c.tenant_id=relations.tenant_id AND c.relation_id=relations.id)
+    AND EXISTS(SELECT 1 FROM audit_log a WHERE a.tenant_id=relations.tenant_id AND a.resource_id=relations.id AND a.action='relation.edit')`)
+    .run(input.tenantId,input.tenantId,input.documentId);
 
   const timestamp = nowIso();
   // Retain edits made after an older extractor's baseline rather than migrating them as automatic facts.

@@ -12,6 +12,10 @@ const curator = { 'x-tenant-id': 'acme', 'x-principal-id': 'graphify_curator', '
 const reader = { ...curator, 'x-principal-id': 'graphify_reader', 'x-roles': 'employee' };
 const result: GraphifyVisualization = { html: '<!DOCTYPE html><p>graph</p>', graph: { directed: true, multigraph: true, graph: {}, nodes: [], links: [] }, version: '0.9.92', unlinked_relations: 0 };
 let packageId: string;
+it('shows invariant self restrictions for lowercase relation overlays',()=>{
+  const graph=graphifyInput({classes:['Entity'],relation_types:[{name:'part_of',domain:['Entity'],range:['Entity']}],properties:[]}, {id:'test',name:'Test',version:'1'});
+  expect(graph.links[0].allow_self).toBe(false);
+});
 beforeAll(async () => {
   seedIfEmpty();
   const response = await request(app).post('/api/v1/ontology/packs').set(curator).set('idempotency-key', crypto.randomUUID())

@@ -30,7 +30,7 @@ export function graphifyInput(vocabulary: Vocabulary, pack: { id: string; name: 
       return { source: edge.source, target: edge.target, key: String(index), relation: label(edge.definition),
         relation_type: definitionName(edge.definition), description: String(definition.description ?? definition.comment ?? ''),
         inverse_label: String(definition.inverse_label ?? ''),
-        allow_self: ['DEPENDS_ON', 'PART_OF'].includes(definitionName(edge.definition)) || definition.allow_self === false || definition.disallow_self === true ? false : undefined,
+        allow_self: ['DEPENDS_ON', 'PART_OF'].includes(definitionName(edge.definition).toLocaleUpperCase()) || definition.allow_self === false || definition.disallow_self === true ? false : undefined,
         confidence: 'EXTRACTED', source_file: source };
     }),
     unlinked_relations: (vocabulary.relation_types || []).filter(item => !linked.has(item)).length,

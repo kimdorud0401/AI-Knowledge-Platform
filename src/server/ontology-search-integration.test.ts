@@ -37,9 +37,11 @@ describe('ontology-driven retrieval and write enforcement', () => {
     applyOntologyPackImport(tenantId,'fixture',pack,id('override_collection'),{relation_types:[
       {name:'uses',domain:['Person'],range:['System']},
       {name:'OWNED_BY',domain:['Product'],range:['Person']},
+      {name:'part_of',domain:['Entity'],range:['Entity']},
     ]},true);
     const ontology=getEffectiveOntology(tenantId,pack);
     expect(ontology.relation_types.filter(item=>typeof item==='object' && String(item.name).toUpperCase()==='USES')).toHaveLength(1);
+    expect(expandQueryWithOntology(tenantId,'사용',pack).relationTypes).toContain('USES');
     const ids = Object.fromEntries(['Person','System','Product'].map(type=>{
       const entity=id('override_entity');
       getDb().prepare('INSERT INTO entities(id,tenant_id,type,name,created_at,updated_at) VALUES(?,?,?,?,?,?)').run(entity,tenantId,type,type,nowIso(),nowIso());
@@ -49,6 +51,7 @@ describe('ontology-driven retrieval and write enforcement', () => {
     expect(valid('USES','Person','System')).toBe(true);
     expect(valid('USES','Product','System')).toBe(false);
     expect(valid('OWNED_BY','Product','Person')).toBe(true);
+    expect(valid('PART_OF','Product','Product')).toBe(false);
     expect(validateOntologyPayload(tenantId,{relation:{type:'OWNED_BY',source_id:ids.Product,target_id:ids.Person}}).valid).toBe(false);
   });
   it('does not interpret explanatory negations as relation aliases', () => {

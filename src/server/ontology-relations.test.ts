@@ -3,6 +3,23 @@ import {getDb} from './db.js';
 import {id,nowIso} from './id.js';
 import {applyOntologyPackImport} from './ontology.js';
 import {ingestDocument} from './ingest.js';
+import {reconcileDocumentOntologyRelations} from './ontology-relations.js';
+
+it('preserves existing relations when reprocessing exceeds the candidate limit',async()=>{
+ const db=getDb(),tenant=id('limit'),collection=id('collection'),at=nowIso();
+ db.prepare('INSERT INTO collections(id,tenant_id,name,updated_at) VALUES(?,?,?,?)').run(collection,tenant,collection,at);
+ applyOntologyPackImport(tenant,'fixture',id('pack'),collection,{classes:[{name:'Machine',label:'Server'}]},true);
+ const source=await ingestDocument({tenantId:tenant,principalId:'fixture',collectionId:collection,title:'Dependency',filename:'dependency.md',mimeType:'text/markdown',buffer:Buffer.from('Server A depends on Server B.')});
+ db.prepare("UPDATE relations SET status='approved' WHERE tenant_id=?").run(tenant);
+ const before=db.prepare('SELECT * FROM relations WHERE tenant_id=?').all(tenant);
+ const candidates=db.prepare('SELECT * FROM ontology_relation_candidates WHERE tenant_id=?').all(tenant);
+ const content=Array.from({length:501},(_,n)=>`Server A${n} depends on Server B${n}.`).join('\n');
+ db.prepare('UPDATE document_versions SET normalized_content=? WHERE document_id=?').run(content,source.documentId);
+ db.prepare('UPDATE fragments SET content=? WHERE document_id=?').run(content,source.documentId);
+ expect(()=>reconcileDocumentOntologyRelations({tenantId:tenant,documentId:source.documentId})).toThrow(/exceeds 500/u);
+ expect(db.prepare('SELECT * FROM relations WHERE tenant_id=?').all(tenant)).toEqual(before);
+ expect(db.prepare('SELECT * FROM ontology_relation_candidates WHERE tenant_id=?').all(tenant)).toEqual(candidates);
+});
 
 it.each([false,true])('extracts universal core candidates when no concrete predicate applies (mismatch=%s)',async(mismatch)=>{
  const db=getDb(),tenant=id('universal'),collection=id('collection'),at=nowIso();

@@ -1526,12 +1526,12 @@ export interface OntologySearchExpansion {
 
 function ontologyItemTerms(item: OntologyItem): string[] {
   const name = namedItem(item);
-  if (typeof item === 'string') return [...new Set([item, ...(CORE_SEARCH_ALIASES[item] || [])])];
+  if (typeof item === 'string') return [...new Set([item, ...(CORE_SEARCH_ALIASES[item] || CORE_SEARCH_ALIASES[item.toLocaleUpperCase()] || [])])];
   const direct = [name, item.label, item.title]
     .filter((value): value is string => typeof value === 'string' && value.trim().length > 0);
   const lists = [item.aliases, item.synonyms, item.search_terms, item.searchTerms]
     .flatMap((value) => Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : []);
-  return [...new Set([...direct, ...lists, ...(CORE_SEARCH_ALIASES[name] || [])])];
+  return [...new Set([...direct, ...lists, ...(CORE_SEARCH_ALIASES[name] || CORE_SEARCH_ALIASES[name.toLocaleUpperCase()] || [])])];
 }
 
 function normalizedOntologyText(value: string): string {

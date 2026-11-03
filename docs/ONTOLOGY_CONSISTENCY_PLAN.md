@@ -1,0 +1,15 @@
+# Ontology consistency improvement plan
+
+Scope: preserve the lightweight ontology, evidence verification, identity boundaries and ACLs. No production writes or deployment. Existing uncommitted documentation is excluded.
+
+1. Establish this plan and discuss ambiguous semantics with Claude Opus 5.5, medium.
+2. Unify universal Entity applicability across extraction, properties, constraints and storage. Add regression tests; commit after targeted checks.
+3. Separate search vocabulary from descriptive prose. Test positive aliases and negative expansion; commit after targeted checks.
+4. Reproduce definition override issues; fix confirmed inconsistencies without inventing hierarchy semantics. Record decisions and commit tested changes.
+5. Validate compatibility on isolated fixtures, run full checks and ontology evaluation, document results and safe rollout guidance; commit documentation.
+
+Acceptance: universal relations generate candidates without bypassing verification; common required properties cannot be bypassed by concrete types; prose cannot introduce unrelated predicates; approved effective definitions govern validation. Existing identity, access, provenance and temporal behavior must remain intact.
+
+Compatibility: stricter validation may expose invalid historical entities. Diagnose on a backup before rollout; never fabricate missing values or delete historical facts. Re-extraction must retain candidate review gates. Hierarchy cycles, subclass inference and OWL adoption require explicit domain requirements and are not automatically added.
+
+Status: plan established; implementation pending. Each subsequent commit records its checks here.

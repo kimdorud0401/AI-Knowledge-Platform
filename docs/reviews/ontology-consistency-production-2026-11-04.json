@@ -1,0 +1,756 @@
+{
+  "status": "passed",
+  "verified_at": "2026-11-03T17:13:27.931Z",
+  "release": "ontology-consistency-20261104-fe69482",
+  "source_commit": "fe6948262201e8e62ecbe4917c68099f7eeda752",
+  "public_url": "https://graph.cratos112.com",
+  "image": "paikp:ontology-consistency-20261104-fe69482",
+  "image_id": "sha256:3748beb94818c54597877e755793b7249fa428cdb5b9447c10290009bf8ecd52",
+  "archive_sha256": "90eee21bcc5beb4c14ac2bb24da146601190aa4fbd63516cfd6c7cdb3bd0b799",
+  "deployed_at": "2026-11-03T17:07:58.767776+00:00",
+  "maintenance_window_seconds": 185.04,
+  "maintenance_window_note": "Includes stop, restart and online ontology reprocessing; not a measured full outage.",
+  "previous_image": "paikp:knowledge-pack-graph-20261018-r2",
+  "before_counts": {
+    "documents": 988,
+    "document_versions": 988,
+    "fragments": 1076,
+    "evidence": 18089,
+    "entities": 18285,
+    "relations": 20087,
+    "materialized_pages": 987,
+    "local_users": 3
+  },
+  "after_counts": {
+    "documents": 988,
+    "document_versions": 988,
+    "fragments": 1076,
+    "evidence": 18090,
+    "entities": 18287,
+    "relations": 20088,
+    "materialized_pages": 987,
+    "local_users": 3
+  },
+  "preservation": {
+    "original_documents": 988,
+    "accounts": true,
+    "source_content_and_provenance": true,
+    "effective_definitions_unchanged": true
+  },
+  "reprocessing": {
+    "extractor": "ontology-auto@3.2.0",
+    "collections": 33,
+    "processed": 987,
+    "created": 1,
+    "updated": 0,
+    "deprecated": 0,
+    "diagnosed_entities": 18284,
+    "issues": 0,
+    "stale_verified_relations": {}
+  },
+  "runtime_preflight": {
+    "startup_seconds": 188.02,
+    "network": "none",
+    "data": "verified backup clone",
+    "python_tests": 5
+  },
+  "graph_verification": [
+    {
+      "packs": 32,
+      "documents": 987,
+      "connections": 172,
+      "examples_checked": 376,
+      "deterministic": true,
+      "empty_scope_collection_leaks": 0,
+      "rendering": {
+        "nodes": 32,
+        "links": 172,
+        "milliseconds": 522,
+        "version": "0.9.92"
+      }
+    }
+  ],
+  "public_verification": {
+    "health": 200,
+    "assets": [
+      {
+        "path": "/assets/index-DL4Vqr00.js",
+        "sha256": "c760692ecfb043d2bdbaa2e738c44952c09aa2dd40e4d0947a5509468bd5cd2b"
+      },
+      {
+        "path": "/assets/index-BjLzrXo6.css",
+        "sha256": "8ced4daafed0613fd5964499331a83efc17c541f7e0f235592edfec8e8dddfba"
+      }
+    ],
+    "anonymous_mcp": 401,
+    "anonymous_graphify": 401,
+    "local_workstation_health": 200,
+    "local_workstation_unauthenticated_search": 401,
+    "passed": true,
+    "search": [
+      {
+        "package_id": "ontology_world_history_v1",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 100,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 1216,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_21633043bfdd482fa7cb",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 69,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 128,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_25e67471916ea61f12b9",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 25,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 171,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_2a398b88b74e60f6eda5",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 20,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 158,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_2a75e7160ac0ed6e5fdd",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 20,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 155,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_2e33fdfed16fd095fb83",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 96,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 170,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_344b4fb62e07c63ae77a",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 30,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 252,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_3db55dc02004dbeb6fdb",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 80,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 241,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_41a338fadeb8dc3d7f68",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 25,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 126,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_42838d45d718814cd5d1",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 30,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 217,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_42c65c5cef4cfa40e32b",
+        "query_kind": "existing document title",
+        "results": 15,
+        "total": 15,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 238,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_46e7fdaa1793ddadd7ce",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 20,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 377,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_4aec293eae4bf060e047",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 50,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 342,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_52196a80eb01892b324a",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 25,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 231,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_65e4317e980bd3c9dde6",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 25,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 380,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_78091a3461e84e81c6cc",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 40,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 253,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_782464e49db7b530ca5b",
+        "query_kind": "existing document title",
+        "results": 15,
+        "total": 15,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 1053,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_78a20f69f90ff1f2ea14",
+        "query_kind": "existing document title",
+        "results": 10,
+        "total": 10,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 412,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_7b37212bdee4d4739ec7",
+        "query_kind": "existing document title",
+        "results": 10,
+        "total": 10,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 200,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_7b5f3110d6a905863ba0",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 40,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 437,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_83098cfed496ef55ca7a",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 20,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 148,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_8722ff01cac64ae039ab",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 30,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 322,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_9d005292071b4c408de0",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 30,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 166,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_a0f0b9e45de181de35dc",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 40,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 176,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_a2b450e66070c07155e8",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 20,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 244,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_c3e455b7baefa4778abe",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 30,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 332,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_cade3cf5df84e618a0e7",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 42,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 318,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_d7f892d3052d3bc03c53",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 20,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 266,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_e5d3486af05d33889fd9",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 30,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 168,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_ea9ee7e287540c7f6abf",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 30,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 148,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_fb8e4ae6a8a3a6740f0a",
+        "query_kind": "existing document title",
+        "results": 20,
+        "total": 20,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 150,
+        "warnings": []
+      },
+      {
+        "package_id": "opk_ff97061497c38283fb19",
+        "query_kind": "existing document title",
+        "results": 15,
+        "total": 15,
+        "known_document_found": true,
+        "collection_scope_preserved": true,
+        "elapsed_ms": 203,
+        "warnings": []
+      }
+    ],
+    "diagnostics": [
+      {
+        "package_id": "ontology_world_history_v1",
+        "checked": 1386,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_21633043bfdd482fa7cb",
+        "checked": 225,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_25e67471916ea61f12b9",
+        "checked": 451,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_2a398b88b74e60f6eda5",
+        "checked": 365,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_2a75e7160ac0ed6e5fdd",
+        "checked": 370,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_2e33fdfed16fd095fb83",
+        "checked": 1913,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_344b4fb62e07c63ae77a",
+        "checked": 601,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_3db55dc02004dbeb6fdb",
+        "checked": 851,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_41a338fadeb8dc3d7f68",
+        "checked": 469,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_42838d45d718814cd5d1",
+        "checked": 603,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_42c65c5cef4cfa40e32b",
+        "checked": 278,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_46e7fdaa1793ddadd7ce",
+        "checked": 368,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_4aec293eae4bf060e047",
+        "checked": 1265,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_52196a80eb01892b324a",
+        "checked": 453,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_65e4317e980bd3c9dde6",
+        "checked": 454,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_78091a3461e84e81c6cc",
+        "checked": 884,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_782464e49db7b530ca5b",
+        "checked": 275,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_78a20f69f90ff1f2ea14",
+        "checked": 215,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_7b37212bdee4d4739ec7",
+        "checked": 183,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_7b5f3110d6a905863ba0",
+        "checked": 844,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_83098cfed496ef55ca7a",
+        "checked": 363,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_8722ff01cac64ae039ab",
+        "checked": 542,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_9d005292071b4c408de0",
+        "checked": 152,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_a0f0b9e45de181de35dc",
+        "checked": 722,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_a2b450e66070c07155e8",
+        "checked": 363,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_c3e455b7baefa4778abe",
+        "checked": 540,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_cade3cf5df84e618a0e7",
+        "checked": 985,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_d7f892d3052d3bc03c53",
+        "checked": 365,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_e5d3486af05d33889fd9",
+        "checked": 611,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_ea9ee7e287540c7f6abf",
+        "checked": 544,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_fb8e4ae6a8a3a6740f0a",
+        "checked": 363,
+        "issues": 0,
+        "pages": 37
+      },
+      {
+        "package_id": "opk_ff97061497c38283fb19",
+        "checked": 280,
+        "issues": 0,
+        "pages": 37
+      }
+    ],
+    "guards": [
+      {
+        "endpoint": "/api/v1/search",
+        "unauthenticated": 401
+      },
+      {
+        "endpoint": "/api/v1/ontology/relation-candidates",
+        "unauthenticated": 401
+      },
+      {
+        "endpoint": "/api/v1/ontology/entity-diagnostics",
+        "unauthenticated": 401
+      }
+    ],
+    "queries_without_false_relation": true,
+    "concept_search": [
+      {
+        "query": "반도체",
+        "results": 5,
+        "evidence_present": true,
+        "warnings": []
+      },
+      {
+        "query": "고대 철학",
+        "results": 5,
+        "evidence_present": true,
+        "warnings": []
+      },
+      {
+        "query": "기후 변화",
+        "results": 5,
+        "evidence_present": true,
+        "warnings": []
+      }
+    ],
+    "candidate_api": {
+      "status": 200,
+      "returned": 1,
+      "can_manage": true,
+      "states": [
+        "held"
+      ]
+    },
+    "invalid_inputs_rejected": true,
+    "mcp_property_validation": [
+      {
+        "expected_valid": true,
+        "passed": true
+      },
+      {
+        "expected_valid": false,
+        "passed": true
+      },
+      {
+        "expected_valid": false,
+        "passed": true
+      }
+    ],
+    "migration_errors": 0,
+    "diagnostics_checked": 18283,
+    "diagnostics_pages": 1184
+  },
+  "final_state": {
+    "at": "2026-11-03T17:10:58.424048+00:00",
+    "health": "healthy",
+    "integrity": "ok",
+    "candidate_states": [
+      {
+        "extractor": "ontology-auto@2.0.0",
+        "state": "retired",
+        "count": 1
+      },
+      {
+        "extractor": "ontology-auto@3.0.0",
+        "state": "retired",
+        "count": 1
+      },
+      {
+        "extractor": "ontology-auto@3.2.0",
+        "state": "held",
+        "count": 2
+      }
+    ],
+    "held_reasons": [
+      {
+        "reasons": [
+          "RELATION_NEGATION",
+          "RELATION_ATTRIBUTION"
+        ],
+        "count": 1
+      },
+      {
+        "reasons": [
+          "RELATION_NEGATION",
+          "RELATION_CONDITIONAL",
+          "RELATION_ATTRIBUTION"
+        ],
+        "count": 1
+      }
+    ],
+    "old_active_candidates": 0,
+    "migration_errors": 0,
+    "cold_backup_sha256": "6e673fc1cb5a736ec7dd5d3ad7fb6dc66e44af1df86079700d1521eb7f30dd43",
+    "documents_by_status": {
+      "deleted": 1,
+      "published": 987
+    },
+    "excluded_pack_entities": {
+      "deleted_ASMDiskGroup": 2,
+      "deleted_Document": 1
+    }
+  },
+  "session_cleanup": {
+    "verification_session_removed": true,
+    "session_count_during_verification": 2,
+    "session_count_after": 1
+  },
+  "backup_after": {
+    "backup_id": "2026-11-03T17-09-05-721Z-409f9cd1",
+    "verified": true,
+    "objects": 988,
+    "database_sha256": "fd72bf18fbebd04867194d9c151f7e6dfff60bb128164c81aca9caf046248727"
+  },
+  "rollback": {
+    "source": "/opt/paikp/app-before-ontology-consistency-20261104-fe69482",
+    "compose": "/opt/paikp/compose-before-ontology-consistency-20261104-fe69482.yaml",
+    "data": "/opt/paikp/data-before-ontology-consistency-20261104-fe69482.tar.gz",
+    "data_sha256": "6e673fc1cb5a736ec7dd5d3ad7fb6dc66e44af1df86079700d1521eb7f30dd43",
+    "image": "paikp:before-ontology-consistency-20261104-fe69482",
+    "restore_data_with_image": true
+  },
+  "visibility_difference": {
+    "deleted_entities": 3,
+    "unresolved_document_mention": 1,
+    "explanation": "One auto-extracted Document mention has no matching stored document. documentVisible excludes it and its held candidate from the scoped API. The underlying relation is not approved."
+  },
+  "limitations": [
+    "No browser UI interaction test in this rollout.",
+    "No new external LLM answer-quality test; existing model configuration preserved.",
+    "No live rollback drill; verified backup clone and rollback artifacts retained.",
+    "Existing production has no verified automatic relations; positive relation acceptance is covered by isolated evaluation, not newly approved production facts."
+  ],
+  "nonblocking_followup": {
+    "code": "UNRESOLVED_DOCUMENT_MENTION",
+    "affected_entities": 1,
+    "affected_held_candidates": 1,
+    "impact": "Auto-generated Document external IDs are not stored document IDs. These mentions and candidate endpoints are hidden and cannot be published.",
+    "exposure_or_data_loss": false,
+    "remediation": "Resolve mentions to actual document identities or prevent unresolved Document endpoint creation; cover extraction, candidate visibility and verification with regression tests."
+  }
+}

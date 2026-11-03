@@ -9,6 +9,7 @@ import { callTool, getToolCatalog } from './mcp.js';
 import {
   applyOntologyPackImport, assertOntologyEntity, assertOntologyRelation, createOntologyPack, expandQueryWithOntology,
   getEffectiveOntology, listOntologyPacks, proposeOntologyExtension,
+  validateOntologyPayload,
 } from './ontology.js';
 import { buildQueryPlan, invalidateSearchCache, searchKnowledge } from './search.js';
 import type { Principal } from '../shared/types.js';
@@ -31,6 +32,25 @@ beforeAll(() => {
 });
 
 describe('ontology-driven retrieval and write enforcement', () => {
+  it('honors case-insensitive relation overlays and approved ownership domains', () => {
+    const pack = id('override_pack');
+    applyOntologyPackImport(tenantId,'fixture',pack,id('override_collection'),{relation_types:[
+      {name:'uses',domain:['Person'],range:['System']},
+      {name:'OWNED_BY',domain:['Product'],range:['Person']},
+    ]},true);
+    const ontology=getEffectiveOntology(tenantId,pack);
+    expect(ontology.relation_types.filter(item=>typeof item==='object' && String(item.name).toUpperCase()==='USES')).toHaveLength(1);
+    const ids = Object.fromEntries(['Person','System','Product'].map(type=>{
+      const entity=id('override_entity');
+      getDb().prepare('INSERT INTO entities(id,tenant_id,type,name,created_at,updated_at) VALUES(?,?,?,?,?,?)').run(entity,tenantId,type,type,nowIso(),nowIso());
+      return [type,entity];
+    }));
+    const valid=(type:string,source:string,target:string)=>validateOntologyPayload(tenantId,{relation:{type,source_id:ids[source],target_id:ids[target]}},pack).valid;
+    expect(valid('USES','Person','System')).toBe(true);
+    expect(valid('USES','Product','System')).toBe(false);
+    expect(valid('OWNED_BY','Product','Person')).toBe(true);
+    expect(validateOntologyPayload(tenantId,{relation:{type:'OWNED_BY',source_id:ids.Product,target_id:ids.Person}}).valid).toBe(false);
+  });
   it('does not interpret explanatory negations as relation aliases', () => {
     const expansion = expandQueryWithOntology(tenantId, '참조');
     expect(expansion.relationTypes).toContain('REFERENCES');

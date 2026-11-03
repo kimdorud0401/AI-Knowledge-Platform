@@ -17,3 +17,5 @@ Status: plan established; implementation pending. Each subsequent commit records
 Step 2 complete: shared Entity applicability covers relation validation/extraction, properties/storage and Entity-targeted class constraints. Concrete endpoint predicates suppress universal fallbacks only at identical spans (Claude discussion). Explicit extraction domain/range and verification gates remain required. Targeted 46 tests passed, then expanded extraction suite 5 passed; TypeScript build passed.
 
 Step 3 complete: descriptions/comments no longer act as search vocabulary. Positive aliases and the reference-versus-dependency negative case pass; 24 search/evaluation regression tests passed.
+
+Step 4 complete: relation overlays/removals use case-insensitive keys; effective OWNED_BY definitions replace duplicated hardcoded endpoint rules. Regression confirms lowercase override and changed ownership domain, with core defaults still enforced. No-self constraints remain invariant for DEPENDS_ON/PART_OF. General hierarchy cycles and new inheritance are deferred, not silently imposed. 16 targeted tests and TypeScript build passed.

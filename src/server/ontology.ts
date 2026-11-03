@@ -305,15 +305,15 @@ function parseState(value: unknown): OntologyState {
   };
 }
 
-function mergeItems(current: OntologyItem[], changes: OntologyItem[]): OntologyItem[] {
-  const values = new Map(current.map((item) => [itemKey(item), item]));
-  for (const item of changes) values.set(itemKey(item), item);
+function mergeItems(current: OntologyItem[], changes: OntologyItem[], key = itemKey): OntologyItem[] {
+  const values = new Map(current.map((item) => [key(item), item]));
+  for (const item of changes) values.set(key(item), item);
   return [...values.values()];
 }
 
-function removeItems(current: OntologyItem[], changes: OntologyItem[]): OntologyItem[] {
-  const removed = new Set(changes.map(itemKey));
-  return current.filter((item) => !removed.has(itemKey(item)));
+function removeItems(current: OntologyItem[], changes: OntologyItem[], key = itemKey): OntologyItem[] {
+  const removed = new Set(changes.map(key));
+  return current.filter((item) => !removed.has(key(item)));
 }
 
 function serializeExtension(row: OntologyExtensionRow): JsonRecord {
@@ -451,7 +451,7 @@ function combineOntologyStates(base: OntologyState, overlay: OntologyState): Ont
   return {
     classes: mergeItems(base.classes, overlay.classes),
     properties: mergeItems(base.properties, overlay.properties),
-    relation_types: mergeItems(base.relation_types, overlay.relation_types),
+    relation_types: mergeItems(base.relation_types, overlay.relation_types, relationName),
     constraints: mergeItems(base.constraints, overlay.constraints),
     tool_aliases: { ...base.tool_aliases, ...overlay.tool_aliases },
   };
@@ -729,7 +729,8 @@ function applyChange(state: OntologyState, row: OntologyExtensionRow): OntologyS
   };
   const remove = row.change_kind === 'removal';
   for (const key of ['classes', 'properties', 'relation_types', 'constraints'] as const) {
-    next[key] = remove ? removeItems(next[key], values[key]) : mergeItems(next[key], values[key]);
+    const definitionKey = key === 'relation_types' ? relationName : itemKey;
+    next[key] = remove ? removeItems(next[key], values[key], definitionKey) : mergeItems(next[key], values[key], definitionKey);
   }
   if (remove) {
     for (const aliasName of Object.keys(values.tool_aliases)) delete next.tool_aliases[aliasName];
@@ -1504,7 +1505,7 @@ function getEffectiveOntologyUncached(tenantId: string, packageId?: string): Jso
     classes: mergeItems(CORE_CLASSES.map(name => ({ name, label: CORE_SEARCH_ALIASES[name].find(term => /[가-힣]/u.test(term)) || name, aliases: CORE_SEARCH_ALIASES[name],
       ...(name === 'Entity' ? { description: '온톨로지에 선언된 모든 종류를 포함하는 공통 상위 종류. 개별 관계는 자료팩에서 더 좁은 출발·대상 종류로 정의할 수 있다.' } : {}) })), state.classes),
     properties: state.properties,
-    relation_types: mergeItems(CORE_RELATION_DEFINITIONS, state.relation_types),
+    relation_types: mergeItems(CORE_RELATION_DEFINITIONS, state.relation_types, relationName),
     constraints: state.constraints,
     tool_aliases: state.tool_aliases,
     extension_state: state,
@@ -1690,10 +1691,6 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord, p
     }
     if (sourceId === targetId && ['DEPENDS_ON', 'PART_OF'].includes(type)) {
       errors.push('Self-referential hierarchy and dependency relations are not allowed.');
-    }
-    if (type === 'OWNED_BY') {
-      if (sourceType && !['Project', 'Process', 'System', 'Task'].includes(sourceType)) errors.push('OWNED_BY source domain is invalid.');
-      if (targetType && !['Person', 'Organization'].includes(targetType)) errors.push('OWNED_BY target range is invalid.');
     }
     const definition = relationDefinitions.find((item) => relationName(item) === type);
     const rules: JsonRecord[] = [];

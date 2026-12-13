@@ -86,7 +86,7 @@ export function GraphView({ initialRootId = '' }: { initialRootId?: string } = {
         try { const result = await api<Json>(`/api/v1/graph/path?source=${encodeURIComponent(root)}&target=${encodeURIComponent(pathTarget)}&depth=${depth}`); if (pathId === pathRequest.current) setPathResult(result); }
         catch (value) { if (pathId === pathRequest.current) setError((value as Error).message); } finally { if (pathId === pathRequest.current) setPathBusy(false); }
       }}>{pathBusy ? '경로 확인 중…' : '전체 연결에서 경로 찾기'}</button>
-      {pathResult && <p role="status">{pathResult.path ? pathResult.path.nodes.map((node: Json) => node.label).join(' → ') : `선택한 ${pathResult.max_depth}단계 이내에 접근 가능한 경로가 없습니다.`}</p>}
+      {pathResult && <p role="status">{pathResult.complete_within_depth === false ? '탐색 한도에 도달해 경로 유무를 확인하지 못했습니다. 시작 항목을 바꾸거나 탐색 깊이를 줄여 보세요.' : pathResult.path ? pathResult.path.nodes.map((node: Json) => node.label).join(' → ') : `선택한 ${pathResult.max_depth}단계 이내에 접근 가능한 경로가 없습니다.`}</p>}
     </section>
     {graph?.truncated && <p role="status">일부 연결만 표시하고 있습니다. 시작 항목을 바꾸거나 탐색 깊이를 줄여 확인하세요.</p>}
     {!graph ? !error && <Loading label="접근 가능한 연결을 불러오고 있습니다" /> : !graph.nodes.length ? <Empty icon={Network} title="표시할 연결 지식이 없습니다" body="문서를 수집하거나 접근 가능한 다른 시작 항목을 선택하세요." /> : <section className="graph-workspace"><div className="graph-canvas"><div className="graph-grid" />

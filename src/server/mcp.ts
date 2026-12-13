@@ -17,6 +17,7 @@ import { bindWorkflowTools } from './workflow-runtime.js';
 import { documentVisible, entityVisible, evidenceVisible, materializedPageVisible, relationVisible, statementVisible } from './knowledge-visibility.js';
 import { verifiedSourceVersionReadable } from './source-lineage.js';
 import { explainInference } from './mcp/inference.js';
+import { PathLimitError } from './graph.js';
 import { result } from './mcp/result.js';
 import fs from 'node:fs';
 import { Ajv2020, type ErrorObject } from 'ajv/dist/2020.js';
@@ -808,8 +809,17 @@ async function executeTool(
       return result('ACL과 깊이 제한을 적용한 지식 Graph입니다.', graph, invocationId);
     }
     case 'graph.find_path': {
-      const graphPath = adapterRegistry.resolve('graphStore').findPath(scope, String(args.from_entity_id || args.source_id || ''), String(args.to_entity_id || args.target_id || ''), Number(args.max_depth || 5));
-      return result(graphPath ? '두 Entity의 연결 경로를 찾았습니다.' : '접근 가능한 연결 경로가 없습니다.', graphPath, invocationId);
+      try {
+        const graphPath = adapterRegistry.resolve('graphStore').findPath(scope, String(args.from_entity_id || args.source_id || ''),
+          String(args.to_entity_id || args.target_id || ''), Number(args.max_depth || 5),
+          { asOf: args.as_of as string | undefined, maxNodes: args.max_nodes as number | undefined, maxRelations: args.max_relations as number | undefined });
+        return result(graphPath ? '두 Entity의 연결 경로를 찾았습니다.' : '접근 가능한 연결 경로가 없습니다.', graphPath, invocationId);
+      } catch (error) {
+        if (error instanceof PathLimitError)
+          return result('탐색 한도에 도달해 연결 경로 유무를 확인하지 못했습니다.', null, invocationId, { warnings: [error.reason] });
+        if (error instanceof RangeError) throw new ToolError('INVALID_ARGUMENT', error.message);
+        throw error;
+      }
     }
     case 'graph.analyze_impact': {
       const target = (args.target as JsonRecord | undefined)?.entity_id || args.entity_id || args.target_id;

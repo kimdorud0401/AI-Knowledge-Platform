@@ -3,6 +3,11 @@ export type DefinitionKind = 'classes' | 'properties' | 'relation_types' | 'cons
 export type Vocabulary = Partial<Record<DefinitionKind, Definition[]>>;
 
 export const definitionName = (item: Definition): string => typeof item === 'string' ? item : String(item.name ?? item.id ?? item.relation_type ?? item.property ?? item.class ?? item.type ?? '');
+export const classificationRelation = 'NARROWER_THAN_CONCEPT';
+export function diagnoseCycles(item: Definition): boolean {
+  const acyclic = typeof item === 'string' ? undefined : item.acyclic;
+  return acyclic === undefined ? definitionName(item).trim().toUpperCase() === classificationRelation : acyclic === true;
+}
 export const listValue = (value: unknown): string[] => Array.isArray(value) ? value.map(String) : typeof value === 'string' && value ? [value] : [];
 const classReferences = (value: unknown) => listValue(value).map(name => name.trim()).filter(Boolean);
 export const directParents = (item: Definition): string[] => typeof item === 'string' ? [] : classReferences(item.subClassOf);

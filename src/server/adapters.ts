@@ -4,7 +4,7 @@ import { config } from './config.js';
 import { getDb } from './db.js';
 import { modelSelection } from './model-selection.js';
 import { codexModelAdapter, httpModelAdapter, httpVectorIndexAdapter } from './providers.js';
-import { analyzeImpact, findPath, getGraph } from './graph.js';
+import { analyzeImpact, findPath, getGraph, type PathOptions } from './graph.js';
 import { answerFromSearch, answerQuestion, searchKnowledge } from './search.js';
 import {searchKnowledgeAsync} from './search-service.js';
 import type {
@@ -83,7 +83,7 @@ export interface VectorIndexAdapter {
 export interface GraphStoreAdapter {
   getGraph(scope: EffectiveScope, options?: GraphAdapterOptions): GraphView;
   analyzeImpact(scope: EffectiveScope, rootId: string, depth?: number,options?:ImpactOptions): ImpactAnalysis;
-  findPath(scope: EffectiveScope, sourceId: string, targetId: string, maxDepth?: number): GraphPath;
+  findPath(scope: EffectiveScope, sourceId: string, targetId: string, maxDepth?: number, options?: PathOptions): GraphPath;
 }
 
 export interface StoredObjectMetadata {
@@ -246,9 +246,7 @@ export const builtinGraphStoreAdapter: GraphStoreAdapter = {
   analyzeImpact(scope, rootId, depth,options) {
     return analyzeImpact(scope, rootId, depth,options);
   },
-  findPath(scope, sourceId, targetId, maxDepth) {
-    return findPath(scope, sourceId, targetId, maxDepth);
-  },
+  findPath,
 };
 
 function objectKey(key: string, allowEmpty = false): string {

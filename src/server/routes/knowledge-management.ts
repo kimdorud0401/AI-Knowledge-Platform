@@ -1,5 +1,6 @@
 import type { Express, Request, RequestHandler } from 'express';
 import path from 'node:path';
+import { PathLimitError } from '../graph.js';
 import { context } from '../http/context.js';
 import { getDb, transaction } from '../db.js';
 import { id, nowIso, sha256 } from '../id.js';
@@ -117,8 +118,21 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
     const source = String(req.query.source || ''); const target = String(req.query.target || '');
     const depth = Number(req.query.depth || 5);
     if (!source || !target || !Number.isInteger(depth) || depth < 1 || depth > 64) { res.status(400).json({ detail: '시작·대상 항목과 1~64 사이 탐색 깊이가 필요합니다.' }); return; }
-    const path = adapterRegistry.resolve('graphStore').findPath(scope, source, target, depth);
-    res.json({ path, max_depth: depth, complete_within_depth: true });
+    const asOf = req.query.as_of;
+    const maxRelations = req.query.max_relations === undefined ? undefined : Number(req.query.max_relations);
+    const maxNodes = req.query.max_nodes === undefined ? undefined : Number(req.query.max_nodes);
+    if (asOf !== undefined && typeof asOf !== 'string') { res.status(400).json({ detail: '기준 시점을 확인하세요.' }); return; }
+    try {
+      const path = adapterRegistry.resolve('graphStore').findPath(scope, source, target, depth, { asOf, maxNodes, maxRelations });
+      res.json({ path, max_depth: depth, complete_within_depth: true });
+    } catch (error) {
+      if (error instanceof PathLimitError) {
+        res.json({ path: null, max_depth: depth, complete_within_depth: false, truncation_reasons: [error.reason] });
+        return;
+      }
+      if (!(error instanceof RangeError)) throw error;
+      res.status(400).json({ code: 'INVALID_ARGUMENT', detail: error.message });
+    }
   });
   app.get('/api/v1/ontology', (req, res) => {
     const { scope, principal } = context(res);

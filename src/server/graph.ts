@@ -18,12 +18,18 @@ interface GraphOptions {
 }
 
 function relationInWindow(row: Record<string, unknown>, asOf?: string): boolean {
-  if (!asOf && Number(row.superseded || 0) !== 0 && !row.valid_to) return false;
+  if (Number(row.superseded || 0) !== 0) return false;
   const instant = asOf ? Date.parse(asOf) : Date.now();
   if (!Number.isFinite(instant)) return false;
   const from = row.valid_from ? Date.parse(String(row.valid_from)) : Number.NEGATIVE_INFINITY;
   const to = row.valid_to ? Date.parse(String(row.valid_to)) : Number.POSITIVE_INFINITY;
-  return instant >= from && instant <= to;
+  // Historical structured facts store a single verified instant in both columns.
+  // relationVisible still authenticates the payload, evidence and current access.
+  if (instant === from && from === to && row.extractor_version === 'structured-fact@1.0.0' && row.verification_json) {
+    try { return JSON.parse(String(row.verification_json)).as_of === row.valid_from; }
+    catch { return false; }
+  }
+  return instant >= from && instant < to;
 }
 
 type Row = Record<string, unknown>;
@@ -52,7 +58,7 @@ const sharedMetadata = new Map<string, string>([
 ]);
 
 /** Keep document ownership on disk. Only group readable author-declared values within this graph. */
-function metadataProjection(scope: EffectiveScope, limit: number, asOf?: string) {
+function metadataProjection(scope: EffectiveScope, limit: number, asOf?: string, inspect?: () => void) {
   let truncated = false;
   const representatives = new Map<string, Row>();
   const members = new Map<string, string[]>();
@@ -82,6 +88,7 @@ function metadataProjection(scope: EffectiveScope, limit: number, asOf?: string)
     const ids: string[] = [];
     for (const row of matches(false)) {
       if (!readable(row)) continue;
+      inspect?.();
       if (ids.length === limit) {
         // Do not count hidden occurrences or omit the anchor when it sorts after the page.
         if (!ids.includes(id)) {
@@ -173,7 +180,7 @@ export function analyzeImpact(scope: EffectiveScope, rootId: string, depth = 4,o
   if(!['related','dependency'].includes(mode)||!Number.isSafeInteger(depth)||depth<1||depth>8||!Number.isSafeInteger(maxNodes)||maxNodes<1||maxNodes>120||!Number.isFinite(Date.parse(asOf)))
     throw new RangeError('모드·깊이(1~8)·노드 한도(1~120)·기준 시점을 확인하세요.');
   if(mode==='dependency')return dependencyImpact(scope,rootId,depth,maxNodes,new Date(asOf).toISOString());
-  const graph = getGraph(scope, { rootId, depth, maxNodes,asOf:options.asOf });
+  const graph = getGraph(scope, { rootId, depth, maxNodes,asOf });
   const root = graph.nodes.find((node) => node.id === rootId);
   if (!root) return null;
   const depthById = new Map<string, number>([[rootId, 0]]);
@@ -212,7 +219,7 @@ function dependencyImpact(scope:EffectiveScope,rootId:string,depth:number,maxNod
     const incoming=getDb().prepare("SELECT * FROM relations WHERE tenant_id=? AND target_id=? AND type='DEPENDS_ON' ORDER BY id").iterate(scope.tenantId,String(current.node.id));
     for(const relation of incoming) {
       if(++scanned>5000){reasons.add('relation_scan_limit');stopped=true;break;}
-      if(!relation.verification_json||(Number(relation.superseded||0)!==0&&!relation.valid_to)||!relationInWindow(relation,asOf)||!relationVisible(scope,relation))continue;
+      if(!relation.verification_json||!relationInWindow(relation,asOf)||!relationVisible(scope,relation))continue;
       const neighbor=visibleNode(scope,String(relation.source_id));if(!neighbor||entityIdentityKind(neighbor)!=='instance')continue;
       if(current.steps.length>=depth){if(!seen.has(String(neighbor.id)))reasons.add('depth_limit');continue;}
       if(!seen.has(String(neighbor.id))&&seen.size>=maxNodes){reasons.add('node_limit');stopped=true;break;}
@@ -233,11 +240,26 @@ function dependencyImpact(scope:EffectiveScope,rootId:string,depth:number,maxNod
   return {...result,edges:[...edges.values()],truncated:reasons.size>0,truncationReasons:[...reasons]};
 }
 
-export function findPath(scope: EffectiveScope, sourceId: string, targetId: string, maxDepth = 5): { nodes: GraphNode[]; edges: GraphEdge[] } | null {
+export interface PathOptions { asOf?: string; maxNodes?: number; maxRelations?: number }
+
+export class PathLimitError extends Error {
+  constructor(readonly reason: 'node_limit' | 'relation_scan_limit') { super(reason); }
+}
+
+export function findPath(scope: EffectiveScope, sourceId: string, targetId: string, maxDepth = 5, options: PathOptions = {}): { nodes: GraphNode[]; edges: GraphEdge[] } | null {
+  const asOf = options.asOf ?? new Date().toISOString();
+  if (!Number.isFinite(Date.parse(asOf))) throw new RangeError('기준 시점을 확인하세요.');
+  const maxNodes = options.maxNodes ?? 1024;
+  if (!Number.isSafeInteger(maxNodes) || maxNodes < 1 || maxNodes > 1024) throw new RangeError('노드 한도는 1~1024입니다.');
+  const maxRelations = options.maxRelations ?? 5000;
+  if (!Number.isSafeInteger(maxRelations) || maxRelations < 1 || maxRelations > 5000) throw new RangeError('관계 검사 한도는 1~5000입니다.');
+  let inspected = 0;
+  const inspect = () => { if (++inspected > maxRelations) throw new PathLimitError('relation_scan_limit'); };
   const source = visibleNode(scope, sourceId);
   const target = visibleNode(scope, targetId);
   if (!source || !target) return null;
-  const projection = metadataProjection(scope, 5000);
+  if (sourceId === targetId) return { nodes: [graphNode(source)], edges: [] };
+  const projection = metadataProjection(scope, maxRelations, asOf, inspect);
   projection.include(source, true);
   const destination = String(projection.include(target, true).id);
   maxDepth = Number.isFinite(maxDepth) ? Math.max(0, Math.min(64, Math.trunc(maxDepth))) : 5;
@@ -248,15 +270,20 @@ export function findPath(scope: EffectiveScope, sourceId: string, targetId: stri
     if (current.id === destination) return { nodes: current.nodes, edges: current.edges };
     if (current.edges.length >= maxDepth) continue;
     for (const row of projection.relations(current.id, 'both')) {
-      if (!relationInWindow(row) || !relationVisible(scope, row)) continue;
+      if (!relationInWindow(row, asOf) || !relationVisible(scope, row)) continue;
+      inspect();
       const edge = projection.edge(row);
       const nextId = edge.source === current.id ? edge.target : edge.source;
       if (seen.has(nextId)) continue;
       const next = visibleNode(scope, nextId); if (!next) continue;
       const representative = projection.include(next);
       const id = String(representative.id);
+      if (seen.has(id)) continue;
+      if (seen.size >= maxNodes) throw new PathLimitError('node_limit');
+      const path = { nodes: [...current.nodes, graphNode(representative)], edges: [...current.edges, projection.edge(row)] };
+      if (id === destination) return path;
       seen.add(id);
-      queue.push({ id, nodes: [...current.nodes, graphNode(representative)], edges: [...current.edges, projection.edge(row)] });
+      queue.push({ id, ...path });
     }
   }
   return null;

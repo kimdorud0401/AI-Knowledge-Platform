@@ -5348,7 +5348,7 @@
    "category": "Entity, Graph & Ontology",
    "risk_level": "R1",
    "phase": "MVP",
-   "description": "두 Entity 연결 경로 탐색",
+   "description": "두 Entity의 최단 연결 경로를 탐색합니다. as_of는 현재 읽을 수 있고 대체되지 않은 관계의 유효 시점을 지정합니다. 시작점을 포함한 노드 한도 또는 공통 메타데이터를 포함한 관계 검사 한도에 도달하면 data는 null이며 warnings에 node_limit 또는 relation_scan_limit이 표시됩니다.",
    "required_scopes": [
     "graph.read"
    ],
@@ -5404,6 +5404,22 @@
      },
      "to_entity_id": {
       "type": "string"
+     },
+     "max_relations": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5000,
+      "default": 5000
+     },
+     "max_nodes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1024,
+      "default": 1024
+     },
+     "as_of": {
+      "type": "string",
+      "format": "date-time"
      },
      "max_depth": {
       "type": "integer",

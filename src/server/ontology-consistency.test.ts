@@ -151,3 +151,26 @@ it('reports a traversal limit only when a visible ninth hop extends the classifi
   f.headers['x-collections'] += ',' + collection;
   expect(await inspect()).toMatchObject({ violations: [], uncertain: [{ code: 'TRAVERSAL_LIMIT' }] });
 });
+
+it('honors an explicit opt-out from the default classification cycle diagnostic', async () => {
+  const type = 'NARROWER_THAN_CONCEPT';
+  const f = await fixture([{ name: type, acyclic: false }]);
+  f.edge(f.root, f.target, type);
+  f.edge(f.target, f.root, type);
+  expect(await f.inspect()).toMatchObject({ violations: [], uncertain: [] });
+});
+
+it('counts distinct visible targets in either storage direction for symmetric and inverse rules', async () => {
+  const f = await fixture([{ name: 'PEER', symmetric: true, minCount: 1, maxCount: 1 },
+    { name: 'PARENT', inverseOf: 'child', minCount: 1, maxCount: 1 }, { name: 'CHILD', minCount: 1, maxCount: 1 }]);
+  const hidden = f.entity(undefined, 'restricted');
+  for (const type of ['PEER', 'PARENT', 'CHILD']) {
+    f.edge(hidden, f.root, type);
+    f.edge(f.target, f.root, type);
+  }
+  expect(await f.inspect()).toMatchObject({ violations: [], uncertain: [] });
+  for (const type of ['PEER', 'PARENT', 'CHILD']) f.edge(f.root, f.target, type);
+  expect(await f.inspect()).toMatchObject({ violations: [], uncertain: [] });
+  f.edge(f.entity(), f.root, 'CHILD');
+  expect(await f.inspect()).toMatchObject({ violations: [{ code: 'MAX_COUNT', relation_type: 'PARENT', count: 2 }], uncertain: [] });
+});

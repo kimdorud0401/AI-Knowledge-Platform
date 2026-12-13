@@ -140,6 +140,7 @@ it('limits historical facts to their verified instant and does not widen them in
  const historical=analyzeImpact(f.scope,c.id,4,{mode:'dependency',asOf:at})!;
  expect(historical.impacted.map(n=>n.id)).toEqual([b.id,a.id]);
  expect(historical.impacted[0].steps![0]).toMatchObject({validFrom:at,validTo:at});
+ expect(analyzeImpact(f.scope,c.id,4,{mode:'dependency',asOf:new Date(Date.parse(at)+1).toISOString()})!.impacted).toEqual([]);
  expect(analyzeImpact(f.scope,c.id,4,{mode:'dependency'})!.impacted).toEqual([]);
  expect(analyzeImpact(f.scope,c.id,4,{mode:'dependency',asOf:new Date(Date.parse(at)-1).toISOString()})!.impacted).toEqual([]);
 });

@@ -30,11 +30,13 @@ function infer({ root, entities, relations, ontology, truncated }: ReturnType<ty
     });
   }
   // One deterministic witness per directed assertion bounds duplicate chain joins.
-  const unique = new Set<string>();
+  type Assertion = Pick<InferencePremise, 'source_id' | 'type' | 'target_id'>;
+  const key = (row: Assertion, type = row.type) => JSON.stringify([row.source_id, type, row.target_id]);
+  const present = new Set<string>();
   const assertions: InferencePremise[] = relations.filter(edge => {
-    const key = JSON.stringify([edge.source_id, edge.type, edge.target_id]);
-    if (unique.has(key) || !applies(edge.type, edge.source_id, edge.target_id)) return false;
-    unique.add(key);
+    const id = key(edge);
+    if (present.has(id) || !applies(edge.type, edge.source_id, edge.target_id)) return false;
+    present.add(id);
     return true;
   }).map(({ id, type, source_id, target_id, evidence_ids, valid_from, valid_to }) => ({
     id, type, source_id, target_id, evidence_ids, valid_from, valid_to,
@@ -44,73 +46,104 @@ function infer({ root, entities, relations, ontology, truncated }: ReturnType<ty
   const items: InferenceConclusion[] = [];
   const seen = new Set<string>();
   function add(rule: InferenceConclusion['rule'], type: string, target_id: string, ...premises: InferencePremise[]) {
-    const key = JSON.stringify([type, target_id]);
-    if (seen.has(key) || !applies(type, root.id, target_id)) return;
-    seen.add(key);
+    const id = key({ source_id: root.id, type, target_id });
+    if (seen.has(id) || !applies(type, root.id, target_id)) return;
+    seen.add(id);
     items.push({ type, label: String(definitions.get(type)?.label ?? type), source_id: root.id, source_name: root.name,
       target_id, target_name: entities.get(target_id)!.name, rule, ontology_version, premises, conflict: false,
       ...intersectValidity(premises), evidence_ids: [...new Set(premises.flatMap(fact => fact.evidence_ids))] });
   }
-  function conflicts<T extends Pick<InferencePremise, 'source_id' | 'type' | 'target_id'>>(rows: T[]) {
-    const key = (row: T, type = row.type) => JSON.stringify([row.source_id, type, row.target_id]);
-    const present = new Set(rows.map(row => key(row)));
-    const disputed = new Set<string>();
-    for (const row of rows) {
-      for (const type of listValue(definitions.get(row.type)?.conflictsWith)) {
-        const other = key(row, type.trim().toUpperCase());
-        if (present.has(other)) {
-          disputed.add(key(row));
-          disputed.add(other);
-        }
+  function pairs(field: 'conflictsWith' | 'inverseOf') {
+    const index = new Map<string, Set<string>>();
+    function link(from: string, to: string) {
+      const types = index.get(from) ?? new Set<string>();
+      types.add(to);
+      index.set(from, types);
+    }
+    for (const [type, rule] of definitions) {
+      for (const name of listValue(rule[field])) {
+        const other = name.trim().toUpperCase();
+        link(type, other);
+        link(other, type);
       }
     }
-    return (row: T) => disputed.has(key(row));
+    return index;
+  }
+  const inverses = pairs('inverseOf');
+  const incompatible = pairs('conflictsWith');
+  function conflict(row: Assertion) {
+    for (const type of incompatible.get(row.type) ?? []) {
+      if (present.has(key(row, type))) return true;
+    }
+    return false;
   }
   for (const fact of assertions) if (fact.source_id === root.id) add('direct', fact.type, fact.target_id, fact);
-  const disputed = conflicts(assertions);
-  const facts = assertions.filter(fact => !disputed(fact));
-  const outgoing = facts.filter(fact => fact.source_id === root.id);
+  const facts = assertions.filter(fact => !conflict(fact));
   const bySource = new Map<string, InferencePremise[]>();
   for (const fact of facts) {
     const edges = bySource.get(fact.source_id) ?? [];
     edges.push(fact);
     bySource.set(fact.source_id, edges);
   }
-  for (const fact of facts) {
-    if (fact.target_id !== root.id) continue;
-    if (definitions.get(fact.type)?.symmetric === true) add('symmetric', fact.type, fact.source_id, fact);
-    for (const [name, rule] of definitions) {
-      if (typeof rule.inverseOf !== 'string') continue;
-      const inverse = rule.inverseOf.trim().toUpperCase();
-      if (name === fact.type) add('inverseOf', inverse, fact.source_id, fact);
-      if (inverse === fact.type) add('inverseOf', name, fact.source_id, fact);
+  function derive(sourceId: string, types: Iterable<string>, emit: typeof add) {
+    for (const fact of facts) {
+      if (fact.target_id !== sourceId) continue;
+      if (definitions.get(fact.type)?.symmetric === true) emit('symmetric', fact.type, fact.source_id, fact);
+      for (const inverse of inverses.get(fact.type) ?? []) emit('inverseOf', inverse, fact.source_id, fact);
     }
-  }
-  for (const [type, rule] of definitions) {
-    if (rule.transitive === true) {
-      const reached = new Map<string, InferencePremise[]>([[root.id, []]]);
-      for (const [source, path] of reached) {
-        for (const fact of bySource.get(source) ?? []) {
-          if (fact.type !== type || reached.has(fact.target_id)) continue;
-          if (path.length >= maxDepth) { truncated = true; continue; }
-          const next = [...path, fact];
-          reached.set(fact.target_id, next);
-          if (path.length) add('transitive', type, fact.target_id, ...next);
+    for (const type of types) {
+      const rule = definitions.get(type);
+      if (!rule) continue;
+      if (rule.transitive === true) {
+        const reached = new Map<string, InferencePremise[]>([[sourceId, []]]);
+        for (const [source, path] of reached) {
+          for (const fact of bySource.get(source) ?? []) {
+            if (fact.type !== type || reached.has(fact.target_id)) continue;
+            if (path.length >= maxDepth) { truncated = true; continue; }
+            const next = [...path, fact];
+            reached.set(fact.target_id, next);
+            if (path.length) emit('transitive', type, fact.target_id, ...next);
+          }
+        }
+      }
+      const chain = listValue(rule.propertyChain).map(name => name.trim().toUpperCase());
+      if (chain.length === 2) {
+        for (const first of bySource.get(sourceId) ?? []) {
+          if (first.type !== chain[0]) continue;
+          for (const second of bySource.get(first.target_id) ?? []) {
+            if (second.type === chain[1])
+              emit('propertyChain', type, second.target_id, first, second);
+          }
         }
       }
     }
-    const chain = listValue(rule.propertyChain).map(name => name.trim().toUpperCase());
-    if (chain.length === 2) {
-      for (const first of outgoing) {
-        if (first.type !== chain[0]) continue;
-        for (const second of bySource.get(first.target_id) ?? []) {
-          if (second.type === chain[1])
-            add('propertyChain', type, second.target_id, first, second);
-        }
+  }
+  derive(root.id, definitions.keys(), add);
+  // An inferred assertion can dispute a direct edge anywhere along a proof.
+  // Away from the root, only seek predicates and endpoints that could do so.
+  const checks = new Map<string, Set<string>>();
+  const wanted = new Set<string>();
+  for (const item of items) {
+    present.add(key(item));
+    for (const premise of item.premises) {
+      if (premise.source_id === root.id) continue;
+      for (const type of incompatible.get(premise.type) ?? []) {
+        const types = checks.get(premise.source_id) ?? new Set<string>();
+        types.add(type);
+        checks.set(premise.source_id, types);
+        wanted.add(key(premise, type));
       }
     }
   }
-  const conflict = conflicts(items);
+  for (const [source_id, types] of checks) {
+    derive(source_id, types, (_, type, target_id) => {
+      const id = key({ source_id, type, target_id });
+      if (wanted.has(id) && !present.has(id) && applies(type, source_id, target_id)) present.add(id);
+    });
+  }
   for (const item of items) item.conflict = conflict(item);
-  return { entity_id: root.id, ontology_version, read_only: true, truncated, items };
+  const supported = items.filter(item => item.rule === 'direct' || !item.premises.some(fact =>
+    conflict(fact) || item.rule === 'transitive' && fact.target_id !== item.target_id &&
+      conflict({ source_id: root.id, type: item.type, target_id: fact.target_id })));
+  return { entity_id: root.id, ontology_version, read_only: true, truncated, items: supported };
 }

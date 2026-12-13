@@ -118,6 +118,34 @@ it('marks conflicting conclusions and withholds conclusions based on disputed pr
   expect((await f.inspect()).items).toContainEqual(expect.objectContaining({ type: 'P', target_id: f.target, conflict: true }));
 });
 
+it('withholds proofs when a symmetric conclusion disputes a direct premise', async () => {
+  const f = await fixture([{ name: 'P', transitive: true, conflictsWith: 'Q' }, { name: 'Q', symmetric: true },
+    { name: 'R', propertyChain: ['P', 'P'] }]);
+  const end = f.entity();
+  f.edge(f.root, f.target, 'P');
+  f.edge(f.target, end, 'P');
+  f.edge(f.target, f.root, 'Q');
+  const { items } = await f.inspect();
+  expect(items).toEqual([
+    expect.objectContaining({ type: 'P', target_id: f.target, rule: 'direct', conflict: true }),
+    expect.objectContaining({ type: 'Q', target_id: f.target, rule: 'symmetric', conflict: true }),
+  ]);
+});
+
+it('checks inferred conflicts on intermediate edges and transitive prefixes', async () => {
+  const f = await fixture([{ name: 'P', transitive: true }, { name: 'Q', symmetric: true, conflictsWith: 'P' }]);
+  const middle = f.entity(), end = f.entity();
+  f.edge(f.root, f.target, 'P');
+  f.edge(f.target, middle, 'P');
+  f.edge(middle, end, 'P');
+  f.edge(middle, f.root, 'Q');
+  const { items } = await f.inspect();
+  expect(items).toContainEqual(expect.objectContaining({ type: 'P', target_id: middle, conflict: true }));
+  expect(items).not.toContainEqual(expect.objectContaining({ target_id: end }));
+  f.edge(middle, f.target, 'Q');
+  expect((await f.inspect()).items).not.toContainEqual(expect.objectContaining({ type: 'P', target_id: middle }));
+});
+
 it('caps proofs at eight premises even when a shorter unrelated edge brings the last node into view', async () => {
   const f = await fixture([{ name: 'P', transitive: true }]);
   let tail = f.root;

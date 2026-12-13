@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import {ontologyPropertyTypes,ontologyPropertyTypeLabels} from '../../shared/ontology-property-types';
-import { blockedParents, definitionLabel, definitionName, deletionDependencies, directParents, draftDefinition, draftError, kindLabels, listValue, newDraft, supportsRequiredFields,
+import { blockedParents, definitionLabel, definitionName, deletionDependencies, directParents, draftDefinition, draftError, kindLabels, listValue, newDraft, relationKey, supportsRequiredFields,
   type Definition, type DefinitionKind, type EditorDraft, type Vocabulary } from '../ontology-editor-model';
 
 export function OntologyEditor({ state, effective, draft, onDraft, onSubmit, disabled, packName, active }: {
@@ -13,13 +13,13 @@ export function OntologyEditor({ state, effective, draft, onDraft, onSubmit, dis
   const editor = useRef<HTMLDivElement>(null);
   const classes = effective.classes || [];
   const relations = effective.relation_types || [];
-  const relationByName = new Map(relations.map(item => [definitionName(item), item]));
-  const relationLabel = (name: string) => definitionLabel(relationByName.get(name) || name);
+  const relationByName = new Map(relations.map(item => [relationKey(item), item]));
+  const relationLabel = (name: string) => definitionLabel(relationByName.get(relationKey(name)) || name);
   const relationRules = (value: EditorDraft) => [
     value.minCount ? `최소 ${value.minCount}개` : '최소 제한 없음',
     value.maxCount ? `최대 ${value.maxCount}개` : '최대 제한 없음',
     value.acyclic ? '순환 금지' : '순환 금지 미선택',
-    `동시에 성립할 수 없는 관계: ${value.conflictsWith.map(name => definitionLabel(relationByName.get(name) || name)).join(', ') || '없음'}`,
+    `동시에 성립할 수 없는 관계: ${value.conflictsWith.map(relationLabel).join(', ') || '없음'}`,
     `역관계: ${value.inverseOf ? relationLabel(value.inverseOf) : '없음'}`,
     value.symmetric ? '대칭 관계' : '대칭 미선택',
     value.transitive ? '전이 관계' : '전이 미선택',
@@ -34,20 +34,21 @@ export function OntologyEditor({ state, effective, draft, onDraft, onSubmit, dis
   const options = (title: string, field: 'parents' | 'disjointWith' | 'conflictsWith' | 'sources' | 'targets', choices = classes) => <fieldset className="ontology-choice-list"><legend>{title}</legend>{choices.map((item) => {
     const name = definitionName(item);
     const selected = draft?.[field] || [];
-    const checked = selected.includes(name);
+    const matches = (id: string) => field === 'conflictsWith' ? relationKey(id) === relationKey(name) : id === name;
+    const checked = selected.some(matches);
     return <label key={name}><input aria-label={`${title}: ${definitionLabel(item)}`} type="checkbox" checked={checked}
       disabled={!checked && ((field === 'parents' && blocked?.has(name)) ||
-        (field === 'conflictsWith' && name === draft?.name) ||
+        (field === 'conflictsWith' && draft && matches(draft.name)) ||
         (field === 'disjointWith' && (blocked?.has(name) || name === 'Entity' || draft?.parents.includes(name))))}
-      onChange={(event) => update({ [field]: event.target.checked ? [...selected, name] : selected.filter((id) => id !== name) })} />{definitionLabel(item)}</label>;
+      onChange={(event) => update({ [field]: event.target.checked ? [...selected, name] : selected.filter(id => !matches(id)) })} />{definitionLabel(item)}</label>;
   })}</fieldset>;
   const relationSelect = (title: string, value: string, select: (name: string) => void, exclude?: string) =>
-    <label>{title}<select aria-label={title} value={value} onChange={event => select(event.target.value)}>
+    <label>{title}<select aria-label={title} value={definitionName(relationByName.get(relationKey(value)) ?? value)} onChange={event => select(event.target.value)}>
       <option value="">없음</option>
-      {value && !relationByName.has(value) && <option value={value}>미등록 관계 · {value}</option>}
+      {value && !relationByName.has(relationKey(value)) && <option value={value}>미등록 관계 · {value}</option>}
       {relations.map(item => {
         const name = definitionName(item);
-        return <option key={name} value={name} disabled={name === exclude}>{definitionLabel(item)}</option>;
+        return <option key={name} value={name} disabled={exclude !== undefined && relationKey(name) === relationKey(exclude)}>{definitionLabel(item)}</option>;
       })}
     </select></label>;
   const items = (state[kind] || []).filter((item) => `${definitionLabel(item)} ${typeof item === 'object' ? item.description || '' : ''}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
@@ -84,7 +85,7 @@ export function OntologyEditor({ state, effective, draft, onDraft, onSubmit, dis
             <label>최소 도착 개체 수<input type="number" min="0" step="1" aria-label="최소 도착 개체 수" value={draft.minCount} onChange={event => update({ minCount: event.target.value })} /></label>
             <label>최대 도착 개체 수<input type="number" min="0" step="1" aria-label="최대 도착 개체 수" value={draft.maxCount} onChange={event => update({ maxCount: event.target.value })} /></label>
             <label className="ontology-checkbox"><input type="checkbox" aria-label="순환 금지" checked={draft.acyclic} onChange={event => update({ acyclic: event.target.checked })} />순환 금지 · 같은 관계를 따라 시작 개체로 돌아올 수 없습니다.</label>
-            {options('동시에 성립할 수 없는 관계', 'conflictsWith', [...relations, ...draft.conflictsWith.filter(name => !relationByName.has(name))])}
+            {options('동시에 성립할 수 없는 관계', 'conflictsWith', [...relations, ...draft.conflictsWith.filter(name => !relationByName.has(relationKey(name)))])}
             <p className="muted">같은 시작 개체와 도착 개체 사이에 함께 성립할 수 없는 관계를 고르세요.</p>
             <p className="muted">직접 확인된 관계에서 추론할 규칙만 선택하세요. 별도 설정이 없으면 추론하지 않습니다.</p>
             {relationSelect('역관계', draft.inverseOf, inverseOf => update({ inverseOf }), draft.name)}

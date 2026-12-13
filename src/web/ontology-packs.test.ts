@@ -472,3 +472,26 @@ it('protects every predicate used by relation inference from deletion', async ()
     expect(button('변경 내용 확인').disabled).toBe(true);
   }
 });
+
+it('resolves mixed-case relation references while preserving their spelling on unrelated edits', async () => {
+  const rules = { inverseOf: ' reports ', propertyChain: ['manages', 'Employs'], conflictsWith: ['employs'] };
+  await editRelation(rules);
+  expect(host.querySelector<HTMLSelectElement>('[aria-label="역관계"]')?.value).toBe('REPORTS');
+  expect(host.querySelector<HTMLSelectElement>('[aria-label="첫 번째 관계"]')?.value).toBe('MANAGES');
+  expect(host.querySelector<HTMLInputElement>('[aria-label="동시에 성립할 수 없는 관계: 고용한다"]')?.checked).toBe(true);
+  await input('[aria-label="정의 설명"]', '관계 설명');
+  await act(async () => button('변경 내용 확인').click());
+  expect(host.querySelector('.ontology-change-review')?.textContent).toContain('역관계: 보고한다');
+  expect(await submitRelation()).toEqual([{ ...leader, ...rules, description: '관계 설명' }]);
+});
+
+it('protects relation dependencies using the registered name regardless of case', () => {
+  const vocabulary = {
+    relation_types: ['PARENT_OF', { name: 'CHILD_OF', inverseOf: 'parent_of' },
+      { name: 'GRANDPARENT_OF', propertyChain: ['Parent_Of', 'Parent_Of'] },
+      { name: 'SIBLING_OF', conflictsWith: 'parent_of' }],
+    constraints: [{ name: 'family', relation_type: 'parent_of' }],
+  };
+  expect(deletionDependencies(newDraft('relation_types', 'PARENT_OF'), vocabulary))
+    .toEqual(['CHILD_OF', 'GRANDPARENT_OF', 'SIBLING_OF', 'family']);
+});

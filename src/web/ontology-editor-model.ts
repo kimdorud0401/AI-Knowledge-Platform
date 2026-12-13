@@ -11,6 +11,7 @@ export function supportsRequiredFields(original?: Definition): boolean {
   return typeof original === 'object' && !original.schema && !original.json_schema && !original.relation_type && !original.relationType
     && Boolean(original.entity_type) && Array.isArray(original.required_properties);
 }
+export const relationKey = (item: Definition) => definitionName(item).trim().toLocaleUpperCase();
 const references = (value: unknown) => listValue(value).map(name => name.trim()).filter(Boolean);
 
 export interface EditorDraft {
@@ -125,10 +126,10 @@ export function draftError(draft: EditorDraft, effective: Vocabulary): string {
   if(!draft.removing && draft.kind==='properties' && draft.valueType && !(ontologyPropertyTypes as readonly string[]).includes(draft.valueType)) return '지원하는 값 형식을 선택하세요.';
   if (!draft.removing && draft.kind === 'relation_types') {
     if (!draft.targets.length) return '관계의 도착 지식 종류를 선택하세요.';
-    if (draft.inverseOf === draft.name) return '역관계로 자기 자신을 선택할 수 없습니다. 대칭 관계를 선택하세요.';
+    if (relationKey(draft.inverseOf) === relationKey(draft.name)) return '역관계로 자기 자신을 선택할 수 없습니다. 대칭 관계를 선택하세요.';
     if (draft.propertyChain.some(Boolean) && !draft.propertyChain.every(Boolean)) return '관계 조합의 두 관계를 모두 선택하거나 비우세요.';
-    const names = new Set(effective.relation_types?.map(definitionName));
-    const missing = [draft.inverseOf, ...draft.propertyChain].filter(name => name && !names.has(name));
+    const names = new Set(effective.relation_types?.map(relationKey));
+    const missing = [draft.inverseOf, ...draft.propertyChain].filter(name => name && !names.has(relationKey(name)));
     if (missing.length) return `추론 규칙에서 등록되지 않은 관계를 해제하세요: ${missing.join(', ')}`;
     if ([draft.minCount, draft.maxCount].some(value => value && (!Number.isSafeInteger(Number(value)) || Number(value) < 0))) {
       return '도착 개체 수는 0 이상의 정수로 입력하세요.';
@@ -140,14 +141,16 @@ export function draftError(draft: EditorDraft, effective: Vocabulary): string {
 }
 
 export function deletionDependencies(draft: EditorDraft, effective: Vocabulary): string[] {
+  const matches = (item: Definition) => draft.kind === 'relation_types'
+    ? relationKey(item) === relationKey(draft.name) : definitionName(item) === draft.name;
   const keys = draft.kind === 'classes' ? ['domain', 'range', 'source_types', 'target_types', 'sourceTypes', 'targetTypes', 'source_type', 'target_type', 'entity_types', 'entity_type', 'class', 'class_name']
     : draft.kind === 'properties' ? ['required_properties', 'required'] : draft.kind === 'relation_types' ? ['relation_type', 'relationType'] : [];
   return (Object.keys(kindLabels) as DefinitionKind[]).flatMap((kind) => (effective[kind] || []).filter((item) => typeof item === 'object'
-    && !(kind === draft.kind && definitionName(item) === draft.name) && (
+    && !(kind === draft.kind && matches(item)) && (
       draft.kind === 'classes' && directParents(item).includes(draft.name) ||
       kind === 'classes' && draft.kind === kind && references(item.disjointWith).includes(draft.name) ||
       kind === 'relation_types' && draft.kind === kind &&
-        [item.conflictsWith, item.inverseOf, item.propertyChain].some(value => references(value).includes(draft.name)) ||
-      keys.some((key) => listValue(item[key]).includes(draft.name))
+        [item.conflictsWith, item.inverseOf, item.propertyChain].some(value => references(value).some(matches)) ||
+      keys.some((key) => listValue(item[key]).some(matches))
     )).map(definitionLabel));
 }

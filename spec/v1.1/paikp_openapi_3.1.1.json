@@ -1814,6 +1814,7 @@
           "Knowledge"
         ],
         "operationId": "listManagedRelations",
+        "description": "자동으로 추출한 관계에는 직접 편집할 수 없는 이유를 read_only_reason으로 안내합니다.",
         "summary": "검수 가능한 엔터티 및 관계",
         "parameters": [],
         "responses": {
@@ -2032,6 +2033,7 @@
           "Knowledge"
         ],
         "operationId": "editManagedRelation",
+        "description": "자동으로 추출한 관계는 검증 전후 모두 읽기 전용이며 편집 요청에 409와 사유를 반환합니다.",
         "summary": "관계 수정 또는 사용 중단",
         "parameters": [
           {

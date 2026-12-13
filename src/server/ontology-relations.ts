@@ -202,6 +202,24 @@ function maxSecurityLabel(labels: string[]): string {
   return labels.reduce((highest, current) => SECURITY_LABELS.indexOf(current) > SECURITY_LABELS.indexOf(highest) ? current : highest, 'public');
 }
 
+// A Document endpoint must retain the real document ID and its read permissions.
+// A bare class name, a partial title or an ambiguous title cannot establish identity.
+function resolveDocumentEndpoint(db: DatabaseSync, tenantId: string, collectionId: string, projectId: string | null, title?: string) {
+  if (!title) return undefined;
+  const matches = db.prepare(`SELECT id, security_label FROM documents
+    WHERE tenant_id=? AND collection_id=? AND project_id IS ? AND title=?
+      AND status IN ('approved','published','validated') LIMIT 2`)
+    .all(tenantId, collectionId, projectId, title) as {id: string; security_label: string}[];
+  if (matches.length !== 1) return undefined;
+  const match = matches[0];
+  const id = stableId('ent', `${tenantId}:Document:${match.id}`);
+  const entity = db.prepare(`SELECT security_label FROM entities
+    WHERE tenant_id=? AND id=? AND type='Document' AND external_id=? AND name=?
+      AND status IN ('approved','published','validated')`)
+    .get(tenantId, id, match.id, title) as {security_label: string} | undefined;
+  return entity && { id, securityLabel: maxSecurityLabel([match.security_label, entity.security_label]) };
+}
+
 function upsertConceptEntity(input: {
   db: DatabaseSync;
   tenantId: string;
@@ -334,6 +352,12 @@ export function reconcileDocumentOntologyRelations(input: {
     const classSource = classDefinitions.get(candidate.sourceType);
     const classTarget = classDefinitions.get(candidate.targetType);
     if (!classSource || !classTarget) continue;
+    const sourceDocument = candidate.sourceType === 'Document'
+      ? resolveDocumentEndpoint(db, input.tenantId, document.collection_id, document.project_id, candidate.sourceName) : undefined;
+    const targetDocument = candidate.targetType === 'Document'
+      ? resolveDocumentEndpoint(db, input.tenantId, document.collection_id, document.project_id, candidate.targetName) : undefined;
+    if ((candidate.sourceType === 'Document' && !sourceDocument)
+      || (candidate.targetType === 'Document' && !targetDocument)) continue;
 
     db.prepare(`INSERT OR IGNORE INTO evidence
       (id, tenant_id, document_id, fragment_id, quote, location, confidence, source_authority, security_label, created_at)
@@ -342,10 +366,10 @@ export function reconcileDocumentOntologyRelations(input: {
       .run(candidate.evidenceId, input.tenantId, input.documentId, candidate.fragmentId,
         candidate.sentence, candidate.confidence, evidence.security_label, timestamp, input.tenantId, candidate.fragmentId);
 
-    const source = upsertConceptEntity({ db, tenantId: input.tenantId, collectionId: document.collection_id,
+    const source = sourceDocument ?? upsertConceptEntity({ db, tenantId: input.tenantId, collectionId: document.collection_id,
       projectId: document.project_id, type: candidate.sourceType, definition: classSource, evidenceId: candidate.evidenceId,
       securityLabel: evidence.security_label, packageId, timestamp,mentionName:candidate.sourceName,documentId:input.documentId });
-    const target = upsertConceptEntity({ db, tenantId: input.tenantId, collectionId: document.collection_id,
+    const target = targetDocument ?? upsertConceptEntity({ db, tenantId: input.tenantId, collectionId: document.collection_id,
       projectId: document.project_id, type: candidate.targetType, definition: classTarget, evidenceId: candidate.evidenceId,
       securityLabel: evidence.security_label, packageId, timestamp,mentionName:candidate.targetName,documentId:input.documentId });
     assertOntologyRelation(input.tenantId, { source_id: source.id, target_id: target.id,

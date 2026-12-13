@@ -58,7 +58,7 @@ const sharedMetadata = new Map<string, string>([
 ]);
 
 /** Keep document ownership on disk. Only group readable author-declared values within this graph. */
-function metadataProjection(scope: EffectiveScope, limit: number, asOf?: string, inspect?: () => void) {
+function metadataProjection(scope: EffectiveScope, limit: number, readable: (row: Row) => boolean) {
   let truncated = false;
   const representatives = new Map<string, Row>();
   const members = new Map<string, string[]>();
@@ -84,11 +84,9 @@ function metadataProjection(scope: EffectiveScope, limit: number, asOf?: string,
         ${onlyCurrent ? 'AND n.id=?' : ''} ORDER BY n.id`)
       .iterate(scope.tenantId, String(node.type), String(node.name), node.project_id == null ? null : String(node.project_id),
         scope.tenantId, String(node.evidence_id), AUTOMATIC_KNOWLEDGE_EXTRACTOR, predicate, ...(onlyCurrent ? [id] : []));
-    const readable = (row: Row) => relationInWindow(row, asOf) && relationVisible(scope, row);
     const ids: string[] = [];
     for (const row of matches(false)) {
       if (!readable(row)) continue;
-      inspect?.();
       if (ids.length === limit) {
         // Do not count hidden occurrences or omit the anchor when it sorts after the page.
         if (!ids.includes(id)) {
@@ -125,7 +123,8 @@ export function getGraph(scope: EffectiveScope, options: GraphOptions = {}): { n
   const maxNodes = Number.isFinite(options.maxNodes) ? Math.min(Math.max(Math.trunc(options.maxNodes!), 1), 120) : 40;
   const depth = Number.isFinite(options.depth) ? Math.min(Math.max(Math.trunc(options.depth!), 1), 8) : 2;
   const requestedRoots = [...new Set([...(options.rootIds || []), ...(options.rootId ? [options.rootId] : [])])];
-  const projection = metadataProjection(scope, maxNodes, options.asOf);
+  const readable = (row: Row) => relationInWindow(row, options.asOf) && relationVisible(scope, row);
+  const projection = metadataProjection(scope, maxNodes, readable);
   const nodes = new Map<string, Row>();
   let truncated = false;
   const add = (row: Row, requested = false) => {
@@ -144,7 +143,7 @@ export function getGraph(scope: EffectiveScope, options: GraphOptions = {}): { n
       for (const nodeId of frontier) {
         for (const relation of projection.relations(nodeId, options.direction || 'both')) {
           if (options.relationTypes?.length && !options.relationTypes.includes(String(relation.type))) continue;
-          if (!relationInWindow(relation, options.asOf) || !relationVisible(scope, relation)) continue;
+          if (!readable(relation)) continue;
           const edge = projection.edge(relation);
           const neighbor = edge.source === nodeId ? edge.target : edge.source;
           if (nodes.has(neighbor)) continue;
@@ -169,7 +168,7 @@ export function getGraph(scope: EffectiveScope, options: GraphOptions = {}): { n
   for (const id of ids) {
     for (const row of projection.relations(id, 'out')) {
       if (!ids.has(projection.resolve(String(row.target_id))) || (options.relationTypes?.length && !options.relationTypes.includes(String(row.type)))) continue;
-      if (relationInWindow(row, options.asOf) && relationVisible(scope, row)) edges.set(String(row.id), projection.edge(row));
+      if (readable(row)) edges.set(String(row.id), projection.edge(row));
     }
   }
   return { nodes: visible.map(graphNode), edges: [...edges.values()], truncated: truncated || projection.truncated };
@@ -243,7 +242,7 @@ function dependencyImpact(scope:EffectiveScope,rootId:string,depth:number,maxNod
 export interface PathOptions { asOf?: string; maxNodes?: number; maxRelations?: number }
 
 export class PathLimitError extends Error {
-  constructor(readonly reason: 'node_limit' | 'relation_scan_limit') { super(reason); }
+  constructor(readonly reason: 'node_limit' | 'relation_scan_limit' | 'traversal_limit') { super(reason); }
 }
 
 export function findPath(scope: EffectiveScope, sourceId: string, targetId: string, maxDepth = 5, options: PathOptions = {}): { nodes: GraphNode[]; edges: GraphEdge[] } | null {
@@ -253,13 +252,19 @@ export function findPath(scope: EffectiveScope, sourceId: string, targetId: stri
   if (!Number.isSafeInteger(maxNodes) || maxNodes < 1 || maxNodes > 1024) throw new RangeError('노드 한도는 1~1024입니다.');
   const maxRelations = options.maxRelations ?? 5000;
   if (!Number.isSafeInteger(maxRelations) || maxRelations < 1 || maxRelations > 5000) throw new RangeError('관계 검사 한도는 1~5000입니다.');
-  let inspected = 0;
-  const inspect = () => { if (++inspected > maxRelations) throw new PathLimitError('relation_scan_limit'); };
+  let candidates = 0, inspected = 0;
+  function readable(row: Row) {
+    // Bound work before ACL checks too, without exposing skipped rows or their counts.
+    if (++candidates > 20_000) throw new PathLimitError('traversal_limit');
+    if (!relationInWindow(row, asOf) || !relationVisible(scope, row)) return false;
+    if (++inspected > maxRelations) throw new PathLimitError('relation_scan_limit');
+    return true;
+  }
   const source = visibleNode(scope, sourceId);
   const target = visibleNode(scope, targetId);
   if (!source || !target) return null;
   if (sourceId === targetId) return { nodes: [graphNode(source)], edges: [] };
-  const projection = metadataProjection(scope, maxRelations, asOf, inspect);
+  const projection = metadataProjection(scope, maxRelations, readable);
   projection.include(source, true);
   const destination = String(projection.include(target, true).id);
   maxDepth = Number.isFinite(maxDepth) ? Math.max(0, Math.min(64, Math.trunc(maxDepth))) : 5;
@@ -270,8 +275,7 @@ export function findPath(scope: EffectiveScope, sourceId: string, targetId: stri
     if (current.id === destination) return { nodes: current.nodes, edges: current.edges };
     if (current.edges.length >= maxDepth) continue;
     for (const row of projection.relations(current.id, 'both')) {
-      if (!relationInWindow(row, asOf) || !relationVisible(scope, row)) continue;
-      inspect();
+      if (!readable(row)) continue;
       const edge = projection.edge(row);
       const nextId = edge.source === current.id ? edge.target : edge.source;
       if (seen.has(nextId)) continue;

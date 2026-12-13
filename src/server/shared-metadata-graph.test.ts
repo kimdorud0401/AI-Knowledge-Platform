@@ -143,3 +143,17 @@ it('shares path relation budgets across readable metadata matches and excludes e
   getDb().prepare('UPDATE relations SET valid_to=? WHERE id=?').run(asOf, second.id);
   expect(path()?.edges).toMatchObject([{ id: first.id }]);
 });
+
+it('bounds raw work across metadata and adjacency visits without reporting skipped relationships', async () => {
+  const { scope, ingest } = fixture();
+  await ingest('공개 자료', 'keywords: ["주제"]');
+  const keyword = getGraph(scope).edges.find(edge => edge.type === 'HAS_KEYWORD')!;
+  // Each expired row is encountered twice, once in projection and once during adjacency traversal.
+  getDb().prepare(`WITH RECURSIVE copies(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM copies WHERE i<10000)
+    INSERT INTO relations (id,tenant_id,source_id,target_id,type,label,confidence,status,extractor_version,
+      security_label,evidence_id,created_at,observed_at,valid_to)
+    SELECT '!' || r.id || '-' || i,r.tenant_id,r.source_id,r.target_id,r.type,r.label,r.confidence,r.status,
+      r.extractor_version,r.security_label,r.evidence_id,r.created_at,r.observed_at,'2020-01-01'
+    FROM relations r CROSS JOIN copies WHERE r.id=?`).run(keyword.id);
+  expect(() => findPath(scope, keyword.target, keyword.source, 1, { maxRelations: 2 })).toThrow(/^traversal_limit$/);
+});

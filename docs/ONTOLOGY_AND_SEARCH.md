@@ -58,7 +58,7 @@ Wiki는 별도 카테고리로 분류해 벌크 업로드, 검수 관리, 게시
 - `max_nodes`는 시작점을 포함한 서로 다른 탐색 노드 수다. 기본값과 상한은 1,024개다.
 - `max_relations`는 유효하고 읽을 수 있는 관계의 검사 횟수다. 기본값과 상한은 5,000회다. 다른 쪽 끝에서 같은 관계를 다시 확인하거나 공통 메타데이터 언급을 펼칠 때도 횟수에 포함한다.
 
-REST에서 `path: null`이고 `complete_within_depth: true`이면 지정한 깊이 안에 접근 가능한 경로가 없다. 한도에 도달해 확인하지 못한 경우 `complete_within_depth: false`와 `truncation_reasons`를 반환한다. MCP에서는 `data: null`과 함께 `warnings`에 같은 사유(`node_limit`, `relation_scan_limit`)를 표시한다.
+REST에서 `path: null`이고 `complete_within_depth: true`이면 지정한 깊이 안에 접근 가능한 경로가 없다. 한도에 도달해 확인하지 못한 경우 `complete_within_depth: false`와 `truncation_reasons`를 반환한다. MCP에서는 `data: null`과 함께 `warnings`에 같은 사유(`node_limit`, `relation_scan_limit`)를 표시한다. 서버 내부 처리 한도에 도달하면 `traversal_limit`만 표시한다.
 
 ## 질의 검색 호출 구조
 

@@ -861,7 +861,7 @@ async function executeTool(
       });
     }
     case 'ontology.simulate_change': {
-      const simulation = simulateOntologyExtension(scope.tenantId, ontologyInputFromTool(args));
+      const simulation = simulateOntologyExtension(scope.tenantId, ontologyInputFromTool(args), scope);
       return result('Ontology 변경의 호환성과 영향 범위를 계산했습니다.', simulation, invocationId);
     }
     case 'ontology.apply_change': {
@@ -873,12 +873,12 @@ async function executeTool(
       if (String(approval.action.extension_id) !== String(args.change_id)) {
         throw new ToolError('ONTOLOGY_APPROVAL_BINDING_MISMATCH', '승인과 변경안 ID가 일치하지 않습니다.', 409);
       }
-      const applied = finalizeOntologyApproval(scope.tenantId, approvalId, scope.principalId, invocationId);
+      const applied = finalizeOntologyApproval(scope.tenantId, approvalId, scope.principalId, invocationId, scope);
       if (!applied) throw new ToolError('ONTOLOGY_APPROVAL_NOT_FOUND', 'Ontology 변경안에 연결된 승인을 찾을 수 없습니다.', 404);
       return result('승인된 Ontology 변경을 적용했습니다.', applied, invocationId);
     }
     case 'ontology.rollback': {
-      const rolledBack = rollbackOntology(scope.tenantId, String(args.target_version || ''), scope.principalId, invocationId);
+      const rolledBack = rollbackOntology(scope.tenantId, String(args.target_version || ''), scope.principalId, invocationId, scope);
       return result('승인된 Ontology 버전으로 Rollback했습니다.', rolledBack, invocationId);
     }
     case 'wiki.search':

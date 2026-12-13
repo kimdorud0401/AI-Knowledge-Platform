@@ -2555,7 +2555,7 @@ export function createApp() {
       }
       const approvalId = String(req.body.approval_id || '').trim();
       if (approvalId) {
-        const result = finalizeOntologyApproval(scope.tenantId, approvalId, principal.principalId, correlationId);
+        const result = finalizeOntologyApproval(scope.tenantId, approvalId, principal.principalId, correlationId, scope);
         if (!result) throw new OntologyError(404, 'ONTOLOGY_APPROVAL_NOT_FOUND', 'The approval is not bound to an ontology change.');
         const extension = result.extension as JsonRecord | undefined;
         const relationSync = extension?.status === 'applied'
@@ -2813,8 +2813,9 @@ export function createApp() {
       const packageDecision = pending?.action.kind === 'knowledge_package_import'
         && String(pending.action.toolName || pending.action.tool_name || '') === 'packages.import';
       const importDecision = pending?.action.kind === 'ontology_extension' && !!pending.action.import_target;
-      let importOutcome: JsonRecord | null = null;
-      let packageOutcome: JsonRecord | null = null;
+      // Rechecking pack dependencies and recording the decision must succeed together.
+      const ontologyDecision = pending?.action.kind === 'ontology_extension' || pending?.action.kind === 'ontology_rollback';
+      const outcome: { ontology?: JsonRecord | null; package?: JsonRecord } = {};
       const approval = decideApproval(
         scope.tenantId, req.params.id, principal, decision as 'approved' | 'rejected', reason, correlationId,
         packageDecision ? (decided) => {
@@ -2824,21 +2825,20 @@ export function createApp() {
           if (!imported) return;
           if (decided.status === 'approved') {
             const executed = markApprovalExecuted(scope.tenantId, decided.id, decided.requested_by, correlationId);
-            packageOutcome = { kind: 'knowledge_package_import', ...imported,
+            outcome.package = { kind: 'knowledge_package_import', ...imported,
               approval_id: decided.id, approval_status: executed.status };
           } else {
-            packageOutcome = { kind: 'knowledge_package_import', ...imported, approval_id: decided.id };
+            outcome.package = { kind: 'knowledge_package_import', ...imported, approval_id: decided.id };
           }
-        } : importDecision ? (decided) => {
-          importOutcome = finalizeOntologyApproval(scope.tenantId, decided.id, principal.principalId, correlationId);
+        } : ontologyDecision ? (decided) => {
+          outcome.ontology = finalizeOntologyApproval(scope.tenantId, decided.id, principal.principalId, correlationId, scope);
         } : undefined,
       );
-      const ontology = packageDecision || importDecision ? importOutcome
-        : finalizeOntologyApproval(scope.tenantId, approval.id, principal.principalId, correlationId);
+      const { ontology } = outcome;
       const administration = packageDecision ? null : finalizeAdministrationApproval(
         scope.tenantId, approval, principal.principalId, correlationId,
       );
-      const enterprise = packageDecision ? packageOutcome : finalizeEnterpriseApproval(
+      const enterprise = packageDecision ? outcome.package : finalizeEnterpriseApproval(
         scope.tenantId, approval, principal.principalId, correlationId,
       );
       const effectiveApproval = packageDecision || importDecision

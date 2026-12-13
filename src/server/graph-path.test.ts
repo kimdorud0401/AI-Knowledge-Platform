@@ -47,6 +47,26 @@ it('excludes superseded relations even with an explicit as_of inside their valid
   expect(impact.body).toMatchObject({ impacted: [], edges: [] });
 });
 
+it('allows explicit reads only before known supersession, even when validity is open-ended', async () => {
+  const { db, headers, source, target, edge, path } = fixture();
+  const relation = edge(source, target);
+  const supersede = db.prepare('UPDATE relations SET superseded=1, superseded_at=? WHERE id=?');
+  const impact = async (as_of?: string) =>
+    (await request(app).get('/api/v1/impact/' + source).set(headers).query({ as_of }).expect(200)).body;
+  const before = '2020-12-31T23:59:59.999Z';
+  supersede.run(end, relation);
+  expect(await impact(before)).toMatchObject({ impacted: [{ id: target }] });
+  expect(await impact(end)).toMatchObject({ impacted: [], edges: [] });
+  expect((await path({ as_of: before }).expect(200)).body.path.edges).toMatchObject([{ id: relation }]);
+  expect((await path({ as_of: end }).expect(200)).body.path).toBeNull();
+
+  supersede.run('invalid', relation);
+  expect(await impact(before)).toMatchObject({ impacted: [], edges: [] });
+  supersede.run('2099-01-01T00:00:00.000Z', relation);
+  expect(await impact()).toMatchObject({ impacted: [], edges: [] });
+  expect((await path({}).expect(200)).body.path).toBeNull();
+});
+
 it('uses the same relation window at every hop of HTTP and MCP path searches', async () => {
   const { db, source, target, node, edge, path, mcp } = fixture();
   const middle = node();

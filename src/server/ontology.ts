@@ -1687,12 +1687,16 @@ function constraintLists(value: JsonRecord): { sources: string[]; targets: strin
 }
 
 export function validateOntologyPayload(tenantId: string, payload: JsonRecord, packageId?: string, options: {allowDeletedEvidence?: boolean} = {}): { valid: boolean; errors: string[] } {
-  const ontology = getEffectiveOntology(tenantId, packageId);
-  const errors: string[] = [];
-  let subject = (payload.entity || payload.relation || payload.statement || payload) as JsonRecord;
-  if (!subject || typeof subject !== 'object' || Array.isArray(subject)) {
+  const keys = Object.keys(jsonRecord(payload) || {});
+  if (keys.length !== 1 || !['entity', 'relation', 'statement'].includes(keys[0])) {
+    return { valid: false, errors: ['The payload must contain exactly one of entity, relation, or statement.'] };
+  }
+  let subject = jsonRecord(payload[keys[0]]);
+  if (!subject) {
     return { valid: false, errors: ['The ontology validation target must be an object.'] };
   }
+  const ontology = getEffectiveOntology(tenantId, packageId);
+  const errors: string[] = [];
   if(payload.entity) {
     try {subject=entityWithProperties(subject);} catch(error) {return {valid:false,errors:[(error as Error).message]};}
   }

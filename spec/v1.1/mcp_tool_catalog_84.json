@@ -6890,7 +6890,7 @@
    "category": "Entity, Graph & Ontology",
    "risk_level": "R2",
    "phase": "MVP",
-   "description": "Entity·Relation·Schema 검증",
+   "description": "Entity, Relation, Statement 중 하나를 검증합니다.",
    "required_scopes": [
     "ontology.read"
    ],
@@ -6954,10 +6954,12 @@
      "payload": {
       "type": "object",
       "additionalProperties": true,
-      "description": "Entity properties enforce string, number, safe integer, boolean and string[] value_type. Values may be top-level or nested in properties; conflicts are rejected. Missing optional fields are allowed. Null requires nullable=true. Explicit property JSON Schemas are conjunctive and do not coerce values."
+      "description": "Supply exactly one key named entity, relation, or statement with an object value. Check data.valid and data.errors for validation results. Entity properties enforce string, number, safe integer, boolean and string[] value_type. Values may be top-level or nested in properties. Conflicts are rejected. Missing optional fields are allowed. Null requires nullable=true. Explicit property JSON Schemas are conjunctive and do not coerce values."
      }
     },
-    "required": []
+    "required": [
+     "payload"
+    ]
    },
    "outputSchema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",

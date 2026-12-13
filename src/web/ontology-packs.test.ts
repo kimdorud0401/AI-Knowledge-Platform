@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { api } from './api';
 import { OntologyPacksView } from './views/ontology-packs';
-import { draftDefinition, draftError, newDraft } from './ontology-editor-model';
+import { deletionDependencies, draftDefinition, draftError, newDraft } from './ontology-editor-model';
 
 vi.mock('./api', async (original) => ({ ...await original<typeof import('./api')>(), api: vi.fn() }));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -334,4 +334,60 @@ it('allows a removed parent to be cleared from a stale draft before review', asy
   await act(async () => button('승인 요청').click());
   const call = vi.mocked(api).mock.calls.find(([, options]) => options?.method === 'POST')!;
   expect(JSON.parse(String(call[1]?.body)).classes).toEqual([{ name: 'Staff', label: '직원', subClassOf: ['Person'] }]);
+});
+
+it('reviews mutually exclusive classes by label and submits their identifiers', async () => {
+  await openClasses([{ name: 'Staff', label: '직원' }, { name: 'Supplier', label: '공급사' }]);
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="직원 수정"]')!.click());
+  await act(async () => host.querySelector<HTMLInputElement>('[aria-label="함께 분류할 수 없는 종류: 공급사"]')!.click());
+  await input('[aria-label="쉬운 편집 변경 이유"]', '소속 구분');
+  await act(async () => button('변경 내용 확인').click());
+  expect(host.querySelector('.ontology-change-review')?.textContent).toContain('함께 분류할 수 없는 종류: 없음 → 공급사');
+  await act(async () => button('승인 요청').click());
+  const post = vi.mocked(api).mock.calls.find(([, options]) => options?.method === 'POST')!;
+  expect(JSON.parse(String(post[1]?.body)).classes).toEqual([{ name: 'Staff', label: '직원', disjointWith: ['Supplier'] }]);
+});
+
+it('reviews relation consistency rules and submits explicit limits including zero', async () => {
+  const relation = { name: 'LEADS', label: '지휘한다', domain: ['Person'], range: ['Person'] };
+  const state = { classes: ['Person'], relation_types: [relation, { name: 'REPORTS', label: '보고한다' }] };
+  vi.mocked(api).mockImplementation(async path => path === '/api/v1/ontology/packs' ? { packs }
+    : path === '/api/v1/overview' ? { collections: [] } : path.startsWith('/api/v1/ontology?') ? state : { ...details, state });
+  await act(async () => root.render(React.createElement(OntologyPacksView)));
+  await act(async () => host.querySelectorAll<HTMLButtonElement>('.ontology-kind-switch button')[2].click());
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="지휘한다 수정"]')!.click());
+  await input('[aria-label="쉬운 편집 변경 이유"]', '지휘 체계 확인');
+  await input('[aria-label="최소 도착 개체 수"]', '0');
+  await input('[aria-label="최대 도착 개체 수"]', '3');
+  await act(async () => host.querySelector<HTMLInputElement>('[aria-label="순환 금지"]')!.click());
+  await act(async () => host.querySelector<HTMLInputElement>('[aria-label="동시에 성립할 수 없는 관계: 보고한다"]')!.click());
+  await act(async () => button('변경 내용 확인').click());
+  expect(host.querySelector('.ontology-change-review')?.textContent).toContain('최소 0개 · 최대 3개 · 순환 금지 · 동시에 성립할 수 없는 관계: 보고한다');
+  await act(async () => button('승인 요청').click());
+  const post = vi.mocked(api).mock.calls.find(([, options]) => options?.method === 'POST')!;
+  expect(JSON.parse(String(post[1]?.body)).relation_types).toMatchObject([
+    { ...relation, minCount: 0, maxCount: 3, acyclic: true, conflictsWith: ['REPORTS'] },
+  ]);
+});
+
+it('blocks invalid destination counts before review', () => {
+  const draft = { ...newDraft('relation_types'), label: '지휘한다', reason: '지휘 체계 확인', sources: ['Person'], targets: ['Person'] };
+  for (const [minCount, maxCount] of [['-1', ''], ['', '0.5'], ['2', '1']]) {
+    expect(draftError({ ...draft, minCount, maxCount }, { classes: ['Person'] })).toContain('도착 개체 수');
+  }
+});
+
+it('protects definitions referenced by exclusion rules until the references are cleared', () => {
+  const staff = { name: 'Staff', label: '직원', disjointWith: ' Supplier ' };
+  const leads = { name: 'LEADS', label: '지휘한다', conflictsWith: ['REPORTS'] };
+  const vocabulary = { classes: [staff, 'Supplier'], relation_types: [leads, 'REPORTS'] };
+  expect(deletionDependencies(newDraft('classes', 'Supplier'), vocabulary)).toEqual(['직원']);
+  expect(deletionDependencies(newDraft('relation_types', 'REPORTS'), vocabulary)).toEqual(['지휘한다']);
+});
+
+it('preserves single exclusion references and relation metadata on description edits', () => {
+  const staff = { name: 'Staff', disjointWith: 'Supplier' };
+  const leads = { name: 'LEADS', sourceTypes: ['Person'], targetTypes: ['Person'], conflictsWith: 'REPORTS', acyclic: false, maxCount: 0 };
+  expect(draftDefinition({ ...newDraft('classes', staff), description: '소속' })).toEqual({ ...staff, description: '소속' });
+  expect(draftDefinition({ ...newDraft('relation_types', leads), description: '지휘' })).toEqual({ ...leads, description: '지휘' });
 });

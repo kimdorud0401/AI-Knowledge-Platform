@@ -24,15 +24,15 @@ const app = createApp();
 const oldMode = config.authMode;
 beforeAll(() => {config.authMode = 'local';});
 afterAll(() => {config.authMode = oldMode;});
-async function fixture(sentence = 'Server uses Storage.', korean = false, title = '검증 원문') {
-  const db = getDb(), tenantId = id('auto_tenant'), userId = id('reviewer'), collectionId = id('auto_collection'), at = nowIso();
-  db.prepare('INSERT INTO tenants(id,name,created_at,updated_at) VALUES(?,?,?,?)').run(tenantId,tenantId,at,at);
+async function fixture(sentence = 'Server uses Storage.', korean = false, title = '검증 원문', tenantId = id('auto_tenant'), projectIds:string[] = []) {
+  const db = getDb(), userId = id('reviewer'), collectionId = id('auto_collection'), at = nowIso();
+  db.prepare('INSERT OR IGNORE INTO tenants(id,name,created_at,updated_at) VALUES(?,?,?,?)').run(tenantId,tenantId,at,at);
   db.prepare('INSERT INTO collections(id,tenant_id,name,updated_at) VALUES(?,?,?,?)').run(collectionId,tenantId,collectionId,at);
   const principal: Principal = {tenantId,principalId:userId,displayName:'검수자',roles:['employee','knowledge-curator','knowledge-admin'],
-    collectionIds:[collectionId],projectIds:[],clearance:'confidential',locale:'ko-KR'};
+    collectionIds:[collectionId],projectIds,clearance:'confidential',locale:'ko-KR'};
   db.prepare(`INSERT INTO local_users(id,tenant_id,username,email,display_name,password_hash,roles_json,collection_ids_json,project_ids_json,clearance,status,created_at,updated_at)
-    VALUES(?,?,?,?,'검수자','test-only',?,?,'[]','confidential','active',?,?)`)
-    .run(userId,tenantId,userId,`${userId}@example.test`,JSON.stringify(principal.roles),JSON.stringify(principal.collectionIds),at,at);
+    VALUES(?,?,?,?,'검수자','test-only',?,?,?,'confidential','active',?,?)`)
+    .run(userId,tenantId,userId,`${userId}@example.test`,JSON.stringify(principal.roles),JSON.stringify(principal.collectionIds),JSON.stringify(projectIds),at,at);
   const scope = AuthorizationService.resolveScope(principal);
   const pack = createOntologyPack(tenantId,principal,{name:'검증 관계',collection_id:collectionId,status:'active'},id('trc'));
   proposeOntologyExtension(tenantId,principal,{scope_type:'package',package_id:pack.id,description:'수집 관계의 명시적 어휘',change_kind:'addition',
@@ -58,6 +58,67 @@ async function settle(f: Awaited<ReturnType<typeof fixture>>) {
 }
 
 describe('automatic ontology relation fact gate', () => {
+  it.each([false,true])('applies matching labels independently in separate collections (first already verified=%s)', async firstVerified => {
+    const first = await fixture();
+    first.review();
+    const read = (f: typeof first) => listAutomaticRelationCandidates(f.scope).items;
+    const applied = (f: typeof first) => [{document_id:f.source.documentId,state:'applied',reasons:[]}];
+    if (firstVerified) await expect.poll(() => {
+      recoverAutomaticRelationVerifications(100);
+      return read(first);
+    }).toMatchObject(applied(first));
+    // Distinct source bytes avoid tenant-level document deduplication.
+    const second = await fixture('Server uses Storage.\n',false,'원문',first.tenantId);
+    second.review();
+    await expect.poll(() => {
+      recoverAutomaticRelationVerifications(100);
+      return [read(first),read(second)];
+    }).toMatchObject([applied(first),applied(second)]);
+  });
+
+  it('keeps project-specific concepts distinct from shared concepts in the same collection', async () => {
+    const projectId = id('project');
+    const f = await fixture('Server uses Storage.',false,'원문',undefined,[projectId]);
+    const second = await ingestDocument({...f.input,projectId,title:'검증 원문',buffer:Buffer.from('Server uses Storage.\n')});
+    f.review();
+    reviewSourceProvenance(f.principal,f.scope,second.documentId,{revision:getSourceProvenance(f.scope,second.documentId)!.revision,
+      reason:'원문과 직접 관측한 기록을 확인했습니다.',trust_level:'verified',source_class:'primary',content_origin:'human'});
+    await expect.poll(() => {
+      recoverAutomaticRelationVerifications(100);
+      return listAutomaticRelationCandidates(f.scope).items.map(item => item.state);
+    }).toEqual(['applied','applied']);
+  });
+
+  it('withdraws an existing proof when a homonym appears in its own collection and restores it after a rename', async () => {
+    const f = await fixture();
+    f.review();
+    const read = () => listAutomaticRelationCandidates(f.scope).items[0];
+    await expect.poll(() => {
+      recoverAutomaticRelationVerifications(100);
+      return read().state;
+    }).toBe('applied');
+    const homonym = await ingestDocument({...f.input,title:'Ｓｅｒｖｅｒ',buffer:Buffer.from('Inventory record.')});
+    expect(read()).toMatchObject({state:'held',reasons:['STRUCTURED_ENTITY_CHANGED']});
+    await ingestDocument({...f.input,documentId:homonym.documentId,title:'Inventory',buffer:Buffer.from('Inventory record.')});
+    expect(read()).toMatchObject({state:'applied',reasons:[]});
+  });
+
+  it('limits a saved ambiguity reason to readers of the matching entity and retries after it changes', async () => {
+    const f = await fixture();
+    const extra = { ...f.input, title:'Storage', securityLabel:'confidential' as const, buffer:Buffer.from('Capacity record.') };
+    const other = await ingestDocument(extra);
+    f.review();
+    const reader = AuthorizationService.resolveScope({...f.principal,clearance:'internal'});
+    const read = () => {
+      recoverAutomaticRelationVerifications(100);
+      return listAutomaticRelationCandidates(f.scope).items[0];
+    };
+    await expect.poll(read).toMatchObject({state:'held',reasons:['STRUCTURED_ENTITY_AMBIGUOUS']});
+    expect(listAutomaticRelationCandidates(reader).items[0]).toMatchObject({state:'held',reasons:['STRUCTURED_ENTITY_UNAVAILABLE']});
+    await ingestDocument({...extra,documentId:other.documentId,title:'Inventory'});
+    await expect.poll(read).toMatchObject({state:'applied',reasons:[]});
+  });
+
   it('keeps search cursors across unchanged candidate checks but invalidates changed proof inputs',async()=>{
     const f=await fixture('Server never uses Storage.');
     await ingestDocument({...f.input,title:'Other server',filename:'other.md',buffer:Buffer.from('Server maintenance remains scheduled.')});

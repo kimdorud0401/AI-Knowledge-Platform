@@ -174,8 +174,42 @@ describe('grounded structured knowledge', () => {
     getDb().prepare(`INSERT INTO entities(id,tenant_id,type,name,status,security_label,created_at,updated_at) VALUES(?,'acme','System',?,'published','restricted',?,?)`)
       .run(id('private_entity'),f.names[0],nowIso(),nowIso());
     const held = await submitKnowledgeChange(f.principal,f.scope,f.propose());
-    expect(held.status).toBe('held'); expect(held.verification.hold_reasons).toContain('STRUCTURED_ENTITY_AMBIGUOUS');
+    expect(held).toMatchObject({status:'held',verification:{hold_reasons:['STRUCTURED_ENTITY_UNAVAILABLE']}});
+    expect(JSON.stringify(held)).not.toContain('STRUCTURED_ENTITY_AMBIGUOUS');
     expect(JSON.stringify(held)).not.toContain('private_entity');
+  });
+
+  it('redacts a recorded ambiguity when the current reader cannot see the other entity', async () => {
+    const f = await fixture();
+    getDb().prepare(`INSERT INTO entities(id,tenant_id,type,name,status,security_label,created_at,updated_at) VALUES(?,'acme','System',?,'published','confidential',?,?)`)
+      .run(id('private_entity'),f.names[0],nowIso(),nowIso());
+    const held = await submitKnowledgeChange(f.principal,f.scope,f.propose());
+    expect(held.verification.hold_reasons).toContain('STRUCTURED_ENTITY_AMBIGUOUS');
+    const reader = {...f.principal,clearance:'internal' as const};
+    const review = getKnowledgeChange(reader,AuthorizationService.resolveScope(reader),held.id);
+    expect(review.verification.hold_reasons).toEqual(['STRUCTURED_ENTITY_UNAVAILABLE']);
+    expect(JSON.stringify(review)).not.toContain('STRUCTURED_ENTITY_AMBIGUOUS');
+  });
+
+  it('blocks a stored proposal task and its export after the owner loses access to a homonym', async () => {
+    const f = await fixture();
+    getDb().prepare(`INSERT INTO entities(id,tenant_id,type,name,status,security_label,created_at,updated_at) VALUES(?,'acme','System',?,'published','confidential',?,?)`)
+      .run(id('private_entity'),f.names[0],nowIso(),nowIso());
+    const task = await request(app).post('/api/v1/tasks').set('Cookie',f.cookie)
+      .send({tool:'knowledge.propose_change',args:f.propose()}).expect(202);
+    const path = `/api/v1/tasks/${task.body.task_id}`;
+    await vi.waitFor(async () => {
+      const status = await request(app).get(path).set('Cookie',f.cookie).expect(200);
+      expect(status.body.status).toBe('succeeded');
+    }, {timeout:5000});
+    const initial = await request(app).get(path+'/result').set('Cookie',f.cookie).expect(200);
+    expect(initial.body.result.data.verification.hold_reasons).toContain('STRUCTURED_ENTITY_AMBIGUOUS');
+    getDb().prepare("UPDATE local_users SET clearance='internal' WHERE id=?").run(f.principal.principalId);
+    for (const suffix of ['/result','/export?format=json','/export']) {
+      const response = await request(app).get(path+suffix).set('Cookie',f.cookie).expect(403);
+      expect(response.body.code).toBe('TASK_RESULT_SCOPE_CHANGED');
+      expect(response.text).not.toContain('STRUCTURED_ENTITY_AMBIGUOUS');
+    }
   });
 
   it('holds existing factual conflicts and concurrent duplicate proposals without replacing the current fact', async () => {

@@ -6,6 +6,7 @@ import { listGroundingRules, saveGroundingRule } from '../structured-knowledge.j
 import {getFactVerifierSettings, saveFactVerifierSettings} from '../fact-verifier-settings.js';
 import {listAutomaticRelationCandidates} from '../ontology-auto-verification.js';
 import {diagnoseOntologyEntities} from '../ontology-diagnostics.js';
+import { diagnoseConsistency } from '../ontology-consistency.js';
 import {OntologyError} from '../ontology.js';
 import {previewEntityRegistrations,EntityIdentityError} from '../entity-identities.js';
 
@@ -18,6 +19,19 @@ export function registerKnowledgeChangeRoutes(app: Express): void {
       if(Object.keys(req.query).length)throw new SourceProvenanceError('INVALID_ARGUMENT','지원하지 않는 조회 조건입니다.');
       res.json(previewEntityRegistrations(scope,String(req.params.id)));
     }catch(error){next(error instanceof EntityIdentityError?new SourceProvenanceError(error.code,'검수된 JSON 원문과 개체 목록·이름 대응을 확인하세요.'):error);}
+  });
+  app.get('/api/v1/ontology/consistency', (req, res, next) => {
+    try {
+      const { principal, scope } = context(res);
+      if (principal.agent || !principal.roles.some(role => ['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role)))
+        throw new OntologyError(403, 'CURATOR_REQUIRED', '기존 지식 진단에는 검수자 권한이 필요합니다.');
+      const { entity_id, package_id } = req.query;
+      if (typeof entity_id !== 'string' || !entity_id.trim()
+        || (package_id !== undefined && (typeof package_id !== 'string' || !package_id.trim()))
+        || Object.keys(req.query).some(key => !['entity_id', 'package_id'].includes(key)))
+        throw new OntologyError(400, 'INVALID_ARGUMENT', '개체와 지식팩 식별자를 확인하세요.');
+      res.json(diagnoseConsistency(scope, entity_id, package_id));
+    } catch (error) { next(error); }
   });
   app.get('/api/v1/ontology/entity-diagnostics',(req,res,next)=>{
     try {

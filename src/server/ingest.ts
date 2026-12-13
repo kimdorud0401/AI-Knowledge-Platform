@@ -106,17 +106,53 @@ async function assertSafeArchive(filename: string, buffer: Buffer): Promise<void
   if (expandedBytes > expansionLimit) throw new IngestError('ARCHIVE_BOMB_SUSPECTED', '압축 문서의 확장 크기가 안전 한도를 넘습니다.', 422);
 }
 
-function stripXml(xml: string): string {
-  return xml
-    .replace(/<a:br\s*\/>/g, '\n')
-    .replace(/<\/a:p>/g, '\n')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/\s+\n/g, '\n')
-    .replace(/[ \t]{2,}/g, ' ')
-    .trim();
+// Keep the file's own title in whole-source context without extracting it as a body assertion.
+function withSourceTitle(title: string, body: string): string {
+  const heading = title.replace(/\s+/gu, ' ').trim();
+  return heading ? `# ${heading}\n\n${body}` : body;
+}
+
+async function officeTitle(zip: JSZip): Promise<string> {
+  const xml = await zip.file('docProps/core.xml')?.async('text');
+  return xml ? cheerio.load(xml, {xml: true})('dc\\:title').first().text() : '';
+}
+
+async function parseDocx(buffer: Buffer): Promise<string> {
+  const zip = await JSZip.loadAsync(buffer);
+  const document = await zip.file('word/document.xml')?.async('text');
+  if (document && /<w:(?:d?strike|pStyle)\b/.test(document)) {
+    // Preserve Mammoth's raw-text handling of tracked changes, tabs and paragraphs.
+    // Only rewrite explicit strikethrough and the built-in quotation styles it flattens.
+    const $ = cheerio.load(document, {xml: true});
+    const strikes = $('w\\:r > w\\:rPr > :is(w\\:strike, w\\:dstrike)')
+      .filter((_, el) => !/^(?:0|false|off)$/i.test($(el).attr('w:val') || ''));
+    const quotes = $('w\\:p > w\\:pPr > w\\:pStyle')
+      .filter((_, el) => /^(?:Intense)?Quote$/i.test($(el).attr('w:val') || ''));
+    if (strikes.length || quotes.length) {
+      strikes.parent().parent().remove();
+      quotes.each((_, el) => {
+        const properties = $(el).parent();
+        properties.after('<w:r><w:t>“</w:t></w:r>');
+        properties.parent().append('<w:r><w:t>”</w:t></w:r>');
+      });
+      zip.file('word/document.xml', $.xml());
+      buffer = await zip.generateAsync({type: 'nodebuffer', compression: 'DEFLATE'});
+    }
+  }
+  const parsed = await mammoth.extractRawText({buffer});
+  return withSourceTitle(await officeTitle(zip), parsed.value);
+}
+
+function slideText(xml: string): string {
+  const $ = cheerio.load(xml, {xml: true});
+  return $('a\\:p').toArray().map(paragraph => {
+    const defaultStrike = $(paragraph).find('a\\:pPr > a\\:defRPr').attr('strike');
+    return $(paragraph).find('a\\:t, a\\:br').toArray().map(part => {
+      if (part.name === 'a:br') return '\n';
+      const strike = $(part).parent().children('a\\:rPr').attr('strike') ?? defaultStrike;
+      return strike === 'sngStrike' || strike === 'dblStrike' ? '' : $(part).text();
+    }).join('');
+  }).join('\n').trim();
 }
 
 async function parsePptx(buffer: Buffer): Promise<string> {
@@ -127,9 +163,9 @@ async function parsePptx(buffer: Buffer): Promise<string> {
   const content: string[] = [];
   for (const [index, name] of slides.entries()) {
     const xml = await zip.file(name)?.async('text');
-    if (xml) content.push(`# 슬라이드 ${index + 1}\n${stripXml(xml)}`);
+    if (xml) content.push(`# 슬라이드 ${index + 1}\n${slideText(xml)}`);
   }
-  return content.join('\n\n');
+  return withSourceTitle(await officeTitle(zip), content.join('\n\n'));
 }
 
 async function parseXlsx(buffer: Buffer): Promise<string> {
@@ -188,8 +224,7 @@ export async function parseDocument(filename: string, mimeType: string, buffer: 
     text = parsed.getBody();
     parserId = 'word-extractor@1.0.4';
   } else if (extension === '.docx') {
-    const parsed = await mammoth.extractRawText({ buffer });
-    text = parsed.value;
+    text = await parseDocx(buffer);
     parserId = 'mammoth@1.9.0';
   } else if (extension === '.xlsx') {
     text = await parseXlsx(buffer);
@@ -199,9 +234,11 @@ export async function parseDocument(filename: string, mimeType: string, buffer: 
     parserId = 'pptx-xml@1.0.0';
   } else if (extension === '.html' || extension === '.htm') {
     const $ = cheerio.load(buffer.toString('utf8'));
-    $('script,style,noscript').remove();
+    $('script,style,noscript,del,s,strike').remove();
+    $('blockquote:not(:empty),q:not(:empty)').prepend('“').append('”');
+    $('blockquote').before('\n').after('\n');
     $('h1,h2,h3,h4,h5,h6,p,li,td,th').each((_, element) => { $(element).append('\n'); });
-    text = $('body').text();
+    text = withSourceTitle($('head > title').first().text(), $('body').text());
     parserId = 'cheerio@1.1.0';
   } else if (extension === '.json') {
     const value = JSON.parse(buffer.toString('utf8'));

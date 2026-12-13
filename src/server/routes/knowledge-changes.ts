@@ -8,13 +8,15 @@ import {listAutomaticRelationCandidates} from '../ontology-auto-verification.js'
 import {diagnoseOntologyEntities} from '../ontology-diagnostics.js';
 import { inferRelations } from '../ontology-inference.js';
 import { diagnoseConsistency } from '../ontology-consistency.js';
-import {OntologyError} from '../ontology.js';
+import { readablePackCollection } from '../ontology-neighborhood.js';
+import { ontologyJsonLd } from '../ontology-jsonld.js';
+import { getReadOnlyOntology, OntologyError } from '../ontology.js';
 import {previewEntityRegistrations,EntityIdentityError} from '../entity-identities.js';
 
-function diagnosticScope(res: Response) {
+function curatorScope(res: Response) {
   const { principal, scope } = context(res);
   if (principal.agent || !principal.roles.some(role => ['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role)))
-    throw new OntologyError(403, 'CURATOR_REQUIRED', '기존 지식 진단에는 검수자 권한이 필요합니다.');
+    throw new OntologyError(403, 'CURATOR_REQUIRED', '검수자 권한이 필요합니다.');
   return scope;
 }
 
@@ -37,8 +39,23 @@ export function registerKnowledgeChangeRoutes(app: Express): void {
       res.json(previewEntityRegistrations(scope,String(req.params.id)));
     }catch(error){next(error instanceof EntityIdentityError?new SourceProvenanceError(error.code,'검수된 JSON 원문과 개체 목록·이름 대응을 확인하세요.'):error);}
   });
+  app.get('/api/v1/ontology/export', (req, res) => {
+    const scope = curatorScope(res);
+    const packageId = req.query.package_id;
+    if (Object.keys(req.query).some(key => key !== 'package_id')
+      || (packageId !== undefined && (typeof packageId !== 'string' || !packageId.trim())))
+      throw new OntologyError(400, 'INVALID_ARGUMENT', '지식팩 식별자를 확인하세요.');
+    readablePackCollection(scope, packageId);
+    const ontology = getReadOnlyOntology(scope.tenantId, packageId);
+    const file = ontologyJsonLd({ ...ontology, version: ontology.version }, scope.tenantId, packageId);
+    res.set({
+      'Content-Disposition': 'attachment; filename="ontology.jsonld"',
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+    }).type('application/ld+json').json(file);
+  });
   app.get('/api/v1/ontology/consistency', (req, res) => {
-    res.json(diagnoseConsistency(diagnosticScope(res), ...neighborhoodQuery(req)));
+    res.json(diagnoseConsistency(curatorScope(res), ...neighborhoodQuery(req)));
   });
   app.get('/api/v1/ontology/inference', (req, res) => {
     res.set('Cache-Control', 'no-store');
@@ -46,7 +63,7 @@ export function registerKnowledgeChangeRoutes(app: Express): void {
   });
   app.get('/api/v1/ontology/entity-diagnostics',(req,res,next)=>{
     try {
-      const scope = diagnosticScope(res);
+      const scope = curatorScope(res);
       if(Object.keys(req.query).some(key=>!['package_id','limit','cursor'].includes(key)) || Object.values(req.query).some(value=>typeof value!=='string'))
         throw new OntologyError(400,'INVALID_ARGUMENT','지원하지 않는 진단 조회 조건입니다.');
       res.json(diagnoseOntologyEntities(scope,{packageId:req.query.package_id as string|undefined,limit:req.query.limit===undefined?undefined:Number(req.query.limit),cursor:req.query.cursor as string|undefined}));

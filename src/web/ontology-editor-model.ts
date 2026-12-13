@@ -1,6 +1,6 @@
 import { typeLabels } from './labels';
 import {ontologyPropertyTypes} from '../shared/ontology-property-types';
-import { definitionName, directParents, listValue, type Definition, type DefinitionKind, type Vocabulary } from '../shared/ontology-graph';
+import { diagnoseCycles, definitionName, directParents, listValue, type Definition, type DefinitionKind, type Vocabulary } from '../shared/ontology-graph';
 export { definitionName, directParents, listValue, type Definition, type DefinitionKind, type Vocabulary } from '../shared/ontology-graph';
 
 export const kindLabels: Record<DefinitionKind, string> = { classes: '지식 종류', properties: '설명 항목', relation_types: '관계', constraints: '입력 규칙' };
@@ -31,7 +31,7 @@ export function newDraft(kind: DefinitionKind = 'classes', original?: Definition
     inverseOf: String(item.inverseOf ?? '').trim(), symmetric: item.symmetric === true, transitive: item.transitive === true,
     propertyChain: [chain[0]?.trim() ?? '', chain[1]?.trim() ?? ''],
     minCount: String(item.minCount ?? ''), maxCount: String(item.maxCount ?? ''),
-    acyclic: item.acyclic === true, conflictsWith: references(item.conflictsWith),
+    acyclic: kind === 'relation_types' && diagnoseCycles(original ?? ''), conflictsWith: references(item.conflictsWith),
     sources: listValue(item.domain ?? item.source_types ?? item.sourceTypes ?? item.source_type ?? item.entity_types ?? item.entity_type ?? item.class ?? item.class_name),
     targets: listValue(item.range ?? item.target_types ?? item.targetTypes ?? item.target_type), required: item.required === true,
     valueType:String(item.value_type ?? ''),nullable:item.nullable===true,
@@ -75,7 +75,7 @@ export function draftDefinition(draft: EditorDraft): Record<string, unknown> {
       if (draft.propertyChain.every(Boolean)) item.propertyChain = draft.propertyChain;
       else delete item.propertyChain;
     }
-    if (draft.acyclic || item.acyclic !== undefined) item.acyclic = draft.acyclic;
+    if (draft.acyclic !== diagnoseCycles(draft.original ?? draft.name)) item.acyclic = draft.acyclic;
     if (JSON.stringify(draft.conflictsWith) !== JSON.stringify(existing?.conflictsWith)) {
       if (draft.conflictsWith.length) item.conflictsWith = draft.conflictsWith;
       else delete item.conflictsWith;

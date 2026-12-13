@@ -93,7 +93,7 @@ PAIKP_OIDC_TOKEN_ENDPOINT=https://identity.example.com/token
 | `PATCH /api/v1/relation-management/:id` | revision에 결합된 수정·사용 중단 |
 | `GET /api/v1/graph/path?source=ID&target=ID&depth=5` | 표시 노드 제한 없는 최단 경로 |
 
-관리 변경 요청에는 `Idempotency-Key`가 필요하다. 단, multipart 문서 가져오기는 색인된 Evidence를 기준으로 중복을 판별해 재시도에 안전하다. 경로 조회는 요청한 깊이(1~64) 안에서 접근 가능한 전체 그래프를 조사하며 `complete_within_depth: true`를 반환한다. `path: null`은 그 깊이 안에 경로가 없다는 뜻이다. 일반 그래프와 영향 분석은 화면 제한을 유지하고 `truncated`로 알린다.
+관리 변경 요청에는 `Idempotency-Key`가 필요하다. 단, multipart 문서 가져오기는 색인된 Evidence를 기준으로 중복을 판별해 재시도에 안전하다. 경로 조회는 요청한 깊이(1~64) 안에서 접근 가능한 연결을 조사한다. `complete_within_depth: true`일 때만 `path: null`이 해당 깊이 안에 경로가 없다는 뜻이다. [탐색 한도](ONTOLOGY_AND_SEARCH.md#경로-찾기와-영향-분석)에 도달하면 `complete_within_depth: false`와 사유를 반환한다. 일반 그래프와 영향 분석은 화면 제한을 유지하고 `truncated`로 알린다.
 
 문서 일괄 가져오기는 `지식 관리 → Wiki·FAQ`에서 지원 형식의 파일과 접근 가능한 Collection을 선택한다. PDF와 Office 파일은 색인기가 추출한 본문을 검색 가능한 원문으로 등록하고 같은 본문과 Evidence에 연결된 Wiki 초안을 만든다. Markdown은 기존처럼 원문 서식을 보존한다. 같은 원문을 다시 가져오면 동일 Evidence의 초안을 중복 생성하지 않으며, 일부 파일 실패 시 나머지 결과와 파일별 오류를 함께 반환한다. 가져온 페이지는 자동 게시되지 않고 일반 게시 검토·승인 절차를 따른다.
 

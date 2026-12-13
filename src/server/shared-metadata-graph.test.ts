@@ -128,3 +128,32 @@ it('connects all three bundled climate topics citing the same IPCC chapter', asy
     .toEqual(['전기화와 배출 전환', '전력망·송전·배전·유연성', '탄소 포집·저장과 제거']);
   expect(new Set(graph.edges.map(edge => edge.evidenceId)).size).toBe(3);
 });
+
+it('shares path relation budgets across readable metadata matches and excludes expired or hidden mentions', async () => {
+  const { scope, ingest } = fixture();
+  const field = 'keywords: ["공통"]';
+  await ingest('공개 가', field);
+  const first = getGraph(scope).edges.find(edge => edge.type === 'HAS_KEYWORD')!;
+  await ingest('비공개', field, { securityLabel: 'confidential' });
+  await ingest('공개 나', field);
+  const second = getGraph(scope).edges.find(edge => edge.type === 'HAS_KEYWORD' && edge.source !== first.source)!;
+  const asOf = '2024-01-01T00:00:00.000Z';
+  const path = () => findPath(scope, first.target, first.source, 1, { maxRelations: 2, asOf });
+  expect(path).toThrow('relation_scan_limit');
+  getDb().prepare('UPDATE relations SET valid_to=? WHERE id=?').run(asOf, second.id);
+  expect(path()?.edges).toMatchObject([{ id: first.id }]);
+});
+
+it('bounds raw work across metadata and adjacency visits without reporting skipped relationships', async () => {
+  const { scope, ingest } = fixture();
+  await ingest('공개 자료', 'keywords: ["주제"]');
+  const keyword = getGraph(scope).edges.find(edge => edge.type === 'HAS_KEYWORD')!;
+  // Each expired row is encountered twice, once in projection and once during adjacency traversal.
+  getDb().prepare(`WITH RECURSIVE copies(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM copies WHERE i<10000)
+    INSERT INTO relations (id,tenant_id,source_id,target_id,type,label,confidence,status,extractor_version,
+      security_label,evidence_id,created_at,observed_at,valid_to)
+    SELECT '!' || r.id || '-' || i,r.tenant_id,r.source_id,r.target_id,r.type,r.label,r.confidence,r.status,
+      r.extractor_version,r.security_label,r.evidence_id,r.created_at,r.observed_at,'2020-01-01'
+    FROM relations r CROSS JOIN copies WHERE r.id=?`).run(keyword.id);
+  expect(() => findPath(scope, keyword.target, keyword.source, 1, { maxRelations: 2 })).toThrow(/^traversal_limit$/);
+});

@@ -81,10 +81,10 @@ export function OntologyEditor({ state, effective, draft, onDraft, onSubmit, dis
           </>}
           {['properties', 'relation_types'].includes(draft.kind) && options(draft.kind === 'relation_types' ? '시작 지식 종류' : '적용할 지식 종류', 'sources')}
           {draft.kind === 'relation_types' && <>{options('도착 지식 종류', 'targets')}<p className="ontology-relation-sentence" aria-live="polite">{draft.sources.map(labelFor).join(' · ') || '시작 선택'} → {draft.label || '관계 이름'} → {draft.targets.map(labelFor).join(' · ') || '도착 선택'}</p>
-            <p className="muted">시작 개체 하나에 연결된 서로 다른 도착 개체를 셉니다. 제한이 없으면 비워 두세요.</p>
+            <p className="muted">도착 개체 수와 순환 금지는 일관성 진단에서만 확인하며 관계 저장을 막지 않습니다. 대칭·역관계로 연결된 도착 개체도 한 번씩 셉니다. 개수 제한이 없으면 비워 두세요.</p>
             <label>최소 도착 개체 수<input type="number" min="0" step="1" aria-label="최소 도착 개체 수" value={draft.minCount} onChange={event => update({ minCount: event.target.value })} /></label>
             <label>최대 도착 개체 수<input type="number" min="0" step="1" aria-label="최대 도착 개체 수" value={draft.maxCount} onChange={event => update({ maxCount: event.target.value })} /></label>
-            <label className="ontology-checkbox"><input type="checkbox" aria-label="순환 금지" checked={draft.acyclic} onChange={event => update({ acyclic: event.target.checked })} />순환 금지 · 같은 관계를 따라 시작 개체로 돌아올 수 없습니다.</label>
+            <label className="ontology-checkbox"><input type="checkbox" aria-label="순환 금지" checked={draft.acyclic} onChange={event => update({ acyclic: event.target.checked })} />순환 금지 · 같은 관계를 따라 시작 개체로 돌아오는 경로를 찾습니다.</label>
             {options('동시에 성립할 수 없는 관계', 'conflictsWith', [...relations, ...draft.conflictsWith.filter(name => !relationByName.has(relationKey(name)))])}
             <p className="muted">같은 시작 개체와 도착 개체 사이에 함께 성립할 수 없는 관계를 고르세요.</p>
             <p className="muted">직접 확인된 관계에서 추론할 규칙만 선택하세요. 별도 설정이 없으면 추론하지 않습니다.</p>

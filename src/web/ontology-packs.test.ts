@@ -495,3 +495,11 @@ it('protects relation dependencies using the registered name regardless of case'
   expect(deletionDependencies(newDraft('relation_types', 'PARENT_OF'), vocabulary))
     .toEqual(['CHILD_OF', 'GRANDPARENT_OF', 'SIBLING_OF', 'family']);
 });
+
+it('shows the classification cycle default and saves an explicit opt-out', () => {
+  const original = { name: 'NARROWER_THAN_CONCEPT' };
+  const draft = newDraft('relation_types', original);
+  expect(draft.acyclic).toBe(true);
+  expect(draftDefinition(draft)).toEqual(original);
+  expect(draftDefinition({ ...draft, acyclic: false })).toEqual({ ...original, acyclic: false });
+});

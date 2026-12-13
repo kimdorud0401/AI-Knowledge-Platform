@@ -40,6 +40,8 @@ export function readablePackCollection(scope: EffectiveScope, packageId?: string
 
 export function loadOntologyNeighborhood(scope: EffectiveScope, entityId: string, options: {
   packageId?: string; depth?: number; direction?: 'outgoing' | 'both';
+  /** Include selected incoming assertions at the root without following them backwards. */
+  incomingAtRoot?: (ontology: OntologyState) => ReadonlySet<string>;
   /** The first hop includes every visible edge. Restrict which types can extend a path. */
   followTypes?: (ontology: OntologyState) => ReadonlySet<string>;
 } = {}) {
@@ -79,13 +81,21 @@ export function loadOntologyNeighborhood(scope: EffectiveScope, entityId: string
   const adjacent = prepareRead(`SELECT * FROM relations WHERE tenant_id=? AND source_id=? AND superseded=0
     ${options.direction === 'both' ? 'UNION SELECT * FROM relations WHERE tenant_id=? AND target_id=? AND superseded=0' : ''}
     ORDER BY id`);
+  const incoming = options.incomingAtRoot?.(ontology);
+  function* edges(id: string) {
+    const args = options.direction === 'both' ? [tenantId, id, tenantId, id] : [tenantId, id];
+    yield* adjacent.iterate(...args);
+    if (id === entityId && incoming?.size && options.direction !== 'both') {
+      const rows = prepareRead('SELECT * FROM relations WHERE tenant_id=? AND target_id=? AND superseded=0 ORDER BY id');
+      for (const row of rows.iterate(tenantId, id)) if (incoming.has(String(row.type).toUpperCase())) yield row;
+    }
+  }
   const seen = new Set<string>(), expanded = new Set([entityId]);
   const queue = [{ id: entityId, level: 0 }];
   for (const { id, level } of queue) {
-    const args = options.direction === 'both' ? [tenantId, id, tenantId, id] : [tenantId, id];
-    for (const row of adjacent.iterate(...args)) {
+    for (const row of edges(id)) {
       const type = String(row.type).toUpperCase(), relationId = String(row.id);
-      const follow = !followTypes || followTypes.has(type);
+      const follow = (options.direction === 'both' || row.source_id === id) && (!followTypes || followTypes.has(type));
       if (level && !follow || seen.has(relationId) || !row.evidence_id || !current(row, at) || !relationVisible(scope, row)) continue;
       const evidence_ids = structuredEvidenceIds(row);
       const sources = evidence_ids.map(available).filter(source => source !== undefined);

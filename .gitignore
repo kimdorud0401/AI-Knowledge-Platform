@@ -9,6 +9,8 @@ output/
 addons/ocr/tessdata/
 addons/graphify/.venv/
 addons/graphify/__pycache__/
+addons/owl/.venv/
+addons/owl/__pycache__/
 *.log
 .env
 .env.*

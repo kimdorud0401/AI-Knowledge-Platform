@@ -14,6 +14,9 @@ const packs = [
   { id: 'A', name: '구매', status: 'paused', version: '1' },
   { id: 'B & C', name: '인사', status: 'active', version: '2' },
 ];
+const reasonRequest = vi.fn(async (_options: RequestInit) => Response.json({
+  ontology_version: '2.3', inferred: [], warnings: [], truncated: false,
+}));
 let root: Root;
 let host: HTMLDivElement;
 const downloads: string[] = [];
@@ -32,8 +35,10 @@ const importRequest = vi.fn(async (path: string, _options: RequestInit) =>
 beforeEach(async () => {
   setProfile('reviewer');
   exportRequest.mockClear();
+  reasonRequest.mockReset();
   importRequest.mockReset();
   vi.stubGlobal('fetch', async (path: string, options: RequestInit) => {
+    if (path === '/api/v1/ontology/reason') return reasonRequest(options);
     if (path.startsWith('/api/v1/ontology/import')) return importRequest(path, options);
     if (path.startsWith('/api/v1/ontology/export')) return exportRequest(path, options);
     if (path === '/api/v1/ontology/packs') return Response.json({ packs });
@@ -203,3 +208,59 @@ it('requires a fresh preview after a competing change and locks pack selection w
   expect(host.textContent).toContain('가져온 정의를 팩에 적용');
   expect(host.querySelector('[role="alert"]')).toBeNull();
 });
+
+it('analyzes only saved tenant definitions on request when the selected pack is paused', async () => {
+  const analysis = host.querySelector('details[aria-label="OWL 2 RL 분석"]');
+  expect(analysis?.hasAttribute('open')).toBe(false);
+  await act(async () => analysis!.querySelector('summary')!.click());
+  expect(analysis!.textContent).not.toContain('선택한 팩 분석');
+  expect(reasonRequest).not.toHaveBeenCalled();
+  await click('테넌트 기본 정의 분석');
+  expect(reasonRequest.mock.calls[0][0]).toMatchObject({ method: 'POST', body: '{}' });
+  expect(analysis!.textContent).toContain('새로 추론한 스키마 관계가 없습니다');
+  expect(analysis!.textContent).toContain('저장본 v2.3');
+});
+
+it('shows new schema implications, warnings and limits separately from verified facts for the active pack', async () => {
+  reasonRequest.mockResolvedValueOnce(Response.json({
+    ontology_version: '2', inferred: [{ source: 'Graduate', predicate: 'rdfs:subClassOf', target: 'Person' }],
+    warnings: ['지원하지 않는 공리가 있습니다.'], truncated: true,
+  }));
+  await click('인사');
+  await click('선택한 팩 분석 · 인사');
+  const [request] = reasonRequest.mock.calls[0];
+  expect(request.method).toBe('POST');
+  expect(JSON.parse(String(request.body))).toEqual({ package_id: 'B & C' });
+  const analysis = host.querySelector('details[aria-label="OWL 2 RL 분석"]')!;
+  expect(analysis.querySelector('li')?.textContent).toContain('Graduate → 상위 클래스 (rdfs:subClassOf) → Person');
+  for (const phrase of ['검증된 사실', '지원하지 않는 공리가 있습니다.', '일부만 표시', '인사 · 저장본 v2']) {
+    expect(analysis.textContent).toContain(phrase);
+  }
+});
+
+it('prevents duplicate analysis and discards the pending analysis when switching packs', async () => {
+  let finish!: (response: Response) => void;
+  reasonRequest.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+  await click('인사');
+  await click('선택한 팩 분석');
+  await click('테넌트 기본 정의 분석');
+  expect(reasonRequest).toHaveBeenCalledTimes(1);
+  expect(host.textContent).toContain('분석 중');
+  await click('구매');
+  expect(reasonRequest.mock.calls[0][0].signal?.aborted).toBe(true);
+  await act(async () => finish(Response.json({ ontology_version: '1', inferred: [], warnings: ['이전 경고'], truncated: false })));
+  expect(host.textContent).not.toContain('이전 경고');
+});
+
+it.each([[503, 'npm run owl:install'], [403, '권한'], [409, '새로고침'], [422, '10,000'], [500, '다시 시도']] as const)(
+  'explains analysis failure %i and clears the error on retry', async (status, guidance) => {
+    reasonRequest.mockResolvedValueOnce(Response.json({ detail: 'Internal exception' }, { status }));
+    await click('테넌트 기본 정의 분석');
+    const alert = host.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain(guidance);
+    expect(alert?.textContent).not.toContain('Internal exception');
+    await click('테넌트 기본 정의 분석');
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    expect(host.textContent).toContain('저장본 v2.3');
+  },
+);

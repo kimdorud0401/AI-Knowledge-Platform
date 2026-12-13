@@ -19,10 +19,60 @@
         "name": "ReferenceSource",
         "label": "공개 참고 출처",
         "description": "서지정보와 링크로 식별되는 참고 출처. 출처의 독립 검증을 의미하지 않는다."
+      },
+      {
+        "name": "PhilosophicalArgument",
+        "label": "철학적 논증",
+        "description": "전제에서 결론을 이끌어 내는 논증.",
+        "subClassOf": "ModernPhilosophyConcept"
+      },
+      {
+        "name": "PhilosophicalThesis",
+        "label": "철학적 명제",
+        "description": "논증의 지지나 비판을 받을 수 있는 주장.",
+        "subClassOf": "ModernPhilosophyConcept"
       }
     ],
-    "properties": [],
+    "properties": [
+      {
+        "name": "premises",
+        "label": "논증의 전제",
+        "domain": "PhilosophicalArgument",
+        "value_type": "string[]"
+      },
+      {
+        "name": "thesis_text",
+        "label": "명제의 내용",
+        "domain": "PhilosophicalThesis",
+        "value_type": "string"
+      }
+    ],
     "relation_types": [
+      {
+        "name": "ARGUES_FOR_THESIS",
+        "label": "명제를 논증한다",
+        "domain": [
+          "PhilosophicalArgument"
+        ],
+        "range": [
+          "PhilosophicalThesis"
+        ],
+        "inverse_label": "지지 논증",
+        "description": "원문에서 논증의 결론으로 제시한 명제. 전제나 반박 대상으로 인용한 주장은 제외한다.",
+        "allow_self": false,
+        "schema": {
+          "type": "object",
+          "required": [
+            "evidence_id"
+          ],
+          "properties": {
+            "evidence_id": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          }
+        }
+      },
       {
         "name": "REFERENCE_DOCUMENTED_BY",
         "label": "주제의 근거 문서",
@@ -71,7 +121,9 @@
         ],
         "allow_self": false,
         "inverse_label": "하위 개념",
-        "description": "구체적인 개념에서 포괄하는 상위 개념으로 향하는 분류 관계. 원문에 정의된 분류 기준이 필요하다."
+        "acyclic": true,
+        "transitive": true,
+        "description": "원문의 분류 기준에서 모든 하위 사례가 상위 개념에 포함되는 엄격한 분류 관계. 부분과 전체, 선수 개념, 인과에는 적용하지 않는다."
       },
       {
         "name": "CONTRASTS_WITH_CONCEPT",
@@ -88,6 +140,7 @@
         ],
         "allow_self": false,
         "inverse_label": "대조 개념",
+        "symmetric": true,
         "description": "원문에 비교 기준이 명시된 개념 간 대조. 상호 배제·모순·인과를 자동 추론하지 않는다."
       },
       {

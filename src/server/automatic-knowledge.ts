@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { config } from './config.js';
 import { getDb, transaction } from './db.js';
 import { id, nowIso, stableId } from './id.js';
 import {
@@ -47,29 +50,38 @@ export const WORLD_CLASSICS_ONTOLOGY_STATE: OntologyState = {
   constraints: [], tool_aliases: {},
 };
 
+export const SEMICONDUCTOR_COLLECTION_ID = 'col_semiconductor_processes';
+
+export function readSemiconductorOntology(): OntologyState {
+  const file = path.join(config.rootDir, 'packs/semiconductor-8-processes/ontology-pack.json');
+  return JSON.parse(readFileSync(file, 'utf8')).state;
+}
+
 /** A collection gets one default vocabulary. User-managed or paused packs take precedence. */
 export function ensureAutomaticOntology(tenantId: string, collectionId: string, text = ''): string | undefined {
   const db = getDb();
   const collection = db.prepare('SELECT name FROM collections WHERE tenant_id = ? AND id = ?')
     .get(tenantId, collectionId) as { name: string } | undefined;
   if (!collection) return undefined;
+  const existing = db.prepare('SELECT id, created_by FROM ontology_packs WHERE tenant_id = ? AND collection_id = ?')
+    .all(tenantId, collectionId) as Array<{ id: string; created_by: string }>;
+  // Only explicit maintenance may supplement a previously installed semiconductor pack.
+  if (existing.length && collectionId === SEMICONDUCTOR_COLLECTION_ID) {
+    return activeOntologyPackForCollection(tenantId, collectionId);
+  }
   const literary = collectionId === WORLD_CLASSICS_COLLECTION_ID
     || /고전\s*문학|문학\s*고전/u.test(collection.name)
     || Boolean(field(text, 'genre', '형식') && field(text, 'author', '저자'));
   const philosophical = collectionId === ANCIENT_PHILOSOPHY_COLLECTION_ID
     || field(text, 'domain', '분야') === 'ancient_philosophy';
   const reference = referencePacks.find(pack => collectionId === referenceCollectionId(pack.key));
-  const referenceState = reference && referenceOntologyState(reference);
-  const state = referenceState ? { ...referenceState,
-    classes: [...genericState.classes, ...referenceState.classes],
-    relation_types: [...genericState.relation_types, ...referenceState.relation_types],
-  } : philosophical ? {
-    ...PHILOSOPHY_ONTOLOGY_STATE,
-    classes: [...genericState.classes, ...PHILOSOPHY_ONTOLOGY_STATE.classes],
-    relation_types: [...genericState.relation_types, ...PHILOSOPHY_ONTOLOGY_STATE.relation_types],
+  const profile = collectionId === SEMICONDUCTOR_COLLECTION_ID ? readSemiconductorOntology()
+    : reference ? referenceOntologyState(reference) : philosophical ? PHILOSOPHY_ONTOLOGY_STATE : undefined;
+  const state = profile ? {
+    ...profile,
+    classes: [...genericState.classes, ...profile.classes],
+    relation_types: [...genericState.relation_types, ...profile.relation_types],
   } : literary ? WORLD_CLASSICS_ONTOLOGY_STATE : genericState;
-  const existing = db.prepare('SELECT id, created_by FROM ontology_packs WHERE tenant_id = ? AND collection_id = ?')
-    .all(tenantId, collectionId) as Array<{ id: string; created_by: string }>;
   if (existing.length) {
     const selectedId = activeOntologyPackForCollection(tenantId, collectionId);
     if ((literary || philosophical || reference) && selectedId && existing.find((p) => p.id === selectedId)?.created_by === AUTOMATIC_KNOWLEDGE_OWNER) {

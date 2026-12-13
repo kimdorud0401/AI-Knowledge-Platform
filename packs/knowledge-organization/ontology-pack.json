@@ -19,10 +19,60 @@
         "name": "ReferenceSource",
         "label": "공개 참고 출처",
         "description": "서지정보와 링크로 식별되는 참고 출처. 출처의 독립 검증을 의미하지 않는다."
+      },
+      {
+        "name": "ClassificationScheme",
+        "label": "분류 체계",
+        "description": "범주를 배정하는 기준과 적용 범위를 명시한 체계.",
+        "subClassOf": "KnowledgeOrganizationConcept"
+      },
+      {
+        "name": "ClassificationCategory",
+        "label": "분류 항목",
+        "description": "특정 분류 체계에서 독립된 기호나 식별자를 부여한 범주.",
+        "subClassOf": "KnowledgeOrganizationConcept"
       }
     ],
-    "properties": [],
+    "properties": [
+      {
+        "name": "scheme_version",
+        "label": "분류 체계 판본",
+        "domain": "ClassificationScheme",
+        "value_type": "string"
+      },
+      {
+        "name": "category_code",
+        "label": "분류 기호",
+        "domain": "ClassificationCategory",
+        "value_type": "string"
+      }
+    ],
     "relation_types": [
+      {
+        "name": "INCLUDES_CATEGORY",
+        "label": "분류 항목을 수록한다",
+        "domain": [
+          "ClassificationScheme"
+        ],
+        "range": [
+          "ClassificationCategory"
+        ],
+        "inverse_label": "수록 분류 체계",
+        "description": "해당 판본의 분류표에 명시된 항목. 체계가 항목의 상위 개념이라는 뜻은 아니다.",
+        "allow_self": false,
+        "schema": {
+          "type": "object",
+          "required": [
+            "evidence_id"
+          ],
+          "properties": {
+            "evidence_id": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          }
+        }
+      },
       {
         "name": "REFERENCE_DOCUMENTED_BY",
         "label": "주제의 근거 문서",
@@ -71,7 +121,9 @@
         ],
         "allow_self": false,
         "inverse_label": "하위 개념",
-        "description": "구체적인 개념에서 포괄하는 상위 개념으로 향하는 분류 관계. 원문에 정의된 분류 기준이 필요하다."
+        "acyclic": true,
+        "transitive": true,
+        "description": "원문의 분류 기준에서 모든 하위 사례가 상위 개념에 포함되는 엄격한 분류 관계. 부분과 전체, 선수 개념, 인과에는 적용하지 않는다."
       },
       {
         "name": "CONTRASTS_WITH_CONCEPT",
@@ -88,6 +140,7 @@
         ],
         "allow_self": false,
         "inverse_label": "대조 개념",
+        "symmetric": true,
         "description": "원문에 비교 기준이 명시된 개념 간 대조. 상호 배제·모순·인과를 자동 추론하지 않는다."
       },
       {

@@ -5615,7 +5615,7 @@
      "include_inference": {
       "type": "boolean",
       "default": false,
-      "description": "data.inference에 직접 관계와 규칙에 따른 추론, 전제 경로, 상충 여부를 포함합니다."
+      "description": "data.inference에 직접 관계와 규칙에 따른 추론, 대표 경로와 최대 3개의 대체 증명 경로, 상충 여부를 포함합니다."
      },
      "package_id": {
       "type": "string",
@@ -5677,7 +5677,23 @@
             "conflict": { "type": "boolean" },
             "explanation": { "type": "string" },
             "premises": { "type": "array" },
-            "evidence_ids": { "type": "array", "items": { "type": "string" } }
+            "evidence_ids": { "type": "array", "items": { "type": "string" } },
+            "alternative_proofs": {
+             "type": "array",
+             "minItems": 1,
+             "maxItems": 3,
+             "items": {
+              "type": "object",
+              "required": ["rule", "premises", "evidence_ids", "valid_from", "valid_to"],
+              "properties": {
+               "rule": { "enum": ["direct", "inverseOf", "symmetric", "transitive", "propertyChain"] },
+               "premises": { "type": "array", "minItems": 1, "maxItems": 8 },
+               "evidence_ids": { "type": "array", "items": { "type": "string" } },
+               "valid_from": { "type": ["string", "null"] },
+               "valid_to": { "type": ["string", "null"] }
+              }
+             }
+            }
            }
           }
          },

@@ -96,3 +96,42 @@ it('withholds stored explanations from run history when a premise or the pack is
   expect(await history()).not.toContain(f.end);
   await expect(f.inspect()).rejects.toMatchObject({ code: 'ONTOLOGY_PACK_NOT_FOUND', status: 404 });
 });
+
+it('cites each visible source once and hides alternate proofs beyond the requested depth', async () => {
+  const f = await fixture();
+  f.edge(f.root, f.end, 'LINK', f.first);
+  const full = await f.inspect();
+  expect(full.data).toMatchObject({ inference: { truncated: false, items: expect.arrayContaining([
+    expect.objectContaining({ target_id: f.end, rule: 'direct', alternative_proofs: [
+      expect.objectContaining({ rule: 'transitive', premises: [expect.objectContaining({ id: f.a }),
+        expect.objectContaining({ id: f.b })], evidence_ids: [f.first, f.second] }),
+    ] }),
+  ]) } });
+  expect(full.evidence).toMatchObject([{ evidence_id: f.first }, { evidence_id: f.second }]);
+
+  const shallow = await f.inspect({ max_depth: 1 });
+  expect(shallow.data).toMatchObject({ inference: { truncated: true, items: expect.arrayContaining([
+    expect.objectContaining({ target_id: f.end, rule: 'direct' }),
+  ]) } });
+  const { inference } = shallow.data as { inference: unknown };
+  expect(JSON.stringify(inference)).not.toContain('alternative_proofs');
+  expect(JSON.stringify(inference)).not.toContain(f.second);
+  expect(shallow.evidence).toMatchObject([{ evidence_id: f.first }]);
+});
+
+it('hides saved alternate proofs after access changes while keeping the current direct conclusion', async () => {
+  const f = await fixture();
+  f.edge(f.root, f.end, 'LINK', f.first);
+  const { run_id } = (await f.call('run.start', {})).data as { run_id: string };
+  const history = async () => JSON.stringify(await f.call('run.status', { run_id }));
+  await f.inspect({ run_id, include_evidence: false });
+  expect(await history()).toContain('alternative_proofs');
+
+  f.db.prepare("UPDATE evidence SET security_label='restricted' WHERE id=?").run(f.second);
+  expect(await history()).not.toContain(f.end);
+  const current = await f.inspect();
+  expect(current.data).toMatchObject({ inference: { items: expect.arrayContaining([
+    expect.objectContaining({ target_id: f.end, rule: 'direct' }),
+  ]) } });
+  expect(JSON.stringify(current)).not.toContain(f.second);
+});

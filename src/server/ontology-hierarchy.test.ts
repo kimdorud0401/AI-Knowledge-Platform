@@ -1,4 +1,6 @@
 import { expect, it } from 'vitest';
+import { decideApproval } from './approvals.js';
+import { exportKnowledgePackage, finalizePackageImportApproval, importKnowledgePackage } from './packages.js';
 import { getDb } from './db.js';
 import { id, nowIso } from './id.js';
 import type { Principal } from '../shared/types.js';
@@ -7,7 +9,7 @@ import { callTool } from './mcp.js';
 import { searchKnowledge } from './search.js';
 import { ingestDocument } from './ingest.js';
 import { listAutomaticRelationCandidates } from './ontology-auto-verification.js';
-import { applyOntologyPackImport, ontologyEntityForStorage, proposeOntologyExtension } from './ontology.js';
+import { applyOntologyPackImport, getEffectiveOntology, ontologyEntityForStorage, proposeOntologyExtension } from './ontology.js';
 
 it.each(['Missing', '', null, [], ['System', 7], { name: 'System' }].map(subClassOf => ({ subClassOf })))(
   'rejects undeclared or malformed subClassOf %j during pack import', ({ subClassOf }) => {
@@ -49,6 +51,52 @@ it('rejects tenant edits that would break a pack hierarchy before submitting for
   save({ classes: [{ name: 'Service', subClassOf: 'Asset' }] });
   expect(() => propose({ classes: [{ name: 'Asset', subClassOf: 'Service' }] })).toThrow(/cycle/iu);
   expect(() => propose({ classes: ['Asset'], change_kind: 'removal' })).toThrow(/undeclared class Asset/u);
+});
+
+function hierarchyImport() {
+  const source = fixture(), target = fixture();
+  const { tenantId, collectionId } = target;
+  proposeOntologyExtension(source.tenantId, source.principal, {
+    scope_type: 'tenant', description: 'Classify services as assets', classes: ['Asset', { name: 'Service', subClassOf: 'Asset' }],
+  }, id('trace'));
+  getDb().prepare('INSERT INTO collections (id, tenant_id, name, updated_at) VALUES (?, ?, ?, ?)')
+    .run(collectionId, source.tenantId, 'Services', nowIso());
+  applyOntologyPackImport(source.tenantId, 'author', source.pack, collectionId, {
+    classes: [{ name: 'Asset', subClassOf: 'System' }],
+  }, true);
+  const document = exportKnowledgePackage({ tenantId: source.tenantId, principalId: 'author', correlationId: id('trace') }).package;
+  // Simulate a separate destination database with the same collection ID.
+  getDb().prepare('UPDATE collections SET tenant_id = ? WHERE id = ?').run(tenantId, collectionId);
+  proposeOntologyExtension(tenantId, target.principal, {
+    scope_type: 'tenant', description: 'Existing service types', classes: ['Asset', 'Service'],
+  }, id('trace'));
+  target.save({ classes: [{ name: 'Asset', subClassOf: 'Service' }] });
+  const overwrite = () => {
+    const principal = { ...target.principal, roles: ['platform-admin'] };
+    const pending = importKnowledgePackage({ tenantId, principal, correlationId: id('trace'), package: document, mergeStrategy: 'overwrite' });
+    const reviewer = { ...principal, principalId: 'reviewer' };
+    const approval = decideApproval(tenantId, String(pending.approval_id), reviewer, 'approved', 'Reviewed hierarchy');
+    return finalizePackageImportApproval({ tenantId, principalId: reviewer.principalId, correlationId: id('trace'), approval });
+  };
+  return { ...target, overwrite };
+}
+
+it('accepts a tenant import when its collection update resolves a temporary inheritance cycle', () => {
+  const { tenantId, pack, overwrite } = hierarchyImport();
+  expect(overwrite()).toMatchObject({ status: 'imported' });
+  expect(getEffectiveOntology(tenantId, pack).classes).toEqual(expect.arrayContaining([
+    { name: 'Asset', subClassOf: 'System' }, { name: 'Service', subClassOf: 'Asset' },
+  ]));
+});
+
+it('rolls back the tenant import and its collection update if another pack would retain a cycle', () => {
+  const { tenantId, pack, overwrite } = hierarchyImport();
+  applyOntologyPackImport(tenantId, 'author', id('pack'), id('col'), {
+    classes: [{ name: 'Asset', subClassOf: 'Service' }],
+  }, true);
+  const before = getEffectiveOntology(tenantId, pack);
+  expect(overwrite).toThrow(/inheritance cycle/iu);
+  expect(getEffectiveOntology(tenantId, pack)).toEqual(before);
 });
 
 it('enforces every branch of a diamond hierarchy once, along with common Entity rules', async () => {

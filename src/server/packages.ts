@@ -10,7 +10,7 @@ import { configuredTenantKeyResolver } from './enterprise.js';
 import { id, nowIso, sha256 } from './id.js';
 import {
   activeOntologyPackForCollection, applyOntologyPackImport, ontologyEntityForStorage, assertOntologyRelation, assertOntologyState, assertOntologyStatement,
-  getEffectiveOntology, listOntologyExtensions,
+  assertOntologyPackHierarchies, getEffectiveOntology, listOntologyExtensions,
   OntologyError,
 } from './ontology.js';
 import { canonicalJson } from './supplychain.js';
@@ -1013,7 +1013,7 @@ function applyOntologyState(tenantId: string, principalId: string, packageId: st
   const sourceState = mergeStateValue({}, source, true);
   const merged = mergeStateValue(parseJson(current.state_json, {}), sourceState, overwrite);
   try {
-    assertOntologyState(merged as unknown as Parameters<typeof assertOntologyState>[0], tenantId);
+    assertOntologyState(merged as unknown as Parameters<typeof assertOntologyState>[0]);
   } catch (error) {
     if (error instanceof OntologyError) throw new PackageError(422, 'PACKAGE_ONTOLOGY_INVALID', error.message);
     throw error;
@@ -1118,6 +1118,13 @@ function applyPackageDocument(input: {
       collectionOntologies += applyOntologyPackImport(input.tenantId, input.principalId, packId, String(row.collection_id), row.state, input.strategy === 'overwrite');
     }
     applied.collection_ontologies = collectionOntologies;
+    // A tenant import may replace a pack override that would conflict with the new tenant hierarchy.
+    if (input.document.manifest.scope.type === 'tenant') {
+      try { assertOntologyPackHierarchies(input.tenantId); } catch (error) {
+        if (error instanceof OntologyError) throw new PackageError(422, 'PACKAGE_ONTOLOGY_INVALID', error.message);
+        throw error;
+      }
+    }
     const policyRows = recordArray(policies.collection_policies)
       .filter((row) => tenantOwnsId('collections', input.tenantId, row.collection_id));
     applied.collection_policies = insertRows('collection_policies', policyRows, {

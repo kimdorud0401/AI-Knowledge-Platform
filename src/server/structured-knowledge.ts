@@ -150,6 +150,59 @@ const entityRevision = (row: Row) => {
   if(value.properties_json==='{}') delete value.properties_json;
   return digest(value);
 };
+// Compare the same normalized labels used to render the claim. Derive collection
+// from the document, not by splitting external IDs that may contain delimiters.
+const nameKey = (row: Row) => JSON.stringify([row.project_id || null, normalized(row.name)]);
+function homonyms(tenantId: string) {
+  return memoKnowledgeRead(tenantId, 'structured-homonyms', null, () => {
+    const rows = prepareRead(`SELECT n.id,n.name,n.project_id,d.collection_id FROM entities n
+      LEFT JOIN evidence e ON e.tenant_id=n.tenant_id AND e.id=n.evidence_id
+      LEFT JOIN documents d ON d.tenant_id=n.tenant_id AND d.id=CASE WHEN n.type='Document' THEN n.external_id ELSE e.document_id END
+      WHERE n.tenant_id=? AND n.status IN ('published','approved','validated')`).all(tenantId);
+    const groups = new Map<string, Row[]>();
+    for (const row of rows) {
+      const key = nameKey(row), group = groups.get(key);
+      if (group) group.push(row);
+      else groups.set(key, [row]);
+    }
+    for (const [key,group] of groups) if (group.length < 2) groups.delete(key);
+    return groups;
+  });
+}
+
+function ambiguityReason(tenantId: string, entities: Row[], scope?: EffectiveScope) {
+  const unregistered = entities.filter(entity => entityIdentityKind(entity) !== 'instance');
+  if (!unregistered.length) return;
+  const groups = homonyms(tenantId);
+  let ambiguous = false;
+  for (const entity of unregistered) {
+    const peers = groups.get(nameKey(entity));
+    const self = peers?.find(row => row.id === entity.id);
+    if (!peers || !self) continue;
+    for (const peer of peers) {
+      // Unknown collection on a legacy row cannot rule out a collision.
+      if (peer.id === self.id || self.collection_id && peer.collection_id && self.collection_id !== peer.collection_id) continue;
+      ambiguous = true;
+      if (!scope) return 'STRUCTURED_ENTITY_UNAVAILABLE';
+      const other = prepareRead('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(tenantId,peer.id);
+      if (other && entityVisible(scope,other)) return 'STRUCTURED_ENTITY_AMBIGUOUS';
+    }
+  }
+  return ambiguous ? 'STRUCTURED_ENTITY_UNAVAILABLE' : undefined;
+}
+
+// Holds may be read by another curator or after an ACL change.
+export function currentBindingIssue(scope: EffectiveScope, ids: string[]) {
+  const entities = ids.map(id => prepareRead('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId,id));
+  if (entities.some(entity => !entity || !entityVisible(scope,entity))) return 'STRUCTURED_ENTITY_UNAVAILABLE';
+  return ambiguityReason(scope.tenantId,entities as Row[],scope);
+}
+
+export function readableBindingReasons(scope: EffectiveScope, ids: string[], reasons: string[]): string[] {
+  if (!reasons.includes('STRUCTURED_ENTITY_AMBIGUOUS') || currentBindingIssue(scope,ids) === 'STRUCTURED_ENTITY_AMBIGUOUS') return reasons;
+  return reasons.map(code => code === 'STRUCTURED_ENTITY_AMBIGUOUS' ? 'STRUCTURED_ENTITY_UNAVAILABLE' : code);
+}
+
 export interface StructuredVerification {
   passed: boolean; reasons: string[]; rule?: GroundingRule; ontology_revision?: string; bindings: Array<{id: string; revision: string}>; rendered?: string;
 }
@@ -168,9 +221,8 @@ export function verifyStructuredProposal(scope: EffectiveScope, proposal: Struct
   if(rows.some(row=>entityIdentityKind(row)==='unresolved')) result.reasons.push('ENTITY_IDENTITY_UNRESOLVED');
   if(rows.some(row=>!identityEvidenceBound(row,proposal.claims[0].evidence.map(anchor=>anchor.evidence_id))))result.reasons.push('ENTITY_MENTION_MAPPING_UNPROVEN');
   result.bindings = rows.map(entity => ({id: entity.id, revision: entityRevision(entity)}));
-  // Do not silently choose between homonyms, even when one is outside the requester's scope.
-  const names = prepareRead('SELECT id,name FROM entities WHERE tenant_id=? AND status IN (\'published\',\'approved\',\'validated\')').all(scope.tenantId) as Row[];
-  if (rows.some(entity => entityIdentityKind(entity)!=='instance'&&names.some(other => other.id !== entity.id && normalized(other.name) === normalized(entity.name)))) result.reasons.push('STRUCTURED_ENTITY_AMBIGUOUS');
+  const ambiguity = ambiguityReason(scope.tenantId,rows,scope);
+  if (ambiguity) result.reasons.push(ambiguity);
   const subject = normalized(rows[0].name), object = normalized(proposal.target_type === 'statement' ? value.object_text : rows[1].name);
   // Slot values cannot add a second sentence, a condition or a second relation to a reviewed grammar.
   if ([subject, object].some(text => !text || /[\r\n{}!?;。]/u.test(text) || /(?<!\d)\.|\.(?!\d)/u.test(text)) || subject === object) result.reasons.push('STRUCTURED_BINDING_AMBIGUOUS');
@@ -259,10 +311,12 @@ function structuredStateUncached(row: Row, type: StructuredType): {stale: boolea
       return {package_status:current.package_status,revision:digest(current)};
     });
     if (rule.package_id && ontology.package_status !== 'active' || ontology.revision !== saved.ontology_revision) return {stale: true, reason: 'STRUCTURED_ONTOLOGY_CHANGED'};
+    const entities:Row[] = [];
     if (!Array.isArray(saved.bindings) || !saved.bindings.length || saved.bindings.some((binding: Row) => {
       const entity = prepareRead('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(row.tenant_id, binding.id);
+      if (entity) entities.push(entity);
       return !entity || !registeredEntityCurrent(entity)||!identityEvidenceBound(entity,(saved.sources||[]).map((source:Row)=>source.evidence_id))||entityRevision(entity) !== binding.revision;
-    })) return {stale: true, reason: 'STRUCTURED_ENTITY_CHANGED'};
+    }) || ambiguityReason(row.tenant_id,entities)) return {stale: true, reason: 'STRUCTURED_ENTITY_CHANGED'};
     if (!Array.isArray(saved.sources) || !saved.sources.length) return {stale: true, reason: 'SOURCE_LINEAGE_MISSING'};
     for (const source of saved.sources) {
       const version = prepareRead(`SELECT v.content_hash,v.normalized_content,d.current_version,d.status,d.title FROM document_versions v JOIN documents d ON d.tenant_id=v.tenant_id AND d.id=v.document_id

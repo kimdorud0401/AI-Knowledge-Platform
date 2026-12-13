@@ -18,7 +18,7 @@ import { getActiveLocalAccount } from './local-auth.js';
 import { deleteDocumentCascade, ingestDocument, IngestError } from './ingest.js';
 import { copyVerifiedSource, recordVerifiedSource, verifiedSourceState, verifiedSourceVersionReadable } from './source-lineage.js';
 import { getGroundingRule, parseStructuredProposal, structuredType, structuredSnapshotReadable, structuredState, structuredAttestation,
-  structuredEvidenceIds, verifyStructuredProposal, type StructuredProposal, type StructuredVerification } from './structured-knowledge.js';
+  readableBindingReasons, structuredEvidenceIds, verifyStructuredProposal, type StructuredProposal, type StructuredVerification } from './structured-knowledge.js';
 import { bundledWikiChangeReadable, parseBundledWikiReference, prepareBundledWikiChange, recordBundledWikiChange, recordBundledWikiReview, rollbackBundledWikiChange, type BundledWikiReference } from './bundled-wiki-merge.js';
 import { BundledPackReviewError } from './bundled-pack-review.js';
 import {factConflictComparisons} from './fact-conflicts.js';
@@ -127,6 +127,11 @@ function serialize(row: Row, scope: EffectiveScope): Row {
       && current.status !== 'deleted' && current.knowledge_status !== 'rejected' && structuredState(current, row.target_type)?.reason !== 'STRUCTURED_PAYLOAD_CHANGED')};
   }
   const verification = JSON.parse(row.verification_json);
+  if (structuredType(row.target_type) && verification.grounding?.reasons) {
+    const ids = verification.grounding.bindings.map((binding: Row) => binding.id);
+    verification.grounding.reasons = readableBindingReasons(scope,ids,verification.grounding.reasons);
+    if (verification.hold_reasons) verification.hold_reasons = readableBindingReasons(scope,ids,verification.hold_reasons);
+  }
   if (verification.claims) verification.claims = verification.claims.map((check: Row) => {
     const {conflicts, conflicts_truncated, ...safe} = check;
     if (!Array.isArray(conflicts) || !conflicts.length) return safe;

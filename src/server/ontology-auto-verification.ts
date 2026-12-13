@@ -8,7 +8,7 @@ import { getActiveLocalAccount } from './local-auth.js';
 import { autoRelationRevision } from './ontology-auto-state.js';
 import { ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION, reconcileDocumentOntologyRelations } from './ontology-relations.js';
 import { activeOntologyPackForCollection, getEffectiveOntology } from './ontology.js';
-import { listGroundingRules, structuredState } from './structured-knowledge.js';
+import { currentBindingIssue, listGroundingRules, readableBindingReasons, structuredState } from './structured-knowledge.js';
 import { createTask } from './task-runtime.js';
 import { semanticModelFingerprint } from './fact-verifier-settings.js';
 import { invalidateSearchCache } from './search.js';
@@ -123,15 +123,21 @@ function process(candidate: Row): void {
   const fingerprint = sha256(JSON.stringify([RELATION_CONTEXT_POLICY,source.title,candidate.version_id,candidate.sentence,candidate.ontology_revision,rule,provenance,
     autoRelationRevision(relation),[relation.source_id,relation.target_id].map(entityId => db.prepare('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(candidate.tenant_id,entityId)),
     scope.aclFingerprint,verifierFingerprint]));
+  let retry = '';
   if (task && fingerprint === candidate.fingerprint) {
     const output = task.result_json ? JSON.parse(task.result_json) : {};
     const checks = change ? JSON.parse(change.verification_json) : {};
     const codes = checks.claims?.flatMap((claim: Row) => claim.reasons || []) || [];
     const terminal = task.status === 'cancelled' ? ['TASK_CANCELLED'] : task.status === 'failed' ? [output.code || 'TASK_FAILED'] : [];
     const reasons = [...new Set<string>([...(checks.hold_reasons || []),...(checks.grounding?.reasons || []),...codes,...terminal])];
-    state(candidate,'held',reasons.length ? reasons : ['VERIFICATION_HELD']); return;
+    // A third entity can change without either endpoint changing. Retry only a
+    // resolved binding hold and keep the request idempotent for this prior task.
+    if (change?.status === 'held' && !terminal.length && reasons.length === 1
+      && ['STRUCTURED_ENTITY_AMBIGUOUS','STRUCTURED_ENTITY_UNAVAILABLE'].includes(reasons[0])
+      && !currentBindingIssue(scope,[relation.source_id,relation.target_id])) retry = ':' + task.id;
+    else { state(candidate,'held',reasons.length ? reasons : ['VERIFICATION_HELD']); return; }
   }
-  const key = `auto-relation:${sha256(`${candidate.relation_id}:${fingerprint}`)}`;
+  const key = `auto-relation:${sha256(`${candidate.relation_id}:${fingerprint}${retry}`)}`;
   const args = {target_type:'relation',target_id:relation.id,base_revision:autoRelationRevision(relation),request_key:key,
     relation:{source_id:relation.source_id,type:relation.type,target_id:relation.target_id},grounding_rule_id:rule.id,grounding_rule_revision:rule.revision,
     claims:[{id:'relation',text:render(rule.template),evidence:[{evidence_id:relation.evidence_id,document_version:source.version,content_hash:source.version_hash,quote:evidence.quote}]}]};
@@ -205,7 +211,7 @@ export function listAutomaticRelationCandidates(scope: EffectiveScope, options: 
       const relation = db.prepare('SELECT * FROM relations WHERE tenant_id=? AND id=?').get(scope.tenantId,row.relation_id)!;
       const proof = structuredState(relation,'relation');
       items.push({relation_id:row.relation_id,document_id:row.document_id,document_title:row.document_title,version_id:row.version_id,type:row.type,
-        sentence:row.sentence,state:proof?.stale ? 'held' : row.state,reasons:proof?.stale ? [proof.reason] : JSON.parse(row.reasons_json),
+        sentence:row.sentence,state:proof?.stale ? 'held' : row.state,reasons:proof?.stale ? [proof.reason] : readableBindingReasons(scope,[row.source_id,row.target_id],JSON.parse(row.reasons_json)),
         task_id:row.task_id,updated_at:row.updated_at,checked_at:row.checked_at});
     }
     if (items.length === limit) break;

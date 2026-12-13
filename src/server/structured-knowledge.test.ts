@@ -174,8 +174,21 @@ describe('grounded structured knowledge', () => {
     getDb().prepare(`INSERT INTO entities(id,tenant_id,type,name,status,security_label,created_at,updated_at) VALUES(?,'acme','System',?,'published','restricted',?,?)`)
       .run(id('private_entity'),f.names[0],nowIso(),nowIso());
     const held = await submitKnowledgeChange(f.principal,f.scope,f.propose());
-    expect(held.status).toBe('held'); expect(held.verification.hold_reasons).toContain('STRUCTURED_ENTITY_AMBIGUOUS');
+    expect(held).toMatchObject({status:'held',verification:{hold_reasons:['STRUCTURED_ENTITY_UNAVAILABLE']}});
+    expect(JSON.stringify(held)).not.toContain('STRUCTURED_ENTITY_AMBIGUOUS');
     expect(JSON.stringify(held)).not.toContain('private_entity');
+  });
+
+  it('redacts a recorded ambiguity when the current reader cannot see the other entity', async () => {
+    const f = await fixture();
+    getDb().prepare(`INSERT INTO entities(id,tenant_id,type,name,status,security_label,created_at,updated_at) VALUES(?,'acme','System',?,'published','confidential',?,?)`)
+      .run(id('private_entity'),f.names[0],nowIso(),nowIso());
+    const held = await submitKnowledgeChange(f.principal,f.scope,f.propose());
+    expect(held.verification.hold_reasons).toContain('STRUCTURED_ENTITY_AMBIGUOUS');
+    const reader = {...f.principal,clearance:'internal' as const};
+    const review = getKnowledgeChange(reader,AuthorizationService.resolveScope(reader),held.id);
+    expect(review.verification.hold_reasons).toEqual(['STRUCTURED_ENTITY_UNAVAILABLE']);
+    expect(JSON.stringify(review)).not.toContain('STRUCTURED_ENTITY_AMBIGUOUS');
   });
 
   it('holds existing factual conflicts and concurrent duplicate proposals without replacing the current fact', async () => {

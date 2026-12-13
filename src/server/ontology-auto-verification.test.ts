@@ -4,7 +4,7 @@ import {createLocalSession} from './local-auth.js';
 import {createApp} from './app.js';
 import {getDb} from './db.js';
 import {config} from './config.js';
-import {id, nowIso} from './id.js';
+import {id, nowIso, sha256} from './id.js';
 import {AuthorizationService} from './authz.js';
 import {ingestDocument} from './ingest.js';
 import {createOntologyPack, proposeOntologyExtension, updateOntologyPack} from './ontology.js';
@@ -24,7 +24,7 @@ const app = createApp();
 const oldMode = config.authMode;
 beforeAll(() => {config.authMode = 'local';});
 afterAll(() => {config.authMode = oldMode;});
-async function fixture(sentence = 'Server uses Storage.', korean = false) {
+async function fixture(sentence = 'Server uses Storage.', korean = false, title = '검증 원문') {
   const db = getDb(), tenantId = id('auto_tenant'), userId = id('reviewer'), collectionId = id('auto_collection'), at = nowIso();
   db.prepare('INSERT INTO tenants(id,name,created_at,updated_at) VALUES(?,?,?,?)').run(tenantId,tenantId,at,at);
   db.prepare('INSERT INTO collections(id,tenant_id,name,updated_at) VALUES(?,?,?,?)').run(collectionId,tenantId,collectionId,at);
@@ -40,7 +40,7 @@ async function fixture(sentence = 'Server uses Storage.', korean = false) {
     relation_types:[{name:'AUTO_USES',label:'uses',aliases:['사용한다'],domain:['AutoServer'],range:['AutoStorage']}]},id('trc'));
   const rule = saveGroundingRule(principal,scope,{target_type:'relation',predicate:'AUTO_USES',package_id:pack.id,
     template:korean ? '{subject}는 {object}를 사용한다.' : '{subject} uses {object}.',cardinality:'many',reason:'문장의 주어와 목적어가 사용 관계를 나타냅니다.'});
-  const input = {tenantId,principalId:userId,collectionId,title:'검증 원문',filename:'source.md',mimeType:'text/markdown',
+  const input = {tenantId,principalId:userId,collectionId,title,filename:'source.md',mimeType:'text/markdown',
     actingPrincipal:principal,accessScope:scope,securityLabel:'internal' as const};
   const source = await ingestDocument({...input,buffer:Buffer.from(sentence)});
   const candidate = () => db.prepare('SELECT * FROM ontology_relation_candidates WHERE tenant_id=? AND document_id=?').get(tenantId,source.documentId) as Row;
@@ -262,6 +262,45 @@ describe('automatic ontology relation fact gate', () => {
       recoverAutomaticRelationVerifications(100);
       return listAutomaticRelationCandidates(f.scope).items.map(item => item.state);
     }, {timeout:8000,interval:100}).toEqual(expected);
+  });
+
+  it.each([
+    'Common myths about our infrastructure',
+    'Decommissioned 2019 architecture',
+    'Wishlist for next year',
+    '흔한 오해 모음',
+    'source discontinued_1234567890abcdef1234',
+    'Wishlist application dependency',
+    'Shared endpoint in retirement',
+  ])('holds an exact assertion pending semantic review of the source title %s',async title => {
+    const f = await fixture('Server uses Storage.',false,title);
+    f.review();
+    await settle(f);
+    expect(listAutomaticRelationCandidates(f.scope).items[0]).toMatchObject({
+      state:'held',reasons:expect.arrayContaining(['SEMANTIC_REVIEW_REQUIRED']),
+    });
+    expect(relationVisible(f.scope,f.relation())).toBe(false);
+  });
+
+  it('accepts a source title repeating the same assertion with normalized spacing and punctuation',async () => {
+    const f = await fixture('Server uses Storage.',false,'Server   uses Storage');
+    f.review();
+    expect(await settle(f)).toMatchObject({state:'applied'});
+    expect(relationVisible(f.scope,f.relation())).toBe(true);
+  });
+
+  it('hides a previously published proof with an unchecked title before recovery runs',async () => {
+    const f = await fixture();
+    f.review();
+    expect(await settle(f)).toMatchObject({state:'applied'});
+    // Model the stored source and matching proof issued under the previous policy.
+    const title = 'Common myths about our infrastructure';
+    const row = f.relation(), proof = JSON.parse(row.verification_json);
+    proof.context_policy = 'relation-context@1.0.0';
+    proof.sources[0].title_hash = sha256(title);
+    f.db.prepare('UPDATE documents SET title=? WHERE id=?').run(title,f.source.documentId);
+    f.db.prepare('UPDATE relations SET verification_json=? WHERE id=?').run(JSON.stringify(proof),row.id);
+    expect(relationVisible(f.scope,f.relation())).toBe(false);
   });
 
   it('keeps a denial before a paragraph from being omitted by a positive candidate sentence',async () => {

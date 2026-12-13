@@ -41,9 +41,9 @@ export function createFixture(label:string) {
     for(const [predicate,templates] of Object.entries(groundingTemplates)) for(const template of templates)
       saveGroundingRule(principal,scope,{target_type:'relation',predicate,template,package_id:packs[kind],cardinality:'many',reason:'Predeclared exact grammar for synthetic evaluation assertions.'});
   }
-  const upload=async(text:string,key:string,options:{project?:string;security?:SecurityLabel;collection?:'main'|'other';json?:boolean}={})=>
+  const upload=async(text:string,key:string,options:{project?:string;security?:SecurityLabel;collection?:'main'|'other';json?:boolean;title?:string}={})=>
     ingestDocument({tenantId,principalId:userId,actingPrincipal:principal,accessScope:scope,collectionId:collections[options.collection||'main'],
-      projectId:options.project,title:key,filename:key+(options.json?'.json':'.md'),mimeType:options.json?'application/json':'text/markdown',
+      projectId:options.project,title:options.title??key,filename:key+(options.json?'.json':'.md'),mimeType:options.json?'application/json':'text/markdown',
       securityLabel:options.security||'public',buffer:Buffer.from(text)});
   const review=(documentId:string,extra:Row={})=>reviewSourceProvenance(principal,scope,documentId,{
     revision:getSourceProvenance(scope,documentId)!.revision,trust_level:'verified',source_class:'primary',content_origin:'human',
@@ -87,7 +87,9 @@ export function createFixture(label:string) {
 export type Fixture=ReturnType<typeof createFixture>;
 
 export async function buildRelationFixture(item:RelationCase) {
-  const f=createFixture(item.id),source=await f.upload(item.text,item.id);
+  // Keep the case ID in the filename, outside the title and body evaluated as evidence.
+  // No class label (positive, negative, conditional, identity) should affect a verdict.
+  const f=createFixture(item.id),source=await f.upload(item.text,item.id,{title:'source'});
   if(item.setup!=='unreviewed') f.review(source.documentId,item.setup==='expired'?{valid_to:'2000-01-01T00:00:00.000Z'}:{});
   if(item.setup!=='unregistered') await f.register(item.names,[{documentId:source.documentId,text:item.text}],{ambiguous:item.setup==='ambiguous'});
   if(item.setup==='deleted') f.db.prepare("UPDATE documents SET status='deleted' WHERE id=?").run(source.documentId);

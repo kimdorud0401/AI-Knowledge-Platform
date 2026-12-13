@@ -4,7 +4,7 @@ import { packageAccessRevision } from './package-access.js';
 import { AuthorizationService } from './authz.js';
 import { buildVector, cosine, ftsQuery, morphAnalyzer, ngramAnalyzer, normalizeText } from './analyzers.js';
 import { id, nowIso, sha256 } from './id.js';
-import { activeOntologyPackForCollection, expandQueryWithOntology, ensureOntologyBaseline } from './ontology.js';
+import { activeOntologyPackForCollection, expandOntologyClasses, expandQueryWithOntology, ensureOntologyBaseline, getEffectiveOntology } from './ontology.js';
 import { documentVisible, evidenceVisible, entityVisible, materializedPageVisible, relationVisible } from './knowledge-visibility.js';
 import { structuredVisibilityRevision, prefetchRelationVisibility } from './structured-knowledge.js';
 import { verifiedSourceVisibilityRevision } from './source-lineage.js';
@@ -182,6 +182,11 @@ function detectIntent(query: string): QueryPlan['intent'] {
   return 'lookup';
 }
 
+function searchOntologyPackage(scope: EffectiveScope, options: SearchOptions): string | undefined {
+  return options.ontologyPackageId
+    || (options.collectionId ? activeOntologyPackForCollection(scope.tenantId, options.collectionId) : undefined);
+}
+
 export function buildQueryPlan(query: string, scope: EffectiveScope, options: SearchOptions = {}): QueryPlan {
   const normalizedQuery = normalizeText(query);
   const compact = normalizedQuery.replace(/\s+/g, '');
@@ -203,8 +208,7 @@ export function buildQueryPlan(query: string, scope: EffectiveScope, options: Se
     const aliases = JSON.parse(String(row.aliases_json)) as string[];
     aliases.slice(0, 3).forEach((alias) => expanded.add(alias));
   }
-  const ontologyPackageId = options.ontologyPackageId
-    || (options.collectionId ? activeOntologyPackForCollection(scope.tenantId, options.collectionId) : undefined);
+  const ontologyPackageId = searchOntologyPackage(scope, options);
   const mode = searchEvaluationMode();
   const ontology = mode === 'A'
     ? {terms: [], classNames: [], relationTypes: [], matches: [], version: 'evaluation:baseline'}
@@ -699,8 +703,14 @@ function searchKnowledgeInRead(query: string, scope: EffectiveScope, options: Se
   } : result);
   // Apply the type contract to every retrieval route, including alias matches,
   // before computing totals and pagination.
-  const entityIds = options.entityClass ? new Set((prepareRead('SELECT id FROM entities WHERE tenant_id = ? AND type = ?')
-    .all(scope.tenantId, options.entityClass) as Array<{ id: string }>).map(row => row.id)) : undefined;
+  let entityIds: Set<string> | undefined;
+  if (options.entityClass) {
+    const ontology = getEffectiveOntology(scope.tenantId, searchOntologyPackage(scope, options));
+    const classes = expandOntologyClasses([options.entityClass], ontology.classes);
+    const rows = prepareRead(`SELECT id FROM entities WHERE tenant_id = ? AND type IN (${classes.map(() => '?').join(',')})`)
+      .all(scope.tenantId, ...classes);
+    entityIds = new Set(rows.map(row => String(row.id)));
+  }
   const all = [...fragmentResults, ...extras].filter(result => !entityIds || entityIds.has(result.id)).filter((result) => !options.type
     || result.type === options.type
     || (options.type === 'entity' && ['entity', 'person', 'project', 'process'].includes(result.type)))

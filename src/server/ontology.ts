@@ -571,7 +571,51 @@ function validateExtensionSemantics(input: OntologyExtensionInput): void {
   }
 }
 
-export function assertOntologyState(state: OntologyState): void {
+function directParents(definition: JsonRecord): string[] {
+  return stringList(definition.subClassOf).map(parent => parent.trim());
+}
+
+function assertClassHierarchy(classes: OntologyItem[], tenantId?: string): Set<string> {
+  const classNames = new Set([...CORE_CLASSES, ...classes.map(namedItem)]);
+  const parents = new Map<string, string[]>();
+  for (const definition of classes) {
+    if (typeof definition === 'string' || definition.subClassOf === undefined) continue;
+    const name = namedItem(definition);
+    if (!validTypeList(definition.subClassOf)) {
+      throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Class ${name}.subClassOf must be a class name or a non-empty array of class names.`);
+    }
+    const direct = directParents(definition);
+    parents.set(name, direct);
+    for (const parent of direct) {
+      if (!classNames.has(parent)) {
+        throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Class ${name}.subClassOf references undeclared class ${parent}.`);
+      }
+    }
+  }
+  const visiting = new Set<string>(), checked = new Set<string>();
+  const visit = (name: string): void => {
+    if (checked.has(name)) return;
+    if (visiting.has(name) || (name === 'Entity' && parents.has(name))) {
+      throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Class ${name}.subClassOf creates an inheritance cycle.`);
+    }
+    visiting.add(name);
+    for (const parent of parents.get(name) || []) visit(parent);
+    visiting.delete(name);
+    checked.add(name);
+  };
+  for (const name of parents.keys()) visit(name);
+  // A tenant change can remove a pack's parent or close a cycle through a pack override.
+  if (tenantId) {
+    const packs = getDb().prepare('SELECT state_json FROM ontology_packs WHERE tenant_id = ?').all(tenantId);
+    for (const pack of packs) {
+      const overlay = parseState(pack.state_json).classes;
+      if (overlay.length) assertClassHierarchy(mergeItems(classes, overlay));
+    }
+  }
+  return classNames;
+}
+
+export function assertOntologyState(state: OntologyState, tenantId?: string): void {
   const namedCollections = [state.classes, state.properties, state.relation_types];
   for (const definitions of namedCollections) {
     const names = definitions.map(namedItem);
@@ -580,7 +624,7 @@ export function assertOntologyState(state: OntologyState): void {
       throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', 'Ontology definition names must be unique within their collection.');
     }
   }
-  const classNames = new Set([...CORE_CLASSES, ...state.classes.map(namedItem)]);
+  const classNames = assertClassHierarchy(state.classes, tenantId);
   const relationNames = new Set([...CORE_RELATION_TYPES, ...state.relation_types.map(relationName)]);
   for (const definition of state.relation_types) {
     if (typeof definition === 'string') continue;
@@ -832,7 +876,7 @@ function applyExtensionRow(
     if (extension.status === 'rejected') throw new OntologyError(409, 'ONTOLOGY_EXTENSION_REJECTED', 'A rejected ontology proposal cannot be applied.');
     const grade = extensionGrade(extension.change_kind as OntologyChangeKind);
     const state = applyChange(parseState(current.state_json), extension);
-    assertOntologyState(state);
+    assertOntologyState(state, tenantId);
     const version = bumpVersion(current.version, grade);
     const appliedAt = nowIso();
     db.prepare('UPDATE ontology_versions SET is_current = 0 WHERE tenant_id = ? AND is_current = 1').run(tenantId);
@@ -908,11 +952,20 @@ export function proposeOntologyExtension(
     }
   }
   const current = currentVersionRow(tenantId);
-  let comparisonState = parseState(current.state_json);
+  const tenantState = parseState(current.state_json);
+  let comparisonState = tenantState;
+  let packState: OntologyState | undefined;
   if (input.scope_type === 'package') {
     const pack = ensureOntologyPack(tenantId, String(input.package_id), principal.principalId, { description: input.description });
     if (pack.status === 'archived') throw new OntologyError(409, 'ONTOLOGY_PACK_ARCHIVED', 'An archived ontology pack cannot be changed.');
-    comparisonState = combineOntologyStates(comparisonState, parseState(pack.state_json));
+    packState = parseState(pack.state_json);
+    comparisonState = combineOntologyStates(tenantState, packState);
+  }
+  if (input.classes.length) {
+    const update = input.change_kind === 'removal' ? removeItems : mergeItems;
+    const classes = update((packState || tenantState).classes, input.classes);
+    if (packState) assertClassHierarchy(mergeItems(tenantState.classes, classes));
+    else assertClassHierarchy(classes, tenantId);
   }
   input.change_kind = deriveChangeKind(input, comparisonState);
   const extensionId = id('ontx');
@@ -991,7 +1044,8 @@ export function simulateOntologyExtension(tenantId: string, rawInput: unknown): 
     tool_aliases_json: JSON.stringify(input.tool_aliases), change_kind: input.change_kind,
   } as OntologyExtensionRow;
   const state = applyChange(packageBaseState || parseState(current.state_json), simulatedRow);
-  assertOntologyState(packageBaseState ? combineOntologyStates(parseState(current.state_json), state) : state);
+  if (packageBaseState) assertOntologyState(combineOntologyStates(parseState(current.state_json), state));
+  else assertOntologyState(state, tenantId);
   const grade = extensionGrade(input.change_kind);
   const affectedClasses = new Set(input.classes.map(namedItem));
   const affectedRelations = new Set(input.relation_types.map(relationName));
@@ -1093,6 +1147,7 @@ export function proposeOntologyRollback(
     .get(tenantId, targetVersion) as OntologyVersionRow | undefined;
   if (!target) throw new OntologyError(404, 'ONTOLOGY_VERSION_NOT_FOUND', 'The requested ontology version was not found.');
   if (target.version === current.version) throw new OntologyError(409, 'ONTOLOGY_ROLLBACK_CURRENT_VERSION', 'The ontology is already at the requested state.');
+  assertClassHierarchy(parseState(target.state_json).classes, tenantId);
   const binding = { target_version: targetVersion, current_version: current.version };
   const grade = rollbackGrade(parseState(current.state_json), parseState(target.state_json));
   const approval = createApproval({
@@ -1437,6 +1492,7 @@ export function rollbackOntology(
     if (target.version === current.version) throw new OntologyError(409, 'ONTOLOGY_ROLLBACK_CURRENT_VERSION', 'The ontology is already at the requested state.');
     const currentState = parseState(current.state_json);
     const targetState = parseState(target.state_json);
+    assertClassHierarchy(targetState.classes, tenantId);
     const grade = rollbackGrade(currentState, targetState);
     const version = bumpVersion(current.version, grade);
     const createdAt = nowIso();
@@ -1511,8 +1567,44 @@ function getEffectiveOntologyUncached(tenantId: string, packageId?: string): Jso
   };
 }
 
-export function ontologyTypeApplies(types: string[], entityType: string): boolean {
-  return !types.length || types.includes('Entity') || types.includes(entityType);
+// Reuse ancestry only within the same effective snapshot. Pack overrides can
+// give the same class name different parents in different collections.
+const hierarchyCache = new WeakMap<OntologyItem[], {
+  parents: Map<string, string[]>; ancestors: Map<string, Set<string>>;
+}>();
+
+export function ontologyTypeApplies(types: string[], entityType: string, classes?: OntologyItem[]): boolean {
+  if (!types.length || types.includes('Entity') || types.includes(entityType)) return true;
+  if (!classes) return false;
+  let hierarchy = hierarchyCache.get(classes);
+  if (!hierarchy) {
+    const parents = new Map<string, string[]>();
+    for (const item of classes) {
+      if (typeof item === 'object' && item.subClassOf !== undefined) parents.set(namedItem(item), directParents(item));
+    }
+    hierarchy = { parents, ancestors: new Map() };
+    hierarchyCache.set(classes, hierarchy);
+  }
+  const { parents, ancestors } = hierarchy;
+  if (!parents.has(entityType)) return false;
+  let lineage = ancestors.get(entityType);
+  if (!lineage) {
+    lineage = new Set(parents.get(entityType));
+    // Set iteration visits each new ancestor once, even with multiple paths.
+    for (const name of lineage) for (const parent of parents.get(name) || []) lineage.add(parent);
+    ancestors.set(entityType, lineage);
+  }
+  return types.some(type => lineage.has(type));
+}
+
+export function expandOntologyClasses(types: string[], classes: OntologyItem[]): string[] {
+  if (!types.length) return [];
+  const expanded = new Set(types);
+  for (const item of classes) {
+    const name = namedItem(item);
+    if (ontologyTypeApplies(types, name, classes)) expanded.add(name);
+  }
+  return [...expanded];
 }
 
 export interface OntologySearchExpansion {
@@ -1567,7 +1659,7 @@ export function expandQueryWithOntology(tenantId: string, query: string, package
   ontology.relation_types.forEach((item) => visit('relation', item));
   ontology.constraints.forEach((item) => visit('constraint', item));
   return {
-    version: String(ontology.version), terms: [...terms].slice(0, 32), classNames: [...classNames],
+    version: String(ontology.version), terms: [...terms].slice(0, 32), classNames: expandOntologyClasses([...classNames], ontology.classes),
     relationTypes: [...relationTypes], matches: matches.slice(0, 24),
   };
 }
@@ -1633,7 +1725,7 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord, p
     const entityType = String(subject.type || '');
     if (!entityTypes.has(entityType)) errors.push('Entity.type is not declared in the ontology.');
     const classDefinitions = (ontology.classes as OntologyItem[])
-      .filter((item) => typeof item === 'object' && ontologyTypeApplies([namedItem(item)], entityType));
+      .filter((item) => typeof item === 'object' && ontologyTypeApplies([namedItem(item)], entityType, ontology.classes));
     for (const classDefinition of classDefinitions as JsonRecord[]) {
       for (const property of stringList(classDefinition.required_properties ?? classDefinition.required)) {
         if (!hasSubjectProperty(subject, property)) errors.push(`${entityType} requires property ${property}.`);
@@ -1649,7 +1741,7 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord, p
       if (typeof propertyDefinition === 'string') continue;
       const domains = stringList(propertyDefinition.domain ?? propertyDefinition.entity_types ?? propertyDefinition.entity_type);
       const propertyName = namedItem(propertyDefinition);
-      if (!ontologyTypeApplies(domains, entityType)) {
+      if (!ontologyTypeApplies(domains, entityType, ontology.classes)) {
         if (Object.hasOwn(properties, propertyName))
           warnings.push(`${entityType}.${propertyName} is outside its domain (${domains.join(', ')}).`);
         continue;
@@ -1671,8 +1763,8 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord, p
       if (typeof constraint === 'string' || constraint.relation_type || constraint.relationType) continue;
       const targetKind = String(constraint.target ?? constraint.subject ?? '').toLocaleLowerCase();
       const constrainedClass = String(constraint.entity_type ?? constraint.class ?? constraint.class_name ?? '');
-      if (!(targetKind === 'entity' || (constrainedClass && ontologyTypeApplies([constrainedClass], entityType)))) continue;
-      if (constrainedClass && !ontologyTypeApplies([constrainedClass], entityType)) continue;
+      if (targetKind !== 'entity' && !constrainedClass) continue;
+      if (constrainedClass && !ontologyTypeApplies([constrainedClass], entityType, ontology.classes)) continue;
       for (const property of stringList(constraint.required_properties ?? constraint.required)) {
         if (!hasSubjectProperty(subject, property)) errors.push(`${entityType} requires property ${property}.`);
       }
@@ -1708,8 +1800,8 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord, p
     for (const rule of rules) {
       const { sources, targets } = constraintLists(rule);
       // Entity is the universal base type, including declared extension classes.
-      if (sourceType && !ontologyTypeApplies(sources, sourceType)) errors.push(`${type} source domain must be one of ${sources.join(', ')}.`);
-      if (targetType && !ontologyTypeApplies(targets, targetType)) errors.push(`${type} target range must be one of ${targets.join(', ')}.`);
+      if (sourceType && !ontologyTypeApplies(sources, sourceType, ontology.classes)) errors.push(`${type} source domain must be one of ${sources.join(', ')}.`);
+      if (targetType && !ontologyTypeApplies(targets, targetType, ontology.classes)) errors.push(`${type} target range must be one of ${targets.join(', ')}.`);
       const kind = String(rule.kind ?? rule.constraint ?? rule.type ?? '').toLocaleLowerCase();
       const disallowSelf = rule.allow_self === false || rule.disallow_self === true
         || ['no_self', 'no_self_relation', 'irreflexive'].includes(kind);

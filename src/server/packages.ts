@@ -1013,7 +1013,7 @@ function applyOntologyState(tenantId: string, principalId: string, packageId: st
   const sourceState = mergeStateValue({}, source, true);
   const merged = mergeStateValue(parseJson(current.state_json, {}), sourceState, overwrite);
   try {
-    assertOntologyState(merged as unknown as Parameters<typeof assertOntologyState>[0]);
+    assertOntologyState(merged as unknown as Parameters<typeof assertOntologyState>[0], tenantId);
   } catch (error) {
     if (error instanceof OntologyError) throw new PackageError(422, 'PACKAGE_ONTOLOGY_INVALID', error.message);
     throw error;

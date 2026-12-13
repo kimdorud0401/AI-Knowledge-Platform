@@ -286,7 +286,7 @@ function canonicalJson(value: unknown): string {
   return JSON.stringify(value ?? null);
 }
 
-function itemKey(item: OntologyItem): string {
+export function itemKey(item: OntologyItem): string {
   return namedItem(item) || canonicalJson(item);
 }
 
@@ -824,9 +824,8 @@ function deriveChangeKind(input: OntologyExtensionInput, state: OntologyState): 
     const relatedClass = String(constraint.entity_type ?? constraint.class ?? constraint.class_name ?? '').trim();
     if (relatedClass && existingClasses.has(relatedClass) && !addedClasses.has(relatedClass)) return 'narrowing';
     const targetKind = String(constraint.target ?? constraint.subject ?? '').toLocaleLowerCase();
-    if (['entity', 'statement', 'relation'].includes(targetKind)
-      && !relatedRelation && !relatedClass
-      && input.classes.length + input.properties.length + input.relation_types.length === 0) return 'narrowing';
+    if (targetKind === 'statement' || (targetKind === 'entity' && !relatedClass)
+      || (targetKind === 'relation' && !relatedRelation)) return 'narrowing';
   }
   return 'addition';
 }
@@ -990,11 +989,18 @@ function applyExtensionRow(
   };
 }
 
+export function ontologyImportTarget(tenantId: string, packageId: string): string {
+  const pack = getOntologyPack(tenantId, packageId);
+  const current = getReadOnlyOntology(tenantId, packageId);
+  return sha256(canonicalJson([tenantId, packageId, pack?.collection_id, pack?.status, current.version, current.extension_state]));
+}
+
 export function proposeOntologyExtension(
   tenantId: string,
   principal: Principal,
   rawInput: unknown,
   correlationId: string,
+  importTarget?: string,
 ): JsonRecord {
   const raw = rawInput as JsonRecord;
   if (raw && typeof raw.approval_id === 'string' && Object.keys(raw).every((key) => ['approval_id'].includes(key))) {
@@ -1069,7 +1075,8 @@ export function proposeOntologyExtension(
       action: {
         kind: 'ontology_extension', extension_id: extensionId,
         toolName: 'ontology.extensions.apply', toolVersion: '1.0.0',
-        argumentsHash: sha256(canonicalJson(input)), target: extensionId, sessionId: null,
+        ...(importTarget && { import_target: importTarget, package_id: input.package_id }),
+        argumentsHash: sha256(canonicalJson(importTarget ? { input, importTarget } : input)), target: extensionId, sessionId: null,
       },
       diff: { change_kind: input.change_kind, before_extension_id: input.target_extension_id || null, proposed: input },
       preview: { compatibility_grade: grade, risk_classification: risk },
@@ -1183,7 +1190,9 @@ export function finalizeOntologyApproval(
   const row = getDb().prepare('SELECT * FROM ontology_extensions WHERE tenant_id = ? AND id = ? AND approval_id = ?')
     .get(tenantId, extensionId, approvalId) as OntologyExtensionRow | undefined;
   if (!row) throw new OntologyError(404, 'ONTOLOGY_EXTENSION_NOT_FOUND', 'The approved ontology proposal was not found.');
-  const expectedArgumentsHash = sha256(canonicalJson(extensionInputFromRow(row)));
+  const importTarget = approval.action.import_target;
+  const input = extensionInputFromRow(row);
+  const expectedArgumentsHash = sha256(canonicalJson(importTarget ? { input, importTarget } : input));
   if (String(approval.action.argumentsHash || approval.action.arguments_hash || '') !== expectedArgumentsHash) {
     throw new OntologyError(409, 'ONTOLOGY_APPROVAL_BINDING_MISMATCH', 'The ontology proposal no longer matches the reviewed approval binding.');
   }
@@ -1203,6 +1212,9 @@ export function finalizeOntologyApproval(
   if (!['approved', 'executed'].includes(approval.status)) {
     throw new OntologyError(409, 'ONTOLOGY_APPROVAL_NOT_APPROVED', 'The destructive ontology proposal is blocked until its approval is approved.');
   }
+  if (importTarget && row.status !== 'applied' && (!row.package_id || row.package_id !== approval.action.package_id
+    || importTarget !== ontologyImportTarget(tenantId, row.package_id)))
+    throw new OntologyError(409, 'ONTOLOGY_IMPORT_CONFLICT', '승인 요청 이후 지식팩이 변경되었습니다. 다시 검토하세요.');
   const result = applyExtensionRow(tenantId, extensionId, principalId, correlationId);
   if (approval.status === 'approved') {
     const executed = markApprovalExecuted(tenantId, approvalId, approval.requested_by, correlationId);
@@ -1620,7 +1632,13 @@ export function getEffectiveOntology(tenantId: string, packageId?: string): Json
   return memoKnowledgeRead(tenantId,'effective-ontology',packageId,()=>getEffectiveOntologyUncached(tenantId,packageId));
 }
 
-export function getReadOnlyOntology(tenantId: string, packageId?: string): JsonRecord & OntologyState {
+type EffectiveOntology = JsonRecord & OntologyState & {
+  version: string;
+  extension_state: OntologyState;
+  pack_state?: OntologyState;
+};
+
+export function getReadOnlyOntology(tenantId: string, packageId?: string): EffectiveOntology {
   const current = findCurrentVersion(tenantId) ?? { version: CORE_ONTOLOGY_VERSION, state_json: JSON.stringify(EMPTY_STATE) };
   return getEffectiveOntologyUncached(tenantId, packageId, current);
 }
@@ -1628,7 +1646,7 @@ export function getReadOnlyOntology(tenantId: string, packageId?: string): JsonR
 function getEffectiveOntologyUncached(
   tenantId: string, packageId?: string,
   current: Pick<OntologyVersionRow, 'version' | 'state_json'> = currentVersionRow(tenantId),
-): JsonRecord & OntologyState {
+): EffectiveOntology {
   const tenantState = parseState(current.state_json);
   const pack = packageId
     ? getDb().prepare('SELECT * FROM ontology_packs WHERE tenant_id = ? AND id = ?').get(tenantId, packageId) as OntologyPackRow | undefined

@@ -1,3 +1,4 @@
+import { ontologyImportApprovalVisible } from './ontology-import-access.js';
 import { assertTenantActive } from './tenant-access.js';
 import {entityIdentityKind} from '../shared/entity-identity.js';
 import { existingDelegation, listExecutors, prepareDelegation, refreshDelegations, submitDelegation } from './agent-delegation.js';
@@ -866,7 +867,7 @@ async function executeTool(
     case 'ontology.apply_change': {
       const approvalId = String(args.approval_id || '');
       const approval = getApproval(scope.tenantId, approvalId, invocationId);
-      if (!approval || approval.action.kind !== 'ontology_extension') {
+      if (!approval || approval.action.kind !== 'ontology_extension' || !ontologyImportApprovalVisible(approval, scope, principal)) {
         throw new ToolError('ONTOLOGY_APPROVAL_NOT_FOUND', 'Ontology 변경안에 연결된 승인을 찾을 수 없습니다.', 404);
       }
       if (String(approval.action.extension_id) !== String(args.change_id)) {
@@ -1162,7 +1163,7 @@ async function executeTool(
     }
     case 'approval.get': {
       const approval = getApproval(scope.tenantId, String(args.approval_id || ''), invocationId);
-      if (!approval) throw new ToolError('APPROVAL_NOT_FOUND', '승인 요청을 찾을 수 없습니다.');
+      if (!approval || !ontologyImportApprovalVisible(approval, scope, principal)) throw new ToolError('APPROVAL_NOT_FOUND', '승인 요청을 찾을 수 없습니다.');
       return result('승인 상태입니다.', approval, invocationId);
     }
     case 'audit.search': {

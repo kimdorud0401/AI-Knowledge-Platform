@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { ErrorNotice, Loading, PageHeading, RefreshButton, SuccessNotice } from '../components/ui';
 import { OntologyEditor } from '../components/ontology-editor';
+import { OntologyImport } from '../components/ontology-import';
 import { OntologyExport } from '../components/ontology-export';
 import { OntologyRelationCandidates } from '../components/ontology-relation-candidates';
 import {OntologyEntityDiagnostics} from '../components/ontology-entity-diagnostics';
@@ -27,6 +28,7 @@ const changeNames: Record<string, string> = { addition: '추가', removal: '삭�
 const emptyChange = { description: '', classes: '[]', properties: '[]', relation_types: '[]', constraints: '[]' };
 function editError(value: unknown): string {
   if (value instanceof ApiError) {
+    if (value.code === 'ONTOLOGY_IMPORT_CONFLICT') return '팩이 변경되었거나 정의가 충돌합니다. 다시 미리보기를 실행해 변경 사항을 확인하세요.';
     if (value.code === 'ONTOLOGY_STATE_INVALID') return '다른 정의가 이 항목을 사용하거나 연결 대상이 올바르지 않습니다. 연결된 종류와 규칙을 확인한 뒤 다시 시도하세요.';
     if (value.code === 'ONTOLOGY_PACK_ARCHIVED') return '보관된 지식 묶음입니다. 상태를 변경한 뒤 편집하세요.';
     if (value.status === 403) return '변경 권한이 없습니다. 지식 검수자 또는 관리자 권한을 확인하세요.';
@@ -141,6 +143,14 @@ export function OntologyPacksView() {
       ? '변경이 승인 대기 상태입니다. 승인 메뉴에서 요청을 검토할 수 있습니다.'
       : '정의를 저장하고 새 버전을 기록했습니다.';
   }, '정의를 저장했습니다.');
+  const applyImport = (document: unknown, previewId: string) => perform(async () => {
+    const result = await api<{ extension: { status: string }; approval_id?: string }>('/api/v1/ontology/import', {
+      method: 'POST', body: JSON.stringify({ package_id: selectedId, document, preview_id: previewId }),
+    });
+    if (result.extension.status === 'pending_review' || result.approval_id) {
+      return '가져온 정의가 승인 대기 상태입니다. 승인 메뉴에서 검토하세요.';
+    }
+  }, '가져온 정의를 팩에 적용하고 새 버전을 기록했습니다.');
   const proposeChange = () => selected && perform(async () => {
     const parseList = (value: string, label: string) => {
       let parsed: unknown;
@@ -203,6 +213,7 @@ export function OntologyPacksView() {
         </section>
 
         {selected.status === 'archived' && <p role="status">보관된 팩입니다. 변경하려면 팩 설정에서 상태를 먼저 바꾸세요.</p>}
+        {selected.status === 'active' && <OntologyImport key={`import:${selected.id}:${selected.version}`} pack={selected} disabled={busy} onApply={applyImport} />}
         <OntologyEditor key={selected.id} state={details.state || {}} effective={effective} draft={draft} onDraft={setDraft}
           onSubmit={submitDefinition} disabled={busy || selected.status === 'archived'} packName={selected.name} active={selected.status === 'active'} />
         {details.extensions.some((extension) => extension.status === 'pending_review') && <p className="ontology-pending-notice" role="status">승인 대기 중인 변경이 있습니다. 승인 전에는 현재 정의가 유지됩니다. <a href="#/approvals">승인 메뉴 열기</a></p>}

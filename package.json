@@ -43,6 +43,7 @@
     "cheerio": "^1.1.0",
     "express": "^5.1.0",
     "jose": "^6.0.12",
+    "jsonld": "^9.0.0",
     "jszip": "^3.10.1",
     "lucide-react": "^0.468.0",
     "mammoth": "^1.9.0",
@@ -55,6 +56,7 @@
   "devDependencies": {
     "@apidevtools/swagger-parser": "^12.1.0",
     "@types/express": "^5.0.3",
+    "@types/jsonld": "^1.5.15",
     "@types/multer": "^1.4.12",
     "@types/node": "^24.0.0",
     "@types/pdf-parse": "^1.1.5",

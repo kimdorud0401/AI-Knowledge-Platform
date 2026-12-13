@@ -11,6 +11,7 @@ import { registerMcpRoutes } from './routes/mcp.js';
 import { registerAgentConnectionRoutes, registerAgentPublicRoutes } from './routes/agent-auth.js';
 import { registerAgentDelegationRoutes } from './routes/agent-delegation.js';
 import { registerWorkflowControlRoutes } from './routes/workflow-controls.js';
+import { ontologyImportApprovalVisible } from './ontology-import-access.js';
 import { registerKnowledgeChangeRoutes } from './routes/knowledge-changes.js';
 import { registerTaskRoutes } from './routes/tasks.js';
 import { registerReviewQueueRoutes } from './routes/review-queue.js';
@@ -550,13 +551,23 @@ export function createApp() {
   registerAgentDelegationRoutes(app);
   registerWorkflowControlRoutes(app);
   registerWorkflowCatalogRoutes(app);
-  registerKnowledgeChangeRoutes(app);
+  registerKnowledgeChangeRoutes(app, syncOntologyRelations);
   registerTaskRoutes(app);
   registerReviewQueueRoutes(app);
   registerResearchRoutes(app);
   registerBundledPackRoutes(app);
   registerSubscriptionRoutes(app);
   registerModelSettingsRoutes(app);
+  // Check the current pack access even when the retry replays a cached response.
+  app.post('/api/v1/ontology/extensions', (req, res, next) => {
+    if (typeof req.body?.approval_id === 'string' && Object.keys(req.body).length === 1) {
+      const { scope, principal, correlationId } = context(res);
+      const approval = getApproval(scope.tenantId, req.body.approval_id, correlationId);
+      if (approval && !ontologyImportApprovalVisible(approval, scope, principal))
+        throw new ApprovalError(404, 'APPROVAL_NOT_FOUND', '승인 요청을 찾을 수 없습니다.');
+    }
+    next();
+  });
   app.use((req, res, next) => {
     const protectedPaths = new Set([
       'POST /api/v1/sessions',
@@ -2752,7 +2763,7 @@ export function createApp() {
   });
 
   app.get('/api/v1/approvals', (req, res) => {
-    const { scope, correlationId } = context(res);
+    const { scope, principal, correlationId } = context(res);
     const status = req.query.status ? String(req.query.status) : undefined;
     const expiryFilter = req.query.expiring_within_minutes === undefined
       ? undefined
@@ -2767,15 +2778,18 @@ export function createApp() {
         'expiring_within_minutes must be a non-negative number.', correlationId));
       return;
     }
-    const approvals = listApprovals(scope.tenantId, status, correlationId, expiryFilter).filter(approval=>workflowRoleApprovalVisible(approval,context(res).principal))
-      .map(approval=>({...approval,...(approval.action.workflow_role ? {can_decide:canDecideWorkflowRoleApproval(approval,context(res).principal)} : {})}));
+    const approvals = listApprovals(scope.tenantId, status, correlationId, expiryFilter)
+      .filter(approval => workflowRoleApprovalVisible(approval, principal) && ontologyImportApprovalVisible(approval, scope, principal))
+      .map(approval=>({...approval,...(approval.action.workflow_role ? {can_decide:canDecideWorkflowRoleApproval(approval, principal)} : {})}));
     res.json({ total: approvals.length, approvals });
   });
 
   app.post('/api/v1/approvals/renotify', (req, res, next) => {
     try {
-      const { scope, correlationId } = context(res);
-      const approvals = renotifyExpiringApprovals(scope.tenantId, correlationId).filter(approval=>workflowRoleApprovalVisible(approval,context(res).principal));
+      const { scope, principal, correlationId } = context(res);
+      const approvals = renotifyExpiringApprovals(scope.tenantId, correlationId,
+        approval => ontologyImportApprovalVisible(approval, scope, principal))
+        .filter(approval => workflowRoleApprovalVisible(approval, principal));
       res.json({ total: approvals.length, approvals });
     } catch (error) { next(error); }
   });
@@ -2794,8 +2808,12 @@ export function createApp() {
         return;
       }
       const pending = getApproval(scope.tenantId, req.params.id, correlationId);
+      if (pending && !ontologyImportApprovalVisible(pending, scope, principal))
+        throw new ApprovalError(404, 'APPROVAL_NOT_FOUND', '승인 요청을 찾을 수 없습니다.');
       const packageDecision = pending?.action.kind === 'knowledge_package_import'
         && String(pending.action.toolName || pending.action.tool_name || '') === 'packages.import';
+      const importDecision = pending?.action.kind === 'ontology_extension' && !!pending.action.import_target;
+      let importOutcome: JsonRecord | null = null;
       let packageOutcome: JsonRecord | null = null;
       const approval = decideApproval(
         scope.tenantId, req.params.id, principal, decision as 'approved' | 'rejected', reason, correlationId,
@@ -2811,9 +2829,11 @@ export function createApp() {
           } else {
             packageOutcome = { kind: 'knowledge_package_import', ...imported, approval_id: decided.id };
           }
+        } : importDecision ? (decided) => {
+          importOutcome = finalizeOntologyApproval(scope.tenantId, decided.id, principal.principalId, correlationId);
         } : undefined,
       );
-      const ontology = packageDecision ? null
+      const ontology = packageDecision || importDecision ? importOutcome
         : finalizeOntologyApproval(scope.tenantId, approval.id, principal.principalId, correlationId);
       const administration = packageDecision ? null : finalizeAdministrationApproval(
         scope.tenantId, approval, principal.principalId, correlationId,
@@ -2821,7 +2841,7 @@ export function createApp() {
       const enterprise = packageDecision ? packageOutcome : finalizeEnterpriseApproval(
         scope.tenantId, approval, principal.principalId, correlationId,
       );
-      const effectiveApproval = packageDecision
+      const effectiveApproval = packageDecision || importDecision
         ? getApproval(scope.tenantId, approval.id, correlationId) || approval
         : approval;
       const ontologyExtension = ontology?.extension as JsonRecord | undefined;

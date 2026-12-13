@@ -1,3 +1,4 @@
+import { canReviewOntology } from '../ontology-import-access.js';
 import type { Express, Request, Response } from 'express';
 import { context } from '../http/context.js';
 import { getSourceProvenance, reviewSourceProvenance, SourceProvenanceError } from '../source-provenance.js';
@@ -9,13 +10,15 @@ import {diagnoseOntologyEntities} from '../ontology-diagnostics.js';
 import { inferRelations } from '../ontology-inference.js';
 import { diagnoseConsistency } from '../ontology-consistency.js';
 import { readablePackCollection } from '../ontology-neighborhood.js';
+import { portableOntologyJsonLd } from '../ontology-portable.js';
+import { previewOntologyImport, readOntologyImport, submitOntologyImport } from '../ontology-import.js';
 import { ontologyJsonLd } from '../ontology-jsonld.js';
 import { getReadOnlyOntology, OntologyError } from '../ontology.js';
 import {previewEntityRegistrations,EntityIdentityError} from '../entity-identities.js';
 
 function curatorScope(res: Response) {
   const { principal, scope } = context(res);
-  if (principal.agent || !principal.roles.some(role => ['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role)))
+  if (!canReviewOntology(principal))
     throw new OntologyError(403, 'CURATOR_REQUIRED', '검수자 권한이 필요합니다.');
   return scope;
 }
@@ -29,7 +32,8 @@ function neighborhoodQuery(req: Request): [string, string | undefined] {
   return [entity_id, package_id];
 }
 
-export function registerKnowledgeChangeRoutes(app: Express): void {
+export function registerKnowledgeChangeRoutes(app: Express,
+  syncOntologyRelations: (tenantId: string, packageId: string) => Promise<unknown>): void {
   app.get('/api/v1/entity-registration-sources/:id',(req,res,next)=>{
     try {
       const {principal,scope}=context(res);
@@ -39,15 +43,31 @@ export function registerKnowledgeChangeRoutes(app: Express): void {
       res.json(previewEntityRegistrations(scope,String(req.params.id)));
     }catch(error){next(error instanceof EntityIdentityError?new SourceProvenanceError(error.code,'검수된 JSON 원문과 개체 목록·이름 대응을 확인하세요.'):error);}
   });
+  app.post('/api/v1/ontology/import/preview', async (req, res) => {
+    const scope = curatorScope(res);
+    if (Object.keys(req.query).length) throw new OntologyError(400, 'INVALID_ARGUMENT', '지원하지 않는 조회 조건입니다.');
+    const input = await readOntologyImport(scope, req.body, false);
+    res.set('Cache-Control', 'private, no-store').json(previewOntologyImport(scope, input));
+  });
+  app.post('/api/v1/ontology/import', async (req, res) => {
+    const scope = curatorScope(res);
+    if (Object.keys(req.query).length) throw new OntologyError(400, 'INVALID_ARGUMENT', '지원하지 않는 조회 조건입니다.');
+    const input = await readOntologyImport(scope, req.body, true);
+    const result = submitOntologyImport(context(res), input);
+    if (result.approval_id) res.status(202).json(result);
+    else res.status(201).json({ ...result, relation_sync: await syncOntologyRelations(scope.tenantId, input.packageId) });
+  });
   app.get('/api/v1/ontology/export', (req, res) => {
     const scope = curatorScope(res);
     const packageId = req.query.package_id;
-    if (Object.keys(req.query).some(key => key !== 'package_id')
+    if (Object.keys(req.query).some(key => !['package_id', 'profile'].includes(key))
+      || (req.query.profile !== undefined && req.query.profile !== 'portable')
       || (packageId !== undefined && (typeof packageId !== 'string' || !packageId.trim())))
       throw new OntologyError(400, 'INVALID_ARGUMENT', '지식팩 식별자를 확인하세요.');
     readablePackCollection(scope, packageId);
-    const ontology = getReadOnlyOntology(scope.tenantId, packageId);
-    const file = ontologyJsonLd({ ...ontology, version: ontology.version }, scope.tenantId, packageId);
+    const file = req.query.profile === 'portable'
+      ? portableOntologyJsonLd(scope.tenantId, packageId)
+      : ontologyJsonLd(getReadOnlyOntology(scope.tenantId, packageId), scope.tenantId, packageId);
     res.set({
       'Content-Disposition': 'attachment; filename="ontology.jsonld"',
       'Cache-Control': 'private, no-store',

@@ -62,14 +62,14 @@
     "@types/react-dom": "^19.1.6",
     "@types/supertest": "^6.0.3",
     "@types/word-extractor": "^1.0.6",
-    "@vitest/coverage-v8": "^4.1.11",
+    "@vitest/coverage-v8": "^4.1.12",
     "concurrently": "^9.2.0",
     "jsdom": "^26.1.0",
     "supertest": "^7.1.1",
     "tsx": "^4.20.3",
     "typescript": "^5.8.3",
     "vite": "^7.0.4",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   },
   "engines": {
     "node": ">=24"
@@ -77,6 +77,9 @@
   "overrides": {
     "mammoth": {
       "argparse": "2.0.1"
+    },
+    "cheerio-select": {
+      "css-what": "8.1.0"
     }
   }
 }

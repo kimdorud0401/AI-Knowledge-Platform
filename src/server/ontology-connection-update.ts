@@ -1,11 +1,11 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { config } from './config.js';
 import { getDb, transaction, closeDb } from './db.js';
 import { appendAudit } from './audit.js';
 import { applyOntologyPackImport, assertOntologyState, type OntologyState } from './ontology.js';
-import { DOCUMENT_METADATA_ONTOLOGY_STATE, WORLD_CLASSICS_ONTOLOGY_STATE, syncDocumentKnowledge, syncCollectionKnowledgePack } from './automatic-knowledge.js';
+import {
+  DOCUMENT_METADATA_ONTOLOGY_STATE, WORLD_CLASSICS_ONTOLOGY_STATE, SEMICONDUCTOR_COLLECTION_ID,
+  readSemiconductorOntology, syncDocumentKnowledge, syncCollectionKnowledgePack,
+} from './automatic-knowledge.js';
 import { PHILOSOPHY_ONTOLOGY_STATE } from './philosophy-ontology.js';
 import { WORLD_HISTORY_ONTOLOGY_STATE } from './world-history-ontology.js';
 import { referenceCollectionId, referenceOntologyState, referencePacks } from '../shared/reference-packs.js';
@@ -23,8 +23,7 @@ function additions(collectionId: string): OntologyState | undefined {
   if (collectionId === 'col_solaris112_oracle11g') return DOCUMENT_METADATA_ONTOLOGY_STATE;
   const reference = referencePacks.find(pack => referenceCollectionId(pack.key) === collectionId);
   if (reference) return referenceOntologyState(reference);
-  const file = collectionId === 'col_semiconductor_processes' ? 'packs/semiconductor-8-processes/ontology-pack.json' : undefined;
-  return file ? JSON.parse(fs.readFileSync(path.join(config.rootDir, file), 'utf8')).state : undefined;
+  return collectionId === SEMICONDUCTOR_COLLECTION_ID ? readSemiconductorOntology() : undefined;
 }
 
 function supplement(current: Definition[], desired: Definition[]): Definition[] {

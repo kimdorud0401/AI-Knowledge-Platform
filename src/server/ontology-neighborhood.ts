@@ -28,17 +28,23 @@ function current(row: Record<string, unknown>, at: number) {
     && (row.published_at == null || Date.parse(String(row.published_at)) <= at);
 }
 
+export function readablePackCollection(scope: EffectiveScope, packageId?: string) {
+  const { tenantId } = scope;
+  const pack = packageId ? getOntologyPack(tenantId, packageId) : undefined;
+  const collectionId = pack?.collection_id ? String(pack.collection_id) : undefined;
+  if (packageId && (pack?.status !== 'active' || collectionId && !AuthorizationService.canRead(scope,
+    { tenantId, collectionId, securityLabel: scope.pushdown.securityLabelMax })))
+    throw new OntologyError(404, 'ONTOLOGY_PACK_NOT_FOUND', '현재 범위에서 지식팩을 찾을 수 없습니다.');
+  return collectionId;
+}
+
 export function loadOntologyNeighborhood(scope: EffectiveScope, entityId: string, options: {
   packageId?: string; depth?: number; direction?: 'outgoing' | 'both';
   /** The first hop includes every visible edge. Restrict which types can extend a path. */
   followTypes?: (ontology: OntologyState) => ReadonlySet<string>;
 } = {}) {
   const { tenantId } = scope, at = Date.now();
-  const pack = options.packageId ? getOntologyPack(tenantId, options.packageId) : undefined;
-  const collectionId = pack?.collection_id ? String(pack.collection_id) : undefined;
-  if (options.packageId && (pack?.status !== 'active' || collectionId && !AuthorizationService.canRead(scope,
-    { tenantId, collectionId, securityLabel: scope.pushdown.securityLabelMax })))
-    throw new OntologyError(404, 'ONTOLOGY_PACK_NOT_FOUND', '현재 범위에서 지식팩을 찾을 수 없습니다.');
+  const collectionId = readablePackCollection(scope, options.packageId);
 
   function available(evidenceId: string) {
     const source = prepareRead(`SELECT d.collection_id, p.valid_from, p.valid_to, p.published_at

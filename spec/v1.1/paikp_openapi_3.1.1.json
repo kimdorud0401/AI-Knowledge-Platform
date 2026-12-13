@@ -276,6 +276,43 @@
         }
       }
     },
+    "/ontology/export": {
+      "get": {
+        "operationId": "exportOntology",
+        "summary": "Download saved ontology definitions as JSON-LD 1.1",
+        "description": "Human curators and administrators can download the current tenant ontology, optionally including one active pack whose collection they can read. Includes an embedded context and constraints. Excludes individual facts and source documents.",
+        "x-source-route": "src/server/routes/knowledge-changes.ts",
+        "security": [{ "oidc": [] }, { "localSession": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/ontologyPackageId" }],
+        "responses": {
+          "200": {
+            "description": "JSON-LD 1.1 attachment with an embedded context",
+            "headers": {
+              "Content-Disposition": { "schema": { "const": "attachment; filename=\"ontology.jsonld\"" } },
+              "Cache-Control": { "schema": { "const": "private, no-store" } },
+              "X-Content-Type-Options": { "schema": { "const": "nosniff" } }
+            },
+            "content": {
+              "application/ld+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["@context", "@graph"],
+                  "properties": {
+                    "@context": { "type": "object", "required": ["@version"], "properties": { "@version": { "const": 1.1 } } },
+                    "@graph": { "type": "array", "minItems": 1, "items": { "type": "object" } }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Blank or repeated package_id, or unsupported query parameter" },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Human curator/admin required" },
+          "404": { "description": "Active pack unavailable in the current scope" },
+          "default": { "$ref": "#/components/responses/problemResponse" }
+        }
+      }
+    },
     "/ontology/consistency": {
       "get": {
         "operationId": "diagnoseConsistency",

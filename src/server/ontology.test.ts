@@ -316,6 +316,12 @@ describe('Ontology extensions, versions, temporal knowledge, and timelines', () 
       approval_status: 'pending',
       risk_classification: 'destructive',
     });
+    const employee = { ...principal(tenantId, `user_employee_${suiteToken}`, 'employee'), 'x-collections': '' };
+    const denied = await decide(employee, rollback.body.approval_id, 'approved', 'Rollback reviewed').expect(403);
+    expect(denied.body.code).toBe('DUAL_CONTROL_ADMIN_REQUIRED');
+    const unchanged = await request(app).get('/api/v1/ontology/extensions').set(requester).expect(200);
+    expect(currentVersion(unchanged.body)).toBe(removalVersion);
+
     const rollbackDecision = await decide(
       approver, String(rollback.body.approval_id), 'approved', 'Rollback target and compatibility impact reviewed',
     ).expect(200);

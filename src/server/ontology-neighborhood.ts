@@ -11,6 +11,17 @@ export type NeighborhoodRelation = {
   evidence_id: string; evidence_ids: string[]; valid_from: string | null; valid_to: string | null;
 };
 
+export function intersectValidity(rows: { valid_from?: unknown; valid_to?: unknown }[]) {
+  let valid_from: string | null = null, valid_to: string | null = null;
+  for (const row of rows) {
+    const start = row.valid_from ? String(row.valid_from) : null;
+    const end = row.valid_to ? String(row.valid_to) : null;
+    if (start && (!valid_from || Date.parse(start) > Date.parse(valid_from))) valid_from = start;
+    if (end && (!valid_to || Date.parse(end) < Date.parse(valid_to))) valid_to = end;
+  }
+  return { valid_from, valid_to };
+}
+
 function current(row: Record<string, unknown>, at: number) {
   return (row.valid_from == null || Date.parse(String(row.valid_from)) <= at)
     && (row.valid_to == null || Date.parse(String(row.valid_to)) > at)
@@ -36,7 +47,8 @@ export function loadOntologyNeighborhood(scope: EffectiveScope, entityId: string
       JOIN document_versions v ON v.tenant_id=d.tenant_id AND v.id=f.version_id AND v.document_id=d.id AND v.version=d.current_version
       LEFT JOIN source_provenance p ON p.tenant_id=v.tenant_id AND p.version_id=v.id
       WHERE e.tenant_id=? AND e.id=?`).get(tenantId, evidenceId);
-    return source && (!collectionId || source.collection_id === collectionId) && current(source, at) && evidenceVisible(scope, evidenceId);
+    if (source && (!collectionId || source.collection_id === collectionId) && current(source, at) && evidenceVisible(scope, evidenceId))
+      return source;
   }
 
   function node(id: string): Node | undefined {
@@ -70,7 +82,8 @@ export function loadOntologyNeighborhood(scope: EffectiveScope, entityId: string
       const follow = !followTypes || followTypes.has(type);
       if (level && !follow || seen.has(relationId) || !row.evidence_id || !current(row, at) || !relationVisible(scope, row)) continue;
       const evidence_ids = structuredEvidenceIds(row);
-      if (!evidence_ids.length || !evidence_ids.every(available)) continue;
+      const sources = evidence_ids.map(available).filter(source => source !== undefined);
+      if (!sources.length || sources.length !== evidence_ids.length) continue;
       const neighbor = String(row.source_id === id ? row.target_id : row.source_id);
       const endpoint = entities.get(neighbor) ?? node(neighbor);
       if (!endpoint) continue;
@@ -81,7 +94,7 @@ export function loadOntologyNeighborhood(scope: EffectiveScope, entityId: string
       entities.set(neighbor, endpoint);
       relations.push({ id: relationId, source_id: String(row.source_id), target_id: String(row.target_id), type,
         confidence: Number(row.confidence), evidence_id: String(row.evidence_id), evidence_ids,
-        valid_from: row.valid_from ? String(row.valid_from) : null, valid_to: row.valid_to ? String(row.valid_to) : null });
+        ...intersectValidity([row, ...sources]) });
       if (follow && !expanded.has(neighbor)) {
         expanded.add(neighbor);
         queue.push({ id: neighbor, level: level + 1 });

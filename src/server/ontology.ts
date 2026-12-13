@@ -530,12 +530,14 @@ function validateExtensionSemantics(input: OntologyExtensionInput): void {
         throw new OntologyError(400, 'ONTOLOGY_EXTENSION_SCHEMA_INVALID', `Relation ${name}.${key} must be a non-negative safe integer.`);
       }
     }
-    const { minCount, maxCount, acyclic } = definition;
+    const { minCount, maxCount } = definition;
     if (typeof minCount === 'number' && typeof maxCount === 'number' && minCount > maxCount) {
       throw new OntologyError(400, 'ONTOLOGY_EXTENSION_SCHEMA_INVALID', `Relation ${name}.minCount must not exceed maxCount.`);
     }
-    if (acyclic !== undefined && typeof acyclic !== 'boolean') {
-      throw new OntologyError(400, 'ONTOLOGY_EXTENSION_SCHEMA_INVALID', `Relation ${name}.acyclic must be boolean.`);
+    for (const key of ['acyclic', 'symmetric', 'transitive']) {
+      if (definition[key] !== undefined && typeof definition[key] !== 'boolean') {
+        throw new OntologyError(400, 'ONTOLOGY_EXTENSION_SCHEMA_INVALID', `Relation ${name}.${key} must be boolean.`);
+      }
     }
   }
   for(const definition of input.properties) {
@@ -644,28 +646,41 @@ export function assertOntologyPackHierarchies(tenantId: string, state = parseSta
   for (const pack of packs) {
     const overlay = parseState(pack.state_json);
     if (overlay.classes.length) assertClassHierarchy(mergeItems(state.classes, overlay.classes));
-    if (overlay.relation_types.length) assertRelationConflicts(mergeItems(state.relation_types, overlay.relation_types, relationName));
+    if (overlay.relation_types.length) assertRelationReferences(mergeItems(state.relation_types, overlay.relation_types, relationName));
   }
 }
 
 function assertDefinitionReferences(state: OntologyState, tenantId?: string) {
   const classNames = assertClassHierarchy(state.classes);
-  const relationNames = assertRelationConflicts(state.relation_types);
+  const relationNames = assertRelationReferences(state.relation_types);
   if (tenantId) assertOntologyPackHierarchies(tenantId, state);
   return { classNames, relationNames };
 }
 
-function assertRelationConflicts(definitions: OntologyItem[]): Set<string> {
+function assertRelationReferences(definitions: OntologyItem[]): Set<string> {
   const declared = new Set([...CORE_RELATION_TYPES, ...definitions.map(relationName)]);
   for (const definition of definitions) {
-    if (typeof definition === 'string' || definition.conflictsWith === undefined) continue;
+    if (typeof definition === 'string') continue;
     const name = relationName(definition);
-    if (!validTypeList(definition.conflictsWith)) {
-      throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Relation ${name}.conflictsWith requires one or more predicate names.`);
-    }
-    for (const target of stringList(definition.conflictsWith).map(relationName)) {
-      if (name === target || !declared.has(target)) {
-        throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Relation ${name}.conflictsWith must reference another declared relation (${target}).`);
+    for (const field of ['conflictsWith', 'inverseOf', 'propertyChain']) {
+      const value = definition[field];
+      if (value === undefined) continue;
+      if (field === 'inverseOf' && typeof value !== 'string') {
+        throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Relation ${name}.inverseOf requires a single predicate name.`);
+      }
+      if (field === 'propertyChain' && (!Array.isArray(value) || value.length !== 2)) {
+        throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Relation ${name}.propertyChain requires exactly two predicate names.`);
+      }
+      if (!validTypeList(value)) {
+        throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Relation ${name}.${field} requires non-empty predicate names.`);
+      }
+      for (const target of stringList(value).map(relationName)) {
+        if (!declared.has(target)) {
+          throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Relation ${name}.${field} references undeclared relation ${target}.`);
+        }
+        if (field !== 'propertyChain' && name === target) {
+          throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Relation ${name}.${field} must reference another declared relation (${target}).`);
+        }
       }
     }
   }

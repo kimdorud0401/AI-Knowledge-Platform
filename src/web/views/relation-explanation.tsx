@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { InferencePremise, OntologyInference } from '../../shared/ontology-inference';
-import { api } from '../api';
+import { api, ApiError } from '../api';
 import { RefreshCw } from '../components/icons';
 import { Badge } from '../components/ui';
 import { useResource } from '../use-resource';
@@ -16,29 +16,37 @@ function Fact({ fact }: { fact: Omit<InferencePremise, 'id'> }) {
 interface Evidence { document_title: string; location: string; quote: string }
 interface Pack { id: string; name: string; status: string }
 
-function EvidenceQuote({ id }: { id: string }) {
-  const load = useCallback((signal: AbortSignal) =>
-    api<Evidence>('/api/v1/evidence/' + encodeURIComponent(id), { signal, cache: 'no-store' }), [id]);
+interface EvidenceAccess { onDenied: () => void }
+
+function EvidenceQuote({ id, onDenied }: EvidenceAccess & { id: string }) {
+  const load = useCallback(async (signal: AbortSignal) => {
+    try {
+      return await api<Evidence>('/api/v1/evidence/' + encodeURIComponent(id), { signal, cache: 'no-store' });
+    } catch (error) {
+      if (!signal.aborted && error instanceof ApiError && [401, 403, 404].includes(error.status)) onDenied();
+      throw error;
+    }
+  }, [id, onDenied]);
   const { data, loading, error } = useResource(load);
   if (loading) return <p role="status">근거 확인 중…</p>;
   if (error || !data) return <p role="alert">현재 권한으로 근거를 확인할 수 없습니다.</p>;
   return <blockquote>{data.quote}<footer>{data.document_title} · {data.location}</footer></blockquote>;
 }
 
-function Premise({ step, number }: { step: InferencePremise; number: number }) {
+function Premise({ step, number, onDenied }: EvidenceAccess & { step: InferencePremise; number: number }) {
   const [open, setOpen] = useState('');
   return <li>
     <Fact fact={step} />
     {step.evidence_ids.map((id, index) => <button type="button" key={id} className="outline-button"
       aria-label={`${number}단계 근거 ${index + 1}`} aria-expanded={open === id}
       onClick={() => setOpen(open === id ? '' : id)}>근거 {index + 1}</button>)}
-    {open && <EvidenceQuote key={open} id={open} />}
+    {open && <EvidenceQuote key={open} id={open} onDenied={onDenied} />}
   </li>;
 }
 
 const ruleLabels = { direct: '직접 관계', transitive: '추이', symmetric: '대칭', inverseOf: '역관계', propertyChain: '관계 연쇄' };
 
-function Conclusions({ data }: { data: OntologyInference | null }) {
+function Conclusions({ data, onDenied }: EvidenceAccess & { data: OntologyInference | null }) {
   const [expanded, setExpanded] = useState('');
   if (!data) return <p role="status">관계 확인 중…</p>;
   return <>
@@ -59,7 +67,7 @@ function Conclusions({ data }: { data: OntologyInference | null }) {
             event.preventDefault();
             setExpanded(expanded === path ? '' : path);
           }}>관계 경로와 근거 · {item.premises.length}단계</summary>
-          <ol>{item.premises.map((step, i) => <Premise key={step.id} step={step} number={i + 1} />)}</ol>
+          <ol>{item.premises.map((step, i) => <Premise key={step.id} step={step} number={i + 1} onDenied={onDenied} />)}</ol>
         </details>
       </article>;
     })}
@@ -73,25 +81,30 @@ export function RelationExplanation({ entityId, revision }: { entityId: string; 
   const load = useCallback(async (signal: AbortSignal) => {
     const params = new URLSearchParams({ entity_id: entityId });
     if (packId) params.set('package_id', packId);
-    return { packId, result: await api<OntologyInference>('/api/v1/ontology/inference?' + params, { signal }) };
+    return { packId, result: await api<OntologyInference>('/api/v1/ontology/inference?' + params, { signal, cache: 'no-store' }) };
   }, [entityId, packId, revision]);
   const { data: response, loading, error, reload } = useResource(load);
+  const refresh = useCallback(() => {
+    void packs.reload();
+    void reload();
+  }, [packs.reload, reload]);
   const data = response?.packId === packId ? response.result : null;
-  const available = packs.error ? [] : packs.data?.packs?.filter(pack => pack.status === 'active') ?? [];
+  const available = packs.loading || packs.error ? [] : packs.data?.packs?.filter(pack => pack.status === 'active') ?? [];
+  const pending = loading || (packId !== '' && packs.loading);
   const unavailable = packId && !available.some(pack => pack.id === packId);
   return <section className="relation-explanation" aria-label="관계 설명">
     <header>
       <h3>관계 설명</h3>
-      <button type="button" className="icon-button" aria-label="관계 설명 새로고침" disabled={loading}
-        onClick={() => { void packs.reload(); void reload(); }}><RefreshCw size={15} /></button>
+      <button type="button" className="icon-button" aria-label="관계 설명 새로고침" disabled={pending}
+        onClick={refresh}><RefreshCw size={15} /></button>
     </header>
     <select aria-label="관계 설명 기준" value={packId} onChange={event => setPackId(event.target.value)}>
       <option value="">기본 정의</option>
-      {unavailable && <option value={packId} disabled>사용할 수 없는 팩</option>}
+      {unavailable && <option value={packId} disabled>{packs.loading ? '팩 확인 중…' : '사용할 수 없는 팩'}</option>}
       {available.map(pack =>
         <option key={pack.id} value={pack.id}>{pack.name}</option>)}
     </select>
-    {!loading && (error || unavailable || !data?.items) ? <p role="alert">관계를 조회할 수 없습니다.</p>
-      : <Conclusions key={packId} data={loading ? null : data} />}
+    {!pending && (error || unavailable || !data?.items) ? <p role="alert">관계를 조회할 수 없습니다.</p>
+      : <Conclusions key={packId} onDenied={refresh} data={pending ? null : data} />}
   </section>;
 }

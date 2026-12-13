@@ -16,6 +16,17 @@ const direct: OntologyInference = {
   entity_id: 'a', read_only: true, ontology_version: 'base:2', truncated: false,
   items: [{ ...first, ontology_version: 'base:2', rule: 'direct', conflict: false, premises: [first] }],
 };
+const second = {
+  ...first, id: 'r2', source_id: 'b', source_name: '저장소', target_id: 'c', target_name: '디스크',
+  evidence_ids: ['e2'], valid_to: '2030-12-31',
+};
+const derived: OntologyInference = {
+  ...direct, ontology_version: 'infra:7', truncated: true,
+  items: [{
+    ...second, source_id: 'a', source_name: '서버', rule: 'transitive', conflict: true,
+    ontology_version: 'infra:7', evidence_ids: ['e1', 'e2'], premises: [first, second],
+  }],
+};
 const nodes = [{ id: 'a', label: '서버', type: 'System' }, { id: 'b', label: '저장소', type: 'System' }];
 const ontology = '/api/v1/ontology/';
 const inference = ontology + 'inference?entity_id=a';
@@ -55,17 +66,6 @@ it('explains a direct relationship with its default ontology version and validit
 });
 
 it('shows conflicting inferences and opens the evidence for each step of a bounded pack search', async () => {
-  const second = {
-    ...first, id: 'r2', source_id: 'b', source_name: '저장소', target_id: 'c', target_name: '디스크',
-    evidence_ids: ['e2'], valid_to: '2030-12-31',
-  };
-  const derived: OntologyInference = {
-    ...direct, ontology_version: 'infra:7', truncated: true,
-    items: [{
-      ...second, source_id: 'a', source_name: '서버', rule: 'transitive', conflict: true,
-      ontology_version: 'infra:7', evidence_ids: ['e1', 'e2'], premises: [first, second],
-    }],
-  };
   await inspect(url => {
     if (url === ontology + 'packs?available=true') return Response.json({ packs: [{ id: 'infra', name: '인프라', status: 'active' }] });
     if (url === inference + '&package_id=infra') return Response.json(derived);
@@ -83,6 +83,29 @@ it('shows conflicting inferences and opens the evidence for each step of a bound
     await act(async () => host.querySelector<HTMLButtonElement>(`[aria-label="${index+1}단계 근거 1"]`)!.click());
     expect(host.textContent).toContain(quote);
   }
+});
+
+it('clears all steps and open quotes while rechecking a relationship after evidence access is revoked', async () => {
+  let revoked = false;
+  let finish!: (response: Response) => void;
+  const recheck = new Promise<Response>(resolve => { finish = resolve; });
+  await inspect(url => {
+    if (url === inference) return revoked ? recheck : Response.json(derived);
+    if (url.startsWith('/api/v1/evidence/')) {
+      if (revoked) return Response.json({ detail: '비공개' }, { status: 404 });
+      return Response.json({ document_title: '운영 기록', quote: '서버 구성', location: '1' });
+    }
+    return Response.json({ packs: [] });
+  });
+  await act(async () => host.querySelector('summary')!.click());
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="1단계 근거 1"]')!.click());
+  expect(host.textContent).toContain('서버 구성');
+  expect(host.textContent).toContain('서버 → 디스크');
+  revoked = true;
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="2단계 근거 1"]')!.click());
+  for (const value of ['서버 구성', '서버 → 디스크', '저장소 → 디스크', '비공개']) expect(host.textContent).not.toContain(value);
+  await act(async () => finish(Response.json({ ...direct, items: [] })));
+  expect(host.textContent).toContain('미확인');
 });
 
 it('rechecks withdrawn relationships and reports unknown without treating missing evidence as false', async () => {

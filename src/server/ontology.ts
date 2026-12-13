@@ -824,9 +824,8 @@ function deriveChangeKind(input: OntologyExtensionInput, state: OntologyState): 
     const relatedClass = String(constraint.entity_type ?? constraint.class ?? constraint.class_name ?? '').trim();
     if (relatedClass && existingClasses.has(relatedClass) && !addedClasses.has(relatedClass)) return 'narrowing';
     const targetKind = String(constraint.target ?? constraint.subject ?? '').toLocaleLowerCase();
-    if (['entity', 'statement', 'relation'].includes(targetKind)
-      && !relatedRelation && !relatedClass
-      && input.classes.length + input.properties.length + input.relation_types.length === 0) return 'narrowing';
+    if (targetKind === 'statement' || (targetKind === 'entity' && !relatedClass)
+      || (targetKind === 'relation' && !relatedRelation)) return 'narrowing';
   }
   return 'addition';
 }

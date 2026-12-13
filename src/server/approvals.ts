@@ -445,7 +445,9 @@ export function listApprovals(
   return (rows as unknown as ApprovalRow[]).map(serializeApproval);
 }
 
-export function renotifyExpiringApprovals(tenantId: string, correlationId?: string): ApprovalRecord[] {
+export function renotifyExpiringApprovals(
+  tenantId: string, correlationId?: string, visible?: (approval: ApprovalRecord) => boolean,
+): ApprovalRecord[] {
   const effectiveCorrelationId = correlationId || id('trc');
   expirePendingApprovals(tenantId, effectiveCorrelationId);
   const notifiedAt = nowIso();
@@ -456,6 +458,7 @@ export function renotifyExpiringApprovals(tenantId: string, correlationId?: stri
       ORDER BY expires_at ASC`).all(tenantId, notifiedAt, expiresBefore) as unknown as ApprovalRow[];
     const updated: ApprovalRecord[] = [];
     for (const candidate of candidates) {
+      if (visible && !visible(serializeApproval(candidate))) continue;
       const changed = db.prepare(`UPDATE approvals
         SET renotify_count = renotify_count + 1, last_notified_at = ?, updated_at = ?
         WHERE tenant_id = ? AND id = ? AND status = 'pending' AND expires_at > ? AND expires_at <= ?`)

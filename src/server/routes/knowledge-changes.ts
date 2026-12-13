@@ -1,3 +1,4 @@
+import { canReviewOntology } from '../ontology-import-access.js';
 import type { Express, Request, Response } from 'express';
 import { context } from '../http/context.js';
 import { getSourceProvenance, reviewSourceProvenance, SourceProvenanceError } from '../source-provenance.js';
@@ -17,7 +18,7 @@ import {previewEntityRegistrations,EntityIdentityError} from '../entity-identiti
 
 function curatorScope(res: Response) {
   const { principal, scope } = context(res);
-  if (principal.agent || !principal.roles.some(role => ['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role)))
+  if (!canReviewOntology(principal))
     throw new OntologyError(403, 'CURATOR_REQUIRED', '검수자 권한이 필요합니다.');
   return scope;
 }

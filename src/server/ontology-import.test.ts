@@ -77,10 +77,19 @@ it('limits JSON-LD size and nesting before conversion', async () => {
 });
 
 it('validates even independent relation endpoints against the target vocabulary', async () => {
-  const source = pack({
-    constraints: [{ name: 'ownership', relation_type: 'OWNED_BY', source_types: ['Missing'] }],
-  }, sourceCollection);
-  await request(app).post(url + '/preview').set(headers).send({ package_id: pack(), document: await download(source) }).expect(422);
+  const sourceTenant = id('tenant'), source = id('pack');
+  const author = { ...headers, 'x-tenant-id': sourceTenant };
+  // The portable pack references a class inherited only from its source tenant.
+  await request(app).post('/api/v1/ontology/extensions').set(author).set('idempotency-key', id('key'))
+    .send({ classes: ['ArchiveOwner'] }).expect(201);
+  applyOntologyPackImport(sourceTenant, 'reviewer', source, sourceCollection, {
+    constraints: [{ name: 'ownership', relation_type: 'OWNED_BY', source_types: ['ArchiveOwner'] }],
+  }, true);
+  const file = await request(app).get('/api/v1/ontology/export').query({ package_id: source, profile: 'portable' })
+    .set(author).expect(200);
+  const rejected = await request(app).post(url + '/preview').set(headers).send({ package_id: pack(), document: file.body }).expect(422);
+  expect(rejected.body.code).toBe('INVALID_ONTOLOGY_IMPORT');
+  expect(rejected.body.detail).toContain('ArchiveOwner');
 });
 
 it('retains review for narrowing changes and prevents stale approvals from replacing newer definitions', async () => {

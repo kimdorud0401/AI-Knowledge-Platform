@@ -71,7 +71,6 @@ export function previewOntologyImport(scope: EffectiveScope, { packageId, docume
   }
   const next = { ...current.extension_state };
   for (const kind of kinds) next[kind] = [...next[kind], ...definitions[kind]];
-  assertOntologyState(next);
   const declared = new Set([...CORE_CLASSES, ...next.classes.map(item => definitionName(item).trim())]);
   for (const constraint of definitions.constraints) {
     if (typeof constraint === 'string') continue;
@@ -81,6 +80,7 @@ export function previewOntologyImport(scope: EffectiveScope, { packageId, docume
         throw new OntologyError(422, 'INVALID_ONTOLOGY_IMPORT', '선언되지 않은 제약 대상 클래스: ' + name);
     }
   }
+  assertOntologyState(next);
   const warnings = [...incoming.warnings];
   if (skippedCore) warnings.push('기존 표준 내보내기의 기본 어휘는 대상의 정의를 유지합니다.');
   const version = current.version;

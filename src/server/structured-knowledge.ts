@@ -11,7 +11,7 @@ import {registeredEntityCurrent,identityEvidenceBound} from './entity-identities
 import {ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION} from './ontology-auto-state.js';
 import { config } from './config.js';
 import { getActiveLocalAccount } from './local-auth.js';
-import {memoKnowledgeRead,memoKnowledgeProof} from './knowledge-read.js';
+import {memoKnowledgeRead,memoKnowledgeProof,snapshotReadAllowed} from './knowledge-read.js';
 import type { FactVerification, ProposedClaim } from './fact-verifier.js';
 import {RELATION_CONTEXT_POLICY, relationContextIndependent} from './relation-context.js';
 
@@ -222,6 +222,9 @@ function endpointReadable(scope:EffectiveScope,entity:Row|undefined,forReview:bo
   }
   return Boolean(entity && (forReview ? AuthorizationService.canRead(scope, {tenantId: scope.tenantId, projectId: entity.project_id, securityLabel: entity.security_label})
     && (!entity.evidence_id || evidenceReadableForReview(scope, entity.evidence_id)) : entityVisible(scope, entity)));
+}
+export function endpointsAlreadyReadable(scope:EffectiveScope,ids:string[]):boolean {
+  return ids.every(id=>snapshotReadAllowed(scope.tenantId,'structured-endpoint-readable',[scope,id,false]));
 }
 export function prefetchRelationVisibility(scope:EffectiveScope,relations:Row[]):void {
   if(relations.length<2)return;

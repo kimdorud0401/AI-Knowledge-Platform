@@ -76,6 +76,24 @@ it('retrieves the relation own evidence even when neither endpoint uses that doc
   expect(result.results.find(row=>row.documentId===source.documentId)).toMatchObject({matchedBy:expect.arrayContaining(['graph']),evidence:{evidenceId:proof.id}});
 });
 
+it('keeps direct evidence first and ranks visible endpoint evidence by entity ID after access changes',async()=>{
+  const f=await fixture(), earlier='a_'+id('endpoint');
+  const uploadAnchor=async(title:string)=>{
+    const doc=await ingestDocument({...f.input,title,buffer:Buffer.from(title+' inspection record.')});
+    return String(f.db.prepare('SELECT id FROM evidence WHERE document_id=?').get(doc.documentId)!.id);
+  };
+  const direct=await uploadAnchor('Direct'),representative=await uploadAnchor('Earlier endpoint');
+  f.db.prepare(`INSERT INTO entities(id,tenant_id,type,name,status,security_label,evidence_id,created_at,updated_at)
+    VALUES(?,?,'System','Earlier','published','internal',?,?,?)`).run(earlier,f.tenantId,representative,nowIso(),nowIso());
+  f.db.prepare(`INSERT INTO relations(id,tenant_id,source_id,target_id,type,label,confidence,status,extractor_version,evidence_id,security_label,created_at)
+    VALUES(?,?,?,?,'USES','uses',1,'approved','reviewed-test@1',?,'internal',?)`).run(id('rel'),f.tenantId,f.root,earlier,direct,nowIso());
+  const ranked=()=>searchKnowledge(f.alias,f.scope,{type:'fragment',vectorIds:[],noCache:true,diagnostics:true}).results
+    .map(row=>[row.evidence?.evidenceId,row.diagnostics?.rrfRankInputs.find(input=>input.route==='graph')?.rank]);
+  expect(ranked()).toEqual([[direct,1],[representative,2],[f.proof.id,3]]);
+  f.db.prepare("UPDATE entities SET security_label='restricted' WHERE id=?").run(earlier);
+  expect(ranked()).toEqual([[f.proof.id,1]]);
+});
+
 it('keeps separate named roots in comparisons while ignoring an alias nested inside a longer name',async()=>{
   const f=await fixture();
   for(const [entityId,alias] of [[f.root,'North Bridge'],[f.target,'Bridge'],[f.target,'South']])

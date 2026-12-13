@@ -64,9 +64,8 @@ function sourceReadableUncached(scope:EffectiveScope,evidenceId:string,review:bo
   .every(fragment=>AuthorizationService.canRead(scope,{tenantId:scope.tenantId,projectId:source.project_id,securityLabel:String(fragment.security_label)},0,review));
 }
 export function registeredEntityReadable(scope:EffectiveScope,entity:Row):boolean {
- if(entityIdentityKind(entity)!=='instance')return true;
- return memoKnowledgeRead(scope.tenantId,'registered-readable',[scope,identityPayloadRevision(entity)],()=>
-  entityIdentityKind(entity)!=='instance'||sourceReadable(scope,String(entity.evidence_id)));
+ // The source check already shares its verdict by scope and evidence within this read.
+ return entityIdentityKind(entity)!=='instance'||sourceReadable(scope,String(entity.evidence_id));
 }
 
 /** Registration is meaningful only while its exact reviewed source, ontology and entity payload remain current. */

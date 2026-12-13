@@ -169,7 +169,7 @@ describe('automatic ontology relation fact gate', () => {
     expect(root.identityKind).toBe('concept');
     expect(analyzeImpact(f.scope,root.id,4,{mode:'dependency'})).toMatchObject({eligibilityReason:'REGISTERED_INSTANCE_REQUIRED'});
     const mcp=await callTool('entity.get',{entity_id:root.id},f.principal,f.scope);
-    expect(mcp.data.entity).toMatchObject({identity_kind:'concept',name:'Server'});
+    expect(mcp.data).toMatchObject({entity:{identity_kind:'concept',name:'Server'}});
     const cookie = `paikp_session=${createLocalSession(f.principal.principalId).token}`;
     const response=await request(app).get('/api/v1/entities/'+root.id).set('Cookie',cookie).expect(200);
     expect(response.body.identity_kind).toBe('concept');

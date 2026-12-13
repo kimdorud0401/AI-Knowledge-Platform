@@ -8,6 +8,21 @@ export const searchReadWorker = Boolean(process.send) && process.env.PAIKP_SEARC
 let database: DatabaseSync | undefined;
 const preparedReads=new Map<string,StatementSync>();
 
+const ontologyPackDefinition = `(
+  id TEXT NOT NULL,
+  tenant_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  collection_id TEXT,
+  version TEXT NOT NULL DEFAULT '0.0.0',
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('draft', 'active', 'paused', 'archived')),
+  state_json TEXT NOT NULL DEFAULT '{"classes":[],"properties":[],"relation_types":[],"constraints":[],"tool_aliases":{}}',
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (tenant_id, id)
+)`;
+
 const schema = `
 PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;
@@ -552,19 +567,7 @@ CREATE TABLE IF NOT EXISTS ontology_extensions (
   CHECK ((scope_type = 'tenant' AND package_id IS NULL) OR (scope_type = 'package' AND package_id IS NOT NULL))
 );
 
-CREATE TABLE IF NOT EXISTS ontology_packs (
-  id TEXT PRIMARY KEY,
-  tenant_id TEXT NOT NULL,
-  name TEXT NOT NULL,
-  description TEXT NOT NULL DEFAULT '',
-  collection_id TEXT,
-  version TEXT NOT NULL DEFAULT '0.0.0',
-  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('draft', 'active', 'paused', 'archived')),
-  state_json TEXT NOT NULL DEFAULT '{"classes":[],"properties":[],"relation_types":[],"constraints":[],"tool_aliases":{}}',
-  created_by TEXT NOT NULL,
-  created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-);
+CREATE TABLE IF NOT EXISTS ontology_packs ${ontologyPackDefinition};
 
 CREATE TABLE IF NOT EXISTS ontology_pack_versions (
   id TEXT PRIMARY KEY,
@@ -1864,7 +1867,24 @@ export function migrateReviewResolutionKinds(db: DatabaseSync): void {
   } catch (error) { db.exec('ROLLBACK'); throw error; }
 }
 
+function migrateOntologyPackIds(db: DatabaseSync): void {
+  const columns = db.prepare('PRAGMA table_info(ontology_packs)').all();
+  if (columns.some(column => column.name === 'tenant_id' && column.pk)) return;
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const objects = db.prepare(`SELECT sql FROM sqlite_master WHERE tbl_name = 'ontology_packs'
+      AND type IN ('index', 'trigger') AND sql IS NOT NULL`).all();
+    db.exec(`CREATE TABLE ontology_packs_migration ${ontologyPackDefinition};
+      INSERT INTO ontology_packs_migration SELECT * FROM ontology_packs;
+      DROP TABLE ontology_packs;
+      ALTER TABLE ontology_packs_migration RENAME TO ontology_packs;`);
+    for (const object of objects) db.exec(String(object.sql));
+    db.exec('COMMIT');
+  } catch (error) { db.exec('ROLLBACK'); throw error; }
+}
+
 function applyDefensiveMigrations(db: DatabaseSync): void {
+  migrateOntologyPackIds(db);
   const entityPropertyColumns=new Set((db.prepare('PRAGMA table_info(entities)').all() as Array<{name:string}>).map(row=>row.name));
   if(!entityPropertyColumns.has('properties_json')) db.exec("ALTER TABLE entities ADD COLUMN properties_json TEXT NOT NULL DEFAULT '{}'");
   migrateReviewResolutionKinds(db);

@@ -276,6 +276,62 @@
         }
       }
     },
+    "/ontology/consistency": {
+      "get": {
+        "operationId": "diagnoseConsistency",
+        "summary": "Check an entity's visible relations for ontology violations",
+        "description": "Human curator/admin only. Checks current readable evidence for cycles, conflicting relations and counts of distinct outgoing targets. Missing minimums and incomplete traversal are reported as uncertain. Traversal covers at most 8 hops, 128 entities and 512 relations.",
+        "x-source-route": "src/server/routes/knowledge-changes.ts",
+        "security": [{ "oidc": [] }, { "localSession": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/ontologyEntityId" },
+          { "$ref": "#/components/parameters/ontologyPackageId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read-only findings for the requested entity",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/OntologyConsistency" } }
+            }
+          },
+          "400": { "description": "Missing entity_id, blank or repeated identifier, or unsupported query parameter" },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Human curator/admin required" },
+          "404": { "description": "Entity or active pack unavailable in the current scope" },
+          "default": { "$ref": "#/components/responses/problemResponse" }
+        }
+      }
+    },
+    "/ontology/inference": {
+      "get": {
+        "operationId": "inferRelations",
+        "summary": "Read direct and inferred relations with their supporting evidence",
+        "description": "Returns outgoing conclusions computed at query time from currently readable direct facts. Conflicting assertions are excluded as premises for derived relations. Results flagged as conflicting remain disputed. Traversal covers at most 8 hops, 128 entities and 512 relations.",
+        "x-source-route": "src/server/routes/knowledge-changes.ts",
+        "security": [{ "oidc": [] }, { "localSession": [] }, { "agentBearer": [] }],
+        "x-agent-scopes-any-of": ["knowledge:read"],
+        "parameters": [
+          { "$ref": "#/components/parameters/ontologyEntityId" },
+          { "$ref": "#/components/parameters/ontologyPackageId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read-only conclusions with ordered premises and intersected validity periods",
+            "headers": {
+              "Cache-Control": { "schema": { "const": "no-store" } }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/OntologyInference" } }
+            }
+          },
+          "400": { "description": "Missing entity_id, blank or repeated identifier, or unsupported query parameter" },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Insufficient access or missing knowledge:read agent scope" },
+          "404": { "description": "Entity or active pack unavailable in the current scope" },
+          "default": { "$ref": "#/components/responses/problemResponse" }
+        }
+      }
+    },
     "/ontology/entity-diagnostics": {
       "get": {
         "operationId": "diagnoseOntologyEntities",
@@ -19524,6 +19580,19 @@
       }
     },
     "parameters": {
+      "ontologyEntityId": {
+        "name": "entity_id",
+        "in": "query",
+        "required": true,
+        "description": "Visible entity at the center of the query.",
+        "schema": { "type": "string", "pattern": "\\S" }
+      },
+      "ontologyPackageId": {
+        "name": "package_id",
+        "in": "query",
+        "description": "Active ontology pack to apply, including its collection restriction when present. Omit to use the common tenant ontology.",
+        "schema": { "type": "string", "pattern": "\\S" }
+      },
       "idempotencyKey": {
         "name": "Idempotency-Key",
         "in": "header",
@@ -19564,6 +19633,128 @@
       }
     },
     "schemas": {
+      "OntologyConsistency": {
+        "type": "object",
+        "required": ["entity_id", "ontology_version", "read_only", "violations", "uncertain"],
+        "properties": {
+          "entity_id": { "type": "string" },
+          "ontology_version": { "type": "string" },
+          "read_only": { "const": true },
+          "violations": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": ["code", "relation_type"],
+                  "properties": {
+                    "code": { "const": "CYCLE" },
+                    "relation_type": { "type": "string" }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": ["code", "relation_types", "target_id"],
+                  "properties": {
+                    "code": { "const": "CONFLICT" },
+                    "relation_types": { "type": "array", "minItems": 2, "maxItems": 2, "uniqueItems": true, "items": { "type": "string" } },
+                    "target_id": { "type": "string" }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": ["code", "relation_type", "count", "limit"],
+                  "properties": {
+                    "code": { "const": "MAX_COUNT" },
+                    "relation_type": { "type": "string" },
+                    "count": { "type": "integer", "minimum": 0 },
+                    "limit": { "type": "integer", "minimum": 0 }
+                  }
+                }
+              ]
+            }
+          },
+          "uncertain": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": ["code", "relation_type", "count", "limit"],
+                  "properties": {
+                    "code": { "const": "MIN_COUNT" },
+                    "relation_type": { "type": "string" },
+                    "count": { "type": "integer", "minimum": 0 },
+                    "limit": { "type": "integer", "minimum": 0 }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": ["code"],
+                  "properties": { "code": { "const": "TRAVERSAL_LIMIT" } }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "InferenceFact": {
+        "type": "object",
+        "required": ["source_id", "source_name", "target_id", "target_name", "type", "label", "evidence_ids", "valid_from", "valid_to"],
+        "properties": {
+          "source_id": { "type": "string" },
+          "source_name": { "type": "string" },
+          "target_id": { "type": "string" },
+          "target_name": { "type": "string" },
+          "type": { "type": "string" },
+          "label": { "type": "string" },
+          "evidence_ids": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "valid_from": { "type": ["string", "null"], "description": "Inclusive lower bound, or null if unbounded." },
+          "valid_to": { "type": ["string", "null"], "description": "Exclusive upper bound, or null if unbounded." }
+        }
+      },
+      "InferencePremise": {
+        "allOf": [
+          { "$ref": "#/components/schemas/InferenceFact" },
+          {
+            "type": "object",
+            "required": ["id"],
+            "properties": { "id": { "type": "string", "description": "Direct relation ID." } }
+          }
+        ]
+      },
+      "InferenceConclusion": {
+        "allOf": [
+          { "$ref": "#/components/schemas/InferenceFact" },
+          {
+            "type": "object",
+            "required": ["rule", "ontology_version", "premises", "conflict"],
+            "properties": {
+              "rule": { "enum": ["direct", "inverseOf", "symmetric", "transitive", "propertyChain"] },
+              "ontology_version": { "type": "string" },
+              "premises": {
+                "type": "array",
+                "description": "Direct relations in proof order, preserving their original direction.",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": { "$ref": "#/components/schemas/InferencePremise" }
+              },
+              "conflict": { "type": "boolean", "description": "A conflicting relation was also found for this ordered pair." }
+            }
+          }
+        ]
+      },
+      "OntologyInference": {
+        "type": "object",
+        "required": ["entity_id", "ontology_version", "read_only", "truncated", "items"],
+        "properties": {
+          "entity_id": { "type": "string" },
+          "ontology_version": { "type": "string" },
+          "read_only": { "const": true },
+          "truncated": { "type": "boolean", "description": "Traversal reached a limit and the results may be incomplete." },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/InferenceConclusion" } }
+        }
+      },
       "WorkflowRolePolicyWrite": {
         "type": "object",
         "additionalProperties": false,

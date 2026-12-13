@@ -28,6 +28,7 @@ const changeNames: Record<string, string> = { addition: '추가', removal: '삭�
 const emptyChange = { description: '', classes: '[]', properties: '[]', relation_types: '[]', constraints: '[]' };
 function editError(value: unknown): string {
   if (value instanceof ApiError) {
+    if (value.code === 'ONTOLOGY_IMPORT_CONFLICT') return '팩이 변경되었거나 정의가 충돌합니다. 다시 미리보기를 실행해 변경 사항을 확인하세요.';
     if (value.code === 'ONTOLOGY_STATE_INVALID') return '다른 정의가 이 항목을 사용하거나 연결 대상이 올바르지 않습니다. 연결된 종류와 규칙을 확인한 뒤 다시 시도하세요.';
     if (value.code === 'ONTOLOGY_PACK_ARCHIVED') return '보관된 지식 묶음입니다. 상태를 변경한 뒤 편집하세요.';
     if (value.status === 403) return '변경 권한이 없습니다. 지식 검수자 또는 관리자 권한을 확인하세요.';

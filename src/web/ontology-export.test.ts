@@ -182,3 +182,24 @@ it('discards late previews when the file or target changes and rejects oversized
   await act(async () => finish(Response.json(preview)));
   expect(host.textContent).not.toContain('새 정의 반영');
 });
+
+it('requires a fresh preview after a competing change and locks pack selection while applying', async () => {
+  await click('인사');
+  await selectFile();
+  await click('가져오기 미리보기');
+  importRequest.mockResolvedValueOnce(Response.json({
+    code: 'ONTOLOGY_IMPORT_CONFLICT', detail: '변경 사항과 충돌을 다시 검토하세요.',
+  }, { status: 409 }));
+  await click('새 정의 반영');
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain('다시 미리보기');
+  expect(host.textContent).not.toContain('새 정의 반영');
+  await click('가져오기 미리보기');
+  let finish!: (response: Response) => void;
+  importRequest.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+  await click('새 정의 반영');
+  await click('구매');
+  expect(host.querySelector<HTMLInputElement>('input[type="file"]')?.disabled).toBe(true);
+  await act(async () => finish(Response.json({ extension: { status: 'applied' } })));
+  expect(host.textContent).toContain('가져온 정의를 팩에 적용');
+  expect(host.querySelector('[role="alert"]')).toBeNull();
+});

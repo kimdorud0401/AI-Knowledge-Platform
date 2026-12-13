@@ -40,6 +40,7 @@ function domainDefinitions(pack: ReferencePack) {
   });
   switch (pack.key) {
     case 'knowledge-organization': return {
+      strictTaxonomy: true,
       relations: [documented('INCLUDES_CATEGORY', '분류 항목을 수록한다', 'ClassificationScheme', 'ClassificationCategory', '수록 분류 체계',
         '해당 판본의 분류표에 명시된 항목. 체계가 항목의 상위 개념이라는 뜻은 아니다.')],
       classes: [
@@ -52,6 +53,7 @@ function domainDefinitions(pack: ReferencePack) {
       ],
     };
     case 'economics-industry': return {
+      strictTaxonomy: true,
       relations: [documented('TRACKS_SECTOR', '산업 부문을 집계한다', 'EconomicIndicator', 'IndustrySector', '부문별 지표',
         '통계 작성 기준에 명시된 집계 대상 산업. 지표와 산업의 동반 변화만으로 인과를 판단하지 않는다.')],
       classes: [
@@ -64,8 +66,16 @@ function domainDefinitions(pack: ReferencePack) {
       ],
     };
     case 'human-psychology': return {
-      relations: [documented('MEASURES_CONSTRUCT', '측정 대상으로 삼는다', 'PsychologicalScale', 'PsychologicalConstruct', '측정 척도',
-        '연구의 측정 절차에 명시된 구성 개념. 상관관계는 척도의 타당성이나 인과의 증거가 되기에 충분하지 않다.')],
+      strictTaxonomy: true,
+      relations: [
+        documented('MEASURES_CONSTRUCT', '측정 대상으로 삼는다', 'PsychologicalScale', 'PsychologicalConstruct', '측정 척도',
+          '연구의 측정 절차에 명시된 구성 개념. 상관관계는 척도의 타당성이나 인과의 증거가 되기에 충분하지 않다.'),
+        documented('REPORTED_ASSOCIATION', '상관관계가 보고되었다', 'PsychologicalConstruct', 'PsychologicalConstruct', '상관 대상',
+          '연구에서 보고한 두 구성 개념의 상관관계. 인과관계나 그 방향을 추론하지 않는다.'),
+        { ...documented('REPORTED_TO_CAUSE', '유발한다고 보고되었다', 'PsychologicalConstruct', 'PsychologicalConstruct', '보고된 원인',
+          '연구에서 명시한 원인에서 결과로 향하는 인과 주장. 주장 자체를 기록하며 상관관계나 연쇄된 주장으로 확장하지 않는다.'),
+          auto_extract: false },
+      ],
       classes: [
         subtype('PsychologicalScale', '심리 측정 척도', '문항과 채점 규칙이 명시된 측정 도구.'),
         subtype('PsychologicalConstruct', '심리적 구성 개념', '관찰 지표로 추정하는 이론적 개념. 개인의 진단 결과와 구분한다.'),
@@ -76,6 +86,7 @@ function domainDefinitions(pack: ReferencePack) {
       ],
     };
     case 'modern-philosophy': return {
+      strictTaxonomy: true,
       relations: [documented('ARGUES_FOR_THESIS', '명제를 논증한다', 'PhilosophicalArgument', 'PhilosophicalThesis', '지지 논증',
         '원문에서 논증의 결론으로 제시한 명제. 전제나 반박 대상으로 인용한 주장은 제외한다.')],
       classes: [
@@ -88,6 +99,7 @@ function domainDefinitions(pack: ReferencePack) {
       ],
     };
     case 'korean-history': return {
+      strictTaxonomy: true,
       relations: [documented('AMENDS_INSTITUTION', '제도를 개정한다', 'KoreanHistoricalReform', 'KoreanHistoricalInstitution', '개정 조치',
         '사료에 개정 대상으로 명시된 제도. 시간적 선후만으로 개정이나 후속 사건의 원인을 추정하지 않는다.')],
       classes: [
@@ -99,13 +111,13 @@ function domainDefinitions(pack: ReferencePack) {
         { name: 'jurisdiction', label: '제도 적용 지역', domain: 'KoreanHistoricalInstitution', value_type: 'string' },
       ],
     };
-    default: return { classes: [], properties: [], relations: [] };
+    default: return { strictTaxonomy: false, classes: [], properties: [], relations: [] };
   }
 }
 
 export function referenceOntologyState(pack: ReferencePack) {
   const domain = domainDefinitions(pack);
-  const strictTaxonomy = domain.classes.length > 0;
+  const { strictTaxonomy } = domain;
   return {
     classes: [
       { name: pack.topic, label: `${pack.name} 주제` },

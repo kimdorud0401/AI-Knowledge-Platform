@@ -139,7 +139,7 @@ function extractCandidates(input: {
   const relationDefinitions = input.ontology.relation_types.flatMap((item) => {
     const rule = record(item);
     const name = nameOf(item).toLocaleUpperCase();
-    if (!name || !rule) return [];
+    if (!name || !rule || rule.auto_extract === false) return [];
     const {sources: domain, targets: range} = relationEndpointTypes(rule);
     if (!domain.length || !range.length) return [];
     const sources = classDefinitions.filter(def => ontologyTypeApplies(domain, def.name, input.ontology.classes));
@@ -356,7 +356,8 @@ export function reconcileDocumentOntologyRelations(input: {
     const target = upsertConceptEntity({ db, tenantId: input.tenantId, collectionId: document.collection_id,
       projectId: document.project_id, type: candidate.targetType, definition: classTarget, evidenceId: candidate.evidenceId,
       securityLabel: evidence.security_label, packageId, timestamp,mentionName:candidate.targetName,documentId:input.documentId });
-    assertOntologyRelation(input.tenantId, { source_id: source.id, target_id: target.id, type: candidate.relationType }, packageId);
+    assertOntologyRelation(input.tenantId, { source_id: source.id, target_id: target.id,
+      type: candidate.relationType, evidence_id: candidate.evidenceId }, packageId);
     const relationId = stableId('rel', `${input.tenantId}:ontology-auto:${input.documentId}:${candidate.evidenceId}:${candidate.relationType}:${source.id}:${target.id}`);
     expectedRelationIds.add(relationId);
     const existing = db.prepare('SELECT * FROM relations WHERE tenant_id=? AND id=?').get(input.tenantId, relationId) as JsonRecord | undefined;

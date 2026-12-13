@@ -78,6 +78,57 @@
         }
       },
       {
+        "name": "REPORTED_ASSOCIATION",
+        "label": "상관관계가 보고되었다",
+        "domain": [
+          "PsychologicalConstruct"
+        ],
+        "range": [
+          "PsychologicalConstruct"
+        ],
+        "inverse_label": "상관 대상",
+        "description": "연구에서 보고한 두 구성 개념의 상관관계. 인과관계나 그 방향을 추론하지 않는다.",
+        "allow_self": false,
+        "schema": {
+          "type": "object",
+          "required": [
+            "evidence_id"
+          ],
+          "properties": {
+            "evidence_id": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          }
+        }
+      },
+      {
+        "name": "REPORTED_TO_CAUSE",
+        "label": "유발한다고 보고되었다",
+        "domain": [
+          "PsychologicalConstruct"
+        ],
+        "range": [
+          "PsychologicalConstruct"
+        ],
+        "inverse_label": "보고된 원인",
+        "description": "연구에서 명시한 원인에서 결과로 향하는 인과 주장. 주장 자체를 기록하며 상관관계나 연쇄된 주장으로 확장하지 않는다.",
+        "allow_self": false,
+        "schema": {
+          "type": "object",
+          "required": [
+            "evidence_id"
+          ],
+          "properties": {
+            "evidence_id": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          }
+        },
+        "auto_extract": false
+      },
+      {
         "name": "REFERENCE_DOCUMENTED_BY",
         "label": "주제의 근거 문서",
         "domain": [

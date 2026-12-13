@@ -181,7 +181,7 @@ export function App({ identity }: { identity?: PortalIdentity } = {}) {
         {view === 'home' && <HomeView navigate={navigate} onSearch={goSearch} profile={profile} onOpenDocuments={target => {setDocumentSeed(target); navigate('documents');}} />}
         {view === 'search' && <SearchView seed={searchSeed} ontologyPacks={ontologyPacks} wikiCategories={wikiCategories} onSeedConsumed={() => setSearchSeed('')} />}
         {view === 'documents' && <DocumentsView key={personalScope} initialCollectionId={documentSeed.collectionId} initialDocumentId={documentSeed.documentId} />}
-        {view === 'graph' && <GraphView initialRootId={graphSeed} />}
+        {view === 'graph' && <GraphView key={personalScope} initialRootId={graphSeed} />}
         {view === 'ontology-graph' && <OntologyGraphView key={personalScope} />}
         {view === 'research' && <ResearchView key={personalScope} scopeKey={personalScope} packs={ontologyPacks} onGraph={(id) => { setGraphSeed(id); navigate('graph'); }} />}
         {view === 'knowledge' && <KnowledgeView />}

@@ -1,6 +1,7 @@
 import { prepareRead } from './db.js';
 import { AuthorizationService } from './authz.js';
 import { verifiedSourceVersionReadable } from './source-lineage.js';
+import { entityIdentityKind } from '../shared/entity-identity.js';
 import type { EffectiveScope } from '../shared/types.js';
 import { structuredSnapshotReadable, structuredState } from './structured-knowledge.js';
 import {registeredEntityCurrent,registeredEntityReadable,identityPayloadRevision} from './entity-identities.js';
@@ -118,6 +119,23 @@ export function entityVisible(scope: EffectiveScope, row: Row): boolean {
   return memoKnowledgeRead(scope.tenantId,'entity-visible',[scope,row.tenant_id,identityPayloadRevision(row)],()=>entityVisibleUncached(scope,row));
 }
 function entityVisibleUncached(scope: EffectiveScope, row: Row): boolean {
+  const kind = entityIdentityKind(row);
+  if (kind === 'unresolved' || !entityReadableForReview(scope, row)) return false;
+  if (kind !== 'concept') return true;
+  // Existing automatic concepts may be shared by multiple candidates. Require a
+  // current proof readable by this caller, even before the next candidate scan.
+  for (const endpoint of ['source_id', 'target_id']) {
+    const relations = prepareRead(`SELECT * FROM relations WHERE tenant_id=? AND ${endpoint}=?
+      AND verification_json IS NOT NULL AND superseded=0`).iterate(scope.tenantId, String(row.id));
+    for (const relation of relations) {
+      if (verifiedRelationVisible(scope, relation)) return true;
+    }
+  }
+  return false;
+}
+
+/** Verification and curator review require ACL checks even before a candidate can be published. */
+export function entityReadableForReview(scope: EffectiveScope, row: Row): boolean {
   if(!registeredEntityCurrent(row)||!registeredEntityReadable(scope,row))return false;
   return AuthorizationService.canRead(scope, {
     tenantId: String(row.tenant_id), projectId: row.project_id ? String(row.project_id) : null,
@@ -137,12 +155,18 @@ export function statementVisible(scope: EffectiveScope, row: Row): boolean {
   return !row.subject_id || Boolean(subject && entityVisible(scope, subject));
 }
 
-export function relationVisible(scope: EffectiveScope, row: Row): boolean {
-  if (String(row.extractor_version || '').startsWith('ontology-auto@') && !row.verification_json) return false;
-  if (!['approved', 'published', 'validated'].includes(String(row.status))) return false;
-  // Snapshot readability already checks this relation, every source and both endpoints.
-  if (row.verification_json) return Boolean(row.source_id && row.target_id)
+const relationPublished = (row: Row) => ['approved', 'published', 'validated'].includes(String(row.status));
+
+function verifiedRelationVisible(scope: EffectiveScope, row: Row): boolean {
+  // The proof supplies concept visibility. Its own endpoint checks must only
+  // require readable identities and evidence, never another supporting proof.
+  return Boolean(row.verification_json && row.source_id && row.target_id) && relationPublished(row)
     && !structuredState(row, 'relation')?.stale && structuredSnapshotReadable(scope, row, 'relation');
+}
+
+export function relationVisible(scope: EffectiveScope, row: Row): boolean {
+  if (row.verification_json) return verifiedRelationVisible(scope, row);
+  if (String(row.extractor_version || '').startsWith('ontology-auto@') || !relationPublished(row)) return false;
   if (!AuthorizationService.canRead(scope, { tenantId: String(row.tenant_id), securityLabel: String(row.security_label) })) return false;
   if (row.evidence_id && !evidenceVisible(scope, String(row.evidence_id))) return false;
   return [row.source_id, row.target_id].every((entityId) => {

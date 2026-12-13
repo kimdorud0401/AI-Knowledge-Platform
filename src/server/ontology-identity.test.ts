@@ -73,15 +73,13 @@ it('retires old named mentions and their evidence on source replacement',async()
  expect(f.db.prepare('SELECT status,evidence_id FROM entities WHERE id=?').get(before.source_id)).toMatchObject({status:'deleted',evidence_id:null});
 });
 
-it('removes named mentions after source deletion and exposes identity meaning consistently to REST, MCP and graph clients',async()=>{
+it('keeps unverified names out of REST, MCP and graph clients and retires them after source deletion',async()=>{
  const f=await fixture('Server A uses Storage X.');const before=f.relations()[0];
  const principal:Principal={tenantId:f.tenantId,principalId:'reviewer',displayName:'Reviewer',roles:['employee','knowledge-curator'],collectionIds:[f.collectionId],projectIds:[],clearance:'restricted',locale:'en'};
  const scope=AuthorizationService.resolveScope(principal);
- expect(getGraph(scope,{rootId:before.source_id}).nodes[0]).toMatchObject({identityKind:'unresolved',label:'Server A'});
- const mcp=await callTool('entity.get',{entity_id:before.source_id},principal,scope,id('trc'));
- expect(mcp.data.entity).toMatchObject({identity_kind:'unresolved',name:'Server A'});
- const response=await request(createApp()).get('/api/v1/entities/'+before.source_id).set({'x-tenant-id':f.tenantId,'x-principal-id':'reviewer','x-roles':'employee','x-collections':f.collectionId}).expect(200);
- expect(response.body.identity_kind).toBe('unresolved');
+ expect(getGraph(scope,{rootId:before.source_id}).nodes).toEqual([]);
+ await expect(callTool('entity.get',{entity_id:before.source_id},principal,scope)).rejects.toMatchObject({code:'RESOURCE_NOT_FOUND'});
+ await request(createApp()).get('/api/v1/entities/'+before.source_id).set({'x-tenant-id':f.tenantId,'x-principal-id':'reviewer','x-roles':'employee','x-collections':f.collectionId}).expect(404);
  deleteDocumentCascade({tenantId:f.tenantId,documentId:f.source.documentId,principalId:'reviewer',correlationId:id('trc')});
  expect(f.db.prepare('SELECT status,evidence_id FROM entities WHERE id=?').get(before.source_id)).toMatchObject({status:'deleted',evidence_id:null});
  expect(getGraph(scope,{rootId:before.source_id}).nodes).toEqual([]);

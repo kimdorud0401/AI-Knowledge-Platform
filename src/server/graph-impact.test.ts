@@ -115,7 +115,9 @@ it('does not treat unverified links as dependencies or concepts as registered in
  for(const externalId of ['ontology-auto:concept','ontology-auto-mention:unresolved',null]){
   const entityId=id('noninstance');
   f.db.prepare("INSERT INTO entities(id,tenant_id,type,name,status,security_label,external_id,created_at,updated_at) VALUES(?,?,'Machine','Server','published','public',?,?,?)").run(entityId,f.tenantId,externalId,nowIso(),nowIso());
-  expect(analyzeImpact(f.scope,entityId,4,{mode:'dependency'})).toMatchObject({eligibilityReason:'REGISTERED_INSTANCE_REQUIRED',impacted:[],edges:[]});
+  const impact=analyzeImpact(f.scope,entityId,4,{mode:'dependency'});
+  if(externalId)expect(impact).toBeNull();
+  else expect(impact).toMatchObject({eligibilityReason:'REGISTERED_INSTANCE_REQUIRED',impacted:[],edges:[]});
  }
 });
 

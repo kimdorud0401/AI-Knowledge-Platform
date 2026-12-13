@@ -5,7 +5,7 @@ import { canonicalJson } from './supplychain.js';
 import { AuthorizationService } from './authz.js';
 import { appendAudit } from './audit.js';
 import { getEffectiveOntology, validateOntologyPayload } from './ontology.js';
-import { entityVisible, evidenceReadableForReview, evidenceVisible, prefetchEvidenceVisibility } from './knowledge-visibility.js';
+import { entityReadableForReview, evidenceReadableForReview, evidenceVisible, prefetchEvidenceVisibility } from './knowledge-visibility.js';
 import {entityIdentityKind} from '../shared/entity-identity.js';
 import {registeredEntityCurrent,identityEvidenceBound} from './entity-identities.js';
 import {ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION} from './ontology-auto-state.js';
@@ -185,7 +185,7 @@ function ambiguityReason(tenantId: string, entities: Row[], scope?: EffectiveSco
       ambiguous = true;
       if (!scope) return 'STRUCTURED_ENTITY_UNAVAILABLE';
       const other = prepareRead('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(tenantId,peer.id);
-      if (other && entityVisible(scope,other)) return 'STRUCTURED_ENTITY_AMBIGUOUS';
+      if (other && entityReadableForReview(scope,other)) return 'STRUCTURED_ENTITY_AMBIGUOUS';
     }
   }
   return ambiguous ? 'STRUCTURED_ENTITY_UNAVAILABLE' : undefined;
@@ -194,7 +194,7 @@ function ambiguityReason(tenantId: string, entities: Row[], scope?: EffectiveSco
 // Holds may be read by another curator or after an ACL change.
 export function currentBindingIssue(scope: EffectiveScope, ids: string[]) {
   const entities = ids.map(id => prepareRead('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId,id));
-  if (entities.some(entity => !entity || !entityVisible(scope,entity))) return 'STRUCTURED_ENTITY_UNAVAILABLE';
+  if (entities.some(entity => !entity || !entityReadableForReview(scope,entity))) return 'STRUCTURED_ENTITY_UNAVAILABLE';
   return ambiguityReason(scope.tenantId,entities as Row[],scope);
 }
 
@@ -216,7 +216,7 @@ export function verifyStructuredProposal(scope: EffectiveScope, proposal: Struct
   const ontology = getEffectiveOntology(scope.tenantId, rule.package_id || undefined);
   result.ontology_revision = digest(ontology);
   const entities = bindings(proposal).map(entityId => prepareRead('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId, entityId) as Row | undefined);
-  if (entities.some(entity => !entity || !entityVisible(scope, entity))) {result.reasons.push('STRUCTURED_ENTITY_UNAVAILABLE'); return result;}
+  if (entities.some(entity => !entity || !entityReadableForReview(scope, entity))) {result.reasons.push('STRUCTURED_ENTITY_UNAVAILABLE'); return result;}
   const rows = entities as Row[];
   if(rows.some(row=>entityIdentityKind(row)==='unresolved')) result.reasons.push('ENTITY_IDENTITY_UNRESOLVED');
   if(rows.some(row=>!identityEvidenceBound(row,proposal.claims[0].evidence.map(anchor=>anchor.evidence_id))))result.reasons.push('ENTITY_MENTION_MAPPING_UNPROVEN');
@@ -267,13 +267,14 @@ export function structuredSnapshotReadable(scope: EffectiveScope, row: Row, type
     }));
 }
 function endpointReadable(scope:EffectiveScope,entity:Row|undefined,forReview:boolean):boolean {
+  if (!forReview && entity && entityIdentityKind(entity) === 'unresolved') return false;
   if (entity?.type === 'Document') {
     const document = prepareRead('SELECT * FROM documents WHERE tenant_id=? AND id=?').get(scope.tenantId, entity.external_id) as Row | undefined;
     if (!document || !AuthorizationService.canRead(scope, {tenantId: scope.tenantId, collectionId: document.collection_id, projectId: document.project_id,
       securityLabel: document.security_label, resourceType: 'document', resourceId: document.id}, 0, forReview)) return false;
   }
   return Boolean(entity && (forReview ? AuthorizationService.canRead(scope, {tenantId: scope.tenantId, projectId: entity.project_id, securityLabel: entity.security_label})
-    && (!entity.evidence_id || evidenceReadableForReview(scope, entity.evidence_id)) : entityVisible(scope, entity)));
+    && (!entity.evidence_id || evidenceReadableForReview(scope, entity.evidence_id)) : entityReadableForReview(scope, entity)));
 }
 export function endpointsAlreadyReadable(scope:EffectiveScope,ids:string[]):boolean {
   return ids.every(id=>snapshotReadAllowed(scope.tenantId,'structured-endpoint-readable',[scope,id,false]));

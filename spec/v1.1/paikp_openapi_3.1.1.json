@@ -17449,6 +17449,16 @@
         }
       }
     },
+    "/model-settings/local-models": {
+      "post": {
+        "operationId": "listLocalModels",
+        "summary": "List OpenAI-compatible model IDs on an approved loopback origin",
+        "description": "Requires a knowledge-admin user. Local sessions require same-origin. Fetches /v1/models without credentials or redirects.",
+        "security": [{"oidc": []}, {"localSession": []}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["origin"], "additionalProperties": false, "properties": {"origin": {"type": "string", "format": "uri", "description": "An exact loopback origin from local_origins. Omit /v1 and any trailing slash."}}}}}},
+        "responses": {"200": {"description": "Available model IDs", "content": {"application/json": {"schema": {"type": "object", "required": ["models"], "properties": {"models": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 200}}}}}}}, "default": {"description": "Request rejected or provider unavailable"}}
+      }
+    },
     "/model-settings/{kind}": {
       "patch": {
         "operationId": "saveModelSettings",
@@ -17458,9 +17468,11 @@
         "parameters": [{"name": "kind", "in": "path", "required": true, "schema": {"enum": ["llm", "embedding"]}}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {
           "type": "object", "additionalProperties": false, "required": ["revision", "mode", "reason"],
+          "if": {"properties": {"mode": {"const": "local"}}}, "then": {"required": ["local"]}, "else": {"not": {"required": ["local"]}},
           "properties": {
             "revision": {"type": "integer", "minimum": 0},
-            "mode": {"enum": ["server", "builtin", "model"]},
+            "mode": {"enum": ["server", "builtin", "model", "local"]},
+            "local": {"type": "object", "description": "Only in local mode. A knowledge-admin registers or reuses a local-only model and pins it in one transaction. The resulting saved mode is model.", "required": ["origin", "model"], "additionalProperties": false, "properties": {"origin": {"type": "string", "format": "uri", "description": "An exact loopback origin from local_origins. Omit /v1 and any trailing slash."}, "model": {"type": "string", "minLength": 1, "maxLength": 200}}},
             "model_id": {"type": ["string", "null"], "maxLength": 150, "description": "Required and nonempty in model mode; absent or null otherwise."},
             "reason": {"type": "string", "minLength": 5, "maxLength": 2000}
           }
@@ -21192,6 +21204,7 @@
         "type": "object", "required": ["can_manage", "components", "models"],
         "properties": {
           "can_manage": {"type": "boolean"},
+          "local_origins": {"type": "array", "items": {"type": "string", "format": "uri"}, "description": "Approved local model origins. Only returned to knowledge-admin users."},
           "components": {"type": "array", "items": {
             "type": "object", "required": ["kind", "settings", "adapter", "readiness", "effective_model_id", "message", "connection_checked"],
             "properties": {

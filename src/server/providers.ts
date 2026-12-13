@@ -27,6 +27,14 @@ function modelFor(scope: EffectiveScope, kind: 'llm' | 'embedding', modelId?: st
   assertModelCredentialsUsable(scope.tenantId, [row.id]);
   return row;
 }
+const isLoopback = (url: URL) => ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+export function localProviderOrigins(): string[] {
+  return config.providerOrigins.filter(origin => {
+    if (!URL.canParse(origin)) return false;
+    const url = new URL(origin);
+    return ['http:', 'https:'].includes(url.protocol) && url.origin === origin && isLoopback(url);
+  });
+}
 function providerEndpoint(model: Model, suffix: string): URL | null {
   if (model.endpoint === 'codex://local') {
     const capabilities = JSON.parse(model.capabilities_json);
@@ -39,7 +47,7 @@ function providerEndpoint(model: Model, suffix: string): URL | null {
   }
   let url: URL;
   try { url = new URL(`${model.endpoint.replace(/\/$/, '')}/${suffix}`); } catch { throw new ProviderError('MODEL_ENDPOINT_INVALID', '모델 endpoint에는 HTTP API 기본 주소가 필요합니다.'); }
-  const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  const local = isLoopback(url);
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash
     || !config.providerOrigins.includes(url.origin) || (config.offline && !local)
     || (!local && url.protocol !== 'https:') || (!local && model.data_policy !== 'external_allowed')) {
@@ -70,20 +78,48 @@ async function request(model: Model, scope: EffectiveScope, suffix: string, body
   try {
     const response = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal, redirect: 'error' });
     if (!response.ok) throw new ProviderError('MODEL_HTTP_ERROR', `모델 서버가 요청을 거부했습니다 (${response.status}).`);
-    if (!response.body) throw new ProviderError('MODEL_RESPONSE_INVALID', '모델 응답이 비어 있습니다.');
-    const reader = response.body.getReader(); const chunks: Uint8Array[] = []; let bytes = 0;
-    try {
-      for (;;) {
-        const chunk = await reader.read(); if (chunk.done) break;
-        bytes += chunk.value.byteLength;
-        if (bytes > 8_000_000) { await reader.cancel(); throw new ProviderError('MODEL_RESPONSE_INVALID', '모델 응답이 너무 큽니다.'); }
-        chunks.push(chunk.value);
-      }
-    } finally { reader.releaseLock(); }
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    return await readProviderJson(response);
   } catch (error) {
     if (error instanceof ProviderError) throw error;
-    throw new ProviderError(signal.aborted ? 'MODEL_TIMEOUT' : 'MODEL_CONNECTION_FAILED', signal.aborted ? '모델 응답 시간이 초과되었습니다. 다시 시도하세요.' : '모델 응답을 읽지 못했습니다. 연결과 응답 형식을 확인하세요.', 503);
+    throw new ProviderError(signal.aborted ? 'MODEL_TIMEOUT' : 'MODEL_CONNECTION_FAILED', signal.aborted ? '모델 응답 시간이 초과되었습니다. 모델 로딩 상태와 서버의 PAIKP_PROVIDER_TIMEOUT_MS를 확인하세요.' : '모델 응답을 읽지 못했습니다. 연결과 응답 형식을 확인하세요.', 503);
+  }
+}
+async function readProviderJson(response: Response) {
+  if (!response.body) throw new ProviderError('MODEL_RESPONSE_INVALID', '모델 응답이 비어 있습니다.');
+  const reader = response.body.getReader(); const chunks: Uint8Array[] = []; let bytes = 0;
+  try {
+    for (;;) {
+      const chunk = await reader.read(); if (chunk.done) break;
+      bytes += chunk.value.byteLength;
+      if (bytes > 8_000_000) { await reader.cancel(); throw new ProviderError('MODEL_RESPONSE_INVALID', '모델 응답이 너무 큽니다.'); }
+      chunks.push(chunk.value);
+    }
+  } finally { reader.releaseLock(); }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+
+export function localProviderEndpoint(origin: unknown) {
+  if (typeof origin !== 'string' || !localProviderOrigins().includes(origin)) {
+    throw new ProviderError('MODEL_EGRESS_DENIED', 'PAIKP_PROVIDER_ORIGINS에 허용된 서버의 로컬 주소를 선택하세요.', 403);
+  }
+  return origin + '/v1';
+}
+export function validLocalModel(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0 && value.length <= 200 && value === value.trim() && !/[\x00-\x1f\x7f]/.test(value);
+}
+export async function discoverLocalModels(origin: unknown) {
+  const endpoint = localProviderEndpoint(origin);
+  try {
+    const response = await fetch(endpoint + '/models', {redirect: 'error', signal: AbortSignal.timeout(Math.min(config.providerTimeoutMs, 10000))});
+    if (!response.ok) throw new ProviderError('MODEL_HTTP_ERROR', `모델 목록 요청이 거부되었습니다 (${response.status}). /v1/models 지원 여부를 확인하세요.`);
+    const result = await readProviderJson(response);
+    if (!Array.isArray(result?.data)) throw new ProviderError('MODEL_RESPONSE_INVALID', 'OpenAI 호환 모델 목록을 확인할 수 없습니다.');
+    const ids = new Set<string>();
+    for (const item of result.data) if (validLocalModel(item?.id)) ids.add(item.id);
+    return [...ids].sort();
+  } catch (error) {
+    if (error instanceof ProviderError) throw error;
+    throw new ProviderError('MODEL_CONNECTION_FAILED', '로컬 모델 서버의 실행 상태와 포트, /v1/models 응답을 확인하세요.', 503);
   }
 }
 function remoteName(model: Model): string {

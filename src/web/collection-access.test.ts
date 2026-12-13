@@ -227,3 +227,35 @@ it.each(['demo', 'oidc'])('offers setup instructions and a read-only search tria
   const request = vi.mocked(api).mock.calls.find(([path]) => path === '/mcp')!;
   expect(JSON.parse(String(request[1]!.body))).toMatchObject({ method: 'tools/call', params: { name: 'knowledge.search' } });
 });
+
+it('offers Pi direct search and a separate local model config without copying credentials to the provider', async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  vi.mocked(api).mockResolvedValue({supported:false, endpoint:'http://localhost:4310/mcp', connections: []});
+  await act(async () => root.render(React.createElement(AgentConnections)));
+  await click('검색 직접 호출 설정 복사');
+  const server = JSON.parse(writeText.mock.calls[0][0]).mcpServers.cratos;
+  expect(server.toolExposure).toEqual({'knowledge.search':'direct'});
+  expect(server.headers.Authorization).toBe('Bearer ${CRATOS_ACCESS_TOKEN}');
+  await click('Pi 모델 설정 복사');
+  const text = writeText.mock.calls[1][0];
+  expect(text).not.toContain('CRATOS_ACCESS_TOKEN');
+  expect(JSON.parse(text).providers.local).toMatchObject({api:'openai-completions',baseUrl:'http://127.0.0.1:11434/v1'});
+});
+
+it('lets existing Pi users switch local providers without issuing a token or carrying over the previous model', async () => {
+  vi.mocked(api).mockResolvedValue({supported:true, endpoint:'http://localhost:4310/mcp', collections, scopes:['knowledge:read'], connections: []});
+  await act(async () => root.render(React.createElement(AgentConnections)));
+  const picker = host.querySelector<HTMLSelectElement>('.pi-local select')!;
+  await act(async () => {picker.value='8080'; picker.dispatchEvent(new Event('change',{bubbles:true}));});
+  expect(host.querySelector('[aria-label="Pi 모델 설정 미리보기"]')).toBeNull();
+  const input = host.querySelector<HTMLInputElement>('.pi-local input')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(input,'my-local-model');
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  const provider = JSON.parse(host.querySelector('[aria-label="Pi 모델 설정 미리보기"]')!.textContent!).providers.local;
+  expect(provider.baseUrl).toBe('http://127.0.0.1:8080/v1');
+  expect(provider.models[0].id).toBe('my-local-model');
+  expect(vi.mocked(api).mock.calls.filter(([,opts]) => opts?.method === 'POST')).toHaveLength(0);
+});

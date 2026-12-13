@@ -3,7 +3,7 @@ import { api, formatDate } from '../api';
 import { useResource } from '../use-resource';
 import { ErrorNotice, Loading, RefreshButton } from './ui';
 import { Check, Copy, KeyRound, Plug, ShieldCheck } from './icons';
-import { ClientHelp, ClientPicker, ClientSetup, ConnectionTest, SearchTrial, type Client } from './mcp-client';
+import { ClientHelp, ClientPicker, ClientSetup, ConnectionTest, PiLocalSetup, SearchTrial, type Client } from './mcp-client';
 import { statusLabels } from '../labels';
 import type { Json } from '../types';
 import './agent-connections.css';
@@ -225,6 +225,7 @@ export function AgentConnections() {
             <button type="button" className="outline-button" aria-label="MCP 주소 복사" onClick={() => copy(endpoint, 'MCP 주소')}><Copy size={15}/></button></div>
           <p>Streamable HTTP · Bearer 인증<br/>로그인만 지원하는 설치기에서는 사용할 수 없습니다.</p>
           {(!local || credential) && <SearchTrial token={credential?.access_token}/>}
+          {local && !credential && client === 'pi' && <PiLocalSetup endpoint={endpoint} copy={copy}/>}
           <ClientHelp copy={copy}/>
           {local && <details><summary>토큰 갱신 방법</summary><p>내 연결에서 토큰을 교체한 뒤 앱 설정도 바꾸세요. 설정 복사만으로 자동 갱신되지 않습니다.</p>
             <p>자동화할 때는 아래 주소에 JSON을 POST하고 두 토큰을 함께 교체하세요. 이전 갱신 토큰을 재사용하면 연결이 회수됩니다.</p>

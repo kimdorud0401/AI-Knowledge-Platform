@@ -223,3 +223,48 @@ it('pins index pages to the selected revision and enforces model budgets before 
   await expect(indexProviderFragments(f.scope, { model_id: f.models.embedding, selection_revision: 1 })).rejects.toMatchObject({ code: 'QUOTA_EXCEEDED' });
   expect(fetcher).not.toHaveBeenCalled();
 });
+
+it('restricts local model discovery and registration to knowledge administrators and approved loopback origins', async () => {
+  const f = await fixture(), origin = 'http://127.0.0.1:9999';
+  config.providerOrigins = [origin, 'https://example.org', 'http://127.0.0.1:8888/path'];
+  const fetcher = vi.fn(async () => Response.json({data: [{id:'qwen3:4b'}, {id:'qwen3:4b'}, {}, {id:' '}] }));
+  vi.stubGlobal('fetch', fetcher);
+  const base = '/api/v1/model-settings', local = {origin, model: 'qwen3:4b'};
+  const input = {mode: 'local', local, revision: 0, reason: '로컬 답변 모델로 변경합니다.'};
+  const headers = {...f.headers, 'x-roles': 'employee,admin'};
+  expect((await request(app).get(base).set(f.headers)).body.local_origins).toEqual([origin]);
+  expect((await request(app).get(base).set(headers)).body.local_origins).toBeUndefined();
+  await request(app).post(base+'/local-models').set(headers).send({origin}).expect(403);
+  await request(app).patch(base+'/llm').set(headers).send(input).expect(403);
+  for (const bad of ['https://example.org', origin+'/v1', 'http://127.0.0.1:8000']) {
+    await request(app).post(base+'/local-models').set(f.headers).send({origin: bad}).expect(403);
+    await request(app).patch(base+'/llm').set(f.headers).send({...input,local: {...local,origin:bad}}).expect(403);
+  }
+  expect(fetcher).not.toHaveBeenCalled();
+  const response = await request(app).post(base+'/local-models').set(f.headers).send({origin}).expect(200);
+  expect(response.body.models).toEqual(['qwen3:4b']);
+  expect(fetcher).toHaveBeenCalledWith(origin+'/v1/models', expect.objectContaining({redirect:'error'}));
+  await request(app).patch(base+'/llm').set(f.headers).send({...input,local:{...local,model:''}}).expect(400);
+  await request(app).patch(base+'/llm').set(f.headers).send(input).expect(200);
+  const chosen = modelSelection(f.tenantId,'llm');
+  expect(chosen).toMatchObject({mode:'model',revision:1});
+  expect(getDb().prepare('SELECT endpoint, data_policy, capabilities_json, credential_ref FROM model_registry WHERE id=?').get(chosen.model_id!))
+    .toEqual({endpoint: origin+'/v1', data_policy:'local-only', capabilities_json: JSON.stringify({model:local.model}), credential_ref:null});
+  await request(app).patch(base+'/llm').set(f.headers).send({...input,local:{...local,model:'other'}}).expect(409);
+  await request(app).patch(base+'/llm').set(f.headers).send({...input,revision:1}).expect(200);
+  expect(modelSelection(f.tenantId,'llm').model_id).toBe(chosen.model_id);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});
+
+it('does not forward credentials or accept malformed catalog responses during local discovery', async () => {
+  const f = await fixture(), origin = 'http://127.0.0.1:9999';
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.redirect('https://example.org'))
+    .mockResolvedValueOnce(Response.json({models: [{name:'missing-data'}]})).mockRejectedValueOnce(new Error('private failure details'));
+  vi.stubGlobal('fetch', fetcher);
+  const lookup = () => request(app).post('/api/v1/model-settings/local-models').set(f.headers).send({origin});
+  await lookup().expect(502);
+  expect(fetcher.mock.calls[0][1]?.headers).toBeUndefined();
+  await lookup().expect(502);
+  expect((await lookup().expect(503)).text).not.toContain('private failure details');
+  expect(modelSelection(f.tenantId, 'llm').revision).toBe(0);
+});

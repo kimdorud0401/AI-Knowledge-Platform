@@ -89,3 +89,18 @@ it('keeps a failed page available for retry and never claims index completion on
   expect(host.textContent).not.toContain('색인 페이지 확인 완료');
   expect(button('원문 색인 시작').disabled).toBe(false);
 });
+it('loads only the selected local provider and saves its exact model ID with the current revision', async () => {
+  const origin = 'http://127.0.0.1:11434';
+  vi.mocked(api).mockImplementation(async url => url.endsWith('/local-models') ? {models:['qwen3:4b']} : {...fixture(),local_origins:[origin]});
+  await open();
+  await field('답변 모델 선택 방식', 'local');
+  expect(button('답변 모델 저장').disabled).toBe(true);
+  await act(async () => button('모델 목록 불러오기').click());
+  const lookup = vi.mocked(api).mock.calls.find(([url]) => url.endsWith('/local-models'))!;
+  expect(JSON.parse(String(lookup[1]?.body))).toEqual({origin});
+  await field('답변 모델 로컬 ID','qwen3:4b');
+  await field('답변 모델 변경 이유','로컬 서버로 변경');
+  await act(async () => button('답변 모델 저장').click());
+  const call = vi.mocked(api).mock.calls.find(([,options]) => options?.method === 'PATCH')!;
+  expect(JSON.parse(String(call[1]?.body))).toEqual({revision:2, mode:'local',local:{origin,model:'qwen3:4b'},reason:'로컬 서버로 변경'});
+});

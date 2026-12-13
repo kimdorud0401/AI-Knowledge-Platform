@@ -100,3 +100,8 @@
 .demo-setup { padding:12px 15px; margin-bottom:18px; background:var(--paper); border-radius:9px; }
 .demo-setup ol { padding-left:18px; margin-bottom:0; }
 .demo-setup li + li { margin-top:8px; }
+.pi-local { border:1px solid var(--line); padding:14px; border-radius:12px; overflow-wrap:anywhere; }
+.pi-local summary { cursor:pointer; font-weight:650; color:var(--cobalt-dark); }
+.pi-local h3 { margin:20px 0 8px; font-size:14px; }
+.pi-local label { display:grid; gap:6px; margin:10px 0; }
+.pi-local :is(input, select) { width:100%; min-width:0; }

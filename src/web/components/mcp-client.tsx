@@ -4,7 +4,7 @@ import type { Json } from '../types';
 import { Copy, ExternalLink, Play } from './icons';
 
 const clients = {
-  pi: { label: 'Pi / 일반 JSON', path: '~/.pi/agent/mcp.json', help: 'Pi에서는 pi-mcp-adapter의 mcpServers에 cratos를 추가하고 /reload 후 /mcp에서 확인하세요.' },
+  pi: { label: 'Pi / 일반 JSON', path: '~/.pi/agent/mcp.json', help: 'Pi 1.10은 MCP를 기본 지원합니다. mcpServers에 cratos를 추가하고 접근 토큰을 설정한 뒤 Pi를 다시 시작해 /mcp에서 확인하세요.' },
   cursor: { label: 'Cursor', path: '~/.cursor/mcp.json', help: 'mcpServers에 cratos를 추가하고 Cursor 설정의 Tools & MCP에서 서버를 활성화하세요.' },
   vscode: { label: 'VS Code', path: 'MCP: Open User Configuration', help: '명령 팔레트에서 사용자 MCP 설정을 열고 servers에 cratos를 추가한 뒤 서버를 시작하세요.' },
   codex: { label: 'Codex', path: '~/.codex/config.toml', help: '환경변수 CRATOS_ACCESS_TOKEN을 설정하고 아래 항목을 추가한 뒤 Codex를 다시 시작하세요. /mcp에서 연결을 확인하세요.' },
@@ -16,15 +16,53 @@ export function ClientPicker({ value, onChange }: { value: Client; onChange: (va
   </select></label>;
 }
 
-export function mcpConfig(client: Client, url: string, token?: string) {
+export function mcpConfig(client: Client, url: string, token?: string, directSearch = false) {
   if (client === 'codex') return `[mcp_servers.cratos]\nurl = ${JSON.stringify(url)}\nbearer_token_env_var = "CRATOS_ACCESS_TOKEN"`;
   const variable = client === 'vscode' || client === 'cursor' ? '${env:CRATOS_ACCESS_TOKEN}' : '${CRATOS_ACCESS_TOKEN}';
-  const server = { url, headers: { Authorization: `Bearer ${token ?? variable}` } };
+  const server = { url, headers: { Authorization: `Bearer ${token ?? variable}` },
+    ...(client === 'pi' && directSearch ? {toolExposure: {'knowledge.search': 'direct'}} : {}) };
   return JSON.stringify(client === 'vscode' ? { servers: { cratos: { type: 'http', ...server } } }
     : { mcpServers: { cratos: server } }, null, 2);
 }
 
 type CopyText = (text: string, label: string) => void;
+const localServers = [
+  {name:'Ollama', port:11434, model:'qwen3:4b'},
+  {name:'LM Studio', port:1234, model:''},
+  {name:'llama.cpp', port:8080, model:''},
+];
+
+export function PiLocalSetup({endpoint, copy}: {endpoint: string; copy: CopyText}) {
+  const [server, setServer] = useState(localServers[0]);
+  const [model, setModel] = useState(server.model);
+  const baseUrl = `http://127.0.0.1:${server.port}/v1`;
+  const config = JSON.stringify({providers:{local:{baseUrl, api:'openai-completions', apiKey:'local',
+    models:[{id:model.trim(), contextWindow:16384, maxTokens:2048}]}}}, null, 2);
+  return <details className="pi-local">
+    <summary>Pi에서 로컬 모델로 검색하기</summary>
+    <p>Pi를 실행하는 컴퓨터의 모델을 사용합니다. 지식 서버의 답변 모델은 별도 설정입니다.</p>
+    <h3>1. 검색 도구 직접 연결</h3>
+    <p><code>~/.pi/agent/mcp.json</code>의 mcpServers에 cratos 항목을 병합하세요. <code>knowledge.search</code>를 직접 호출할 수 있습니다. 다른 도구와 서버 권한은 그대로 유지됩니다.</p>
+    <button type="button" className="outline-button" onClick={() => copy(mcpConfig('pi', endpoint, undefined, true), 'Pi 검색 설정')}><Copy size={15}/>검색 직접 호출 설정 복사</button>
+    <h3>2. 로컬 모델 선택</h3>
+    <label>Pi 모델 서버<select value={server.port} onChange={e => {
+      const next = localServers.find(item => item.port === Number(e.target.value))!;
+      setServer(next); setModel(next.model);
+    }}>{localServers.map(item => <option key={item.port} value={item.port}>{item.name}</option>)}</select></label>
+    <label>Pi 모델 ID<input value={model} onChange={e => setModel(e.target.value)} placeholder="설치한 모델 ID" maxLength={200}/></label>
+    <p><code>{baseUrl}/models</code>에서 도구 호출을 지원하는 모델의 ID를 확인하세요. 주소와 컨텍스트 크기는 실행 설정에 맞추세요.</p>
+    <code>~/.pi/agent/models.json</code>
+    {model.trim() && <pre aria-label="Pi 모델 설정 미리보기">{config}</pre>}
+    <button type="button" className="outline-button" disabled={!model.trim()} onClick={() => copy(config, 'Pi 모델 설정')}><Copy size={15}/>Pi 모델 설정 복사</button>
+    <p>인증 없는 서버의 예시입니다. 기존 providers에 병합하세요. 모델 키에 MCP 접근 토큰을 넣지 마세요.</p>
+    <h3>3. Pi에서 확인</h3>
+    <p><code>CRATOS_ACCESS_TOKEN</code>에 접근 토큰을 설정한 터미널에서 <code>pi mcp list</code>로 연결을 확인한 뒤 Pi의 <code>/model</code>에서 local 모델을 선택하세요.</p>
+    <p>첫 요청 예시 · <code>mcp__cratos__knowledge_search</code>로 Atlas를 1건 검색하고 출처를 알려 줘.</p>
+    <p>Pi가 직접 답변하려면 <code>knowledge.search</code>로 근거만 받으세요. <code>knowledge.ask</code>는 서버의 답변 생성과 검증도 기다립니다. 시간이 초과되면 Pi의 cratos 설정에서 <code>timeout</code>(초)을 확인하세요.</p>
+    <p>pi-mcp-adapter를 쓰면 기본 MCP가 꺼질 수 있습니다. <code>/mcp-adapter</code>에서 확인하고 <code>cratos_knowledge_search</code>를 사용하세요.</p>
+  </details>;
+}
+
 export function ClientSetup({ endpoint, client, token, copy }: {
   endpoint: string; client: Client; token?: string; copy: CopyText;
 }) {
@@ -38,6 +76,7 @@ export function ClientSetup({ endpoint, client, token, copy }: {
       {token && client !== 'codex' && <button type="button" className="outline-button" onClick={() => copy(mcpConfig(client, endpoint, token), '접근 토큰 포함 설정')}>접근 토큰 포함 설정 복사</button>}
     </div>
     <p>환경변수를 지원하는 앱에서는 CRATOS_ACCESS_TOKEN에 접근 토큰을 넣으세요. 토큰을 포함한 설정은 개인 설정에만 저장하세요.</p>
+    {client === 'pi' && <PiLocalSetup endpoint={endpoint} copy={copy}/>}
   </div>;
 }
 

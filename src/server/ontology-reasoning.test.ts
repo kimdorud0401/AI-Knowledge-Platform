@@ -85,3 +85,25 @@ it('discards results after the saved version or pack access changes during analy
       'reviewer', id('request'))).expect(404);
   } finally { config.owlPython = python; }
 });
+
+it('keeps service secrets out of the worker and refuses results outside the saved vocabulary', async () => {
+  const python = config.owlPython;
+  vi.stubEnv('PAIKP_MASTER_KEY', 'service-credential');
+  try {
+    config.owlPython = 'test-worker';
+    worker.mockImplementationOnce((_args, options, done) => ({
+      stdin: { on() {}, end(payload: string) {
+        expect(options.env).not.toHaveProperty('PAIKP_MASTER_KEY');
+        expect(payload).not.toContain('service-credential');
+        expect(payload).not.toContain(headers['x-principal-id']);
+        done(null, JSON.stringify({ inferred: [{ source: 'ForeignTerm', predicate: 'rdfs:subClassOf',
+          target: 'Entity' }], warnings: [], truncated: false }));
+      } },
+    }));
+    const result = await request(app).post(url).set(headers).send({}).expect(502);
+    expect(result.text).not.toContain('ForeignTerm');
+  } finally {
+    config.owlPython = python;
+    vi.unstubAllEnvs();
+  }
+});

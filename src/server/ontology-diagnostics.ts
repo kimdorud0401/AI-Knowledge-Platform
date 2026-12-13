@@ -38,7 +38,7 @@ export function diagnoseOntologyEntities(scope:EffectiveScope,options:{packageId
   }
   checked++;
   const result=validateOntologyPayload(scope.tenantId,{entity:row},options.packageId);
-  if(!result.valid) items.push({entity_id:row.id,name:row.name,type:row.type,errors:result.errors});
+  if(!result.valid || result.warnings?.length) items.push({entity_id:row.id,name:row.name,type:row.type,errors:result.errors,warnings:result.warnings || []});
   if(items.length>=limit) break;
  }
  return {items,checked,ontology_version:ontology.version,read_only:true,

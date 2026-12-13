@@ -6,9 +6,8 @@ import { config } from './config.js';
 import { getDb, transaction, prepareRead } from './db.js';
 import { id, nowIso, sha256 } from './id.js';
 import type { Principal } from '../shared/types.js';
-import {isDeepStrictEqual} from 'node:util';
 import {ontologyPropertyTypes,matchesOntologyPropertyType} from '../shared/ontology-property-types.js';
-import {entityWithProperties} from './entity-properties.js';
+import {entityWithProperties, entitySchemaView} from './entity-properties.js';
 import {memoKnowledgeRead} from './knowledge-read.js';
 
 type JsonRecord = Record<string, unknown>;
@@ -1594,8 +1593,9 @@ function constraintLists(value: JsonRecord): { sources: string[]; targets: strin
   };
 }
 
-export function validateOntologyPayload(tenantId: string, payload: JsonRecord, packageId?: string, options: {allowDeletedEvidence?: boolean} = {}): { valid: boolean; errors: string[] } {
+export function validateOntologyPayload(tenantId: string, payload: JsonRecord, packageId?: string, options: {allowDeletedEvidence?: boolean} = {}): { valid: boolean; errors: string[]; warnings?: string[] } {
   const ontology = getEffectiveOntology(tenantId, packageId);
+  const warnings: string[] = [];
   const errors: string[] = [];
   let subject = (payload.entity || payload.relation || payload.statement || payload) as JsonRecord;
   if (!subject || typeof subject !== 'object' || Array.isArray(subject)) {
@@ -1611,7 +1611,8 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord, p
       if (!schema || typeof schema !== 'object' || Array.isArray(schema)) {errors.push(`${label} has an invalid extension-defined JSON Schema constraint.`);continue;}
       try {
         const validate = ajv.compile(schema as object);
-        if (!validate(target)) errors.push(...(validate.errors || []).map((error) => `${label}${error.instancePath || '/'} ${error.message}`));
+        const value = payload.entity && target === subject ? entitySchemaView(subject, schema as JsonRecord) : target;
+        if (!validate(value)) errors.push(...(validate.errors || []).map((error) => `${label}${error.instancePath || '/'} ${error.message}`));
       } catch {
         errors.push(`${label} has an invalid extension-defined JSON Schema constraint.`);
       }
@@ -1624,14 +1625,8 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord, p
     return Object.hasOwn(target,property) && target[property]!==undefined || Object.hasOwn(properties,property) && properties[property]!==undefined;
   };
   if (payload.entity) {
-    if(subject.properties!==undefined && (!subject.properties || typeof subject.properties!=='object' || Array.isArray(subject.properties)))
-      errors.push('Entity.properties must be an object.');
     if (!subject.name || typeof subject.name !== 'string') errors.push('Entity.name must be a string.');
     const entityType = String(subject.type || '');
-    for(const [name,value] of Object.entries(jsonRecord(subject.properties)||{})) {
-      if(Object.hasOwn(subject,name) && subject[name]!==undefined && !isDeepStrictEqual(subject[name],value))
-        errors.push(`${entityType}.${name} has conflicting top-level and properties values.`);
-    }
     if (!entityTypes.has(entityType)) errors.push('Entity.type is not declared in the ontology.');
     const classDefinitions = (ontology.classes as OntologyItem[])
       .filter((item) => typeof item === 'object' && ontologyTypeApplies([namedItem(item)], entityType));
@@ -1641,15 +1636,23 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord, p
       }
       applySchemaConstraint(classDefinition, subject, entityType);
     }
+    const properties = jsonRecord(subject.properties) || {};
+    const declaredProperties = new Set(ontology.properties.map(namedItem));
+    for (const name of Object.keys(properties)) {
+      if (!declaredProperties.has(name)) warnings.push(`${entityType}.${name} is not declared in the ontology.`);
+    }
     for (const propertyDefinition of ontology.properties as OntologyItem[]) {
       if (typeof propertyDefinition === 'string') continue;
       const domains = stringList(propertyDefinition.domain ?? propertyDefinition.entity_types ?? propertyDefinition.entity_type);
-      if (!ontologyTypeApplies(domains, entityType)) continue;
       const propertyName = namedItem(propertyDefinition);
+      if (!ontologyTypeApplies(domains, entityType)) {
+        if (Object.hasOwn(properties, propertyName))
+          warnings.push(`${entityType}.${propertyName} is outside its domain (${domains.join(', ')}).`);
+        continue;
+      }
       if (propertyDefinition.required === true && !hasSubjectProperty(subject, propertyName)) {
         errors.push(`${entityType} requires property ${propertyName}.`);
       }
-      const properties=jsonRecord(subject.properties) || {};
       const hasTop=Object.hasOwn(subject,propertyName) && subject[propertyName]!==undefined;
       const hasNested=Object.hasOwn(properties,propertyName) && properties[propertyName]!==undefined;
       if(!hasTop && !hasNested) continue;
@@ -1743,7 +1746,7 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord, p
       applySchemaConstraint(constraint, statement, 'Statement');
     }
   }
-  return { valid: errors.length === 0, errors };
+  return { valid: errors.length === 0, errors, ...(warnings.length ? {warnings} : {}) };
 }
 
 export function assertOntologyEntity(tenantId: string, entity: JsonRecord, packageId?: string): void {
@@ -1754,14 +1757,8 @@ export function assertOntologyEntity(tenantId: string, entity: JsonRecord, packa
 /** Retain custom properties accepted by the ontology when importing an Entity. */
 export function ontologyEntityForStorage(tenantId:string,entity:JsonRecord,packageId?:string):JsonRecord {
   assertOntologyEntity(tenantId,entity,packageId);
-  const normalized=entityWithProperties(entity),properties={...(jsonRecord(normalized.properties)||{})};
-  for(const definition of getEffectiveOntology(tenantId,packageId).properties) {
-    if(typeof definition==='string') continue;
-    const domains=stringList(definition.domain ?? definition.entity_types ?? definition.entity_type),name=namedItem(definition);
-    if(ontologyTypeApplies(domains, String(entity.type)) && Object.hasOwn(entity,name) && entity[name]!==undefined)
-      Object.defineProperty(properties,name,{value:entity[name],enumerable:true,configurable:true,writable:true});
-  }
-  return {...entity,properties_json:JSON.stringify(properties)};
+  const {properties} = entityWithProperties(entity);
+  return {...entity, properties, properties_json: JSON.stringify(properties)};
 }
 
 export function assertOntologyRelation(tenantId: string, relation: JsonRecord, packageId?: string): void {

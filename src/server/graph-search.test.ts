@@ -179,7 +179,7 @@ it('checks current proof and source access before traversing bounded registered 
   try {
     const f=createFixture('bounded-registered-graph'),docs=[];
     for(const [a,b] of [['A','B'],['B','C']]) {
-      const text=`Server ${a} depends on Server ${b}.`,source=await f.upload(text,a+'-'+b);
+      const text=`Server ${a} depends on Server ${b}.`,source=await f.upload(text,a+'-'+b,{title:'source'});
       f.review(source.documentId);docs.push({documentId:source.documentId,text});
     }
     const registered=await f.register(['Server A','Server B','Server C'],docs);await f.settle();

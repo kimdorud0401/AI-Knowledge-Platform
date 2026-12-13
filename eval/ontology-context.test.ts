@@ -6,6 +6,7 @@ import {config} from '../src/server/config.js';
 import {relationVisible} from '../src/server/knowledge-visibility.js';
 import {structuredState} from '../src/server/structured-knowledge.js';
 import {analyzeImpact} from '../src/server/graph.js';
+import {listAutomaticRelationCandidates} from '../src/server/ontology-auto-verification.js';
 import {autoRelationRevision} from '../src/server/ontology-auto-state.js';
 import {sha256} from '../src/server/id.js';
 import {RELATION_CONTEXT_POLICY} from '../src/server/relation-context.js';
@@ -28,6 +29,21 @@ describe(contextDatasetVersion,()=>{
     }
     if(item.kind==='sibling-fragment') expect(f.db.prepare('SELECT count(*) AS n FROM fragments WHERE document_id=?').get(doc.documentId)!.n).toBeGreaterThan(1);
     if(item.predicate==='DEPENDS_ON') expect(analyzeImpact(f.scope,String(registry.instances[1].id),2,{mode:'dependency'})!.impacted.length).toBe(item.expected?1:0);
+  });
+
+  it.each([
+    ['Retired application dependency','Server RetiredWeb','Server RetiredCompute'],
+    ['Shared endpoint in retirement','Server Shared','Server RetirementDisk'],
+  ])('holds a qualified title even when its wording matches registered names: %s',async(title,subject,object)=>{
+    const f=createFixture('qualified-title'),text=`${subject} depends on ${object}.`;
+    const doc=await f.upload(text,title);
+    f.review(doc.documentId);
+    const registry=await f.register([subject,object],[{documentId:doc.documentId,text}]);
+    await f.settle();
+    expect(listAutomaticRelationCandidates(f.scope).items.filter(item=>item.state!=='retired')).toMatchObject([{
+      state:'held',reasons:expect.arrayContaining(['SEMANTIC_REVIEW_REQUIRED']),
+    }]);
+    expect(analyzeImpact(f.scope,String(registry.instances[1].id),2,{mode:'dependency'})!.impacted).toHaveLength(0);
   });
 
   it.each([false,true])('hides legacy contextual proof before recovery; preserves manual edit=%s',async manual=>{

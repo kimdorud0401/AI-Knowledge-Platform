@@ -47,7 +47,7 @@ export async function evaluatePerformance(onProgress?:(message:string)=>void) {
     const f=createFixture('performance-'+degree),names=['Server Hub',...Array.from({length:degree},(_,n)=>`Server Node${String.fromCharCode(65+Math.floor(n/26),65+n%26)}`)];
     const docs=[];
     for(const name of names.slice(1)) {
-      const text=`${name} depends on Server Hub.`,doc=await f.upload(text,name);f.review(doc.documentId);docs.push({documentId:doc.documentId,text});
+      const text=`${name} depends on Server Hub.`,doc=await f.upload(text,name,{title:'source'});f.review(doc.documentId);docs.push({documentId:doc.documentId,text});
     }
     await f.register(names,docs);await f.settle();
     const verified=Number(f.db.prepare("SELECT count(*) AS n FROM relations WHERE tenant_id=? AND status='published'").get(f.tenantId)!.n);
@@ -80,7 +80,7 @@ export async function evaluatePerformance(onProgress?:(message:string)=>void) {
 export async function evaluateImpact() {
   const f=createFixture('impact-evaluation'),names=['Server A','Server B','Server C'],docs=[];
   for(const [a,b] of [['A','B'],['B','C'],['C','A']]) {
-    const text=`Server ${a} depends on Server ${b}.`,doc=await f.upload(text,a+'-'+b);f.review(doc.documentId);docs.push({documentId:doc.documentId,text});
+    const text=`Server ${a} depends on Server ${b}.`,doc=await f.upload(text,a+'-'+b,{title:'source'});f.review(doc.documentId);docs.push({documentId:doc.documentId,text});
   }
   const registries=[];
   for(const name of names) registries.push(await f.register([name],docs));

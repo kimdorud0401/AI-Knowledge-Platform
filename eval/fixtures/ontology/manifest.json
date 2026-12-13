@@ -1,7 +1,7 @@
 {
-  "version": "ontology@1.0.0",
+  "version": "ontology@1.1.0",
   "baseline_commit": "517a74d",
-  "sha256": "e9b474bb8574672cb4c7ae4e6d07df8f51fdc81300097fdc5a578cc25c1a298c",
+  "sha256": "f38bb8b96f54ac74e5f34738561d39a2e02ea1dc2a8a0d4155e324289f0a7587",
   "search": {
     "alias": 10,
     "direct": 10,
@@ -20,5 +20,5 @@
     "conditional": 20,
     "identity": 20
   },
-  "note": "Frozen before ONT-07 runner and search tuning. Holdout labels must not be changed in response to observed failures."
+  "note": "Version 1.1 uses neutral titles for 24 synthetic dependencies. All bodies, source-checked records, labels, splits and thresholds remain frozen from 1.0. Holdout labels must not be changed in response to observed failures."
 }

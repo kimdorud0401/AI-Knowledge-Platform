@@ -49,7 +49,7 @@ it('keeps many mentions of one registration distinct when bindings and source tr
   try {
     const f=createFixture('shared-registration'),docs=[];
     for(const name of ['Server A','Server B']) {
-      const text=`${name} depends on Server Hub.`,source=await f.upload(text,name);
+      const text=`${name} depends on Server Hub.`,source=await f.upload(text,name,{title:'source'});
       f.review(source.documentId);docs.push({documentId:source.documentId,text});
     }
     const registration=await f.register(['Server A','Server B','Server Hub'],docs);await f.settle();
@@ -157,7 +157,7 @@ it('invalidates retained attestations across requests while enforcing current te
   const oldMode=config.authMode;config.authMode='local';
   const external=new DatabaseSync(config.databasePath);
   try {
-    const f=createFixture('retained-proof'),text='Server A depends on Server B.',source=await f.upload(text,'Dependency');
+    const f=createFixture('retained-proof'),text='Server A depends on Server B.',source=await f.upload(text,'Dependency',{title:'source'});
     f.review(source.documentId);await f.register(['Server A','Server B'],[{documentId:source.documentId,text}]);await f.settle();
     const row=()=>f.db.prepare("SELECT * FROM relations WHERE tenant_id=? AND status='published'").get(f.tenantId)!;
     const run=(scope=f.scope)=>withKnowledgeSnapshot(f.tenantId,()=>relationVisible(scope,row()),()=>{});
@@ -203,7 +203,7 @@ it('invalidates retained attestations across requests while enforcing current te
 it('keeps verified relation scope, endpoints, status and rule revocation effective within one read',async()=>{
   const oldMode=config.authMode;config.authMode='local';
   try {
-    const f=createFixture('read-verdict'),text='Server A depends on Server B.',source=await f.upload(text,'Dependency');
+    const f=createFixture('read-verdict'),text='Server A depends on Server B.',source=await f.upload(text,'Dependency',{title:'source'});
     f.review(source.documentId);await f.register(['Server A','Server B'],[{documentId:source.documentId,text}]);await f.settle();
     const relation=f.db.prepare("SELECT * FROM relations WHERE tenant_id=? AND status='published'").get(f.tenantId)!;
     const rule=JSON.parse(String(relation.verification_json)).rule.id;
@@ -325,7 +325,7 @@ it('shares pure reads only within the synchronous call, copies objects, and bypa
 it('expires a cached verified relation at its source boundary even within one read',async()=>{
   const oldMode=config.authMode;config.authMode='local';
   try {
-    const f=createFixture('read-expiration'),text='Server A depends on Server B.',source=await f.upload(text,'Timed dependency'),boundary=Date.now()+60000;
+    const f=createFixture('read-expiration'),text='Server A depends on Server B.',source=await f.upload(text,'Timed dependency',{title:'source'}),boundary=Date.now()+60000;
     f.review(source.documentId,{valid_to:new Date(boundary).toISOString()});
     await f.register(['Server A','Server B'],[{documentId:source.documentId,text}]);await f.settle();
     const relation=f.db.prepare("SELECT * FROM relations WHERE tenant_id=? AND status='published'").get(f.tenantId)!;

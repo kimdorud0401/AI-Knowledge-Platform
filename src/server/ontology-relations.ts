@@ -6,6 +6,7 @@ import {
   activeOntologyPackForCollection, assertOntologyEntity, assertOntologyRelation,
   getEffectiveOntology, ontologyTypeApplies, OntologyError, type OntologyItem,
 } from './ontology.js';
+import { normalizeOntologyPhrase as normalized, particle, phrasePattern } from './ontology-phrases.js';
 import { invalidateSearchCache } from './search.js';
 import {resolveRegisteredMention} from './entity-identities.js';
 import { autoRelationRevision, recordAutoRelationCandidate, ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION } from './ontology-auto-state.js';
@@ -48,26 +49,6 @@ function itemTerms(item: OntologyItem): string[] {
   return [...new Set([...direct, ...lists].map((value) => value.trim()).filter(Boolean))];
 }
 
-function normalized(value: string): string {
-  return value.normalize('NFKC').toLocaleLowerCase().replace(/[_.\-/]+/gu, ' ').replace(/\s+/gu, ' ').trim();
-}
-
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
-}
-
-function phrasePattern(term: string): RegExp | undefined {
-  const cleaned = normalized(term);
-  if (cleaned.length < 2 || cleaned.length > 200) return undefined;
-  const body = cleaned.split(' ').map(escapeRegex).join('[\\s._/-]+');
-  const hangul = /[\p{Script=Hangul}]/u.test(cleaned);
-  const particle = '(?:으로부터|에게서|에서는|으로는|까지는|이라면|이라도|부터|에게|에서|으로|로서|처럼|보다|까지|은|는|이|가|을|를|의|에|와|과|도|만|로)?';
-  const end = hangul
-    ? `(?:${particle})(?=$|[^\\p{L}\\p{N}])`
-    : '(?![\\p{L}\\p{N}_])';
-  try { return new RegExp(`(?<![\\p{L}\\p{N}_])${body}${end}`, 'iu'); } catch { return undefined; }
-}
-
 type SurfaceMatch = { index: number; end: number; length: number };
 
 function termMatches(text: string, terms: string[]): SurfaceMatch[] {
@@ -83,39 +64,45 @@ function termMatches(text: string, terms: string[]): SurfaceMatch[] {
   return matches;
 }
 
-function bestClassMatch(
-  definitions: Array<{ name: string; terms: string[] }>,
-  sentence: string,
-  predicate: SurfaceMatch,
-  side: 'source' | 'target',
-  sourceMatch?: SurfaceMatch,
-  sourceOrder: 'nearest' | 'first' = 'nearest',
-): { type: string; match: SurfaceMatch } | undefined {
-  const candidates = definitions.flatMap((definition) => {
-    const validMatches = termMatches(sentence, definition.terms).filter((match) => side === 'source'
-      ? match.end <= predicate.index
-      : match.index >= predicate.end
-        || Boolean(sourceMatch && match.index >= sourceMatch.end && match.end <= predicate.index));
-    if (!validMatches.length) return [];
-    validMatches.sort((a, b) => b.length - a.length
-      || (side === 'source' ? (sourceOrder === 'first' ? a.index - b.index : b.index - a.index)
-        : Number(b.index >= predicate.end) - Number(a.index >= predicate.end) || a.index - b.index));
-    return [{ type: definition.name, match: validMatches[0] }];
-  });
-  if (!candidates.length) return undefined;
-  const maxLength = Math.max(...candidates.map((candidate) => candidate.match.length));
-  const mostSpecific = candidates.filter((candidate) => candidate.match.length === maxLength);
-  const types = [...new Set(mostSpecific.map((candidate) => candidate.type))];
-  return types.length === 1 ? mostSpecific[0] : undefined;
+type ClassMatch = { type: string; match: SurfaceMatch; item: OntologyItem };
+
+function nearestClass(candidates: ClassMatch[], side: 'before' | 'after'): ClassMatch | undefined {
+  // Resolve by the edge facing the predicate. Length only breaks ties at that edge.
+  candidates.sort((a, b) => (side === 'before' ? b.match.end - a.match.end : a.match.index - b.match.index)
+    || b.match.length - a.match.length);
+  const best = candidates[0];
+  if (!best || candidates.some(other => other.type !== best.type
+    && other.match.index === best.match.index && other.match.end === best.match.end)) return undefined;
+  return best;
 }
 
-/** Preserve explicit suffixes such as Server A. They are mentions, never an identity decision. */
-function mentionName(sentence:string,match:SurfaceMatch,end:number,definition:OntologyItem,start=match.index):string|undefined {
-  let surface=sentence.slice(start,end).trim().replace(/[.!?。！？]+$/u,'').trim();
-  if(itemTerms(definition).some(term=>normalized(term)===normalized(surface))) return undefined;
-  surface=surface.replace(/(?:에게|에서|으로|은|는|이|가|을|를|에|로)$/u,'').trim();
-  if(itemTerms(definition).some(term=>normalized(term)===normalized(surface))) return undefined;
-  return surface || sentence.slice(match.index,match.end).trim();
+/** A topic/subject marker can follow either the class itself or a name such as 서버 A는. */
+function subjectEnd(sentence: string, match: SurfaceMatch, limit: number): number | undefined {
+  if (/[은는이가]$/u.test(sentence.slice(match.index, match.end))) return match.end;
+  const suffix = /^\s+[\p{L}\p{N}._/-]+[은는이가](?=\s|$)/u.exec(sentence.slice(match.end, limit));
+  return suffix ? match.end + suffix[0].length : undefined;
+}
+
+const trailingParticle = new RegExp(`${particle}$`, 'u');
+const qualifierBoundaries = new Set([
+  'a', 'an', 'the', 'if', 'unless', 'and', 'or', 'but', 'when', 'while', 'that', 'never', 'not', 'cannot', 'no', 'without',
+  'say', 'says', 'said', 'claim', 'claims', 'claimed', 'does', 'do', 'did', 'is', 'was', 'may', 'might', 'could', 'would',
+  'should', 'previously', 'formerly', 'according', 'to', 'in', 'on', 'for', 'of', 'by', 'with', 'from',
+]);
+
+/** Keep qualifiers adjacent to the class term. Punctuation closes the phrase, not the evidence. */
+function mentionName(sentence: string, { match, item }: ClassMatch, start: number, end: number): string | undefined {
+  const terms = itemTerms(item).map(normalized);
+  const word = sentence.slice(match.index, match.end);
+  const stem = terms.includes(normalized(word)) ? word : word.replace(trailingParticle, '');
+  const before = /([\p{L}\p{N}._/-]+)\s+$/u.exec(sentence.slice(start, match.index))?.[1];
+  const after = stem === word && /^\s+([\p{L}\p{N}_/-]+(?:\.[\p{L}\p{N}_/-]+)*)/u.exec(sentence.slice(match.end, end))?.[1];
+  const prefix = before && !qualifierBoundaries.has(before.toLowerCase()) ? before : '';
+  // Short uppercase suffixes (Server A, Storage BY) are identifiers even when they resemble function words.
+  const suffix = after && (/^[A-Z]{1,2}$/u.test(after) || !qualifierBoundaries.has(after.toLowerCase()))
+    ? after.replace(trailingParticle, '') : '';
+  const name = [prefix, stem, suffix].filter(Boolean).join(' ');
+  return terms.includes(normalized(name)) ? undefined : name;
 }
 
 function sentencesFrom(content: string): string[] {
@@ -126,12 +113,11 @@ function sentencesFrom(content: string): string[] {
     .filter((sentence) => sentence.length >= 8 && sentence.length <= MAX_SENTENCE_LENGTH);
 }
 
-function extractCandidates(input: {
+/** Identify candidate endpoints before any document or entity identity resolution. */
+export function extractOntologyRelations(input: {
   fragmentId: string;
   content: string;
   sentences: string[];
-  heading?: string;
-  title?: string;
   ontology: JsonRecord & { classes: OntologyItem[]; relation_types: OntologyItem[] };
 }): Omit<RelationCandidate, 'evidenceId'>[] {
   const classDefinitions = input.ontology.classes.map((item) => ({ item, name: nameOf(item), terms: itemTerms(item) }))
@@ -158,28 +144,33 @@ function extractCandidates(input: {
     for (const relation of relationDefinitions) {
       const { rule, sources, targets, predicateTerms } = relation;
       for (const predicateMatch of termMatches(sentence, predicateTerms)) {
-        let source = bestClassMatch(sources, sentence, predicateMatch, 'source');
-        let target = bestClassMatch(targets, sentence, predicateMatch, 'target', source?.match);
-        // With identical endpoint types, nearest-to-verb selects the Korean object.
-        // Retry SOV only for a Korean predicate and an explicit subject/topic particle.
-        if (!target && /[\p{Script=Hangul}]/u.test(sentence.slice(predicateMatch.index,predicateMatch.end))) {
-          const first = bestClassMatch(sources, sentence, predicateMatch, 'source', undefined, 'first');
-          const next = bestClassMatch(targets, sentence, predicateMatch, 'target', first?.match);
-          if (first && next && next.match.end <= predicateMatch.index
-            && /(?:은|는|이|가)\s*$/u.test(sentence.slice(first.match.index,next.match.index))) {
-            source=first;target=next;
+        const matches = (definitions: typeof classDefinitions) => definitions.flatMap(definition =>
+          termMatches(sentence, definition.terms).map(match => ({ type: definition.name, item: definition.item, match })));
+        const inClause = (start: number, end: number) => !/[,;，；]/u.test(sentence.slice(start, end));
+        const before = matches(sources).filter(({ match }) => match.end <= predicateMatch.index && inClause(match.end, predicateMatch.index));
+        const objects = matches(targets);
+        let source = nearestClass(before, 'before');
+        let target = nearestClass(objects.filter(({ match }) =>
+          match.index >= predicateMatch.end && inClause(predicateMatch.end, match.index)), 'after');
+        let sourceEnd = predicateMatch.index, targetStart = predicateMatch.end, targetEnd = sentence.length;
+        if (!target) {
+          // For Korean SOV, find the object by the verb and the marked subject to its left.
+          // Distinct domain and range can already identify a subject without a marker.
+          const object = nearestClass(objects.filter(candidate => candidate.match.end <= predicateMatch.index), 'before');
+          if (!object) continue;
+          if (!source || source.match.end > object.match.index) {
+            if (!/\p{Script=Hangul}/u.test(sentence.slice(predicateMatch.index, predicateMatch.end))) continue;
+            source = nearestClass(before.filter(candidate => candidate.match.end <= object.match.index
+              && subjectEnd(sentence, candidate.match, object.match.index) !== undefined), 'before');
           }
+          if (!source) continue;
+          target = object;
+          sourceEnd = targetStart = subjectEnd(sentence, source.match, target.match.index) ?? target.match.index;
+          targetEnd = predicateMatch.index;
         }
-        // Accept explicit English SVO and Korean SOV word order while keeping domain/range direction fixed.
-        if (!source || !target) continue;
-        const subjectVerbObject = source.match.end <= predicateMatch.index && target.match.index >= predicateMatch.end;
-        const subjectObjectVerb = source.match.end <= target.match.index && target.match.end <= predicateMatch.index;
-        if (!subjectVerbObject && !subjectObjectVerb) continue;
-
-        const sourceName=mentionName(sentence,source.match,subjectVerbObject?predicateMatch.index:target.match.index,
-          classDefinitions.find(item=>item.name===source.type)!.item,0);
-        const targetName=mentionName(sentence,target.match,subjectVerbObject?sentence.length:predicateMatch.index,
-          classDefinitions.find(item=>item.name===target.type)!.item,subjectVerbObject?predicateMatch.end:target.match.index);
+        if (!source) continue;
+        const sourceName = mentionName(sentence, source, 0, sourceEnd);
+        const targetName = mentionName(sentence, target, targetStart, targetEnd);
         // A generic class cannot depend on itself. Distinct mentions of the same class remain reviewable.
         if(source.type===target.type && normalized(sourceName||source.type)===normalized(targetName||target.type)) continue;
 
@@ -295,8 +286,7 @@ export function reconcileDocumentOntologyRelations(input: {
   const fragmentsById = new Map(fragments.map((fragment) => [fragment.id, fragment]));
   const candidates: RelationCandidate[] = [];
   for (const fragment of fragments) {
-    for (const candidate of extractCandidates({ fragmentId: fragment.id, heading: fragment.heading,
-      title: document.title, content: fragment.content, sentences, ontology })) {
+    for (const candidate of extractOntologyRelations({ fragmentId: fragment.id, content: fragment.content, sentences, ontology })) {
       const evidenceId = stableId('evd', `${input.tenantId}:ontology-auto:${fragment.id}:${candidate.relationType}:${sha256(candidate.sentence)}`);
       candidates.push({ ...candidate, evidenceId });
       if (candidates.length > MAX_RELATIONS_PER_DOCUMENT) break;

@@ -1,4 +1,6 @@
-import { getDb } from './db.js';
+import { getDb, prepareRead } from './db.js';
+import { AUTOMATIC_KNOWLEDGE_EXTRACTOR } from './automatic-knowledge.js';
+import { referencePacks } from '../shared/reference-packs.js';
 import { entityVisible, relationVisible } from './knowledge-visibility.js';
 import type { EffectiveScope, GraphEdge, GraphNode,ImpactOptions,ImpactResult,ImpactStep } from '../shared/types.js';
 import {entityIdentityKind} from '../shared/entity-identity.js';
@@ -42,30 +44,106 @@ function adjacent(scope: EffectiveScope, nodeId: string, direction = 'both') {
   const clause = direction === 'in' ? 'target_id = ?' : direction === 'out' ? 'source_id = ?' : '(source_id = ? OR target_id = ?)';
   return getDb().prepare(`SELECT * FROM relations WHERE tenant_id = ? AND ${clause} ORDER BY id`).iterate(scope.tenantId, nodeId, ...(direction === 'both' ? [nodeId] : []));
 }
+const sharedMetadata = new Map<string, string>([
+  ['DocumentKeyword', 'HAS_KEYWORD'],
+  ['ReferenceSource', 'CITES_REFERENCE_SOURCE'],
+  ['PhilosophicalConcept', 'DISCUSSES_PHILOSOPHICAL_CONCEPT'],
+  ...referencePacks.map(pack => [pack.concept, 'DISCUSSES_REFERENCE_CONCEPT'] as const),
+]);
+
+/** Keep document ownership on disk. Only group readable author-declared values within this graph. */
+function metadataProjection(scope: EffectiveScope, limit: number, asOf?: string) {
+  let truncated = false;
+  const representatives = new Map<string, Row>();
+  const members = new Map<string, string[]>();
+  const resolve = (id: string) => String(representatives.get(id)?.id ?? id);
+  function include(node: Row, requested = false): Row {
+    const id = String(node.id);
+    const predicate = sharedMetadata.get(String(node.type));
+    if (!predicate || !String(node.external_id).startsWith('document-knowledge:')) return node;
+    const known = representatives.get(id);
+    if (known) return known;
+    const matches = (onlyCurrent: boolean) => prepareRead(`SELECT r.* FROM entities n
+      JOIN evidence e ON e.tenant_id=n.tenant_id AND e.id=n.evidence_id
+      JOIN documents d ON d.tenant_id=e.tenant_id AND d.id=e.document_id AND d.project_id IS n.project_id
+      JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id AND f.document_id=d.id
+      JOIN document_versions v ON v.tenant_id=f.tenant_id AND v.id=f.version_id AND v.document_id=d.id AND v.version=d.current_version
+      JOIN relations r ON r.tenant_id=n.tenant_id AND r.target_id=n.id AND r.evidence_id=e.id
+      WHERE n.tenant_id=? AND n.type=? AND n.name=? AND n.project_id IS ?
+        AND n.external_id GLOB 'document-knowledge:*'
+        AND n.external_id='document-knowledge:' || d.id || ':' || n.type || ':' || n.name
+        AND d.collection_id=(SELECT doc.collection_id FROM evidence anchor JOIN documents doc
+          ON doc.tenant_id=anchor.tenant_id AND doc.id=anchor.document_id WHERE anchor.tenant_id=? AND anchor.id=?)
+        AND r.extractor_version=? AND r.type=? AND r.superseded=0
+        ${onlyCurrent ? 'AND n.id=?' : ''} ORDER BY n.id`)
+      .iterate(scope.tenantId, String(node.type), String(node.name), node.project_id == null ? null : String(node.project_id),
+        scope.tenantId, String(node.evidence_id), AUTOMATIC_KNOWLEDGE_EXTRACTOR, predicate, ...(onlyCurrent ? [id] : []));
+    const readable = (row: Row) => relationInWindow(row, asOf) && relationVisible(scope, row);
+    const ids: string[] = [];
+    for (const row of matches(false)) {
+      if (!readable(row)) continue;
+      if (ids.length === limit) {
+        // Do not count hidden occurrences or omit the anchor when it sorts after the page.
+        if (!ids.includes(id)) {
+          if (![...matches(true)].some(readable)) return node;
+          ids[limit - 1] = id;
+        }
+        truncated = true;
+        break;
+      }
+      ids.push(String(row.target_id));
+    }
+    if (ids.length < 2 || !ids.includes(id)) return node;
+    const existing = representatives.get(ids[0]);
+    if (existing) {
+      representatives.set(id, existing);
+      return existing;
+    }
+    // Keep explicitly requested IDs usable. Otherwise choose the same visible mention from either document.
+    const representative = requested || ids[0] === id ? node : visibleNode(scope, ids[0]) ?? node;
+    for (const member of ids) representatives.set(member, representative);
+    members.set(String(representative.id), ids);
+    return representative;
+  }
+  function* relations(id: string, direction: string) {
+    for (const member of members.get(id) ?? [id]) yield* adjacent(scope, member, direction);
+  }
+  function edge(row: Row): GraphEdge {
+    return { ...graphEdge(row), source: resolve(String(row.source_id)), target: resolve(String(row.target_id)) };
+  }
+  return { include, resolve, relations, edge, get truncated() { return truncated; } };
+}
+
 export function getGraph(scope: EffectiveScope, options: GraphOptions = {}): { nodes: GraphNode[]; edges: GraphEdge[]; truncated: boolean } {
   const maxNodes = Number.isFinite(options.maxNodes) ? Math.min(Math.max(Math.trunc(options.maxNodes!), 1), 120) : 40;
   const depth = Number.isFinite(options.depth) ? Math.min(Math.max(Math.trunc(options.depth!), 1), 8) : 2;
   const requestedRoots = [...new Set([...(options.rootIds || []), ...(options.rootId ? [options.rootId] : [])])];
+  const projection = metadataProjection(scope, maxNodes, options.asOf);
   const nodes = new Map<string, Row>();
   let truncated = false;
-  const add = (row: Row) => {
-    if (nodes.has(String(row.id))) return;
+  const add = (row: Row, requested = false) => {
+    const representative = projection.include(row, requested);
+    const id = String(representative.id);
+    if (nodes.has(id)) return;
     if (nodes.size >= maxNodes) { truncated = true; return; }
-    nodes.set(String(row.id), row);
+    nodes.set(id, representative);
+    return id;
   };
   if (requestedRoots.length) {
-    for (const id of requestedRoots) { const row = visibleNode(scope, id); if (row) add(row); }
+    for (const id of requestedRoots) { const row = visibleNode(scope, id); if (row) add(row, true); }
     let frontier = [...nodes.keys()];
     for (let level = 0; level < depth && frontier.length && !truncated; level += 1) {
       const next: string[] = [];
       for (const nodeId of frontier) {
-        for (const relation of adjacent(scope, nodeId, options.direction || 'both')) {
+        for (const relation of projection.relations(nodeId, options.direction || 'both')) {
           if (options.relationTypes?.length && !options.relationTypes.includes(String(relation.type))) continue;
           if (!relationInWindow(relation, options.asOf) || !relationVisible(scope, relation)) continue;
-          const neighbor = String(relation.source_id === nodeId ? relation.target_id : relation.source_id);
+          const edge = projection.edge(relation);
+          const neighbor = edge.source === nodeId ? edge.target : edge.source;
           if (nodes.has(neighbor)) continue;
           const row = visibleNode(scope, neighbor);
-          if (row) { add(row); if (nodes.has(neighbor)) next.push(neighbor); }
+          const added = row && add(row);
+          if (added) next.push(added);
           if (truncated) break;
         }
         if (truncated) break;
@@ -82,12 +160,12 @@ export function getGraph(scope: EffectiveScope, options: GraphOptions = {}): { n
   const ids = new Set(visible.map((row) => String(row.id)));
   const edges = new Map<string, GraphEdge>();
   for (const id of ids) {
-    for (const row of adjacent(scope, id, 'out')) {
-      if (!ids.has(String(row.target_id)) || (options.relationTypes?.length && !options.relationTypes.includes(String(row.type)))) continue;
-      if (relationInWindow(row, options.asOf) && relationVisible(scope, row)) edges.set(String(row.id), graphEdge(row));
+    for (const row of projection.relations(id, 'out')) {
+      if (!ids.has(projection.resolve(String(row.target_id))) || (options.relationTypes?.length && !options.relationTypes.includes(String(row.type)))) continue;
+      if (relationInWindow(row, options.asOf) && relationVisible(scope, row)) edges.set(String(row.id), projection.edge(row));
     }
   }
-  return { nodes: visible.map(graphNode), edges: [...edges.values()], truncated };
+  return { nodes: visible.map(graphNode), edges: [...edges.values()], truncated: truncated || projection.truncated };
 }
 
 export function analyzeImpact(scope: EffectiveScope, rootId: string, depth = 4,options:ImpactOptions={}):ImpactResult|null {
@@ -157,21 +235,28 @@ function dependencyImpact(scope:EffectiveScope,rootId:string,depth:number,maxNod
 
 export function findPath(scope: EffectiveScope, sourceId: string, targetId: string, maxDepth = 5): { nodes: GraphNode[]; edges: GraphEdge[] } | null {
   const source = visibleNode(scope, sourceId);
-  if (!source || !visibleNode(scope, targetId)) return null;
+  const target = visibleNode(scope, targetId);
+  if (!source || !target) return null;
+  const projection = metadataProjection(scope, 5000);
+  projection.include(source, true);
+  const destination = String(projection.include(target, true).id);
   maxDepth = Number.isFinite(maxDepth) ? Math.max(0, Math.min(64, Math.trunc(maxDepth))) : 5;
   const queue = [{ id: sourceId, nodes: [graphNode(source)], edges: [] as GraphEdge[] }];
   const seen = new Set([sourceId]);
   for (let cursor = 0; cursor < queue.length; cursor += 1) {
     const current = queue[cursor];
-    if (current.id === targetId) return { nodes: current.nodes, edges: current.edges };
+    if (current.id === destination) return { nodes: current.nodes, edges: current.edges };
     if (current.edges.length >= maxDepth) continue;
-    for (const row of adjacent(scope, current.id)) {
+    for (const row of projection.relations(current.id, 'both')) {
       if (!relationInWindow(row) || !relationVisible(scope, row)) continue;
-      const nextId = String(row.source_id === current.id ? row.target_id : row.source_id);
+      const edge = projection.edge(row);
+      const nextId = edge.source === current.id ? edge.target : edge.source;
       if (seen.has(nextId)) continue;
       const next = visibleNode(scope, nextId); if (!next) continue;
-      seen.add(nextId);
-      queue.push({ id: nextId, nodes: [...current.nodes, graphNode(next)], edges: [...current.edges, graphEdge(row)] });
+      const representative = projection.include(next);
+      const id = String(representative.id);
+      seen.add(id);
+      queue.push({ id, nodes: [...current.nodes, graphNode(representative)], edges: [...current.edges, projection.edge(row)] });
     }
   }
   return null;

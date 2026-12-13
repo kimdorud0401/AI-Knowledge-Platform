@@ -1713,6 +1713,8 @@ CREATE INDEX IF NOT EXISTS idx_sensitivity_findings_document ON sensitivity_find
 CREATE INDEX IF NOT EXISTS idx_sensitivity_findings_fragment ON sensitivity_findings(fragment_id);
 CREATE INDEX IF NOT EXISTS idx_entities_scope ON entities(tenant_id, type, security_label);
 CREATE INDEX IF NOT EXISTS idx_entities_evidence ON entities(tenant_id, evidence_id);
+CREATE INDEX IF NOT EXISTS idx_entities_metadata ON entities(tenant_id, type, name, project_id, id)
+  WHERE external_id GLOB 'document-knowledge:*';
 CREATE INDEX IF NOT EXISTS idx_entity_aliases_entity ON entity_aliases(tenant_id, entity_id);
 CREATE INDEX IF NOT EXISTS idx_relations_source ON relations(tenant_id, source_id);
 CREATE INDEX IF NOT EXISTS idx_relations_target ON relations(tenant_id, target_id);

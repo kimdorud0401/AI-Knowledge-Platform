@@ -6,7 +6,7 @@ import { buildVector, cosine, ftsQuery, morphAnalyzer, ngramAnalyzer, normalizeT
 import { id, nowIso, sha256 } from './id.js';
 import { activeOntologyPackForCollection, expandOntologyClasses, expandQueryWithOntology, ensureOntologyBaseline, getEffectiveOntology } from './ontology.js';
 import { documentVisible, evidenceVisible, entityVisible, materializedPageVisible, relationVisible } from './knowledge-visibility.js';
-import { structuredVisibilityRevision, prefetchRelationVisibility } from './structured-knowledge.js';
+import { structuredVisibilityRevision, prefetchRelationVisibility, endpointsAlreadyReadable } from './structured-knowledge.js';
 import { verifiedSourceVisibilityRevision } from './source-lineage.js';
 import { KnowledgeSelectionError } from './knowledge-selection.js';
 import { searchEvaluationMode } from './search-evaluation.js';
@@ -419,9 +419,10 @@ function graphRows(plan: QueryPlan, scope: EffectiveScope, options: SearchOption
       .all(scope.tenantId,...selectorParams,...scanned,...labels,...sourceAcl.params as any[],...targetAcl.params as any[],
         ...labels,...labels,...relationDoc.params as any[],remaining+1) as Array<Record<string, unknown>>;
     if(relations.length>remaining)truncated=true;
-    prefetchRelationVisibility(scope,relations.slice(0,remaining));
+    const batch=relations.slice(0,remaining);
+    prefetchRelationVisibility(scope,batch);
     const next=new Set<string>();
-    for (const relation of relations.slice(0,remaining)) {
+    for (const relation of batch) {
       scanned.add(String(relation.id));
       const validFrom = relation.valid_from ? Date.parse(String(relation.valid_from)) : Number.NEGATIVE_INFINITY;
       const validTo = relation.valid_to ? Date.parse(String(relation.valid_to)) : Number.POSITIVE_INFINITY;
@@ -436,15 +437,21 @@ function graphRows(plan: QueryPlan, scope: EffectiveScope, options: SearchOption
     frontier=[...next];
     if(fitsScan&&scanned.size===relationCount)break;
   }
-  const entities = entityIds.size ? prepareRead(`SELECT * FROM entities WHERE tenant_id=? AND id IN (${marks([...entityIds])}) ORDER BY id`)
-    .all(scope.tenantId,...entityIds) as Array<Record<string,unknown>> : [];
-  const evidenceIds=[...new Set([...directEvidence,...entities.filter(entity=>entityVisible(scope,entity)).map(entity=>entity.evidence_id).filter(Boolean).map(String)])];
+  // Keep SQLite's ordering, but avoid loading and hashing the full endpoint payload
+  // again when every entity passed the same snapshot's endpoint visibility check.
+  const endpoints=[...entityIds],checked=endpointsAlreadyReadable(scope,endpoints);
+  const entities = endpoints.length ? prepareRead(`SELECT ${checked?'evidence_id':'*'} FROM entities WHERE tenant_id=? AND id IN (${marks(endpoints)}) ORDER BY id`)
+    .all(scope.tenantId,...endpoints) : [];
+  for(const entity of entities) {
+    if(entity.evidence_id && (checked || entityVisible(scope,entity))) directEvidence.add(String(entity.evidence_id));
+  }
+  const evidenceIds=[...directEvidence];
   const rows=new Map<string,FragmentRow>();
   // These rows passed the same filters and ACLs in this request's read snapshot.
   const byId=new Map(visibleRows.map(row=>[row.id,row]));
   for(let offset=0;offset<evidenceIds.length;offset+=128) {
     const ids=evidenceIds.slice(offset,offset+128);
-    const anchors=prepareRead(`SELECT * FROM evidence WHERE tenant_id=? AND id IN (${marks(ids)})`).all(scope.tenantId,...ids) as Array<Record<string,any>>;
+    const anchors=prepareRead(`SELECT id,fragment_id,quote,confidence FROM evidence WHERE tenant_id=? AND id IN (${marks(ids)})`).all(scope.tenantId,...ids) as Array<Record<string,any>>;
     const anchorsById=new Map(anchors.map(anchor=>[anchor.id,anchor]));
     const missing=[...new Set<string>(anchors.map(anchor=>String(anchor.fragment_id)).filter(fragmentId=>!byId.has(fragmentId)))];
     if(missing.length) for(const row of visibleFragmentRows(scope,options,missing.length,missing)) byId.set(row.id,row);

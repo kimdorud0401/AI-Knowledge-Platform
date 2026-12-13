@@ -47,13 +47,22 @@ function readEntry<T>(state:ReadContext,key:string,read:()=>T):T {
   return result;
 }
 
+function readKey(namespace:string,inputs:unknown):string {
+  return namespace+'\0'+JSON.stringify(inputs);
+}
+
+/** Only an owned, read-only snapshot can skip loading rows already checked in this request. */
+export function snapshotReadAllowed(tenantId:string,namespace:string,inputs:unknown):boolean {
+  return !!context?.snapshot && context.tenantId===tenantId && context.entries.get(readKey(namespace,inputs))===true;
+}
+
 /** Reuse a pure read only while the DB, scope/inputs and source time window agree. */
 export function memoKnowledgeRead<T>(tenantId:string,namespace:string,inputs:unknown,read:()=>T):T {
   const state=context;
   // A savepoint rollback does not change total_changes(); never memoize inside
   // a write transaction, including nested savepoints owned by other services.
   if(!state||state.tenantId!==tenantId||state.db.isTransaction&&!state.snapshot)return read();
-  const key=namespace+'\0'+JSON.stringify(inputs);
+  const key=readKey(namespace,inputs);
   // A nested pure computation shares the outer checkpoint. A concurrent write
   // or source expiry invalidates the entire computation before its result can
   // escape, then retries against fresh data. Continuous changes fail closed.

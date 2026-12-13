@@ -4,7 +4,7 @@ import { verifiedSourceVersionReadable } from './source-lineage.js';
 import type { EffectiveScope } from '../shared/types.js';
 import { structuredSnapshotReadable, structuredState } from './structured-knowledge.js';
 import {registeredEntityCurrent,registeredEntityReadable,identityPayloadRevision} from './entity-identities.js';
-import {memoKnowledgeRead} from './knowledge-read.js';
+import {memoKnowledgeRead,snapshotReadAllowed} from './knowledge-read.js';
 
 type Row = Record<string, unknown>;
 
@@ -40,7 +40,7 @@ function evidenceRowVisible(scope:EffectiveScope,row:Row|undefined):boolean {
 
 /** Populate the same request-scoped verdicts using bounded bulk reads. */
 export function prefetchEvidenceVisibility(scope:EffectiveScope,evidenceIds:string[]):void {
-  const ids=[...new Set(evidenceIds)];
+  const ids=[...new Set(evidenceIds)].filter(id=>!snapshotReadAllowed(scope.tenantId,'evidence-visible',[scope,id]));
   if(!ids.length)return;
   memoKnowledgeRead(scope.tenantId,'prefetch-evidence-visibility',[scope,ids],()=>{
     const rows:Row[]=[];
@@ -50,7 +50,8 @@ export function prefetchEvidenceVisibility(scope:EffectiveScope,evidenceIds:stri
         JOIN fragments f ON f.tenant_id=e.tenant_id AND f.id=e.fragment_id WHERE e.tenant_id=? AND e.id IN (${batch.map(()=>'?').join(',')})`)
         .all(scope.tenantId,...batch));
     }
-    const documents=[...new Set(rows.map(row=>String(row.document_id)))];
+    const documents=[...new Set(rows.map(row=>String(row.document_id)))]
+      .filter(id=>!snapshotReadAllowed(scope.tenantId,'document-visible',[scope,id]));
     for(let offset=0;offset<documents.length;offset+=128) {
       const batch=documents.slice(offset,offset+128);
       for(const row of prepareRead(`SELECT * FROM documents WHERE tenant_id=? AND id IN (${batch.map(()=>'?').join(',')})`).all(scope.tenantId,...batch))

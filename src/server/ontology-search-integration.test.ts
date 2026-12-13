@@ -213,6 +213,9 @@ describe('ontology-driven retrieval and write enforcement', () => {
     const pending = await callTool('ontology.rollback', { target_version: targetVersion }, administrator, scope);
     expect(pending).toMatchObject({ status: 'approval_required' });
     const approvalId = String((pending.data as Record<string, unknown>).approval_id);
+    expect(() => decideApproval(tenantId, approvalId, principal, 'approved', 'Rollback reviewed', id('trc')))
+      .toThrow(expect.objectContaining({ status: 403, code: 'DUAL_CONTROL_ADMIN_REQUIRED' }));
+    expect(getApproval(tenantId, approvalId)).toMatchObject({ status: 'pending', dual_control: true });
     decideApproval(tenantId, approvalId, reviewer, 'approved', 'Ontology rollback reviewed', id('trc'));
     const executed = await callTool('ontology.rollback', {
       target_version: targetVersion, approval_id: approvalId,

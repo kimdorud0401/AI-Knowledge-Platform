@@ -122,6 +122,7 @@ const DUAL_CONTROL_ACTION_KINDS = new Set([
   'tenant_delete',
   'knowledge_package_import',
   'ontology_extension_removal',
+  'ontology_rollback',
   'core_ontology_extension_removal',
 ]);
 
@@ -131,16 +132,21 @@ function jsonRecord(value: unknown): JsonRecord | null {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as JsonRecord : null;
 }
 
+function actionKind(action: JsonRecord | null): string {
+  // MCP approvals identify the operation by tool name, including the core tool behind an alias.
+  if ((action?.coreToolName ?? action?.toolName) === 'ontology.rollback') return 'ontology_rollback';
+  return String(action?.kind || '').trim().toLocaleLowerCase();
+}
+
 export function isDualControlAction(value: unknown): boolean {
   const action = jsonRecord(value);
-  return action?.dual_control === true;
+  // Recheck the policy for pending requests created before dual control was required.
+  return action?.dual_control === true || DUAL_CONTROL_ACTION_KINDS.has(actionKind(action));
 }
 
 function requiresDualControl(input: CreateApprovalInput): boolean {
   if (input.dualControl === true || isDualControlAction(input.action)) return true;
-  const kind = String(input.action.kind || '').trim().toLocaleLowerCase();
-  if (DUAL_CONTROL_ACTION_KINDS.has(kind)) return true;
-  if (kind !== 'ontology_extension') return false;
+  if (actionKind(input.action) !== 'ontology_extension') return false;
 
   const diff = jsonRecord(input.diff);
   const proposed = jsonRecord(diff?.proposed);

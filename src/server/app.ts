@@ -116,7 +116,7 @@ import {
   verifySupplyChain,
 } from './supplychain.js';
 import type { AnswerResponse, EffectiveScope, Principal, SecurityLabel } from '../shared/types.js';
-import { entityVisible, evidenceVisible, materializedPageVisible, statementVisible } from './knowledge-visibility.js';
+import { entityReadableForReview, entityVisible, evidenceVisible, materializedPageVisible, statementVisible } from './knowledge-visibility.js';
 
 type JsonRecord = Record<string, unknown>;
 
@@ -2605,7 +2605,18 @@ export function createApp() {
     if (!canonicalId || !duplicateId || canonicalId === duplicateId) { res.status(400).json(problem(400, 'MERGE_TARGET_INVALID', 'Invalid merge target', '서로 다른 canonical_id와 duplicate_id가 필요합니다.', correlationId)); return; }
     const canonical = getDb().prepare('SELECT * FROM entities WHERE tenant_id = ? AND id = ?').get(scope.tenantId, canonicalId) as JsonRecord | undefined;
     const duplicate = getDb().prepare('SELECT * FROM entities WHERE tenant_id = ? AND id = ?').get(scope.tenantId, duplicateId) as JsonRecord | undefined;
-    if (!canonical || !duplicate || !resourceVisible(scope, canonical) || !resourceVisible(scope, duplicate)) { const notFound = indistinguishableNotFound(); res.status(notFound.status).json(notFound.body); return; }
+    if (!canonical || !duplicate || !entityReadableForReview(scope, canonical) || !entityReadableForReview(scope, duplicate)) {
+      const notFound = indistinguishableNotFound(); res.status(notFound.status).json(notFound.body); return;
+    }
+    const kind = entityIdentityKind(canonical);
+    if (kind !== entityIdentityKind(duplicate) || kind === 'unresolved' || kind === 'instance') {
+      res.status(422).json(problem(422, 'MERGE_IDENTITY_INVALID', 'Incompatible entity identities',
+        '식별 종류가 다른 개체는 병합할 수 없습니다. 미확정 이름과 등록된 실제 개체는 원천 ID 등록 절차를 이용하세요.', correlationId));
+      return;
+    }
+    if (!entityVisible(scope, canonical) || !entityVisible(scope, duplicate)) {
+      const notFound = indistinguishableNotFound(); res.status(notFound.status).json(notFound.body); return;
+    }
     const aliases = [...new Set([...(JSON.parse(String(canonical.aliases_json)) as string[]), String(duplicate.name), ...(JSON.parse(String(duplicate.aliases_json)) as string[])])];
     getDb().exec('BEGIN');
     try {

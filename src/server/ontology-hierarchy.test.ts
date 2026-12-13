@@ -94,7 +94,7 @@ function entity(tenantId: string, type: string, name: string, security = 'intern
 }
 
 const classes = [
-  { name: 'Gateway', subClassOf: 'Appliance' }, { name: 'Appliance', subClassOf: 'System' },
+  { name: 'Gateway', subClassOf: ' Appliance ' }, { name: 'Appliance', subClassOf: 'System' },
   { name: 'Operator', subClassOf: ['Person', 'Employee'] }, 'Employee', 'Cable',
 ];
 
@@ -139,7 +139,7 @@ it('extracts an explicit predicate between descendants of the declared endpoint 
   const { tenantId, collectionId, scope, save } = fixture();
   getDb().prepare('INSERT INTO collections (id, tenant_id, name, updated_at) VALUES (?, ?, ?, ?)')
     .run(collectionId, tenantId, 'Equipment', nowIso());
-  save({ classes, relation_types: [{ name: 'MONITORS', label: 'monitors', domain: 'Person', range: 'System' }] });
+  save({ classes, relation_types: [{ name: 'MONITORS', label: 'monitors', sourceTypes: [' Person '], target_type: ' System ' }] });
   const sentence = 'Operator Kim monitors Gateway A.';
   await ingestDocument({
     tenantId, collectionId, principalId: 'author', title: 'Monitoring', filename: 'monitoring.md',

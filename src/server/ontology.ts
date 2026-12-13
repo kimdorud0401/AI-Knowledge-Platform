@@ -7,6 +7,7 @@ import { getDb, transaction, prepareRead } from './db.js';
 import { id, nowIso, sha256 } from './id.js';
 import type { Principal } from '../shared/types.js';
 import {ontologyPropertyTypes,matchesOntologyPropertyType} from '../shared/ontology-property-types.js';
+import { directParents, relationEndpointTypes } from '../shared/ontology-graph.js';
 import {entityWithProperties, entitySchemaView} from './entity-properties.js';
 import {memoKnowledgeRead} from './knowledge-read.js';
 
@@ -571,10 +572,6 @@ function validateExtensionSemantics(input: OntologyExtensionInput): void {
   }
 }
 
-function directParents(definition: JsonRecord): string[] {
-  return stringList(definition.subClassOf).map(parent => parent.trim());
-}
-
 function assertClassHierarchy(classes: OntologyItem[], tenantId?: string): Set<string> {
   const classNames = new Set([...CORE_CLASSES, ...classes.map(namedItem)]);
   const parents = new Map<string, string[]>();
@@ -628,7 +625,7 @@ export function assertOntologyState(state: OntologyState, tenantId?: string): vo
   const relationNames = new Set([...CORE_RELATION_TYPES, ...state.relation_types.map(relationName)]);
   for (const definition of state.relation_types) {
     if (typeof definition === 'string') continue;
-    const { sources, targets } = constraintLists(definition);
+    const { sources, targets } = relationEndpointTypes(definition);
     for (const className of [...sources, ...targets]) {
       if (!classNames.has(className)) throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Relation ${namedItem(definition)} references undeclared class ${className}.`);
     }
@@ -1573,9 +1570,8 @@ const hierarchyCache = new WeakMap<OntologyItem[], {
   parents: Map<string, string[]>; ancestors: Map<string, Set<string>>;
 }>();
 
-export function ontologyTypeApplies(types: string[], entityType: string, classes?: OntologyItem[]): boolean {
+export function ontologyTypeApplies(types: string[], entityType: string, classes: OntologyItem[]): boolean {
   if (!types.length || types.includes('Entity') || types.includes(entityType)) return true;
-  if (!classes) return false;
   let hierarchy = hierarchyCache.get(classes);
   if (!hierarchy) {
     const parents = new Map<string, string[]>();
@@ -1678,28 +1674,27 @@ function constraintRelation(value: OntologyItem): string {
   return String(value.relation_type ?? value.relationType ?? '').toLocaleUpperCase();
 }
 
-function constraintLists(value: JsonRecord): { sources: string[]; targets: string[] } {
-  return {
-    sources: stringList(value.domain ?? value.source_types ?? value.sourceTypes ?? value.source_type),
-    targets: stringList(value.range ?? value.target_types ?? value.targetTypes ?? value.target_type),
-  };
+type ValidationResult = { valid: boolean; errors: string[]; warnings?: string[] };
+type ValidationOptions = { allowDeletedEvidence?: boolean };
+
+export function validateOntologyPayload(tenantId: string, payload: JsonRecord, packageId?: string, options: ValidationOptions = {}): ValidationResult {
+  return inspectOntologyPayload(tenantId, payload, packageId, options).result;
 }
 
-export function validateOntologyPayload(tenantId: string, payload: JsonRecord, packageId?: string, options: {allowDeletedEvidence?: boolean} = {}): { valid: boolean; errors: string[]; warnings?: string[] } {
+function inspectOntologyPayload(tenantId: string, payload: JsonRecord, packageId?: string, options: ValidationOptions = {}): {
+  result: ValidationResult; entity?: JsonRecord;
+} {
   const keys = Object.keys(jsonRecord(payload) || {});
   if (keys.length !== 1 || !['entity', 'relation', 'statement'].includes(keys[0])) {
-    return { valid: false, errors: ['The payload must contain exactly one of entity, relation, or statement.'] };
+    return { result: { valid: false, errors: ['The payload must contain exactly one of entity, relation, or statement.'] } };
   }
   let subject = jsonRecord(payload[keys[0]]);
   if (!subject) {
-    return { valid: false, errors: ['The ontology validation target must be an object.'] };
+    return { result: { valid: false, errors: ['The ontology validation target must be an object.'] } };
   }
   const ontology = getEffectiveOntology(tenantId, packageId);
   const warnings: string[] = [];
   const errors: string[] = [];
-  if(payload.entity) {
-    try {subject=entityWithProperties(subject);} catch(error) {return {valid:false,errors:[(error as Error).message]};}
-  }
   const entityTypes = new Set(ontology.classes.map(namedItem));
   const applySchemaConstraint = (rule: JsonRecord, target: unknown, label: string): void => {
     for(const schema of [rule.schema,rule.json_schema]) {
@@ -1721,6 +1716,9 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord, p
     return Object.hasOwn(target,property) && target[property]!==undefined || Object.hasOwn(properties,property) && properties[property]!==undefined;
   };
   if (payload.entity) {
+    const declaredProperties = new Set(ontology.properties.map(namedItem));
+    try { subject = entityWithProperties(subject, declaredProperties); }
+    catch (error) { return { result: { valid: false, errors: [(error as Error).message] } }; }
     if (!subject.name || typeof subject.name !== 'string') errors.push('Entity.name must be a string.');
     const entityType = String(subject.type || '');
     if (!entityTypes.has(entityType)) errors.push('Entity.type is not declared in the ontology.');
@@ -1733,7 +1731,6 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord, p
       applySchemaConstraint(classDefinition, subject, entityType);
     }
     const properties = jsonRecord(subject.properties) || {};
-    const declaredProperties = new Set(ontology.properties.map(namedItem));
     for (const name of Object.keys(properties)) {
       if (!declaredProperties.has(name)) warnings.push(`${entityType}.${name} is not declared in the ontology.`);
     }
@@ -1798,7 +1795,7 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord, p
       if (typeof constraint === 'object' && constraintRelation(constraint) === type) rules.push(constraint);
     }
     for (const rule of rules) {
-      const { sources, targets } = constraintLists(rule);
+      const { sources, targets } = relationEndpointTypes(rule);
       // Entity is the universal base type, including declared extension classes.
       if (sourceType && !ontologyTypeApplies(sources, sourceType, ontology.classes)) errors.push(`${type} source domain must be one of ${sources.join(', ')}.`);
       if (targetType && !ontologyTypeApplies(targets, targetType, ontology.classes)) errors.push(`${type} target range must be one of ${targets.join(', ')}.`);
@@ -1842,7 +1839,8 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord, p
       applySchemaConstraint(constraint, statement, 'Statement');
     }
   }
-  return { valid: errors.length === 0, errors, ...(warnings.length ? {warnings} : {}) };
+  const result = { valid: errors.length === 0, errors, ...(warnings.length ? {warnings} : {}) };
+  return { result, entity: payload.entity ? subject : undefined };
 }
 
 export function assertOntologyEntity(tenantId: string, entity: JsonRecord, packageId?: string): void {
@@ -1852,9 +1850,9 @@ export function assertOntologyEntity(tenantId: string, entity: JsonRecord, packa
 
 /** Retain custom properties accepted by the ontology when importing an Entity. */
 export function ontologyEntityForStorage(tenantId:string,entity:JsonRecord,packageId?:string):JsonRecord {
-  assertOntologyEntity(tenantId,entity,packageId);
-  const {properties} = entityWithProperties(entity);
-  return {...entity, properties, properties_json: JSON.stringify(properties)};
+  const { result, entity: normalized } = inspectOntologyPayload(tenantId, { entity }, packageId);
+  if (!result.valid || !normalized) throw new OntologyError(422, 'ONTOLOGY_ENTITY_INVALID', result.errors.join('; '));
+  return {...normalized, properties_json: JSON.stringify(normalized.properties)};
 }
 
 export function assertOntologyRelation(tenantId: string, relation: JsonRecord, packageId?: string): void {

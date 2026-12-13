@@ -1,7 +1,7 @@
 import { typeLabels } from './labels';
 import {ontologyPropertyTypes} from '../shared/ontology-property-types';
-import { definitionName, listValue, type Definition, type DefinitionKind, type Vocabulary } from '../shared/ontology-graph';
-export { definitionName, listValue, type Definition, type DefinitionKind, type Vocabulary } from '../shared/ontology-graph';
+import { definitionName, directParents, listValue, type Definition, type DefinitionKind, type Vocabulary } from '../shared/ontology-graph';
+export { definitionName, directParents, listValue, type Definition, type DefinitionKind, type Vocabulary } from '../shared/ontology-graph';
 
 export const kindLabels: Record<DefinitionKind, string> = { classes: '지식 종류', properties: '설명 항목', relation_types: '관계', constraints: '입력 규칙' };
 const labels = { ...typeLabels, Organization: '조직', Product: '제품', Task: '작업', Event: '사건', Workflow: '업무 흐름' };
@@ -20,7 +20,7 @@ export function newDraft(kind: DefinitionKind = 'classes', original?: Definition
   const item = typeof original === 'object' ? original : {};
   return { kind, original, name: original ? definitionName(original) : `${({ classes: 'Concept', properties: 'field', relation_types: 'REL', constraints: 'rule' })[kind]}_${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`,
     label: original ? definitionLabel(original) : '', description: String(item.description ?? item.comment ?? ''), aliases: listValue(item.aliases).join(', '),
-    parents: listValue(item.subClassOf),
+    parents: directParents(item),
     sources: listValue(item.domain ?? item.source_types ?? item.source_type ?? item.entity_types ?? item.entity_type ?? item.class ?? item.class_name),
     targets: listValue(item.range ?? item.target_types ?? item.target_type), required: item.required === true,
     valueType:String(item.value_type ?? ''),nullable:item.nullable===true,
@@ -55,7 +55,7 @@ export function blockedParents(name: string, classes: Definition[]): Set<string>
   const children = new Map<string, string[]>();
   for (const item of classes) {
     if (typeof item === 'string') continue;
-    for (const parent of listValue(item.subClassOf)) {
+    for (const parent of directParents(item)) {
       if (!children.has(parent)) children.set(parent, []);
       children.get(parent)!.push(definitionName(item));
     }
@@ -89,8 +89,11 @@ export function draftError(draft: EditorDraft, effective: Vocabulary): string {
 }
 
 export function deletionDependencies(draft: EditorDraft, effective: Vocabulary): string[] {
-  const keys = draft.kind === 'classes' ? ['subClassOf', 'domain', 'range', 'source_types', 'target_types', 'source_type', 'target_type', 'entity_types', 'entity_type', 'class', 'class_name']
+  const keys = draft.kind === 'classes' ? ['domain', 'range', 'source_types', 'target_types', 'source_type', 'target_type', 'entity_types', 'entity_type', 'class', 'class_name']
     : draft.kind === 'properties' ? ['required_properties', 'required'] : draft.kind === 'relation_types' ? ['relation_type', 'relationType'] : [];
   return (Object.keys(kindLabels) as DefinitionKind[]).flatMap((kind) => (effective[kind] || []).filter((item) => typeof item === 'object'
-    && !(kind === draft.kind && definitionName(item) === draft.name) && keys.some((key) => listValue(item[key]).includes(draft.name))).map(definitionLabel));
+    && !(kind === draft.kind && definitionName(item) === draft.name) && (
+      draft.kind === 'classes' && directParents(item).includes(draft.name) ||
+      keys.some((key) => listValue(item[key]).includes(draft.name))
+    )).map(definitionLabel));
 }

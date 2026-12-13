@@ -4,10 +4,11 @@ import {entityVisible} from './knowledge-visibility.js';
 import {AuthorizationService} from './authz.js';
 import {decryptTenantSecret,encryptTenantSecret} from './enterprise.js';
 import {sha256} from './id.js';
+import type {OntologyEntityDiagnostic, OntologyEntityDiagnosticsPage} from '../shared/ontology-diagnostics.js';
 import type {EffectiveScope} from '../shared/types.js';
 
 type Row=Record<string,any>;
-export function diagnoseOntologyEntities(scope:EffectiveScope,options:{packageId?:string;limit?:number;cursor?:string}={}) {
+export function diagnoseOntologyEntities(scope:EffectiveScope,options:{packageId?:string;limit?:number;cursor?:string}={}): OntologyEntityDiagnosticsPage {
  const limit=options.limit??20;
  if(!Number.isSafeInteger(limit)||limit<1||limit>100) throw new OntologyError(400,'INVALID_ARGUMENT','진단 조회 개수는 1~100이어야 합니다.');
  const pack=options.packageId?getOntologyPack(scope.tenantId,options.packageId):undefined;
@@ -26,7 +27,7 @@ export function diagnoseOntologyEntities(scope:EffectiveScope,options:{packageId
   } catch {throw new OntologyError(400,'CURSOR_INVALID','진단 범위나 자료가 바뀌었습니다. 처음부터 조회하세요.');}
  }
  const rows=db.prepare('SELECT * FROM entities WHERE tenant_id=? AND id>? ORDER BY id LIMIT 501').all(scope.tenantId,after) as Row[];
- const items:Row[]=[];let checked=0,scanned=0,last='';
+ const items:OntologyEntityDiagnostic[]=[];let checked=0,scanned=0,last='';
  for(const row of rows.slice(0,500)) {
   last=row.id;scanned++;
   if(!entityVisible(scope,row)) continue;
@@ -41,6 +42,6 @@ export function diagnoseOntologyEntities(scope:EffectiveScope,options:{packageId
   if(!result.valid || result.warnings?.length) items.push({entity_id:row.id,name:row.name,type:row.type,errors:result.errors,warnings:result.warnings || []});
   if(items.length>=limit) break;
  }
- return {items,checked,ontology_version:ontology.version,read_only:true,
+ return {items,checked,ontology_version:String(ontology.version),read_only:true,
   cursor:rows.length>scanned && last ? encryptTenantSecret(scope.tenantId,JSON.stringify({purpose:'ontology-entity-diagnostics',fingerprint,id:last})).ciphertext:null};
 }

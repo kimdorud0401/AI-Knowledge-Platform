@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import {ontologyPropertyTypes,ontologyPropertyTypeLabels} from '../../shared/ontology-property-types';
-import { blockedParents, definitionLabel, definitionName, deletionDependencies, draftDefinition, draftError, kindLabels, listValue, newDraft, supportsRequiredFields,
+import { blockedParents, definitionLabel, definitionName, deletionDependencies, directParents, draftDefinition, draftError, kindLabels, listValue, newDraft, supportsRequiredFields,
   type Definition, type DefinitionKind, type EditorDraft, type Vocabulary } from '../ontology-editor-model';
 
 export function OntologyEditor({ state, effective, draft, onDraft, onSubmit, disabled, packName, active }: {
@@ -36,8 +36,8 @@ export function OntologyEditor({ state, effective, draft, onDraft, onSubmit, dis
     <p className="muted">{({ classes: '사람·프로젝트처럼 정보를 묶는 종류입니다. 개별 사람이나 프로젝트 이름은 넣지 않습니다.', properties: '연락처·담당 부서처럼 각 지식에 기록할 설명 항목입니다.', relation_types: '어떤 종류가 어떤 종류와 연결되는지 정합니다. 시작과 도착의 순서가 중요합니다.', constraints: '지식을 등록할 때 빠뜨리면 안 되는 필수 항목을 정합니다.' })[kind]}</p>
     <div className="ontology-definition-list">{!items.length ? <p>{query ? '검색 결과가 없습니다.' : `이 묶음에 등록된 ${kindLabels[kind]}가 없습니다. 위의 추가 버튼으로 시작하세요.`}</p> : items.map((item) => <article key={definitionName(item)}>
       <div><strong>{definitionLabel(item)}</strong>{typeof item === 'object' && <p>{String(item.description || '설명을 추가하면 다른 담당자가 이해하기 쉽습니다.')}</p>}
-        {kind === 'classes' && typeof item === 'object' && listValue(item.subClassOf).length > 0 &&
-          <p>상위 지식 종류: {parentLabels(listValue(item.subClassOf))}</p>}
+        {kind === 'classes' && typeof item === 'object' && directParents(item).length > 0 &&
+          <p>상위 지식 종류: {parentLabels(directParents(item))}</p>}
         {kind==='properties' && typeof item==='object' && <p>값 형식: {String(item.value_type || '제한 없음')} · {item.required===true?'필수':'선택'} · null {item.nullable===true?'허용':'불가'}</p>}
         {kind === 'relation_types' && typeof item === 'object' && <p className="ontology-relation-sentence">{listValue(item.domain ?? item.source_types ?? item.source_type).map(labelFor).join(' · ') || '시작 종류 미지정'} → {definitionLabel(item)} → {listValue(item.range ?? item.target_types ?? item.target_type).map(labelFor).join(' · ') || '도착 종류 미지정'}</p>}</div>
       <div className="ontology-row-actions"><button type="button" className="outline-button" disabled={disabled || Boolean(draft)} onClick={() => start(newDraft(kind, item))} aria-label={`${definitionLabel(item)} 수정`}>수정</button><button type="button" className="outline-button" disabled={disabled || Boolean(draft)} onClick={() => start({ ...newDraft(kind, item), removing: true })} aria-label={`${definitionLabel(item)} 삭제`}>삭제</button></div>
@@ -66,7 +66,7 @@ export function OntologyEditor({ state, effective, draft, onDraft, onSubmit, dis
       {error && <p role="alert">{error}</p>}
       {draft.preview && <div className="ontology-change-review" role="status"><h4>변경 내용을 확인하세요</h4><p><b>{draft.label}</b> · {draft.removing ? '삭제 요청' : draft.original ? '기존 정의 수정' : '새 정의 추가'}</p><p>{draft.reason}</p>
         {draft.kind === 'classes' && !draft.removing && <p>상위 지식 종류: {draft.original &&
-          <>{parentLabels(typeof draft.original === 'object' ? listValue(draft.original.subClassOf) : [])} → </>}{parentLabels(draft.parents)}</p>}
+          <>{parentLabels(directParents(draft.original))} → </>}{parentLabels(draft.parents)}</p>}
         {draft.kind==='properties' && !draft.removing && <p>값 형식: {draft.valueType || '제한 없음'} · {draft.required?'필수':'선택'} · null {draft.nullable?'허용':'불가'}</p>}
         {draft.original && !draft.removing && <p>기존 이름: {definitionLabel(draft.original)} → 변경 이름: {draft.label}<br />기존 설명: {typeof draft.original === 'object' ? String(draft.original.description || '없음') : '없음'}<br />변경 설명: {draft.description || '없음'}</p>}
         <p>{needsApproval ? '기존 데이터에 영향을 줄 수 있어 승인 검토를 거칩니다. 승인 전에는 현재 정의를 유지합니다.' : '저장하면 새 버전으로 기록됩니다. 서버에서 기존 정의에 영향을 주는 변경으로 판단하면 승인 대기로 전환됩니다.'}</p>

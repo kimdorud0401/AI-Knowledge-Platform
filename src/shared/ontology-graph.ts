@@ -4,8 +4,16 @@ export type Vocabulary = Partial<Record<DefinitionKind, Definition[]>>;
 
 export const definitionName = (item: Definition): string => typeof item === 'string' ? item : String(item.name ?? item.id ?? item.relation_type ?? item.property ?? item.class ?? item.type ?? '');
 export const listValue = (value: unknown): string[] => Array.isArray(value) ? value.map(String) : typeof value === 'string' && value ? [value] : [];
-export const definitionSources = (item: Definition) => typeof item === 'string' ? [] : listValue(item.domain ?? item.source_types ?? item.source_type ?? item.entity_types ?? item.entity_type ?? item.class ?? item.class_name);
-export const definitionTargets = (item: Definition) => typeof item === 'string' ? [] : listValue(item.range ?? item.target_types ?? item.target_type);
+const classReferences = (value: unknown) => listValue(value).map(name => name.trim()).filter(Boolean);
+export const directParents = (item: Definition): string[] => typeof item === 'string' ? [] : classReferences(item.subClassOf);
+
+const sourceTypes = (item: Record<string, unknown>) => item.domain ?? item.source_types ?? item.sourceTypes ?? item.source_type;
+export const definitionSources = (item: Definition) => typeof item === 'string' ? [] : classReferences(sourceTypes(item) ?? item.entity_types ?? item.entity_type ?? item.class ?? item.class_name);
+export const definitionTargets = (item: Definition) => typeof item === 'string' ? [] : classReferences(item.range ?? item.target_types ?? item.targetTypes ?? item.target_type);
+
+export function relationEndpointTypes(item: Record<string, unknown>) {
+  return { sources: classReferences(sourceTypes(item)), targets: definitionTargets(item) };
+}
 
 export function ontologyConnections(vocabulary: Vocabulary, limit = Infinity) {
   const names = new Set((vocabulary.classes || []).map(definitionName));

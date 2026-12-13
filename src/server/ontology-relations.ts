@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { relationEndpointTypes } from '../shared/ontology-graph.js';
 import { getDb } from './db.js';
 import { nowIso, sha256, stableId } from './id.js';
 import {
@@ -108,11 +109,6 @@ function bestClassMatch(
   return types.length === 1 ? mostSpecific[0] : undefined;
 }
 
-function typeList(value: unknown): string[] {
-  if (Array.isArray(value)) return value.map(String).map((entry) => entry.trim()).filter(Boolean);
-  return typeof value === 'string' && value.trim() ? [value.trim()] : [];
-}
-
 /** Preserve explicit suffixes such as Server A. They are mentions, never an identity decision. */
 function mentionName(sentence:string,match:SurfaceMatch,end:number,definition:OntologyItem,start=match.index):string|undefined {
   let surface=sentence.slice(start,end).trim().replace(/[.!?。！？]+$/u,'').trim();
@@ -144,8 +140,7 @@ function extractCandidates(input: {
     const rule = record(item);
     const name = nameOf(item).toLocaleUpperCase();
     if (!name || !rule) return [];
-    const domain = typeList(rule.domain ?? rule.source_types ?? rule.sourceTypes ?? rule.source_type);
-    const range = typeList(rule.range ?? rule.target_types ?? rule.targetTypes ?? rule.target_type);
+    const {sources: domain, targets: range} = relationEndpointTypes(rule);
     if (!domain.length || !range.length) return [];
     const sources = classDefinitions.filter(def => ontologyTypeApplies(domain, def.name, input.ontology.classes));
     const targets = classDefinitions.filter(def => ontologyTypeApplies(range, def.name, input.ontology.classes));

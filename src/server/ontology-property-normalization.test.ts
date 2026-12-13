@@ -47,6 +47,24 @@ it('applies legacy top-level class schemas to nested and stored properties', asy
   }
 });
 
+it('checks declared summary in every representation without trusting nested identity or access fields', async () => {
+  const {tenant,pack,validate} = fixture({
+    classes:[{name:'ProcessStage',schema:{properties:{properties:{properties:{summary:{minLength:3}}}}}}],
+    properties:[{name:'summary',domain:'ProcessStage',value_type:'string'},'tenant_id','security_label','id'],
+  });
+  for (const fields of [{summary:'x'},{properties:{summary:'x'}},{properties_json:'{"summary":"x"}'}]) {
+    expect((await validate({...stage,...fields})).data, JSON.stringify(fields)).toMatchObject({valid:false});
+  }
+  for (const fields of [{summary:'Etch'},{properties:{summary:'Etch'}}]) {
+    const stored = ontologyEntityForStorage(tenant,{...stage,...fields},pack);
+    expect(JSON.parse(String(stored.properties_json))).toEqual({summary:'Etch'});
+    expect((await validate(stored)).data).toEqual({valid:true,errors:[]});
+  }
+  const nested = {tenant_id:'other',security_label:'public',id:'forged'};
+  const stored = ontologyEntityForStorage(tenant,{...stage,properties:nested},pack);
+  for (const key of Object.keys(nested)) expect(stored).not.toHaveProperty(key);
+});
+
 it('stores mixed input as one property bag and accepts the returned entity unchanged', async () => {
   const {tenant,pack,validate} = fixture();
   const entity = {...stage, stage_order:1, properties:{process_family:'Etch'}};
@@ -105,9 +123,9 @@ it('satisfies closed flat and nested entity schemas without adding extra propert
   const flat = {stage_order:{type:'integer',minimum:1}};
   const nested = {properties:{type:'object',additionalProperties:false,properties:flat}};
   const schema = (fields:object) => ({
-    type:'object',additionalProperties:false,properties:{type:{},name:{},...fields},required:Object.keys(fields),
+    type:'object',additionalProperties:false,properties:{type:{},name:{},id:{pattern:'^stage_'},...fields},required:Object.keys(fields),
   });
-  const {validate} = fixture({
+  const {validate,tenant,pack,scope,collection} = fixture({
     classes:[{name:'ProcessStage',schema:schema(flat)}],
     properties:[{name:'stage_order',domain:'ProcessStage',value_type:'integer'}],
     constraints:[{entity_type:'ProcessStage',schema:schema(nested)}],
@@ -115,7 +133,16 @@ it('satisfies closed flat and nested entity schemas without adding extra propert
   for (const fields of [{stage_order:1},{properties:{stage_order:1}},{properties_json:'{"stage_order":1}'}]) {
     expect((await validate({...stage,...fields})).data).toEqual({valid:true,errors:[]});
   }
+  const {evidence} = await legacySource(tenant,collection);
+  const stored = ontologyEntityForStorage(tenant,{...stage,stage_order:1},pack);
+  const entityId = id('stage');
+  getDb().prepare('INSERT INTO entities(id,tenant_id,type,name,properties_json,evidence_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)')
+    .run(entityId,tenant,stage.type,stage.name,String(stored.properties_json),evidence,nowIso(),nowIso());
+  const page = diagnoseOntologyEntities(scope,{packageId:pack});
+  expect(page.checked).toBeGreaterThan(0);
+  expect(page.items.filter(row => row.entity_id === entityId)).toEqual([]);
   expect((await validate({...stage,properties:{stage_order:0}})).data).toMatchObject({valid:false});
+  expect((await validate({...stage,stage_order:1,id:'invalid'})).data).toMatchObject({valid:false,errors:expect.arrayContaining([expect.stringContaining('/id')])});
   expect((await validate({...stage,stage_order:1,extra:true})).data).toMatchObject({valid:false});
 });
 

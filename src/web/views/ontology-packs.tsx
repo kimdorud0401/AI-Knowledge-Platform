@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { ErrorNotice, Loading, PageHeading, RefreshButton, SuccessNotice } from '../components/ui';
 import { OntologyEditor } from '../components/ontology-editor';
+import { OntologyImport } from '../components/ontology-import';
 import { OntologyExport } from '../components/ontology-export';
 import { OntologyRelationCandidates } from '../components/ontology-relation-candidates';
 import {OntologyEntityDiagnostics} from '../components/ontology-entity-diagnostics';
@@ -141,6 +142,14 @@ export function OntologyPacksView() {
       ? '변경이 승인 대기 상태입니다. 승인 메뉴에서 요청을 검토할 수 있습니다.'
       : '정의를 저장하고 새 버전을 기록했습니다.';
   }, '정의를 저장했습니다.');
+  const applyImport = (document: unknown, previewId: string) => perform(async () => {
+    const result = await api<{ extension: { status: string }; approval_id?: string }>('/api/v1/ontology/import', {
+      method: 'POST', body: JSON.stringify({ package_id: selectedId, document, preview_id: previewId }),
+    });
+    if (result.extension.status === 'pending_review' || result.approval_id) {
+      return '가져온 정의가 승인 대기 상태입니다. 승인 메뉴에서 검토하세요.';
+    }
+  }, '가져온 정의를 팩에 적용하고 새 버전을 기록했습니다.');
   const proposeChange = () => selected && perform(async () => {
     const parseList = (value: string, label: string) => {
       let parsed: unknown;
@@ -203,6 +212,7 @@ export function OntologyPacksView() {
         </section>
 
         {selected.status === 'archived' && <p role="status">보관된 팩입니다. 변경하려면 팩 설정에서 상태를 먼저 바꾸세요.</p>}
+        {selected.status === 'active' && <OntologyImport key={`import:${selected.id}:${selected.version}`} pack={selected} disabled={busy} onApply={applyImport} />}
         <OntologyEditor key={selected.id} state={details.state || {}} effective={effective} draft={draft} onDraft={setDraft}
           onSubmit={submitDefinition} disabled={busy || selected.status === 'archived'} packName={selected.name} active={selected.status === 'active'} />
         {details.extensions.some((extension) => extension.status === 'pending_review') && <p className="ontology-pending-notice" role="status">승인 대기 중인 변경이 있습니다. 승인 전에는 현재 정의가 유지됩니다. <a href="#/approvals">승인 메뉴 열기</a></p>}

@@ -32,7 +32,9 @@ COPY --from=build /app/addons/ocr ./addons/ocr
 COPY packs ./packs
 EXPOSE 4310
 VOLUME ["/var/lib/paikp"]
-RUN mkdir -p /var/lib/paikp && chown node:node /var/lib/paikp
+# COPY preserves checkout permissions, including files created with umask 0077.
+RUN chmod -R a+rX scripts package.json package-lock.json spec packs addons \
+    && mkdir -p /var/lib/paikp && chown node:node /var/lib/paikp
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 CMD node -e "fetch('http://127.0.0.1:4310/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
 USER node
 CMD ["node", "dist-server/server/index.js"]

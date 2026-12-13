@@ -191,6 +191,27 @@ describe('grounded structured knowledge', () => {
     expect(JSON.stringify(review)).not.toContain('STRUCTURED_ENTITY_AMBIGUOUS');
   });
 
+  it('blocks a stored proposal task and its export after the owner loses access to a homonym', async () => {
+    const f = await fixture();
+    getDb().prepare(`INSERT INTO entities(id,tenant_id,type,name,status,security_label,created_at,updated_at) VALUES(?,'acme','System',?,'published','confidential',?,?)`)
+      .run(id('private_entity'),f.names[0],nowIso(),nowIso());
+    const task = await request(app).post('/api/v1/tasks').set('Cookie',f.cookie)
+      .send({tool:'knowledge.propose_change',args:f.propose()}).expect(202);
+    const path = `/api/v1/tasks/${task.body.task_id}`;
+    await vi.waitFor(async () => {
+      const status = await request(app).get(path).set('Cookie',f.cookie).expect(200);
+      expect(status.body.status).toBe('succeeded');
+    }, {timeout:5000});
+    const initial = await request(app).get(path+'/result').set('Cookie',f.cookie).expect(200);
+    expect(initial.body.result.data.verification.hold_reasons).toContain('STRUCTURED_ENTITY_AMBIGUOUS');
+    getDb().prepare("UPDATE local_users SET clearance='internal' WHERE id=?").run(f.principal.principalId);
+    for (const suffix of ['/result','/export?format=json','/export']) {
+      const response = await request(app).get(path+suffix).set('Cookie',f.cookie).expect(403);
+      expect(response.body.code).toBe('TASK_RESULT_SCOPE_CHANGED');
+      expect(response.text).not.toContain('STRUCTURED_ENTITY_AMBIGUOUS');
+    }
+  });
+
   it('holds existing factual conflicts and concurrent duplicate proposals without replacing the current fact', async () => {
     const f = await fixture();
     getDb().prepare(`INSERT INTO statements(id,tenant_id,subject_id,predicate,object_text,knowledge_type,knowledge_status,confidence,evidence_ids_json,security_label,created_at)

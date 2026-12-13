@@ -5,7 +5,7 @@ import { config } from './config.js';
 import { getDb, transaction } from './db.js';
 import { documentVisible, entityVisible, evidenceVisible } from './knowledge-visibility.js';
 import { inferenceStillCurrent } from './mcp/inference.js';
-import { structuredSnapshotReadable } from './structured-knowledge.js';
+import { currentBindingIssue, structuredSnapshotReadable } from './structured-knowledge.js';
 import { getActiveLocalAccount } from './local-auth.js';
 import { id, nowIso, sha256 } from './id.js';
 import { assertTaskActive, TaskRuntimeError, withTaskExecution } from './task-control.js';
@@ -68,6 +68,14 @@ export function referencedResourcesVisible(scope: EffectiveScope, value: unknown
   if (Array.isArray(value)) return value.every((child) => referencedResourcesVisible(scope, child, depth + 1));
   if (!value || typeof value !== 'object') return true;
   const row = value as Row;
+  // The homonym behind a stored hold is absent from the named entity references.
+  const ambiguity = 'STRUCTURED_ENTITY_AMBIGUOUS';
+  if ((Array.isArray(row.hold_reasons) && row.hold_reasons.includes(ambiguity))
+    || (Array.isArray(row.grounding?.reasons) && row.grounding.reasons.includes(ambiguity))) {
+    const bindings = row.grounding?.bindings;
+    if (!Array.isArray(bindings) || !bindings.every(binding => typeof binding?.id === 'string')
+      || currentBindingIssue(scope, bindings.map(binding => binding.id)) !== ambiguity) return false;
+  }
   if (row.inference?.read_only === true && !inferenceStillCurrent(scope, row.inference)) return false;
   for (const key of ['document_ids','documentIds']) {
     if (row[key] !== undefined && (!Array.isArray(row[key]) || row[key].some((value: unknown) => typeof value !== 'string' || !documentVisible(scope, value)))) return false;

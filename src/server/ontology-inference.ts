@@ -32,11 +32,11 @@ function infer({ root, entities, relations, ontology, truncated }: ReturnType<ty
   }
   type Assertion = Pick<InferencePremise, 'source_id' | 'type' | 'target_id'>;
   const key = (row: Assertion, type = row.type) => JSON.stringify([row.source_id, type, row.target_id]);
-  const present = new Set<string>();
+  const direct = new Set<string>();
   const assertions: InferencePremise[] = relations.filter(edge => {
     const id = key(edge);
     if (!applies(edge.type, edge.source_id, edge.target_id)) return false;
-    present.add(id);
+    direct.add(id);
     return true;
   }).map(({ id, type, source_id, target_id, evidence_ids, valid_from, valid_to }) => ({
     id, type, source_id, target_id, evidence_ids, valid_from, valid_to,
@@ -77,6 +77,7 @@ function infer({ root, entities, relations, ontology, truncated }: ReturnType<ty
   }
   const inverses = pairs('inverseOf');
   const incompatible = pairs('conflictsWith');
+  let present = direct;
   function conflict(row: Assertion) {
     for (const type of incompatible.get(row.type) ?? []) {
       if (present.has(key(row, type))) return true;
@@ -137,7 +138,7 @@ function infer({ root, entities, relations, ontology, truncated }: ReturnType<ty
             if (path.length >= maxDepth || count >= maxProofs) { truncated = true; continue; }
             visits.set(target, count + 1);
             const next = [...path, fact];
-            if (checking || !conflict({ source_id: sourceId, type, target_id: target })) queue.push(next);
+            if (!conflict({ source_id: sourceId, type, target_id: target })) queue.push(next);
             if (path.length) emit('transitive', type, target, ...next);
           }
         }
@@ -147,24 +148,28 @@ function infer({ root, entities, relations, ontology, truncated }: ReturnType<ty
   // Discover disputes before ranking any proof. A single shortest path
   // suffices for reachability, even when many paths merge at one vertex.
   if (incompatible.size) {
-    const graph = indexFacts(true);
-    const checks = new Map<string, Set<string>>([[root.id, new Set(incompatible.keys())]]);
-    const wanted = new Set<string>();
-    for (const premise of graph.facts) {
-      if (premise.source_id === root.id) continue;
-      for (const type of incompatible.get(premise.type) ?? []) {
-        const types = checks.get(premise.source_id) ?? new Set<string>();
-        types.add(type);
-        checks.set(premise.source_id, types);
-        wanted.add(key(premise, type));
+    const sources = new Set([root.id]);
+    for (const fact of assertions) if (incompatible.has(fact.type)) sources.add(fact.source_id);
+    // Read only the previous pass so rule order cannot decide disputes.
+    // Rebuild from direct facts to retract counterproofs whose premises or
+    // transitive prefixes became disputed, including those away from root.
+    for (let pass = 0; pass < maxDepth; pass++) {
+      const graph = indexFacts(true);
+      const next = new Set(direct);
+      for (const source_id of sources) {
+        derive(graph, source_id, incompatible.keys(), (_, type, target_id) => {
+          if (!incompatible.has(type)) return;
+          const id = key({ source_id, type, target_id });
+          if (!next.has(id) && applies(type, source_id, target_id)) next.add(id);
+        });
       }
-    }
-    for (const [source_id, types] of checks) {
-      derive(graph, source_id, types, (_, type, target_id) => {
-        const id = key({ source_id, type, target_id });
-        if ((source_id === root.id || wanted.has(id)) && !present.has(id) && applies(type, source_id, target_id))
-          present.add(id);
-      });
+      if (next.size === present.size && [...next].every(id => present.has(id))) break;
+      if (pass === maxDepth - 1) {
+        // Cyclic disputes may oscillate. Withhold uncertain premises.
+        truncated = true;
+        for (const id of present) next.add(id);
+      }
+      present = next;
     }
   }
 

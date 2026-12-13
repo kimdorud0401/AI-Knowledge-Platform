@@ -286,3 +286,22 @@ it('promotes an accessible inverse proof on withdrawal and hides its evidence wh
   f.db.prepare("UPDATE documents SET current_version=current_version+1 WHERE id=(SELECT document_id FROM evidence WHERE id=?)").run(other);
   expect((await f.inspect()).items).toEqual([]);
 });
+
+it.each(['direct prefix', 'inferred prefix', 'inferred edge'])(
+  'keeps an independent chain when a disputed %s blocks the only counterproof', async dispute => {
+    const p = { name: 'P', transitive: true, conflictsWith: 'Q' }, q = { name: 'Q', symmetric: true };
+    const f = await fixture([...(dispute === 'inferred edge' ? [q, p] : [p, q]),
+      { name: 'R', propertyChain: ['Q', 'S'] }, { name: 'S' }]);
+    const b = f.entity(), c = f.entity(), d = f.entity();
+    f.edge(f.root, b, 'P');
+    f.edge(b, c, 'P');
+    f.edge(c, d, 'P');
+    if (dispute === 'direct prefix') f.edge(f.root, c, 'Q');
+    else f.edge(c, dispute === 'inferred prefix' ? f.root : b, 'Q');
+    f.edge(f.root, d, 'Q');
+    f.edge(d, f.target, 'S');
+    const { items } = await f.inspect();
+    expect(items).toContainEqual(expect.objectContaining({ type: 'Q', target_id: d, conflict: false }));
+    expect(items).toContainEqual(expect.objectContaining({ type: 'R', target_id: f.target }));
+  },
+);

@@ -217,3 +217,42 @@ it('keeps the same proof across rechecks and clears all proofs when alternate ev
   expect(host.querySelector('[aria-label="증명 경로"]')).toBeNull();
   expect(host.textContent).not.toContain('서버 구성');
 });
+
+it.each(['switching paths', 'opening evidence'])(
+  'discards a withdrawn alternate proof when %s even if its evidence remains readable', async action => {
+    let current = multiple;
+    await inspect(url => {
+      if (url === inference) return Response.json(current);
+      if (url === '/api/v1/evidence/e2') return Response.json({ document_title: '운영 기록', quote: '디스크 구성', location: '1' });
+      return Response.json({ packs: [] });
+    });
+    await act(async () => host.querySelector('summary')!.click());
+    if (action === 'opening evidence') await chooseProof(1);
+    current = { ...multiple, items: [{ ...multiple.items[0], alternative_proofs: [] }] };
+    if (action === 'switching paths') await chooseProof(1);
+    else await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="2단계 근거 1"]')!.click());
+    expect(host.textContent).not.toContain('디스크 구성');
+    expect(host.textContent).not.toContain('저장소 → 디스크');
+    expect(host.querySelector('[aria-label="증명 경로"]')).toBeNull();
+    expect(host.textContent).toContain('서버 → 디스크');
+  },
+);
+
+it('discards a late quote when the proof is withdrawn during the evidence request', async () => {
+  let current = multiple;
+  let finish!: (response: Response) => void;
+  const evidence = new Promise<Response>(resolve => { finish = resolve; });
+  await inspect(url => {
+    if (url === inference) return Response.json(current);
+    if (url === '/api/v1/evidence/e2') return evidence;
+    return Response.json({ packs: [] });
+  });
+  await act(async () => host.querySelector('summary')!.click());
+  await chooseProof(1);
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="2단계 근거 1"]')!.click());
+  expect(host.textContent).toContain('근거 확인 중');
+  current = { ...multiple, items: [] };
+  await act(async () => finish(Response.json({ document_title: '운영 기록', quote: '디스크 구성', location: '1' })));
+  expect(host.textContent).not.toContain('디스크 구성');
+  expect(host.textContent).toContain('미확인');
+});

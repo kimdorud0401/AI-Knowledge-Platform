@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { relationEndpointTypes } from '../shared/ontology-graph.js';
 import { getDb } from './db.js';
 import { nowIso, sha256, stableId } from './id.js';
 import {
@@ -84,7 +85,6 @@ function termMatches(text: string, terms: string[]): SurfaceMatch[] {
 
 function bestClassMatch(
   definitions: Array<{ name: string; terms: string[] }>,
-  allowedTypes: string[],
   sentence: string,
   predicate: SurfaceMatch,
   side: 'source' | 'target',
@@ -92,7 +92,6 @@ function bestClassMatch(
   sourceOrder: 'nearest' | 'first' = 'nearest',
 ): { type: string; match: SurfaceMatch } | undefined {
   const candidates = definitions.flatMap((definition) => {
-    if (!ontologyTypeApplies(allowedTypes, definition.name)) return [];
     const validMatches = termMatches(sentence, definition.terms).filter((match) => side === 'source'
       ? match.end <= predicate.index
       : match.index >= predicate.end
@@ -108,11 +107,6 @@ function bestClassMatch(
   const mostSpecific = candidates.filter((candidate) => candidate.match.length === maxLength);
   const types = [...new Set(mostSpecific.map((candidate) => candidate.type))];
   return types.length === 1 ? mostSpecific[0] : undefined;
-}
-
-function typeList(value: unknown): string[] {
-  if (Array.isArray(value)) return value.map(String).map((entry) => entry.trim()).filter(Boolean);
-  return typeof value === 'string' && value.trim() ? [value.trim()] : [];
 }
 
 /** Preserve explicit suffixes such as Server A. They are mentions, never an identity decision. */
@@ -142,36 +136,35 @@ function extractCandidates(input: {
 }): Omit<RelationCandidate, 'evidenceId'>[] {
   const classDefinitions = input.ontology.classes.map((item) => ({ item, name: nameOf(item), terms: itemTerms(item) }))
     .filter((definition) => definition.name && definition.terms.length > 0);
-  const relationDefinitions = input.ontology.relation_types.map((item) => ({
-    item, name: nameOf(item).toLocaleUpperCase(), terms: itemTerms(item), definition: record(item),
-  })).filter((definition) => definition.name && definition.definition
-    && typeList(definition.definition.domain ?? definition.definition.source_types ?? definition.definition.source_type).length > 0
-    && typeList(definition.definition.range ?? definition.definition.target_types ?? definition.definition.target_type).length > 0);
+  const relationDefinitions = input.ontology.relation_types.flatMap((item) => {
+    const rule = record(item);
+    const name = nameOf(item).toLocaleUpperCase();
+    if (!name || !rule) return [];
+    const {sources: domain, targets: range} = relationEndpointTypes(rule);
+    if (!domain.length || !range.length) return [];
+    const sources = classDefinitions.filter(def => ontologyTypeApplies(domain, def.name, input.ontology.classes));
+    const targets = classDefinitions.filter(def => ontologyTypeApplies(range, def.name, input.ontology.classes));
+    // An endpoint synonym alone must not act as the predicate (for example, "조치 방법").
+    const endpointTerms = new Set([...sources, ...targets].flatMap(def => def.terms.map(normalized)));
+    const predicateTerms = itemTerms(item).filter(term => !endpointTerms.has(normalized(term)));
+    const universal = domain.includes('Entity') || range.includes('Entity');
+    return [{ name, rule, sources, targets, predicateTerms, universal }];
+  });
   const candidates = new Map<string, Omit<RelationCandidate, 'evidenceId'>>();
 
   const fragmentText = normalized(input.content);
   for (const sentence of input.sentences.filter(text => fragmentText.includes(normalized(text)))) {
     const local: Array<{key: string; span: string; universal: boolean; value: Omit<RelationCandidate, 'evidenceId'>}> = [];
     for (const relation of relationDefinitions) {
-      const rule = relation.definition!;
-      const sources = typeList(rule.domain ?? rule.source_types ?? rule.source_type);
-      const targets = typeList(rule.range ?? rule.target_types ?? rule.target_type);
-
-      const endpointTerms = new Set([
-        ...classDefinitions.filter((definition) => ontologyTypeApplies(sources, definition.name) || ontologyTypeApplies(targets, definition.name))
-          .flatMap((definition) => definition.terms.map(normalized)),
-      ]);
-      // An endpoint synonym alone must not act as the predicate (for example, "조치 방법").
-      const predicateTerms = relation.terms.filter((term) => !endpointTerms.has(normalized(term)));
-      if (!predicateTerms.length) continue;
+      const { rule, sources, targets, predicateTerms } = relation;
       for (const predicateMatch of termMatches(sentence, predicateTerms)) {
-        let source = bestClassMatch(classDefinitions, sources, sentence, predicateMatch, 'source');
-        let target = bestClassMatch(classDefinitions, targets, sentence, predicateMatch, 'target', source?.match);
+        let source = bestClassMatch(sources, sentence, predicateMatch, 'source');
+        let target = bestClassMatch(targets, sentence, predicateMatch, 'target', source?.match);
         // With identical endpoint types, nearest-to-verb selects the Korean object.
         // Retry SOV only for a Korean predicate and an explicit subject/topic particle.
         if (!target && /[\p{Script=Hangul}]/u.test(sentence.slice(predicateMatch.index,predicateMatch.end))) {
-          const first = bestClassMatch(classDefinitions, sources, sentence, predicateMatch, 'source', undefined, 'first');
-          const next = bestClassMatch(classDefinitions, targets, sentence, predicateMatch, 'target', first?.match);
+          const first = bestClassMatch(sources, sentence, predicateMatch, 'source', undefined, 'first');
+          const next = bestClassMatch(targets, sentence, predicateMatch, 'target', first?.match);
           if (first && next && next.match.end <= predicateMatch.index
             && /(?:은|는|이|가)\s*$/u.test(sentence.slice(first.match.index,next.match.index))) {
             source=first;target=next;
@@ -195,7 +188,7 @@ function extractCandidates(input: {
         const evidenceSentence = sentence;
         const key = `${relation.name}\u0000${source.type}\u0000${target.type}\u0000${evidenceSentence}`;
         local.push({key, span: [predicateMatch.index,predicateMatch.end,source.match.index,source.match.end,target.match.index,target.match.end].join(':'),
-          universal: sources.includes('Entity') || targets.includes('Entity'), value: {
+          universal: relation.universal, value: {
           fragmentId: input.fragmentId, sentence: evidenceSentence, relationType: relation.name, relationLabel,
           sourceType: source.type, targetType: target.type, sourceName,targetName,confidence: 0,
         }});

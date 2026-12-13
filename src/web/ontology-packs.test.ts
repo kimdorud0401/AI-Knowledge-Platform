@@ -225,3 +225,113 @@ it('creates a required-field rule through ordinary controls and sends deletion f
   posts = vi.mocked(api).mock.calls.filter(([, options]) => options?.method === 'POST');
   expect(JSON.parse(String(posts[1][1]?.body))).toMatchObject({ change_kind: 'removal', properties: [state.properties[0]] });
 });
+
+async function openClasses(classes: Array<string | Record<string, unknown>>) {
+  vi.mocked(api).mockImplementation(async (path, options) => options?.method === 'POST' ? { approval_id: 'a1' }
+    : path === '/api/v1/ontology/packs' ? { packs } : path === '/api/v1/overview' ? { collections: [] }
+    : path.startsWith('/api/v1/ontology?') ? { classes: ['Entity', 'Person', ...classes] } : { ...details, state: { classes } });
+  await act(async () => root.render(React.createElement(OntologyPacksView)));
+}
+const parentChoice = (label: string) => host.querySelector<HTMLInputElement>(`[aria-label="상위 지식 종류: ${label}"]`)!;
+
+it('shows direct parents by display name for both single and multiple inheritance', async () => {
+  await openClasses([
+    { name: 'Staff', label: '직원', subClassOf: ' Person ' },
+    { name: 'Expert', label: '전문가' },
+    { name: 'Engineer', label: '기술자', subClassOf: [' Staff ', 'Expert'] },
+  ]);
+  expect(host.textContent).toContain('상위 지식 종류: 사람');
+  expect(host.textContent).toContain('상위 지식 종류: 직원 · 전문가');
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="기술자 수정"]')!.click());
+  expect(parentChoice('직원').checked).toBe(true);
+  expect(parentChoice('전문가').checked).toBe(true);
+  expect(parentChoice('사람').checked).toBe(false);
+});
+
+it('previews parent labels and submits their IDs when adding a class', async () => {
+  await openClasses([{ name: 'Expert', label: '전문가' }]);
+  await act(async () => button('지식 종류 추가').click());
+  await input('[aria-label="정의 표시 이름"]', '기술자');
+  await act(async () => parentChoice('사람').click());
+  await act(async () => parentChoice('전문가').click());
+  await input('[aria-label="쉬운 편집 변경 이유"]', '분류 추가');
+  await act(async () => button('변경 내용 확인').click());
+  expect(host.querySelector('.ontology-change-review')?.textContent).toContain('상위 지식 종류: 사람 · 전문가');
+  await act(async () => button('정의 저장').click());
+  const call = vi.mocked(api).mock.calls.find(([, options]) => options?.method === 'POST')!;
+  expect(JSON.parse(String(call[1]?.body))).toMatchObject({ change_kind: 'addition', classes: [{ label: '기술자', subClassOf: ['Person', 'Expert'] }] });
+});
+
+it('removes the last parent on approval request without changing other class metadata', async () => {
+  const staff = { name: 'Staff', label: '직원', aliases: ['사원, 임직원'], schema: { required: ['department'] } };
+  await openClasses([{ ...staff, subClassOf: ' Person ' }]);
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="직원 수정"]')!.click());
+  await act(async () => parentChoice('사람').click());
+  await input('[aria-label="쉬운 편집 변경 이유"]', '상속 해제');
+  await act(async () => button('변경 내용 확인').click());
+  expect(host.querySelector('.ontology-change-review')?.textContent).toContain('상위 지식 종류: 사람 → 없음');
+  await act(async () => button('승인 요청').click());
+  const call = vi.mocked(api).mock.calls.find(([, options]) => options?.method === 'POST')!;
+  expect(JSON.parse(String(call[1]?.body)).classes).toEqual([staff]);
+});
+
+it('retains the original single parent declaration when editing the description', () => {
+  const staff = { name: 'Staff', title: '직원', subClassOf: ' Person ' };
+  expect(draftDefinition({ ...newDraft('classes', staff), description: '소속 직원' }))
+    .toEqual({ ...staff, description: '소속 직원' });
+});
+
+it('prevents choosing the class itself or a descendant through any parent path', async () => {
+  await openClasses([
+    { name: 'Staff', label: '직원' },
+    { name: 'Manager', label: '관리자', subClassOf: ['Person', ' Staff '] },
+    { name: 'Director', label: '이사', subClassOf: 'Manager' },
+  ]);
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="직원 수정"]')!.click());
+  expect(parentChoice('직원').disabled).toBe(true);
+  expect(parentChoice('관리자').disabled).toBe(true);
+  expect(parentChoice('이사').disabled).toBe(true);
+  expect(parentChoice('사람').disabled).toBe(false);
+});
+
+it('rechecks a reviewed parent selection for cycles after the pack changes', () => {
+  const staff = { name: 'Staff', label: '직원' };
+  const draft = { ...newDraft('classes', staff), parents: ['Expert'], reason: '분류 변경', preview: true };
+  const expert = { name: 'Expert', subClassOf: ' Staff ' };
+  expect(draftError(draft, { classes: [staff, expert] })).toContain('순환');
+});
+
+it('keeps Entity above every class even when no explicit parent is declared', () => {
+  const draft = { ...newDraft('classes', 'Entity'), parents: ['Person'], reason: '분류 변경' };
+  expect(draftError(draft, { classes: ['Entity', 'Person'] })).toContain('순환');
+});
+
+it('names the dependent classes and blocks removal of their parent', async () => {
+  await openClasses([
+    { name: 'Staff', label: '직원' },
+    { name: 'Manager', label: '관리자', subClassOf: ' Staff ' },
+    { name: 'Expert', label: '전문가', subClassOf: ['Person', ' Staff '] },
+  ]);
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="직원 삭제"]')!.click());
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain('관리자, 전문가');
+  expect(button('변경 내용 확인').disabled).toBe(true);
+});
+
+it('allows a removed parent to be cleared from a stale draft before review', async () => {
+  const classes = [{ name: 'Staff', label: '직원' }, { name: 'Expert', label: '전문가' }];
+  await openClasses(classes);
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="직원 수정"]')!.click());
+  await act(async () => parentChoice('전문가').click());
+  await input('[aria-label="쉬운 편집 변경 이유"]', '분류 변경');
+  classes.pop();
+  await act(async () => button('새로고침').click());
+  await act(async () => button('변경 내용 확인').click());
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain('Expert');
+  await act(async () => parentChoice('Expert').click());
+  await act(async () => parentChoice('사람').click());
+  await act(async () => button('변경 내용 확인').click());
+  expect(host.querySelector('.ontology-change-review')?.textContent).toContain('상위 지식 종류: 없음 → 사람');
+  await act(async () => button('승인 요청').click());
+  const call = vi.mocked(api).mock.calls.find(([, options]) => options?.method === 'POST')!;
+  expect(JSON.parse(String(call[1]?.body)).classes).toEqual([{ name: 'Staff', label: '직원', subClassOf: ['Person'] }]);
+});

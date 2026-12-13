@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import {ontologyPropertyTypes,ontologyPropertyTypeLabels} from '../../shared/ontology-property-types';
-import { definitionLabel, definitionName, deletionDependencies, draftDefinition, draftError, kindLabels, listValue, newDraft, supportsRequiredFields,
+import { blockedParents, definitionLabel, definitionName, deletionDependencies, directParents, draftDefinition, draftError, kindLabels, listValue, newDraft, supportsRequiredFields,
   type Definition, type DefinitionKind, type EditorDraft, type Vocabulary } from '../ontology-editor-model';
 
 export function OntologyEditor({ state, effective, draft, onDraft, onSubmit, disabled, packName, active }: {
@@ -12,11 +12,19 @@ export function OntologyEditor({ state, effective, draft, onDraft, onSubmit, dis
   const [error, setError] = useState('');
   const editor = useRef<HTMLDivElement>(null);
   const classes = effective.classes || [];
-  const labelFor = (name: string) => definitionLabel(classes.find((item) => definitionName(item) === name) || name);
+  const classByName = new Map(classes.map((item) => [definitionName(item), item]));
+  const labelFor = (name: string) => definitionLabel(classByName.get(name) || name);
+  const parentLabels = (parents: string[]) => parents.map(labelFor).join(' · ') || '없음';
   const start = (next: EditorDraft) => { setError(''); onDraft(next); window.setTimeout(() => editor.current?.querySelector<HTMLInputElement>('input:not(:disabled)')?.focus(), 0); };
   const update = (value: Partial<EditorDraft>) => { if (draft) { setError(''); onDraft({ ...draft, ...value, preview: false }); } };
-  const options = (title: string, field: 'sources' | 'targets') => <fieldset className="ontology-choice-list"><legend>{title}</legend>{classes.map((item) => {
-    const name = definitionName(item); return <label key={name}><input aria-label={`${title}: ${definitionLabel(item)}`} type="checkbox" checked={draft?.[field].includes(name) || false} onChange={(event) => update({ [field]: event.target.checked ? [...draft![field], name] : draft![field].filter((id) => id !== name) })} />{definitionLabel(item)}</label>;
+  const blocked = draft?.kind === 'classes' ? blockedParents(draft.name, classes) : undefined;
+  const options = (title: string, field: 'parents' | 'sources' | 'targets', choices = classes) => <fieldset className="ontology-choice-list"><legend>{title}</legend>{choices.map((item) => {
+    const name = definitionName(item);
+    const selected = draft?.[field] || [];
+    const checked = selected.includes(name);
+    return <label key={name}><input aria-label={`${title}: ${definitionLabel(item)}`} type="checkbox" checked={checked}
+      disabled={field === 'parents' && !checked && blocked?.has(name)}
+      onChange={(event) => update({ [field]: event.target.checked ? [...selected, name] : selected.filter((id) => id !== name) })} />{definitionLabel(item)}</label>;
   })}</fieldset>;
   const items = (state[kind] || []).filter((item) => `${definitionLabel(item)} ${typeof item === 'object' ? item.description || '' : ''}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   const dependencies = draft?.removing ? deletionDependencies(draft, effective) : [];
@@ -28,6 +36,8 @@ export function OntologyEditor({ state, effective, draft, onDraft, onSubmit, dis
     <p className="muted">{({ classes: '사람·프로젝트처럼 정보를 묶는 종류입니다. 개별 사람이나 프로젝트 이름은 넣지 않습니다.', properties: '연락처·담당 부서처럼 각 지식에 기록할 설명 항목입니다.', relation_types: '어떤 종류가 어떤 종류와 연결되는지 정합니다. 시작과 도착의 순서가 중요합니다.', constraints: '지식을 등록할 때 빠뜨리면 안 되는 필수 항목을 정합니다.' })[kind]}</p>
     <div className="ontology-definition-list">{!items.length ? <p>{query ? '검색 결과가 없습니다.' : `이 묶음에 등록된 ${kindLabels[kind]}가 없습니다. 위의 추가 버튼으로 시작하세요.`}</p> : items.map((item) => <article key={definitionName(item)}>
       <div><strong>{definitionLabel(item)}</strong>{typeof item === 'object' && <p>{String(item.description || '설명을 추가하면 다른 담당자가 이해하기 쉽습니다.')}</p>}
+        {kind === 'classes' && typeof item === 'object' && directParents(item).length > 0 &&
+          <p>상위 지식 종류: {parentLabels(directParents(item))}</p>}
         {kind==='properties' && typeof item==='object' && <p>값 형식: {String(item.value_type || '제한 없음')} · {item.required===true?'필수':'선택'} · null {item.nullable===true?'허용':'불가'}</p>}
         {kind === 'relation_types' && typeof item === 'object' && <p className="ontology-relation-sentence">{listValue(item.domain ?? item.source_types ?? item.source_type).map(labelFor).join(' · ') || '시작 종류 미지정'} → {definitionLabel(item)} → {listValue(item.range ?? item.target_types ?? item.target_type).map(labelFor).join(' · ') || '도착 종류 미지정'}</p>}</div>
       <div className="ontology-row-actions"><button type="button" className="outline-button" disabled={disabled || Boolean(draft)} onClick={() => start(newDraft(kind, item))} aria-label={`${definitionLabel(item)} 수정`}>수정</button><button type="button" className="outline-button" disabled={disabled || Boolean(draft)} onClick={() => start({ ...newDraft(kind, item), removing: true })} aria-label={`${definitionLabel(item)} 삭제`}>삭제</button></div>
@@ -38,6 +48,10 @@ export function OntologyEditor({ state, effective, draft, onDraft, onSubmit, dis
       <fieldset disabled={disabled || draft.preview} className="ontology-form-fields">
         <label>표시 이름<input aria-label="정의 표시 이름" maxLength={160} value={draft.label} disabled={draft.removing} onChange={(event) => update({ label: event.target.value })} placeholder={draft.kind === 'classes' ? '예: 고객 문의' : draft.kind === 'relation_types' ? '예: 처리한다' : '예: 담당 부서'} /></label>
         {!draft.removing && <><label>설명<textarea aria-label="정의 설명" rows={2} value={draft.description} onChange={(event) => update({ description: event.target.value })} placeholder="언제 사용하는지 짧게 설명하세요." /></label><label>다른 이름<input aria-label="정의의 다른 이름" value={draft.aliases} onChange={(event) => update({ aliases: event.target.value })} placeholder="예: 고객 질문, 지원 요청 (쉼표로 구분)" /></label>
+          {draft.kind === 'classes' && <>
+            {options('상위 지식 종류', 'parents', [...classes, ...draft.parents.filter((name) => !classByName.has(name))])}
+            <p className="muted">선택한 모든 상위 종류의 설명 항목과 규칙을 물려받습니다. 공통 종류 Entity의 규칙은 항상 적용됩니다. 자기 자신과 하위 종류는 선택할 수 없습니다.</p>
+          </>}
           {['properties', 'relation_types'].includes(draft.kind) && options(draft.kind === 'relation_types' ? '시작 지식 종류' : '적용할 지식 종류', 'sources')}
           {draft.kind === 'relation_types' && <>{options('도착 지식 종류', 'targets')}<p className="ontology-relation-sentence" aria-live="polite">{draft.sources.map(labelFor).join(' · ') || '시작 선택'} → {draft.label || '관계 이름'} → {draft.targets.map(labelFor).join(' · ') || '도착 선택'}</p></>}
           {draft.kind === 'properties' && <><label>값 형식<select aria-label="설명 항목 값 형식" value={draft.valueType} onChange={event=>update({valueType:event.target.value})}><option value="">타입 제한 없음</option>{ontologyPropertyTypes.map(type=><option key={type} value={type}>{ontologyPropertyTypeLabels[type]}</option>)}{draft.valueType && !(ontologyPropertyTypes as readonly string[]).includes(draft.valueType) && <option value={draft.valueType}>미지원 형식: {draft.valueType}</option>}</select></label>
@@ -51,6 +65,8 @@ export function OntologyEditor({ state, effective, draft, onDraft, onSubmit, dis
       {dependencies.length > 0 && <p role="alert">이 항목을 사용하는 정의가 있습니다: {dependencies.join(', ')}. 먼저 해당 정의의 연결을 수정하거나 삭제한 뒤 다시 시도하세요.</p>}
       {error && <p role="alert">{error}</p>}
       {draft.preview && <div className="ontology-change-review" role="status"><h4>변경 내용을 확인하세요</h4><p><b>{draft.label}</b> · {draft.removing ? '삭제 요청' : draft.original ? '기존 정의 수정' : '새 정의 추가'}</p><p>{draft.reason}</p>
+        {draft.kind === 'classes' && !draft.removing && <p>상위 지식 종류: {draft.original &&
+          <>{parentLabels(directParents(draft.original))} → </>}{parentLabels(draft.parents)}</p>}
         {draft.kind==='properties' && !draft.removing && <p>값 형식: {draft.valueType || '제한 없음'} · {draft.required?'필수':'선택'} · null {draft.nullable?'허용':'불가'}</p>}
         {draft.original && !draft.removing && <p>기존 이름: {definitionLabel(draft.original)} → 변경 이름: {draft.label}<br />기존 설명: {typeof draft.original === 'object' ? String(draft.original.description || '없음') : '없음'}<br />변경 설명: {draft.description || '없음'}</p>}
         <p>{needsApproval ? '기존 데이터에 영향을 줄 수 있어 승인 검토를 거칩니다. 승인 전에는 현재 정의를 유지합니다.' : '저장하면 새 버전으로 기록됩니다. 서버에서 기존 정의에 영향을 주는 변경으로 판단하면 승인 대기로 전환됩니다.'}</p>

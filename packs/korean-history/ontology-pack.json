@@ -19,10 +19,60 @@
         "name": "ReferenceSource",
         "label": "공개 참고 출처",
         "description": "서지정보와 링크로 식별되는 참고 출처. 출처의 독립 검증을 의미하지 않는다."
+      },
+      {
+        "name": "KoreanHistoricalReform",
+        "label": "한국사 제도 개혁",
+        "description": "사료에 기록된 제도 변경 조치. 공포와 실제 시행을 구분한다.",
+        "subClassOf": "KoreanHistoryConcept"
+      },
+      {
+        "name": "KoreanHistoricalInstitution",
+        "label": "한국사 제도",
+        "description": "특정 시대와 지역에서 운영된 제도.",
+        "subClassOf": "KoreanHistoryConcept"
       }
     ],
-    "properties": [],
+    "properties": [
+      {
+        "name": "promulgation_year",
+        "label": "공포 연도(서력)",
+        "domain": "KoreanHistoricalReform",
+        "value_type": "integer"
+      },
+      {
+        "name": "jurisdiction",
+        "label": "제도 적용 지역",
+        "domain": "KoreanHistoricalInstitution",
+        "value_type": "string"
+      }
+    ],
     "relation_types": [
+      {
+        "name": "AMENDS_INSTITUTION",
+        "label": "제도를 개정한다",
+        "domain": [
+          "KoreanHistoricalReform"
+        ],
+        "range": [
+          "KoreanHistoricalInstitution"
+        ],
+        "inverse_label": "개정 조치",
+        "description": "사료에 개정 대상으로 명시된 제도. 시간적 선후만으로 개정이나 후속 사건의 원인을 추정하지 않는다.",
+        "allow_self": false,
+        "schema": {
+          "type": "object",
+          "required": [
+            "evidence_id"
+          ],
+          "properties": {
+            "evidence_id": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          }
+        }
+      },
       {
         "name": "REFERENCE_DOCUMENTED_BY",
         "label": "주제의 근거 문서",
@@ -71,7 +121,9 @@
         ],
         "allow_self": false,
         "inverse_label": "하위 개념",
-        "description": "구체적인 개념에서 포괄하는 상위 개념으로 향하는 분류 관계. 원문에 정의된 분류 기준이 필요하다."
+        "acyclic": true,
+        "transitive": true,
+        "description": "원문의 분류 기준에서 모든 하위 사례가 상위 개념에 포함되는 엄격한 분류 관계. 부분과 전체, 선수 개념, 인과에는 적용하지 않는다."
       },
       {
         "name": "CONTRASTS_WITH_CONCEPT",
@@ -88,6 +140,7 @@
         ],
         "allow_self": false,
         "inverse_label": "대조 개념",
+        "symmetric": true,
         "description": "원문에 비교 기준이 명시된 개념 간 대조. 상호 배제·모순·인과를 자동 추론하지 않는다."
       },
       {

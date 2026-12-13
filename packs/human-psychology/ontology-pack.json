@@ -19,10 +19,64 @@
         "name": "ReferenceSource",
         "label": "공개 참고 출처",
         "description": "서지정보와 링크로 식별되는 참고 출처. 출처의 독립 검증을 의미하지 않는다."
+      },
+      {
+        "name": "PsychologicalScale",
+        "label": "심리 측정 척도",
+        "description": "문항과 채점 규칙이 명시된 측정 도구.",
+        "subClassOf": "HumanPsychologyConcept"
+      },
+      {
+        "name": "PsychologicalConstruct",
+        "label": "심리적 구성 개념",
+        "description": "관찰 지표로 추정하는 이론적 개념. 개인의 진단 결과와 구분한다.",
+        "subClassOf": "HumanPsychologyConcept"
       }
     ],
-    "properties": [],
+    "properties": [
+      {
+        "name": "item_count",
+        "label": "척도 문항 수",
+        "domain": "PsychologicalScale",
+        "value_type": "integer",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      {
+        "name": "operational_definition",
+        "label": "조작적 정의",
+        "domain": "PsychologicalConstruct",
+        "value_type": "string"
+      }
+    ],
     "relation_types": [
+      {
+        "name": "MEASURES_CONSTRUCT",
+        "label": "측정 대상으로 삼는다",
+        "domain": [
+          "PsychologicalScale"
+        ],
+        "range": [
+          "PsychologicalConstruct"
+        ],
+        "inverse_label": "측정 척도",
+        "description": "연구의 측정 절차에 명시된 구성 개념. 상관관계는 척도의 타당성이나 인과의 증거가 되기에 충분하지 않다.",
+        "allow_self": false,
+        "schema": {
+          "type": "object",
+          "required": [
+            "evidence_id"
+          ],
+          "properties": {
+            "evidence_id": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          }
+        }
+      },
       {
         "name": "REFERENCE_DOCUMENTED_BY",
         "label": "주제의 근거 문서",
@@ -71,7 +125,9 @@
         ],
         "allow_self": false,
         "inverse_label": "하위 개념",
-        "description": "구체적인 개념에서 포괄하는 상위 개념으로 향하는 분류 관계. 원문에 정의된 분류 기준이 필요하다."
+        "acyclic": true,
+        "transitive": true,
+        "description": "원문의 분류 기준에서 모든 하위 사례가 상위 개념에 포함되는 엄격한 분류 관계. 부분과 전체, 선수 개념, 인과에는 적용하지 않는다."
       },
       {
         "name": "CONTRASTS_WITH_CONCEPT",
@@ -88,6 +144,7 @@
         ],
         "allow_self": false,
         "inverse_label": "대조 개념",
+        "symmetric": true,
         "description": "원문에 비교 기준이 명시된 개념 간 대조. 상호 배제·모순·인과를 자동 추론하지 않는다."
       },
       {

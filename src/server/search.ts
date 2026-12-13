@@ -3,6 +3,7 @@ import { getDb, prepareRead } from './db.js';
 import { packageAccessRevision } from './package-access.js';
 import { AuthorizationService } from './authz.js';
 import { buildVector, cosine, ftsQuery, morphAnalyzer, ngramAnalyzer, normalizeText } from './analyzers.js';
+import { normalizeOntologyPhrase, particle } from './ontology-phrases.js';
 import { id, nowIso, sha256 } from './id.js';
 import { activeOntologyPackForCollection, expandOntologyClasses, expandQueryWithOntology, ensureOntologyBaseline, getEffectiveOntology } from './ontology.js';
 import { documentVisible, evidenceVisible, entityVisible, materializedPageVisible, relationVisible } from './knowledge-visibility.js';
@@ -187,51 +188,60 @@ function searchOntologyPackage(scope: EffectiveScope, options: SearchOptions): s
     || (options.collectionId ? activeOntologyPackForCollection(scope.tenantId, options.collectionId) : undefined);
 }
 
+function normalizeAlias(value: string): string {
+  return value.normalize('NFKC').toLocaleLowerCase().replace(/\s+/gu, ' ').trim();
+}
+
+function aliasSpans(query: string, alias: string) {
+  const phrase = normalizeAlias(alias).replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+  if (!phrase) return [];
+  // Names, including Latin names in Korean sentences, can carry a particle.
+  const pattern = new RegExp(`(?<![\\p{L}\\p{N}_])${phrase}(?=${particle}?(?![\\p{L}\\p{N}_]))`, 'gu');
+  return [...query.matchAll(pattern)].map(match => [match.index, match.index + match[0].length]);
+}
+
 export function buildQueryPlan(query: string, scope: EffectiveScope, options: SearchOptions = {}): QueryPlan {
   const normalizedQuery = normalizeText(query);
-  const compact = normalizedQuery.replace(/\s+/g, '');
-  const aliasRows = prepareRead(`SELECT e.*, ea.entity_id, ea.alias, ea.normalized_alias, ev.document_id AS source_document_id
+  const mode = searchEvaluationMode();
+  const aliasQuery = normalizeAlias(query);
+  const canExpand = normalizeOntologyPhrase(normalizedQuery).length >= 2;
+  // The compact key only narrows candidates. Match the original word boundaries below.
+  const aliasRows = canExpand ? prepareRead(`SELECT e.*, ea.entity_id, ea.alias, ev.document_id AS source_document_id
     FROM entity_aliases ea JOIN entities e ON e.id = ea.entity_id
     LEFT JOIN evidence ev ON ev.id = e.evidence_id
-    WHERE ea.tenant_id = ? AND (? LIKE '%' || ea.normalized_alias || '%' OR ea.normalized_alias LIKE '%' || ? || '%')`)
-    .all(scope.tenantId, compact, compact) as Array<Record<string, unknown>>;
-  const visibleAliases = aliasRows.filter((row) => entityVisible(scope, row) && AuthorizationService.canRead(scope, {
-    tenantId: String(row.tenant_id), projectId: row.project_id ? String(row.project_id) : null,
-    securityLabel: String(row.security_label), status: String(row.status), ...documentResourceFromEntity(row),
-  }));
+    WHERE ea.tenant_id = ? AND instr(?, ea.normalized_alias) > 0`)
+    .all(scope.tenantId, aliasQuery.replaceAll(' ', '')) as Array<Record<string, unknown>> : [];
+  const registeredNames = canExpand && mode === 'C' ? prepareRead(`SELECT e.*, e.id AS entity_id, e.name AS alias, ev.document_id AS source_document_id
+    FROM entity_identities i JOIN entities e ON e.tenant_id=i.tenant_id AND e.id=i.entity_id
+    LEFT JOIN evidence ev ON ev.tenant_id=e.tenant_id AND ev.id=e.evidence_id
+    WHERE e.tenant_id=? AND instr(lower(?),lower(e.name))>0`)
+    .all(scope.tenantId, query) as Array<Record<string, unknown>> : [];
+  const exactAliases = [...aliasRows, ...registeredNames]
+    .map(row => ({row, spans: aliasSpans(aliasQuery, String(row.alias))}))
+    .filter(({row, spans}) => spans.length && entityVisible(scope, row) && AuthorizationService.canRead(scope, {
+      tenantId: String(row.tenant_id), projectId: row.project_id ? String(row.project_id) : null,
+      securityLabel: String(row.security_label), status: String(row.status), ...documentResourceFromEntity(row),
+    }));
+  // Prefer complete names/aliases over class-wide roots. Keep separate mentions
+  // in comparisons, suppressing a short alias only inside a longer name.
+  const spans=[...new Map(exactAliases.flatMap(match=>match.spans).map(span=>[span.join(':'),span])).values()];
+  const focusedAliases=exactAliases.filter(match=>match.spans.some(([start,end])=>!spans.some(([outerStart,outerEnd])=>
+    outerStart<=start&&outerEnd>=end&&outerEnd-outerStart>end-start)));
   const expanded = new Set<string>(morphAnalyzer.analyze(query));
   for (const token of [...expanded]) {
     for (const synonym of synonyms[token] || []) expanded.add(synonym);
   }
-  for (const row of visibleAliases) {
+  for (const {row} of focusedAliases) {
     expanded.add(String(row.name));
     const aliases = JSON.parse(String(row.aliases_json)) as string[];
     aliases.slice(0, 3).forEach((alias) => expanded.add(alias));
   }
   const ontologyPackageId = searchOntologyPackage(scope, options);
-  const mode = searchEvaluationMode();
   const ontology = mode === 'A'
     ? {terms: [], classNames: [], relationTypes: [], matches: [], version: 'evaluation:baseline'}
     : expandQueryWithOntology(scope.tenantId, query, ontologyPackageId);
   ontology.terms.forEach((term) => expanded.add(term));
-  // Prefer complete names/aliases over class-wide roots. Keep separate mentions
-  // in comparisons, suppressing a short alias only inside a longer name.
-  const phraseSpans=(value:string)=>{
-    const phrase=normalizeText(value).replace(/[.*+?^${}()|[\]\\]/gu,'\\$&');
-    if(!phrase)return [];
-    return [...normalizedQuery.matchAll(new RegExp(`(?<!\\S)${phrase}(?=$|\\s|(?:은|는|이|가|을|를|의|에서|에|와|과|도|만|으로|로)(?!\\S))`,'gu'))]
-      .map(match=>[match.index!,match.index!+match[0].length]);
-  };
-  const registeredNames=mode==='C'?prepareRead(`SELECT e.*, e.id AS entity_id,e.name AS alias,ev.document_id AS source_document_id
-    FROM entity_identities i JOIN entities e ON e.tenant_id=i.tenant_id AND e.id=i.entity_id
-    LEFT JOIN evidence ev ON ev.tenant_id=e.tenant_id AND ev.id=e.evidence_id
-    WHERE e.tenant_id=? AND instr(lower(?),lower(e.name))>0`).all(scope.tenantId,query) as Array<Record<string,unknown>>:[];
-  const exactAliases=mode==='C'?[...visibleAliases,...registeredNames.filter(row=>entityVisible(scope,row))]
-    .map(row=>({row,spans:phraseSpans(String(row.alias))})).filter(match=>match.spans.length):[];
-  const spans=[...new Map(exactAliases.flatMap(match=>match.spans).map(span=>[span.join(':'),span])).values()];
-  const focusedAliases=exactAliases.filter(match=>match.spans.some(([start,end])=>!spans.some(([outerStart,outerEnd])=>
-    outerStart<=start&&outerEnd>=end&&outerEnd-outerStart>end-start)));
-  const registrations=resolveRegisteredMentions(scope.tenantId,focusedAliases.map(({row})=>String(row.entity_id)));
+  const registrations = resolveRegisteredMentions(scope.tenantId, mode === 'C' ? focusedAliases.map(({row}) => String(row.entity_id)) : []);
   const visibleRegistrations=new Set([...new Map([...registrations.values()].map(entity=>[String(entity.id),entity])).values()]
     .filter(entity=>entityVisible(scope,entity)).map(entity=>String(entity.id)));
   const focusedIds=[...new Set(focusedAliases.map(({row})=>{
@@ -250,14 +260,14 @@ export function buildQueryPlan(query: string, scope: EffectiveScope, options: Se
   })).map((row) => String(row.id));
   const intent = detectIntent(query);
   const routes: QueryPlan['routes'] = ['keyword', 'ngram', 'vector', 'metadata'];
-  if (mode === 'C' && (visibleAliases.length > 0 || ontologyEntityIds.length > 0 || ontology.relationTypes.length > 0
+  if (mode === 'C' && (focusedIds.length > 0 || ontologyEntityIds.length > 0 || ontology.relationTypes.length > 0
     || intent === 'impact' || intent === 'explore')) routes.push('graph');
   return {
     intent,
     locale: detectLocale(query, options.locale),
     normalizedQuery,
     expandedTerms: [...expanded].slice(0, 24),
-    entityIds: mode==='C'&&focusedIds.length?focusedIds:[...new Set([...visibleAliases.map((row) => String(row.entity_id)), ...ontologyEntityIds])],
+    entityIds: [...new Set([...focusedIds, ...ontologyEntityIds])],
     routes,
     filters: Object.fromEntries(Object.entries({
       collectionId: options.collectionId,

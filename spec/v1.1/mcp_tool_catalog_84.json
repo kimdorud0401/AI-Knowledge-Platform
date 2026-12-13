@@ -5561,7 +5561,7 @@
    "category": "Entity, Graph & Ontology",
    "risk_level": "R1",
    "phase": "MVP",
-   "description": "주변 Entity·Relation 조회",
+   "description": "주변 Entity·Relation과 선택한 개체의 관계 근거 조회",
    "required_scopes": [
     "graph.read"
    ],
@@ -5612,6 +5612,16 @@
       "type": "boolean",
       "default": true
      },
+     "include_inference": {
+      "type": "boolean",
+      "default": false,
+      "description": "data.inference에 직접 관계와 규칙에 따른 추론, 전제 경로, 상충 여부를 포함합니다."
+     },
+     "package_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "추론에 사용할 활성 지식팩입니다. 생략하면 기본 정의를 사용합니다."
+     },
      "entity_id": {
       "type": "string"
      },
@@ -5649,7 +5659,33 @@
      "summary": {
       "type": "string"
      },
-     "data": {},
+     "data": {
+      "type": "object",
+      "properties": {
+       "inference": {
+        "type": "object",
+        "description": "조회 시점에 읽을 수 있는 전제만으로 설명한 관계입니다. 미확인은 거짓을 뜻하지 않습니다.",
+        "required": ["entity_id", "ontology_version", "items", "truncated"],
+        "properties": {
+         "items": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "required": ["rule", "ontology_version", "valid_from", "valid_to", "premises", "evidence_ids", "conflict", "explanation"],
+           "properties": {
+            "rule": { "enum": ["direct", "inverseOf", "symmetric", "transitive", "propertyChain"] },
+            "conflict": { "type": "boolean" },
+            "explanation": { "type": "string" },
+            "premises": { "type": "array" },
+            "evidence_ids": { "type": "array", "items": { "type": "string" } }
+           }
+          }
+         },
+         "truncated": { "type": "boolean" }
+        }
+       }
+      }
+     },
      "evidence": {
       "type": "array",
       "items": {

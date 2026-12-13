@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { rewriteBundledLinks } from './bundled-links.js';
 import { config } from './config.js';
 import { getDb, transaction } from './db.js';
 import { id, nowIso, sha256, stableId } from './id.js';
@@ -41,16 +42,14 @@ export async function seedBundledWiki(input: {
   const documentIds = new Map(source.documents.map((doc) => [doc.key, stableId('doc', `${tenantId}:${input.key}:${doc.key}`)]));
   const wikiIds = new Map(source.documents.map((doc) => [doc.key, stableId('page', `${tenantId}:${input.key}:${doc.key}`)]));
   const linkedPacks = new Map([[input.key, new Set(source.documents.map(doc => doc.key))]]);
-  const rewriteLinks = (markdown: string, kind: 'document' | 'wiki') => markdown.replace(
-    /\]\((?:\.\/|\.\.\/([a-z0-9-]+)\/)([a-z0-9-]+)\.md\)/gu, (_link, crossPack: string | undefined, key: string) => {
-      const packKey = crossPack || input.key;
+  const rewriteLinks = (markdown: string, kind: 'document' | 'wiki') =>
+    rewriteBundledLinks(markdown, tenantId, input.key, kind, (packKey, key) => {
       if (!linkedPacks.has(packKey)) {
         if (!referencePacks.some(pack => pack.key === packKey)) throw new Error(`Unknown internal Wiki pack: ${packKey}`);
         const pack = validateDocumentPack(JSON.parse(fs.readFileSync(path.resolve(config.rootDir, 'packs', packKey, 'document-pack.json'), 'utf8')));
         linkedPacks.set(packKey, new Set(pack.documents.map(doc => doc.key)));
       }
       if (!linkedPacks.get(packKey)!.has(key)) throw new Error(`Unknown internal Wiki reference: ${packKey}/${key}`);
-      return `](pkp://${kind}/${stableId(kind === 'wiki' ? 'page' : 'doc', `${tenantId}:${packKey}:${key}`)})`;
     });
   for (const entry of source.documents) {
     const markdown = rewriteLinks(entry.markdown!, 'document');

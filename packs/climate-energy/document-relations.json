@@ -1,0 +1,18 @@
+{
+  "renewables": [
+    {
+      "source": { "type": "ClimateEnergyConcept", "name": "재생에너지" },
+      "type": "NARROWER_THAN_CONCEPT",
+      "target": { "type": "ClimateEnergyConcept", "name": "에너지원" },
+      "quote": "재생에너지는 자연 과정에서 보충되는 에너지원이며 종류마다 특성과 한계가 다르다."
+    }
+  ],
+  "weather-climate": [
+    {
+      "source": { "type": "ClimateEnergyConcept", "name": "날씨" },
+      "type": "CONTRASTS_WITH_CONCEPT",
+      "target": { "type": "ClimateEnergyConcept", "name": "기후" },
+      "quote": "날씨는 짧은 기간의 대기 상태, 기후는 장기간의 통계적 특성과 변동을 뜻한다."
+    }
+  ]
+}

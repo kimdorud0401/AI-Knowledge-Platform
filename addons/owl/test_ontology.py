@@ -61,6 +61,58 @@ class Files(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
 
+    def test_pack_export_including_json_metadata_survives_conversion(self):
+        export = subprocess.run(
+            ["node", "--import", "tsx", "--input-type=module", "-e", """
+                import { ontologyJsonLd } from "./src/server/ontology-jsonld.ts";
+                import { readFileSync } from "node:fs";
+                const {state, version} = JSON.parse(readFileSync("packs/economics-industry/ontology-pack.json"));
+                const file = ontologyJsonLd({...state, version}, "local", "economics-industry");
+                file["@graph"][0]["paikp:portable"] = {"@type": "@json", "@value": {state, version}};
+                console.log(JSON.stringify(file));
+            """], cwd=Path(__file__).resolve().parents[2], capture_output=True, check=True,
+        )
+        source = self.root / "pack.jsonld"
+        source.write_bytes(export.stdout)
+        original = Graph().parse(source)
+        self.assertGreater(len(original), 50)
+        for suffix in ("ttl", "nt", "rdf", "jsonld"):
+            target = self.root / ("bundle." + suffix)
+            result = cli("convert", source, target)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(isomorphic(original, Graph().parse(target)))
+            source = target
+
+    def test_rejects_oversized_or_unrepresentable_input_and_never_overwrites(self):
+        source = self.root / "source.nt"
+        target = self.root / "out.rdf"
+        source.write_bytes(b" " * (2 * 1024 * 1024 + 1))
+        self.assertIn("2 MiB", cli("convert", source, target).stderr)
+        source.write_text('<urn:s> <urn:123> "x" .')
+        self.assertNotEqual(cli("convert", source, target).returncode, 0)
+        self.assertFalse(target.exists())
+        source.write_text('<urn:s> <urn:p> "x" .')
+        target.write_text("keep")
+        self.assertNotEqual(cli("convert", source, target).returncode, 0)
+        self.assertEqual(target.read_text(), "keep")
+
+    def test_no_external_resources_or_named_graphs(self):
+        output = self.root / "out.nt"
+        for name, text in (
+            ("nested.jsonld", '{"@graph":[{"@context":[{},["https://example.org/"]]}]}'),
+            ("import.jsonld", '{"@context":{"@import":"file:///etc/passwd"}}'),
+            ("external.rdf", '<!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><x>&e;</x>'),
+            ("file.ttl", "<urn:s> <urn:p> <file:///etc/passwd> ."),
+            ("imports.ttl", "<urn:s> <http://www.w3.org/2002/07/owl#imports> <https://example.org/> ."),
+            ("named.jsonld", '{"@id":"urn:g","@graph":[{"@id":"urn:s","urn:p":"text"}]}'),
+        ):
+            with self.subTest(name=name):
+                source = self.root / name
+                source.write_text(text)
+                result = cli("convert", source, output)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(output.exists())
+
     def test_reason_separates_asserted_facts_and_reports_conflicts_and_limits(self):
         schema = self.root / "schema.ttl"
         schema.write_text("""

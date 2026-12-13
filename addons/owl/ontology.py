@@ -3,7 +3,8 @@
 import argparse
 import json
 from pathlib import Path
-import signal
+import os
+import threading
 import sys
 
 import rdflib
@@ -21,13 +22,12 @@ FORMATS = {".jsonld": "json-ld", ".json-ld": "json-ld", ".ttl": "turtle",
 MAX_EDGES = 200
 NAME = URIRef("urn:paikp:vocab:name")
 SCHEMA = {
-    predicate: f"{prefix}:{local}"
+    namespace[local]: f"{prefix}:{local}"
     for prefix, namespace, terms in (
         ("rdfs", RDFS, ("subClassOf", "subPropertyOf", "domain", "range")),
         ("owl", OWL, ("equivalentClass", "equivalentProperty", "inverseOf", "disjointWith")),
     )
     for local in terms
-    for predicate in [namespace[local]]
 }
 
 
@@ -71,6 +71,8 @@ def parse(data, fmt):
     if any(g.identifier != dataset.default_graph.identifier for g in dataset.graphs()):
         raise InvalidInput("이름 있는 그래프를 지원하지 않습니다.")
     graph = dataset.default_graph
+    if (None, OWL.imports, None) in graph:
+        raise InvalidInput("owl:imports는 허용하지 않습니다. 필요한 정의를 한 파일로 제공하세요.")
     for triple in graph:
         for term in triple:
             iri = term.datatype if isinstance(term, Literal) else term
@@ -100,13 +102,15 @@ def save(graph, path):
         data = json.dumps(from_rdf(graph, use_native_types=False), ensure_ascii=False).encode()
     else:
         data = graph.serialize(format=fmt, encoding="utf-8")
-    # Turtle shorthand can normalize numeric literals. N-Triples is a Turtle subset.
-    if fmt == "turtle" and not isomorphic(graph, parse(data, fmt)):
-        data = graph.serialize(format="nt", encoding="utf-8")
     if len(data) > OUTPUT_BYTES:
         raise InvalidInput("출력이 8 MiB를 초과합니다.")
     if not isomorphic(graph, parse(data, fmt)):
-        raise InvalidInput("변환 시 RDF 그래프가 달라져 저장하지 않았습니다.")
+        # Turtle shorthand can normalize numeric literals. N-Triples is a Turtle subset.
+        if fmt != "turtle":
+            raise InvalidInput("변환 시 RDF 그래프가 달라져 저장하지 않았습니다.")
+        data = graph.serialize(format="nt", encoding="utf-8")
+        if len(data) > OUTPUT_BYTES or not isomorphic(graph, parse(data, fmt)):
+            raise InvalidInput("변환 시 크기 제한을 넘거나 RDF 그래프가 달라져 저장하지 않았습니다.")
     with path.open("xb") as stream:
         stream.write(data)
 
@@ -118,7 +122,7 @@ def infer(graph):
     closure += graph
     DeductiveClosure(OWLRL_Semantics).expand(closure)
     delta = closure - graph
-    warnings = sorted("OWL RL 모순: " + str(msg)[:400] for msg in delta.objects(None, ERRNS.error))
+    warnings = ["OWL RL 모순: " + str(msg)[:400] for msg in delta.objects(None, ERRNS.error)]
     for p in set(graph.predicates()):
         if p in {OWL.minCardinality, OWL.cardinality, OWL.minQualifiedCardinality,
                  OWL.qualifiedCardinality, OWL.hasSelf, OWL.disjointUnionOf,
@@ -186,7 +190,15 @@ def main():
     else:
         save(load(args.source), args.output)
         return
-    print(json.dumps(report, ensure_ascii=False))
+    data = json.dumps(report, ensure_ascii=False).encode()
+    if len(data) > OUTPUT_BYTES:
+        raise InvalidInput("분석 결과가 8 MiB를 초과합니다.")
+    sys.stdout.buffer.write(data + b"\n")
+
+
+def timed_out():
+    os.write(2, "실행 시간 30초를 초과했습니다.\n".encode())
+    os._exit(1)
 
 
 if __name__ == "__main__":
@@ -195,8 +207,9 @@ if __name__ == "__main__":
     if sys.platform.startswith("linux"):
         import resource
         resource.setrlimit(resource.RLIMIT_AS, (512 * 1024**2, 512 * 1024**2))
-    if hasattr(signal, "alarm"):
-        signal.alarm(30)
+    timer = threading.Timer(30, timed_out)
+    timer.daemon = True
+    timer.start()
     try:
         main()
     except FileExistsError:

@@ -149,3 +149,71 @@ it('keeps a readable path open across rechecks, then clears it when selecting an
   expect(host.textContent).not.toContain('서버 → 저장소');
   expect(host.textContent).toContain('미확인');
 });
+
+const shortcut = { ...first, id: 'r3', target_id: 'c', target_name: '디스크', evidence_ids: ['e3'] };
+const multiple: OntologyInference = {
+  ...direct,
+  items: [{
+    ...direct.items[0], ...shortcut, premises: [shortcut],
+    alternative_proofs: [{
+      rule: 'transitive', valid_from: first.valid_from, valid_to: second.valid_to,
+      evidence_ids: ['e1', 'e2'], premises: [first, second],
+    }],
+  }],
+};
+
+async function chooseProof(index: number) {
+  const select = host.querySelector<HTMLSelectElement>('select[aria-label="증명 경로"]')!;
+  await act(async () => {
+    select.selectedIndex = index;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
+
+it('switches proofs of one conclusion with independent rules, validity, steps and evidence', async () => {
+  await inspect(url => {
+    if (url === inference) return Response.json(multiple);
+    if (url === '/api/v1/evidence/e2') return Response.json({ document_title: '운영 기록', quote: '디스크 구성', location: '1' });
+    return Response.json({ packs: [] });
+  });
+  expect(host.querySelectorAll('article')).toHaveLength(1);
+  const article = host.querySelector('article')!;
+  expect(article.querySelector('summary')?.textContent).toContain('경로 2개');
+  await act(async () => article.querySelector('summary')!.click());
+  await chooseProof(1);
+  expect(article.textContent).toContain('추론 · 추이 규칙');
+  expect(article.querySelector('small')?.textContent).toContain('2030-12-31');
+  expect(Array.from(article.querySelectorAll('ol strong'), step => step.textContent)).toEqual(['서버 → 저장소', '저장소 → 디스크']);
+  await act(async () => article.querySelector<HTMLButtonElement>('[aria-label="2단계 근거 1"]')!.click());
+  expect(article.textContent).toContain('디스크 구성');
+  await chooseProof(0);
+  expect(article.textContent).toContain('직접 관계');
+  expect(article.textContent).not.toContain('2030-12-31');
+  expect(article.textContent).not.toContain('저장소 → 디스크');
+  expect(article.textContent).not.toContain('디스크 구성');
+});
+
+it('keeps the same proof across rechecks and clears all proofs when alternate evidence is denied', async () => {
+  let revoked = false;
+  let finish!: (response: Response) => void;
+  const recheck = new Promise<Response>(resolve => { finish = resolve; });
+  await inspect(url => {
+    if (url === inference) return revoked ? recheck : Response.json(multiple);
+    if (url === '/api/v1/evidence/e1') return Response.json({ document_title: '운영 기록', quote: '서버 구성', location: '1' });
+    if (url === '/api/v1/evidence/e2') return Response.json({ detail: '비공개' }, { status: 403 });
+    return Response.json({ packs: [] });
+  });
+  await act(async () => host.querySelector('summary')!.click());
+  await chooseProof(1);
+  await act(async () => { window.dispatchEvent(new Event('focus')); });
+  expect(host.textContent).toContain('저장소 → 디스크');
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="1단계 근거 1"]')!.click());
+  expect(host.textContent).toContain('서버 구성');
+  revoked = true;
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="2단계 근거 1"]')!.click());
+  for (const value of ['서버 구성', '서버 → 디스크', '저장소 → 디스크', '비공개']) expect(host.textContent).not.toContain(value);
+  await act(async () => finish(Response.json({ ...multiple, items: [{ ...multiple.items[0], alternative_proofs: [] }] })));
+  expect(host.textContent).toContain('서버 → 디스크');
+  expect(host.querySelector('[aria-label="증명 경로"]')).toBeNull();
+  expect(host.textContent).not.toContain('서버 구성');
+});

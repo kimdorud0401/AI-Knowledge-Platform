@@ -830,7 +830,7 @@ async function executeTool(
       return result(`PAIKP ontology ${String(ontology.version)}입니다.`, ontology, invocationId);
     }
     case 'ontology.validate': {
-      const payload = (args.payload || args) as JsonRecord;
+      const payload = args.payload as JsonRecord;
       const packageId = args.package_id ? String(args.package_id) : undefined;
       const pack = packageId ? getOntologyPack(scope.tenantId, packageId) : undefined;
       const curator = principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin'].includes(role));

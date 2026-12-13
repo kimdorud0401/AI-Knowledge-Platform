@@ -20,6 +20,8 @@ Pi의 `pi-mcp-adapter`에서는 사용자 설정 `~/.pi/agent/mcp.json`의 기�
 
 ## 연결 정보
 
+`ontology.validate`는 한 번에 한 대상만 검증한다. `payload`에 `entity`, `relation`, `statement` 중 한 키만 지정하고 값은 객체로 보낸다. 예를 들어 `{"payload":{"entity":{"type":"Person","name":"김민서"}}}`를 보낼 수 있다. `payload`가 없거나 객체가 아니면 MCP가 `INVALID_ARGUMENT`를 반환한다. 빈 객체, 미지원 키, 복수 대상 또는 객체가 아닌 대상은 `data.valid`가 `false`이며 사유는 `data.errors`에서 확인한다.
+
 `ontology.validate`는 Entity의 `value_type` 선언과 속성별 JSON Schema를 함께 검사한다. `payload.entity.properties` 또는 최상위에 값을 보내며 두 위치의 값이 다르면 거절한다. `number`에 숫자 문자열을 보내도 변환하지 않는다. `string`, `number`, 안전한 `integer`, `boolean`, `string[]`를 지원하고 null은 별도 허용 선언이 필요하다. 검증 성공은 값 형식의 일치이며 사실 검증·게시 승인을 대신하지 않는다. 기존 개체 일괄 진단은 사람 검수자의 온톨로지 관리 화면에서 수행한다.
 
 로컬 계정 인증에서는 **Agent Gateway → 원격 Agent 연결**에서 이름, 자료 범위, 허용 작업, 만료 기간을 지정하고 연결을 발급한다. 접근 토큰과 갱신 토큰은 발급 직후에만 표시한다. 두 값은 클라이언트의 비밀 저장소에 보관하고 저장소에 커밋하지 않는다.

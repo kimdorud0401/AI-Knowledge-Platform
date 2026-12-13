@@ -8,7 +8,7 @@ import { getDb, transaction, prepareRead } from './db.js';
 import { id, nowIso, sha256 } from './id.js';
 import type { EffectiveScope, Principal } from '../shared/types.js';
 import {ontologyPropertyTypes,matchesOntologyPropertyType} from '../shared/ontology-property-types.js';
-import { directParents, relationEndpointTypes } from '../shared/ontology-graph.js';
+import { definitionSources, definitionTargets, directParents, relationEndpointTypes } from '../shared/ontology-graph.js';
 import {entityWithProperties, entitySchemaView} from './entity-properties.js';
 import {memoKnowledgeRead} from './knowledge-read.js';
 
@@ -679,13 +679,6 @@ export function assertOntologyPackHierarchies(
   if (issues.length) throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', issues.join(' '));
 }
 
-function assertDefinitionReferences(state: OntologyState, tenantId?: string, scope?: EffectiveScope) {
-  const classNames = assertClassHierarchy(state.classes);
-  const relationNames = assertRelationReferences(state.relation_types);
-  if (tenantId) assertOntologyPackHierarchies(tenantId, state, scope);
-  return { classNames, relationNames };
-}
-
 function assertRelationReferences(definitions: OntologyItem[]): Set<string> {
   const declared = new Set([...CORE_RELATION_TYPES, ...definitions.map(relationName)]);
   for (const definition of definitions) {
@@ -725,7 +718,8 @@ export function assertOntologyState(state: OntologyState, tenantId?: string, sco
       throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', 'Ontology definition names must be unique within their collection.');
     }
   }
-  const { classNames, relationNames } = assertDefinitionReferences(state, tenantId, scope);
+  const classNames = assertClassHierarchy(state.classes);
+  const relationNames = assertRelationReferences(state.relation_types);
   for (const definition of state.relation_types) {
     if (typeof definition === 'string') continue;
     const { sources, targets } = relationEndpointTypes(definition);
@@ -735,7 +729,7 @@ export function assertOntologyState(state: OntologyState, tenantId?: string, sco
   }
   for (const definition of state.properties) {
     if (typeof definition === 'string') continue;
-    for (const className of stringList(definition.domain ?? definition.entity_types ?? definition.entity_type)) {
+    for (const className of [...definitionSources(definition), ...definitionTargets(definition)]) {
       if (!classNames.has(className)) throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Property ${namedItem(definition)} references undeclared class ${className}.`);
     }
   }
@@ -746,8 +740,11 @@ export function assertOntologyState(state: OntologyState, tenantId?: string, sco
       throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Constraint references undeclared relation ${relatedRelation}.`);
     }
     const relatedClass = String(constraint.entity_type ?? constraint.class ?? constraint.class_name ?? '');
-    if (relatedClass && !classNames.has(relatedClass)) {
-      throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Constraint references undeclared class ${relatedClass}.`);
+    const { sources, targets } = relationEndpointTypes(constraint);
+    for (const className of [relatedClass, ...sources, ...targets]) {
+      if (className && !classNames.has(className)) {
+        throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Constraint references undeclared class ${className}.`);
+      }
     }
   }
   validateExtensionSemantics({
@@ -755,6 +752,7 @@ export function assertOntologyState(state: OntologyState, tenantId?: string, sco
     relation_types: state.relation_types, constraints: state.constraints, tool_aliases: state.tool_aliases,
     change_kind: 'addition',
   });
+  if (tenantId) assertOntologyPackHierarchies(tenantId, state, scope);
 }
 
 export function normalizeOntologyExtensionInput(value: unknown): OntologyExtensionInput {
@@ -952,6 +950,7 @@ function applyExtensionRow(
   extensionId: string,
   principalId: string,
   correlationId: string,
+  scope?: EffectiveScope,
 ): JsonRecord {
   currentVersionRow(tenantId);
   const requested = getDb().prepare('SELECT scope_type FROM ontology_extensions WHERE tenant_id = ? AND id = ?')
@@ -971,7 +970,7 @@ function applyExtensionRow(
     if (extension.status === 'rejected') throw new OntologyError(409, 'ONTOLOGY_EXTENSION_REJECTED', 'A rejected ontology proposal cannot be applied.');
     const grade = extensionGrade(extension.change_kind as OntologyChangeKind);
     const state = applyChange(parseState(current.state_json), extensionInputFromRow(extension));
-    assertOntologyState(state, tenantId);
+    assertOntologyState(state, tenantId, scope);
     const version = bumpVersion(current.version, grade);
     const appliedAt = nowIso();
     db.prepare('UPDATE ontology_versions SET is_current = 0 WHERE tenant_id = ? AND is_current = 1').run(tenantId);
@@ -1065,11 +1064,12 @@ export function proposeOntologyExtension(
   correlationId: string,
   importTarget?: string,
 ): JsonRecord {
+  const scope = AuthorizationService.resolveScope(principal);
   const raw = rawInput as JsonRecord;
   if (raw && typeof raw.approval_id === 'string' && Object.keys(raw).every((key) => ['approval_id'].includes(key))) {
-    return resumeOntologyExtension(tenantId, raw.approval_id, principal.principalId, correlationId);
+    return resumeOntologyExtension(tenantId, raw.approval_id, principal.principalId, correlationId, scope);
   }
-  const { input } = prepareOntologyExtension(tenantId, rawInput, AuthorizationService.resolveScope(principal));
+  const { input } = prepareOntologyExtension(tenantId, rawInput, scope);
   const extensionId = id('ontx');
   const createdAt = nowIso();
   const grade = extensionGrade(input.change_kind);
@@ -1084,7 +1084,7 @@ export function proposeOntologyExtension(
       JSON.stringify(input.constraints), JSON.stringify(input.tool_aliases), input.change_kind, risk, input.target_extension_id || null,
       principal.principalId, createdAt);
 
-  if (risk !== 'destructive') return applyExtensionRow(tenantId, extensionId, principal.principalId, correlationId);
+  if (risk !== 'destructive') return applyExtensionRow(tenantId, extensionId, principal.principalId, correlationId, scope);
   try {
     const approval = createApproval({
       tenantId,
@@ -1156,6 +1156,7 @@ export function finalizeOntologyApproval(
   approvalId: string,
   principalId: string,
   correlationId: string,
+  scope?: EffectiveScope,
 ): JsonRecord | null {
   const approval = getApproval(tenantId, approvalId, correlationId);
   if (!approval) return null;
@@ -1181,7 +1182,7 @@ export function finalizeOntologyApproval(
     if (currentVersion !== requestedFromVersion) {
       throw new OntologyError(409, 'ONTOLOGY_ROLLBACK_STATE_CHANGED', 'The current ontology changed after the rollback was reviewed. Submit a new rollback request.');
     }
-    const result = rollbackOntology(tenantId, targetVersion, principalId, correlationId);
+    const result = rollbackOntology(tenantId, targetVersion, principalId, correlationId, scope);
     const executed = markApprovalExecuted(tenantId, approvalId, approval.requested_by, correlationId);
     return { ...result, approval_id: approvalId, approval_status: executed.status };
   }
@@ -1215,7 +1216,7 @@ export function finalizeOntologyApproval(
   if (importTarget && row.status !== 'applied' && (!row.package_id || row.package_id !== approval.action.package_id
     || importTarget !== ontologyImportTarget(tenantId, row.package_id)))
     throw new OntologyError(409, 'ONTOLOGY_IMPORT_CONFLICT', '승인 요청 이후 지식팩이 변경되었습니다. 다시 검토하세요.');
-  const result = applyExtensionRow(tenantId, extensionId, principalId, correlationId);
+  const result = applyExtensionRow(tenantId, extensionId, principalId, correlationId, scope);
   if (approval.status === 'approved') {
     const executed = markApprovalExecuted(tenantId, approvalId, approval.requested_by, correlationId);
     result.approval_status = executed.status;
@@ -1235,7 +1236,7 @@ export function proposeOntologyRollback(
     .get(tenantId, targetVersion) as OntologyVersionRow | undefined;
   if (!target) throw new OntologyError(404, 'ONTOLOGY_VERSION_NOT_FOUND', 'The requested ontology version was not found.');
   if (target.version === current.version) throw new OntologyError(409, 'ONTOLOGY_ROLLBACK_CURRENT_VERSION', 'The ontology is already at the requested state.');
-  assertDefinitionReferences(parseState(target.state_json), tenantId);
+  assertOntologyState(parseState(target.state_json), tenantId, AuthorizationService.resolveScope(principal));
   const binding = { target_version: targetVersion, current_version: current.version };
   const grade = rollbackGrade(parseState(current.state_json), parseState(target.state_json));
   const approval = createApproval({
@@ -1270,8 +1271,9 @@ export function resumeOntologyExtension(
   approvalId: string,
   principalId: string,
   correlationId: string,
+  scope?: EffectiveScope,
 ): JsonRecord {
-  const result = finalizeOntologyApproval(tenantId, approvalId, principalId, correlationId);
+  const result = finalizeOntologyApproval(tenantId, approvalId, principalId, correlationId, scope);
   if (!result) throw new OntologyError(404, 'ONTOLOGY_APPROVAL_NOT_FOUND', 'The approval is not bound to an ontology proposal.');
   return result;
 }
@@ -1586,6 +1588,7 @@ export function rollbackOntology(
   targetVersion: string,
   principalId: string,
   correlationId: string,
+  scope?: EffectiveScope,
 ): JsonRecord {
   if (!targetVersion) throw new OntologyError(400, 'ONTOLOGY_ROLLBACK_VERSION_REQUIRED', 'target_version is required.');
   currentVersionRow(tenantId);
@@ -1598,7 +1601,7 @@ export function rollbackOntology(
     if (target.version === current.version) throw new OntologyError(409, 'ONTOLOGY_ROLLBACK_CURRENT_VERSION', 'The ontology is already at the requested state.');
     const currentState = parseState(current.state_json);
     const targetState = parseState(target.state_json);
-    assertDefinitionReferences(targetState, tenantId);
+    assertOntologyState(targetState, tenantId, scope);
     const grade = rollbackGrade(currentState, targetState);
     const version = bumpVersion(current.version, grade);
     const createdAt = nowIso();

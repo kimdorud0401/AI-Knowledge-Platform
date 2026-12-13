@@ -94,3 +94,16 @@ test('standard export preserves the imported IRI and reuses the linked glossary 
     name: 'Boat', iri: 'urn:test:Boat', label: '배', aliases: ['Ship'],
   }));
 });
+
+test('a named ontology graph preserves the header and leaves disabled SHACL shapes inactive', async () => {
+  const result = await readStandardOntology({
+    '@context': context, ...ref('schema'), '@type': 'owl:Ontology', 'owl:versionIRI': ref('v1'),
+    '@graph': [cls('Pet'), { ...ref('code'), '@type': 'owl:DatatypeProperty' },
+      { '@type': 'sh:NodeShape', 'sh:targetClass': ref('Pet'), 'sh:property': [
+        { 'sh:path': ref('code'), 'sh:minCount': 1, 'sh:deactivated': true },
+      ] }],
+  });
+  expect(result.source_version).toBe('https://example.org/v1');
+  expect(result.definitions.properties).toEqual([{ name: 'code', iri: 'https://example.org/code' }]);
+  expect(result.warnings.join(' ')).toContain('deactivated');
+});

@@ -16,9 +16,9 @@ const supported = new Set([
   ...['Class', 'label', 'comment', 'domain', 'range', 'subClassOf', 'seeAlso'].map(key => RDFS + key),
   ...['Concept', 'ConceptScheme', 'prefLabel', 'altLabel', 'definition', 'inScheme', 'broader'].map(key => SKOS + key),
   ...['PropertyShape', 'NodeShape', 'path', 'property', 'class', 'or', 'targetClass', 'targetSubjectsOf',
-    'targetObjectsOf', 'minCount', 'maxCount', 'datatype'].map(key => SH + key),
+    'targetObjectsOf', 'minCount', 'maxCount', 'datatype', 'deactivated'].map(key => SH + key),
   RDF + 'Property', RDF + 'first', RDF + 'rest', PAIKP + 'name', PAIKP + 'sourceIRI', PAIKP + 'inverseLabel',
-  '@id', '@type',
+  '@id', '@type', '@graph',
 ]);
 
 // Flattening merges repeated subjects and assigns IDs to inline blank nodes.
@@ -78,8 +78,9 @@ function term(node: Node): Term {
   const iri = node['@id'];
   const name = labels(node, PAIKP + 'name')[0] || iri.split(/[/#:]/).at(-1);
   if (!name || iri.startsWith('_:')) invalid('Definitions need a named IRI.');
-  const names = [...labels(node, SKOS + 'prefLabel'), ...labels(node, RDFS + 'label'), ...labels(node, SKOS + 'altLabel')];
+  const names = [...labels(node, SKOS + 'prefLabel'), ...labels(node, RDFS + 'label')];
   const label = names[0];
+  names.push(...labels(node, SKOS + 'altLabel'));
   const aliases = [...new Set(names.filter(n => n !== label && n !== name))];
   const description = labels(node, RDFS + 'comment')[0] || labels(node, SKOS + 'definition')[0];
   const original = single(node, PAIKP + 'sourceIRI');
@@ -109,18 +110,37 @@ export async function readStandardOntology(document: unknown): Promise<OntologyI
   const flattened = await jsonld.flatten(document, undefined, options)
     .catch(() => invalid('Invalid JSON-LD. Use only inline contexts and absolute IRIs.'));
   if (!Array.isArray(flattened)) invalid('Expected a flattened graph.');
-  const nodes: Node[] = flattened;
+  const warnings = new Set<string>();
+  const nodes: Node[] = [];
+  for (const node of flattened) {
+    nodes.push(node);
+    if (node['@graph']) {
+      warnings.add('Named graph contents are imported into one ontology.');
+      nodes.push(...node['@graph']);
+    }
+  }
   if (nodes.length > 5000) invalid('The graph exceeds 5000 nodes.');
   const graph = new Map(nodes.map(n => [n['@id'], n]));
   const relations = new Map<string, Term>();
   const properties = new Map<string, Term>();
   const classes = new Map<string, Term>();
-  const warnings = new Set<string>();
-  const source = nodes.find(n => hasType(n, OWL + 'Ontology'));
+  if (graph.size !== nodes.length) invalid('The same subject occurs in multiple graphs.');
+  const headers = nodes.filter(n => hasType(n, OWL + 'Ontology'));
+  if (headers.length > 1) invalid('Expected at most one owl:Ontology.');
+  const source = headers[0];
+  const deactivated = new Set<string>();
   for (const node of nodes) {
     const iri = node['@id'];
     for (const key of [...Object.keys(node), ...node['@type'] ?? []]) {
       if (!supported.has(key)) warnings.add('Ignored unsupported type or predicate: ' + key);
+    }
+    const disabled = single(node, SH + 'deactivated');
+    if (disabled) {
+      const value = disabled['@value'];
+      if (value === true || value === 'true' || value === '1') {
+        deactivated.add(iri);
+        warnings.add('Skipped deactivated SHACL shapes.');
+      } else if (value !== false && value !== 'false' && value !== '0') invalid('Invalid sh:deactivated.');
     }
     const range = single(node, RDFS + 'range')?.['@id'];
     if (hasType(node, OWL + 'DatatypeProperty') || (hasType(node, RDF + 'Property') && range?.startsWith(XSD))) {
@@ -231,6 +251,7 @@ export async function readStandardOntology(document: unknown): Promise<OntologyI
   }
 
   function applyShape(shape: Node, targets: string[]) {
+    if (deactivated.has(shape['@id'])) return;
     const path = id(single(shape, SH + 'path') || invalid('Missing sh:path.'));
     const type = single(shape, SH + 'datatype');
     const range = allowedClasses(shape);
@@ -261,6 +282,7 @@ export async function readStandardOntology(document: unknown): Promise<OntologyI
 
   const constraints: Record<string, unknown>[] = [];
   for (const shape of nodes) {
+    if (deactivated.has(shape['@id'])) continue;
     const targets = values(shape, SH + 'targetClass').map(className);
     if (targets.length) {
       if (shape[SH + 'path']) applyShape(shape, targets);

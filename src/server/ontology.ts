@@ -801,6 +801,7 @@ function deriveChangeKind(input: OntologyExtensionInput, state: OntologyState): 
   const existingClasses = new Set([...CORE_CLASSES, ...state.classes.map(namedItem)]);
   const existingProperties = new Set(state.properties.map(namedItem));
   const existingRelations = new Set([...CORE_RELATION_TYPES, ...state.relation_types.map(relationName)]);
+  const existingConstraints = new Set(state.constraints.map(itemKey));
   const addedClasses = new Set(input.classes.map(namedItem));
   const addedRelations = new Set(input.relation_types.map(relationName));
   for(const definition of input.properties) {
@@ -811,6 +812,7 @@ function deriveChangeKind(input: OntologyExtensionInput, state: OntologyState): 
   if (input.classes.some((item) => existingClasses.has(namedItem(item)))
     || input.properties.some((item) => existingProperties.has(namedItem(item)))
     || input.relation_types.some((item) => existingRelations.has(relationName(item)))
+    || input.constraints.some((item) => existingConstraints.has(itemKey(item)))
     || Object.keys(input.tool_aliases).some((aliasName) => state.tool_aliases[aliasName] !== undefined)) {
     return 'narrowing';
   }
@@ -824,7 +826,8 @@ function deriveChangeKind(input: OntologyExtensionInput, state: OntologyState): 
     const relatedClass = String(constraint.entity_type ?? constraint.class ?? constraint.class_name ?? '').trim();
     if (relatedClass && existingClasses.has(relatedClass) && !addedClasses.has(relatedClass)) return 'narrowing';
     const targetKind = String(constraint.target ?? constraint.subject ?? '').toLocaleLowerCase();
-    if (targetKind === 'statement' || (targetKind === 'entity' && !relatedClass)
+    const predicate = String(constraint.predicate ?? '');
+    if (targetKind === 'statement' || predicate || (targetKind === 'entity' && !relatedClass)
       || (targetKind === 'relation' && !relatedRelation)) return 'narrowing';
   }
   return 'addition';

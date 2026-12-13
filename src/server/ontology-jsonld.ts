@@ -53,7 +53,8 @@ export function ontologyJsonLd(ontology: OntologyState & { version: unknown }, t
     'rdfs:comment': '정의 전용. Entity는 공통 상위 클래스. SKOS 상위 용어는 명시된 부모만 반영. '
       + 'OWL 추론은 근거와 권한, 기간, 탐색 한도를 재현하지 않음. SHACL은 제공한 데이터만 검사. '
       + 'number는 xsd:double, string[]는 반복 문자열(순서와 중복 손실). null과 빈 배열은 필수 검사 생략. '
-      + 'JSON Schema, 기타 독립 제약, 순환·자기 참조·상충 검사와 관계 자체의 속성 제약은 생략.',
+      + '독립 관계 제약은 출발·도착 타입만 각각 검사. '
+      + 'JSON Schema, 그 밖의 독립 제약, 순환·자기 참조·상충 검사와 관계 자체의 속성 제약은 생략.',
   }];
   const propertyRef = (name: string) => ({ '@id': id('property', name) });
   const classRef = (name: string) => ({ '@id': id('class', name) });
@@ -84,6 +85,12 @@ export function ontologyJsonLd(ontology: OntologyState & { version: unknown }, t
     return { '@type': 'owl:Class', 'owl:unionOf': { '@list': types.map(classRef) } };
   }
 
+  function allowedClasses(types: string[]): Node {
+    if (!types.length) return {};
+    if (types.length === 1) return { 'sh:class': classRef(types[0]) };
+    return { 'sh:or': { '@list': types.map(type => ({ 'sh:class': classRef(type) })) } };
+  }
+
   function shape(domains: string[], path: Node, constraints: Node) {
     if (Object.values(constraints).every(v => v === undefined)) return;
     graph.push({
@@ -99,7 +106,18 @@ export function ontologyJsonLd(ontology: OntologyState & { version: unknown }, t
   }
 
   for (const item of ontology.constraints) {
-    if (typeof item === 'string' || item.relation_type || item.relationType) continue;
+    if (typeof item === 'string') continue;
+    const relation = literal(item.relation_type ?? item.relationType);
+    if (relation) {
+      const { sources, targets } = relationEndpointTypes(item);
+      if (sources.length) graph.push({
+        '@type': 'sh:NodeShape', 'sh:targetSubjectsOf': relationRef(relation), ...allowedClasses(sources),
+      });
+      if (targets.length) graph.push({
+        '@type': 'sh:NodeShape', 'sh:targetObjectsOf': relationRef(relation), ...allowedClasses(targets),
+      });
+      continue;
+    }
     const domain = literal(item.entity_type ?? item.class ?? item.class_name);
     if (domain || literal(item.target ?? item.subject)?.toLowerCase() === 'entity') {
       required(domain ? [domain] : [], item);
@@ -122,8 +140,7 @@ export function ontologyJsonLd(ontology: OntologyState & { version: unknown }, t
     const { sources, targets } = relationEndpointTypes(fields);
     shape(sources, relationRef(name), {
       'sh:minCount': count(fields.minCount), 'sh:maxCount': count(fields.maxCount),
-      'sh:class': targets.length === 1 ? classRef(targets[0]) : undefined,
-      'sh:or': targets.length > 1 ? { '@list': targets.map(type => ({ 'sh:class': classRef(type) })) } : undefined,
+      ...allowedClasses(targets),
     });
     const types = ['owl:ObjectProperty'];
     if (fields.symmetric === true) types.push('owl:SymmetricProperty');

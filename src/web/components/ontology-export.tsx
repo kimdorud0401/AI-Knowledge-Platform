@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { ErrorNotice } from './ui';
 
-type JsonLd = { '@context': Record<string, unknown>; '@graph': unknown[] };
-
 export function OntologyExport({ pack, disabled }: { pack?: { id: string; name: string }; disabled: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -17,7 +15,7 @@ export function OntologyExport({ pack, disabled }: { pack?: { id: string; name: 
     setBusy(true);
     setError('');
     try {
-      const data = await api<JsonLd>(`/api/v1/ontology/export${query}`, {
+      const data = await api<unknown>(`/api/v1/ontology/export${query}`, {
         signal: controller.signal, headers: { Accept: 'application/ld+json' },
       });
       if (controller.signal.aborted) return;

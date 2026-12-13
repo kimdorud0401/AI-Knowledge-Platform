@@ -102,3 +102,39 @@ it('records losses without forcing nulls or empty arrays to have RDF values or e
   expect(graph.find(n => n['@type'] === 'owl:Ontology')?.['rdfs:comment']).toContain('JSON Schema');
   expect(JSON.stringify(file)).not.toContain('secret');
 });
+
+it('restricts OWNED_BY objects to Employee even when the declared range allows any Person', () => {
+  const graph = ontologyJsonLd(snapshot({
+    classes: ['System', 'Person', { name: 'Employee', subClassOf: 'Person' }],
+    relation_types: [{ name: 'OWNED_BY', domain: 'System', range: 'Person' }],
+    constraints: [{ relation_type: 'owned_by', range: 'Employee' }],
+  }), 'tenant')['@graph'];
+  const ref = (name: string) => ({ '@id': graph.find(n => n['paikp:name'] === name)?.['@id'] });
+  expect(graph.find(n => n['sh:path'])).toMatchObject({ 'sh:path': ref('OWNED_BY'), 'sh:class': ref('Person') });
+  expect(graph.find(n => n['sh:targetObjectsOf'])).toMatchObject({
+    '@type': 'sh:NodeShape', 'sh:targetObjectsOf': ref('OWNED_BY'), 'sh:class': ref('Employee'),
+  });
+});
+
+it('requires every standalone endpoint rule while allowing alternatives within a rule', () => {
+  const graph = ontologyJsonLd(snapshot({
+    classes: ['System', 'Cable', 'Person', 'Employee', 'Contractor'],
+    relation_types: ['OWNED_BY'],
+    constraints: [
+      { relation_type: 'OWNED_BY', domain: ['System', 'Cable'], range: 'Person' },
+      { relationType: 'OWNED_BY', targetTypes: ['Employee', 'Contractor'] },
+    ],
+  }), 'tenant')['@graph'];
+  const ref = (name: string) => ({ '@id': graph.find(n => n['paikp:name'] === name)?.['@id'] });
+  expect(graph.find(n => n['sh:targetSubjectsOf'])).toMatchObject({
+    '@type': 'sh:NodeShape', 'sh:targetSubjectsOf': ref('OWNED_BY'),
+    'sh:or': { '@list': [{ 'sh:class': ref('System') }, { 'sh:class': ref('Cable') }] },
+  });
+  expect(graph).toEqual(expect.arrayContaining([
+    expect.objectContaining({ 'sh:targetObjectsOf': ref('OWNED_BY'), 'sh:class': ref('Person') }),
+    expect.objectContaining({
+      'sh:targetObjectsOf': ref('OWNED_BY'),
+      'sh:or': { '@list': [{ 'sh:class': ref('Employee') }, { 'sh:class': ref('Contractor') }] },
+    }),
+  ]));
+});

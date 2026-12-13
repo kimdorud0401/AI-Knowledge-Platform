@@ -15,4 +15,5 @@
 
 - 문자열, 정수, 숫자, 불리언은 각각 XSD string, integer, double, boolean으로 기록한다. SHACL 자료형 검사만으로 자바스크립트의 안전 정수 범위나 유한성까지 확인할 수 없다.
 - 클래스·속성·독립 개체 제약의 필수 값은 `sh:minCount` 1로 표현한다. 문자열 목록은 반복 문자열로 펼쳐 순서와 중복이 사라진다. 빈 목록과 null을 누락과 구분할 수 없어 목록 또는 nullable 속성에는 필수 개수 검사를 생략한다.
+- 독립 관계 제약은 관계가 있는 노드에만 적용한다. 각 제약의 출발 타입은 `sh:targetSubjectsOf`, 도착 타입은 `sh:targetObjectsOf`로 지정한 별도 `sh:NodeShape`에서 검사한다. 한쪽에 여러 타입이 허용되면 그중 하나만 만족해도 되지만 같은 관계에 지정한 제약은 모두 만족해야 한다. 예를 들어 관계의 치역이 Person이고 독립 제약이 Employee로 제한하면 Employee가 아닌 Person은 검사를 통과하지 못한다.
 - JSON Schema 원문, 그 밖의 독립 제약, 관계 자체에 붙는 값, 순환·자기 참조·상충 검사는 생략한다. 파일의 `owl:Ontology`에도 `rdfs:comment`로 적용 범위와 손실을 기록한다.

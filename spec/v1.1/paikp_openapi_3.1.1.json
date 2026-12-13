@@ -1992,6 +1992,40 @@
         "x-source-route": "src/server/routes/knowledge-management.ts"
       }
     },
+    "/relation-management/types": {
+      "get": {
+        "tags": ["Knowledge"],
+        "operationId": "listManagedRelationTypes",
+        "summary": "선택한 근거의 활성 팩과 테넌트에 정의된 관계 유형 조회",
+        "parameters": [
+          {
+            "name": "evidence_id",
+            "in": "query",
+            "description": "생략하면 테넌트 공통 유형만 제공합니다.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "관계 유형 이름 목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["relation_types"],
+                  "properties": {
+                    "relation_types": { "type": "array", "items": { "type": "string" } }
+                  }
+                }
+              }
+            }
+          },
+          "403": { "description": "Insufficient scope or role" },
+          "404": { "description": "Evidence unavailable" }
+        },
+        "x-source-route": "src/server/routes/knowledge-management.ts"
+      }
+    },
     "/relation-management/{id}": {
       "patch": {
         "tags": [

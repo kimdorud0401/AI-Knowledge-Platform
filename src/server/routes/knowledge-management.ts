@@ -9,7 +9,7 @@ import { evidenceVisible, evidenceReadableForReview, entityVisible } from '../kn
 import { structuredSnapshotReadable, structuredState } from '../structured-knowledge.js';
 import { adapterRegistry, resolveTenantAdapter } from '../adapters.js';
 import { createApproval } from '../approvals.js';
-import { assertOntologyRelation, getEffectiveOntology, getOntologyPack } from '../ontology.js';
+import { activeOntologyPackForCollection, assertOntologyRelation, getEffectiveOntology, getOntologyPack, relationName } from '../ontology.js';
 import { GraphifyError, graphifyInput, knowledgePackGraphifyInput, renderOntologyGraph } from '../ontology-graphify.js';
 import { buildKnowledgePackGraph } from '../knowledge-pack-graph.js';
 import { appendAudit } from '../audit.js';
@@ -72,6 +72,14 @@ function wikiSummary(content: string, title: string): string {
 function visible(scope: EffectiveScope, row: Row, review=false): boolean {
   return AuthorizationService.canRead(scope, { tenantId: row.tenant_id, securityLabel: row.security_label })
     && (JSON.parse(row.evidence_ids_json || '[]') as string[]).every((eid) => review?evidenceReadableForReview(scope,eid):evidenceVisible(scope, eid));
+}
+function relationEvidence(scope: EffectiveScope, evidenceId: unknown) {
+  if (typeof evidenceId !== 'string' || !evidenceVisible(scope, evidenceId)) return undefined;
+  const evidence = getDb().prepare(`SELECT e.security_label, d.collection_id FROM evidence e
+    JOIN documents d ON d.tenant_id = e.tenant_id AND d.id = e.document_id
+    WHERE e.tenant_id = ? AND e.id = ?`).get(scope.tenantId, evidenceId) as { security_label: string; collection_id: string } | undefined;
+  if (!evidence) return undefined;
+  return { security_label: evidence.security_label, packageId: activeOntologyPackForCollection(scope.tenantId, evidence.collection_id) };
 }
 function canManageKnowledge(principal: { roles: string[] }): boolean {
   return principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin', 'platform-admin'].includes(role));
@@ -449,6 +457,14 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
       diff: { status: { from: row.status, to: 'published' } }, correlationId });
     invalidateSearchCache(); res.status(202).json(approval);
   });
+  app.get('/api/v1/relation-management/types', (req, res) => {
+    const { scope } = context(res);
+    const evidenceId = req.query.evidence_id;
+    const evidence = relationEvidence(scope, evidenceId);
+    if (evidenceId !== undefined && !evidence) { res.status(404).json({ detail: '원문 근거를 찾을 수 없습니다.' }); return; }
+    const ontology = getEffectiveOntology(scope.tenantId, evidence?.packageId);
+    res.json({ relation_types: ontology.relation_types.map(relationName) });
+  });
   app.get('/api/v1/relation-management', (_req, res) => {
     const { scope } = context(res);
     const entities = (getDb().prepare('SELECT * FROM entities WHERE tenant_id = ?').all(scope.tenantId) as Row[]).filter((r) => entityVisible(scope, r));
@@ -470,10 +486,10 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
     if (old && req.body.revision !== sha256(JSON.stringify(old))) { res.status(409).json({ detail: '관계가 변경되었습니다. 새로고침 후 다시 시도하세요.' }); return; }
     const value = { ...old, ...req.body, type: String(req.body.type || old?.type || '').toUpperCase() };
     const endpoints = [value.source_id, value.target_id].map((eid) => db.prepare('SELECT * FROM entities WHERE tenant_id = ? AND id = ?').get(scope.tenantId, String(eid)) as Row | undefined);
-    if (!endpoints.every((row) => row && entityVisible(scope, row)) || !value.evidence_id || !evidenceVisible(scope, String(value.evidence_id))) { res.status(422).json({ detail: '접근 가능한 두 항목과 원문 근거를 선택하세요.' }); return; }
+    const evidence = relationEvidence(scope, value.evidence_id);
+    if (!endpoints.every((row) => row && entityVisible(scope, row)) || !evidence) { res.status(422).json({ detail: '접근 가능한 두 항목과 원문 근거를 선택하세요.' }); return; }
     if (!['candidate', 'approved', 'deprecated'].includes(value.status || 'candidate') || !String(value.label || '').trim()) { res.status(422).json({ detail: '관계 이름과 유효한 상태가 필요합니다.' }); return; }
-    assertOntologyRelation(scope.tenantId, value);
-    const evidence = db.prepare('SELECT security_label FROM evidence WHERE tenant_id = ? AND id = ?').get(scope.tenantId, value.evidence_id) as Row;
+    assertOntologyRelation(scope.tenantId, value, evidence.packageId);
     const security = [...endpoints.map((e) => e!.security_label), evidence.security_label].sort((a, b) => ranks[b] - ranks[a])[0];
     const relationId = old?.id || id('rel');
     if (old) db.prepare('UPDATE relations SET source_id = ?, target_id = ?, type = ?, label = ?, evidence_id = ?, status = ?, security_label = ? WHERE tenant_id = ? AND id = ?')

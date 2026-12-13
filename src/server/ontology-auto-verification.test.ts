@@ -17,6 +17,8 @@ import {cancelTask, retryTask} from './task-runtime.js';
 import {rollbackKnowledgeChange} from './knowledge-changes.js';
 import {appendAudit} from './audit.js';
 import {searchKnowledge} from './search.js';
+import {getGraph,analyzeImpact} from './graph.js';
+import {callTool} from './mcp.js';
 import type {Principal} from '../shared/types.js';
 
 type Row = Record<string, any>;
@@ -134,6 +136,52 @@ describe('automatic ontology relation fact gate', () => {
     f.db.prepare("UPDATE ontology_relation_candidates SET extractor_version='ontology-auto@0' WHERE relation_id=?").run(f.candidate().relation_id);
     expect(revision()).not.toBe(before);
     expect(()=>searchKnowledge('Server',f.scope,{...options,cursor:first.cursor})).toThrow('커서');
+  });
+
+  it('keeps named endpoints of a negated candidate available for review but out of graph and search',async()=>{
+    const f=await fixture('Server A never uses Storage X.');
+    recoverAutomaticRelationVerifications(100);
+    expect(listAutomaticRelationCandidates(f.scope).items).toMatchObject([{state:'held',reasons:['RELATION_NEGATION']}]);
+    const cookie = `paikp_session=${createLocalSession(f.principal.principalId).token}`;
+    const review = (await request(app).get('/api/v1/relation-management').set('Cookie',cookie).expect(200)).body;
+    const endpoints = review.entities.filter((entity:Row)=>['AutoServer','AutoStorage'].includes(entity.type));
+    expect(endpoints).toHaveLength(2);
+    for (const {id:rootId,name} of endpoints) {
+      expect(getGraph(f.scope,{rootId}).nodes).toEqual([]);
+      const search=searchKnowledge(name,f.scope,{collectionId:f.input.collectionId});
+      expect(search.plan.entityIds).not.toContain(rootId);
+      expect(search.results.map(item=>item.id)).not.toContain(rootId);
+    }
+  });
+
+  it('publishes concepts only while a verified relation supports them',async()=>{
+    const f=await fixture();
+    const graph=()=>getGraph(f.scope,{nodeTypes:['AutoServer','AutoStorage']});
+    const search=()=>searchKnowledge('Server',f.scope,{collectionId:f.input.collectionId});
+    expect(graph().nodes).toEqual([]);
+    const pending=search();
+    f.review();
+    expect(await settle(f)).toMatchObject({state:'applied'});
+    const {nodes,edges}=graph();
+    expect(nodes.map(node=>node.label).sort()).toEqual(['Server','Storage']);
+    expect(edges).toHaveLength(1);
+    const root=nodes.find(node=>node.label==='Server')!;
+    expect(root.identityKind).toBe('concept');
+    expect(analyzeImpact(f.scope,root.id,4,{mode:'dependency'})).toMatchObject({eligibilityReason:'REGISTERED_INSTANCE_REQUIRED'});
+    const mcp=await callTool('entity.get',{entity_id:root.id},f.principal,f.scope);
+    expect(mcp.data).toMatchObject({entity:{identity_kind:'concept',name:'Server'}});
+    const cookie = `paikp_session=${createLocalSession(f.principal.principalId).token}`;
+    const response=await request(app).get('/api/v1/entities/'+root.id).set('Cookie',cookie).expect(200);
+    expect(response.body.identity_kind).toBe('concept');
+    expect(pending.plan.entityIds).not.toContain(root.id);
+    await ingestDocument({...f.input,filename:'unreviewed.md',buffer:Buffer.from('Server uses Storage X.')});
+    recoverAutomaticRelationVerifications(100);
+    expect(listAutomaticRelationCandidates(f.scope).items.map(item=>item.state).sort()).toEqual(['applied','held']);
+    expect(graph().nodes.map(node=>node.label).sort()).toEqual(['Server','Storage']);
+    expect(search().plan.entityIds).toContain(root.id);
+    f.review({trust_level:'disputed'});
+    expect(graph().nodes).toEqual([]);
+    expect(search().plan.entityIds).not.toContain(root.id);
   });
 
   it('hides old verified automatic bindings until identity reconciliation and preserves a valid generic proof',async()=>{

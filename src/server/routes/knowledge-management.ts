@@ -5,7 +5,7 @@ import { getDb, transaction } from '../db.js';
 import { id, nowIso, sha256 } from '../id.js';
 import { AuthorizationService } from '../authz.js';
 import { authenticate, AuthenticationError } from '../authn.js';
-import { evidenceVisible, evidenceReadableForReview, entityVisible } from '../knowledge-visibility.js';
+import { evidenceVisible, evidenceReadableForReview, entityReadableForReview } from '../knowledge-visibility.js';
 import { structuredSnapshotReadable, structuredState } from '../structured-knowledge.js';
 import { adapterRegistry, resolveTenantAdapter } from '../adapters.js';
 import { createApproval } from '../approvals.js';
@@ -467,7 +467,7 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
   });
   app.get('/api/v1/relation-management', (_req, res) => {
     const { scope } = context(res);
-    const entities = (getDb().prepare('SELECT * FROM entities WHERE tenant_id = ?').all(scope.tenantId) as Row[]).filter((r) => entityVisible(scope, r));
+    const entities = (getDb().prepare('SELECT * FROM entities WHERE tenant_id = ?').all(scope.tenantId) as Row[]).filter((r) => entityReadableForReview(scope, r));
     const ids = new Set(entities.map((e) => e.id));
     const relations = (getDb().prepare('SELECT * FROM relations WHERE tenant_id = ? ORDER BY created_at DESC').all(scope.tenantId) as Row[])
       .filter((r) => ids.has(r.source_id) && ids.has(r.target_id) && structuredSnapshotReadable(scope, r, 'relation', true))
@@ -481,13 +481,13 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
     if (old?.verification_json && !structuredSnapshotReadable(scope, old, 'relation', true)) {res.status(404).json({detail: '관계를 찾을 수 없습니다.'}); return;}
     if (req.params.id && (!old || ![old.source_id, old.target_id].every((eid) => {
       const entity = db.prepare('SELECT * FROM entities WHERE tenant_id = ? AND id = ?').get(scope.tenantId, eid) as Row | undefined;
-      return entity && entityVisible(scope, entity);
+      return entity && entityReadableForReview(scope, entity);
     }) || (old.evidence_id && !evidenceVisible(scope, old.evidence_id)) || !AuthorizationService.canRead(scope, { tenantId: scope.tenantId, securityLabel: old.security_label }))) { res.status(404).json({ detail: '관계를 찾을 수 없습니다.' }); return; }
     if (old && req.body.revision !== sha256(JSON.stringify(old))) { res.status(409).json({ detail: '관계가 변경되었습니다. 새로고침 후 다시 시도하세요.' }); return; }
     const value = { ...old, ...req.body, type: String(req.body.type || old?.type || '').toUpperCase() };
     const endpoints = [value.source_id, value.target_id].map((eid) => db.prepare('SELECT * FROM entities WHERE tenant_id = ? AND id = ?').get(scope.tenantId, String(eid)) as Row | undefined);
     const evidence = relationEvidence(scope, value.evidence_id);
-    if (!endpoints.every((row) => row && entityVisible(scope, row)) || !evidence) { res.status(422).json({ detail: '접근 가능한 두 항목과 원문 근거를 선택하세요.' }); return; }
+    if (!endpoints.every((row) => row && entityReadableForReview(scope, row)) || !evidence) { res.status(422).json({ detail: '접근 가능한 두 항목과 원문 근거를 선택하세요.' }); return; }
     if (!['candidate', 'approved', 'deprecated'].includes(value.status || 'candidate') || !String(value.label || '').trim()) { res.status(422).json({ detail: '관계 이름과 유효한 상태가 필요합니다.' }); return; }
     assertOntologyRelation(scope.tenantId, value, evidence.packageId);
     const security = [...endpoints.map((e) => e!.security_label), evidence.security_label].sort((a, b) => ranks[b] - ranks[a])[0];

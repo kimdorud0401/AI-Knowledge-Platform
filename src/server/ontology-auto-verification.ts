@@ -3,7 +3,7 @@ import { appendAudit } from './audit.js';
 import { config } from './config.js';
 import { getDb, transaction } from './db.js';
 import { nowIso, sha256 } from './id.js';
-import { documentVisible, evidenceVisible, entityVisible } from './knowledge-visibility.js';
+import { documentVisible, evidenceVisible, entityReadableForReview } from './knowledge-visibility.js';
 import { getActiveLocalAccount } from './local-auth.js';
 import { autoRelationRevision } from './ontology-auto-state.js';
 import { ONTOLOGY_AUTO_RELATION_EXTRACTOR_VERSION, reconcileDocumentOntologyRelations } from './ontology-relations.js';
@@ -206,7 +206,7 @@ export function listAutomaticRelationCandidates(scope: EffectiveScope, options: 
       && AuthorizationService.canRead(scope,{tenantId:scope.tenantId,securityLabel:row.security_label})
       && [row.source_id,row.target_id].every(entityId => {
         const entity = db.prepare('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId,entityId);
-        return entity && entityVisible(scope,entity);
+        return entity && entityReadableForReview(scope,entity);
       })) {
       const relation = db.prepare('SELECT * FROM relations WHERE tenant_id=? AND id=?').get(scope.tenantId,row.relation_id)!;
       const proof = structuredState(relation,'relation');

@@ -3,7 +3,7 @@ import { appendAudit } from './audit.js';
 import { AuthorizationService } from './authz.js';
 import { config } from './config.js';
 import { getDb, transaction } from './db.js';
-import { documentVisible, entityVisible, evidenceVisible } from './knowledge-visibility.js';
+import { documentVisible, entityReadableForReview, entityVisible, evidenceVisible } from './knowledge-visibility.js';
 import { inferenceStillCurrent } from './mcp/inference.js';
 import { currentBindingIssue, structuredSnapshotReadable } from './structured-knowledge.js';
 import { getActiveLocalAccount } from './local-auth.js';
@@ -63,9 +63,14 @@ function identity(row: Row): { principal: Principal; scope: EffectiveScope } {
   if (scope.aclFingerprint !== saved.acl_fingerprint) throw new TaskRuntimeError('TASK_AUTH_CHANGED', '자료 접근 권한이 변경되었습니다. 작업을 다시 제출하세요.', 403);
   return { principal, scope };
 }
-export function referencedResourcesVisible(scope: EffectiveScope, value: unknown, depth = 0): boolean {
+function taskInputsVisible(scope: EffectiveScope, row: Row): boolean {
+  // Owners must be able to cancel or retry verification before its endpoints are published.
+  const canReadEntity = row.tool === 'knowledge.propose_change' ? entityReadableForReview : entityVisible;
+  return referencedResourcesVisible(scope, JSON.parse(row.args_json), 0, canReadEntity);
+}
+export function referencedResourcesVisible(scope: EffectiveScope, value: unknown, depth = 0, canReadEntity = entityVisible): boolean {
   if (depth > 40) return false;
-  if (Array.isArray(value)) return value.every((child) => referencedResourcesVisible(scope, child, depth + 1));
+  if (Array.isArray(value)) return value.every((child) => referencedResourcesVisible(scope, child, depth + 1, canReadEntity));
   if (!value || typeof value !== 'object') return true;
   const row = value as Row;
   // The homonym behind a stored hold is absent from the named entity references.
@@ -92,7 +97,7 @@ export function referencedResourcesVisible(scope: EffectiveScope, value: unknown
     const document = getDb().prepare('SELECT id FROM documents WHERE tenant_id=? AND id=?').get(scope.tenantId, row.id);
     if (document && !documentVisible(scope, row.id)) return false;
     const entity = getDb().prepare('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId, row.id);
-    if (entity && !entityVisible(scope, entity)) return false;
+    if (entity && !canReadEntity(scope, entity)) return false;
     for (const type of ['statement','relation'] as const) {
       const fact = getDb().prepare(`SELECT * FROM ${type === 'statement' ? 'statements' : 'relations'} WHERE tenant_id=? AND id=?`).get(scope.tenantId, row.id) as Row | undefined;
       if (fact && !structuredSnapshotReadable(scope, fact, type, true)) return false;
@@ -103,11 +108,11 @@ export function referencedResourcesVisible(scope: EffectiveScope, value: unknown
   }
   for (const [key, child] of Object.entries(value)) {
     if (key === 'verification_json' && typeof child === 'string') {
-      try {if (!referencedResourcesVisible(scope, JSON.parse(child), depth + 1)) return false;} catch {return false;}
+      try {if (!referencedResourcesVisible(scope, JSON.parse(child), depth + 1, canReadEntity)) return false;} catch {return false;}
     }
     if (['subject_id','source_id','target_id','entity_id'].includes(key) && typeof child === 'string') {
       const entity = getDb().prepare('SELECT * FROM entities WHERE tenant_id=? AND id=?').get(scope.tenantId, child);
-      if (entity && !entityVisible(scope, entity)) return false;
+      if (entity && !canReadEntity(scope, entity)) return false;
     }
     if (['document_id','documentId'].includes(key) && typeof child === 'string' && !documentVisible(scope, child)) return false;
     if (['evidence_id','evidenceId'].includes(key) && typeof child === 'string' && !evidenceVisible(scope, child)) return false;
@@ -119,7 +124,7 @@ export function referencedResourcesVisible(scope: EffectiveScope, value: unknown
       const documentId = child.match(/^pkp:\/\/document\/([^/]+)/u)?.[1];
       if (documentId && !documentVisible(scope, documentId)) return false;
     }
-    if (!referencedResourcesVisible(scope, child, depth + 1)) return false;
+    if (!referencedResourcesVisible(scope, child, depth + 1, canReadEntity)) return false;
   }
   return true;
 }
@@ -133,7 +138,7 @@ export function getTaskRecord(principal: Principal, scope: EffectiveScope, taskI
   const row = getDb().prepare('SELECT * FROM tasks WHERE tenant_id=? AND id=?').get(scope.tenantId, taskId) as Row | undefined;
   if (!row || !ownerCanRead(principal, row)) throw new TaskRuntimeError('RESOURCE_NOT_FOUND', '작업을 찾을 수 없습니다.', 404);
   if (row.principal_id === principal.principalId && row.session_id && sessionId !== undefined && sessionId !== row.session_id) throw new TaskRuntimeError('TASK_SESSION_MISMATCH', '작업과 요청 Session이 일치하지 않습니다.', 409);
-  if (!taskContextVisible(scope, row) || !referencedResourcesVisible(scope, JSON.parse(row.args_json))) throw new TaskRuntimeError('RESOURCE_NOT_FOUND', '작업 근거에 접근할 수 없습니다.', 404);
+  if (!taskContextVisible(scope, row) || !taskInputsVisible(scope, row)) throw new TaskRuntimeError('RESOURCE_NOT_FOUND', '작업 근거에 접근할 수 없습니다.', 404);
   return row;
 }
 export function taskView(row: Row): Row {
@@ -172,7 +177,7 @@ export function listTasks(principal: Principal, scope: EffectiveScope, options: 
   }
   const rows = getDb().prepare(`SELECT * FROM tasks WHERE ${clauses.join(' AND ')} ORDER BY created_at DESC,id DESC LIMIT ?`).all(...params, limit + 1) as Row[];
   const page = rows.slice(0, limit), last = page.at(-1);
-  return { tasks: page.filter((row) => taskContextVisible(scope, row) && referencedResourcesVisible(scope, JSON.parse(row.args_json))).map(taskView),
+  return { tasks: page.filter((row) => taskContextVisible(scope, row) && taskInputsVisible(scope, row)).map(taskView),
     cursor: rows.length > limit && last ? Buffer.from(JSON.stringify({ fingerprint, at: last.created_at, id: last.id })).toString('base64url') : null, limit };
 }
 export function createTask(principal: Principal, scope: EffectiveScope, input: { tool: string; args: Row; sessionId: string | null; runId?: string; requestKey?: string; replayPolicy: TaskReplayPolicy; retryOf?: string }): Row {

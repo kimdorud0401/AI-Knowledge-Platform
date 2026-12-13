@@ -13,7 +13,15 @@
 
 `col_semiconductor_processes` 컬렉션과 `반도체 제조 8대 공정` 카테고리에 두 문서팩을 적재했다. 기초 문서팩과 심화 문서팩은 모두 완료됐고, 총 29개 Wiki 페이지는 원문 근거가 연결된 초안 상태다. Wiki는 자동 게시되지 않으며, 출처·내용·보안 분류를 검수한 뒤 게시 승인 절차를 거친다.
 
-온톨로지는 클래스 17개, 속성 19개, 관계 유형 17개, 단계 순서 JSON Schema 규칙 1개로 구성한다. 서비스에서는 이 컬렉션 범위 정의를 활성 버전 0.1.0으로 적용했다. API가 생성하는 온톨로지 팩 ID는 환경별 값이므로 파일에는 고정하지 않았다.
+배포용 온톨로지 0.2.0의 팩 ID는 환경별로 생성한다. 기존 서비스에 적용된 0.1.0의 검수 결정은 별도로 유지한다.
+
+## 질문과 검증 예
+
+아래 수치는 검증용 가상 예시다. 문서에서 특정 제품의 계측값이나 결함을 추출해 승인하지 않는다.
+
+- [계측](../../docs/wiki/semiconductor-8-processes/12-metrology-yield.md)에서 CD-SEM으로 얻은 선폭은 얼마인가? `MetrologyResult`에 `measurand=critical_dimension`, `measurement_value=12.5`, `measurement_unit=nm`를 기록한다. 수치와 단위는 함께 입력한다. 측정량을 명시하면 선폭에 전류 단위 nA를 쓸 수 없다. 불확도는 같은 단위로 0 이상이다.
+- [웨이퍼 선별](../../docs/wiki/semiconductor-8-processes/23-wafer-sort-test-yield-statistics.md)에서 fail bin만으로 결함을 확인할 수 있는가? `DETECTS_DEFECT`는 검출 능력, `PRODUCES_TEST_RESULT`는 특정 시험 결과를 연결한다. 개별 결함을 확인한 근거가 있을 때만 결과에서 `OBSERVED_DEFECT`로 연결한다. `yield_fraction`은 0에서 1까지로 95%라면 0.95를 쓴다.
+- [공정 통합](../../docs/wiki/semiconductor-8-processes/11-process-integration.md)에서 다음 작업은 무엇인가? `stage_order`는 교육용 분류 번호다. 실제 작업마다 별도의 `RouteOperation`을 만들고 출처가 명시한 순서만 `NEXT_OPERATION`으로 연결한다.
 
 ## 연구 기준
 

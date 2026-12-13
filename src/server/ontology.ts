@@ -1791,7 +1791,7 @@ function stringList(value: unknown): string[] {
   return typeof value === 'string' && value ? [value] : [];
 }
 
-function relationName(value: OntologyItem): string {
+export function relationName(value: OntologyItem): string {
   return namedItem(value).toLocaleUpperCase();
 }
 

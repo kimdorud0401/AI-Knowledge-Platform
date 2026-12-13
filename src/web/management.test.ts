@@ -40,3 +40,58 @@ it('shows permission failures and can recover with refresh', async () => {
   expect(host.querySelector('[role="alert"]')).toBeNull();
   expect(host.textContent).toContain('아직 등록된 항목이 없습니다');
 });
+
+it('creates and edits a pack relation using the types offered for the selected evidence', async () => {
+  const url = '/api/v1/relation-management', type = 'NARROWER_THAN_CONCEPT';
+  const relation = { source_id: 'a', target_id: 'b', label: '하위 개념', type, evidence_id: 'e1', status: 'candidate' };
+  const saved = { ...relation, id: 'rel1', revision: 'r1' };
+  const entities = ['a', 'b'].map((id) => ({ id, name: id, type: 'Concept' }));
+  vi.mocked(api).mockImplementation(async (path, options) => {
+    if (path === '/api/v1/page-management') return { pages: [] };
+    if (path === url && !options) return { entities, relations: [saved] };
+    if (path === `${url}/types?evidence_id=e1`) return { relation_types: ['USES', type] };
+    if (path.startsWith('/api/v1/search?')) return { results: [
+      { id: 'f1', title: '분류', evidence: { evidenceId: 'e1', quote: '분류' } },
+      { id: 'f2', title: '일반', evidence: { evidenceId: 'e2', quote: '일반' } },
+    ] };
+    if (path.startsWith('/api/v1/evidence/')) return { document_title: '분류' };
+    if (options) return { id: 'rel1' };
+    return { relation_types: ['USES'] };
+  });
+  const input = (label: string, value: string) => act(async () => {
+    const element = host.querySelector(`input[aria-label="${label}"]`)!;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(element, value);
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const select = (label: string) => [...host.querySelectorAll('label')].find((el) => el.textContent?.startsWith(label))!.querySelector('select')!;
+  const choose = (label: string, value: string) => act(async () => {
+    const field = select(label);
+    field.value = value;
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await act(async () => root.render(React.createElement(ManagementView)));
+  await act(async () => button('관계 관리').click());
+  expect(select('관계 유형').textContent).not.toContain(type);
+  await choose('시작 항목', 'a');
+  await choose('대상 항목', 'b');
+  await input('관계 설명', relation.label);
+  await input('근거 문서 검색', '분류');
+  await act(async () => button('근거 검색').click());
+  await act(async () => button('추가: 분류').click());
+  expect(select('관계 유형').textContent).toContain(type);
+  await choose('관계 유형', type);
+  await act(async () => button('추가: 일반').click());
+  expect(select('관계 유형').textContent).not.toContain(type);
+  expect(button('관계 저장').disabled).toBe(true);
+  await act(async () => button('추가: 분류').click());
+  await choose('관계 유형', type);
+  await act(async () => button('관계 저장').click());
+  expect(api).toHaveBeenCalledWith(url, { method: 'POST', body: expect.any(String) });
+  const post = vi.mocked(api).mock.calls.find(([, options]) => options?.method === 'POST')!;
+  expect(JSON.parse(String(post[1]!.body))).toEqual(relation);
+  await act(async () => button('하위 개념 ·').click());
+  expect(select('관계 유형').value).toBe(type);
+  await input('관계 설명', '수정');
+  await act(async () => button('관계 저장').click());
+  expect(api).toHaveBeenCalledWith(`${url}/rel1`, { method: 'PATCH', body: JSON.stringify({ ...saved, label: '수정' }) });
+});

@@ -40,21 +40,33 @@ export function ManagementView({ initialPageId = '', onInitialPageConsumed }: { 
   const [collections, setCollections] = useState<Json[]>([]); const [categories, setCategories] = useState<Json[]>([]); const [importCollection, setImportCollection] = useState(''); const [importCategoryId, setImportCategoryId] = useState(''); const [categoryFilter, setCategoryFilter] = useState(''); const [importFiles, setImportFiles] = useState<File[]>([]);
   const importInput = useRef<HTMLInputElement>(null);
   const [types, setTypes] = useState<string[]>([]); const [page, setPage] = useState(blankPage); const [relation, setRelation] = useState<Json>({ status: 'candidate' });
+  const [typeError, setTypeError] = useState('');
   const revisionRequest = useRef(0);
   const [topic, setTopic] = useState(''); const [revisions, setRevisions] = useState<Json[]>([]); const [compare, setCompare] = useState('');
   const [busy, setBusy] = useState(false); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [notice, setNotice] = useState('');
   const load = async (showLoading = true) => {
     if (showLoading) setLoading(true); setError('');
     try {
-      const [p, r, ontology, overview, categoryData] = await Promise.all([api<Json>('/api/v1/page-management'), api<Json>('/api/v1/relation-management'), api<Json>('/api/v1/ontology'), api<Json>('/api/v1/overview'), api<Json>('/api/v1/wiki-categories')]);
+      const [p, r, overview, categoryData] = await Promise.all([api<Json>('/api/v1/page-management'), api<Json>('/api/v1/relation-management'), api<Json>('/api/v1/overview'), api<Json>('/api/v1/wiki-categories')]);
       setPages(p.pages); setRelations(r.relations); setEntities(r.entities);
       setCategories(categoryData.categories || []);
       setCollections(overview.collections || []);
       setImportCollection((current) => overview.collections?.some((item: Json) => item.id === current) ? current : (overview.collections?.[0]?.id || ''));
-      setTypes((ontology.relation_types || ontology.ontology?.relation_types || []).map((t: string | Json) => typeof t === 'string' ? t : t.name || t.type));
     } catch (e) { setError((e as Error).message); } finally { if (showLoading) setLoading(false); }
   };
   useEffect(() => { void load(); return () => { ++revisionRequest.current; }; }, []);
+  useEffect(() => {
+    if (tab !== 'relations' || loading) return;
+    let active = true;
+    setTypes([]); setTypeError('');
+    const query = relation.evidence_id ? `?evidence_id=${encodeURIComponent(relation.evidence_id)}` : '';
+    void api<{ relation_types: string[] }>(`/api/v1/relation-management/types${query}`).then(({ relation_types }) => {
+      if (!active) return;
+      setTypes(relation_types);
+      setRelation((current) => current.type && !relation_types.includes(current.type) ? { ...current, type: '' } : current);
+    }).catch((e: Error) => { if (active) setTypeError(e.message); });
+    return () => { active = false; };
+  }, [tab, loading, relation.evidence_id]);
   useEffect(() => {
     if (!initialPageId || loading) return;
     const target = pages.find((entry) => entry.id === initialPageId);
@@ -135,11 +147,12 @@ export function ManagementView({ initialPageId = '', onInitialPageConsumed }: { 
           {old && <div className="revision-compare"><section><h3>선택한 버전</h3><b>{old.title}</b><p>{old.summary}</p><pre>{JSON.stringify(old.body, null, 2)}</pre></section><section><h3>현재 편집 내용</h3><b>{page.title}</b><p>{page.summary}</p><pre>{page.content}</pre></section></div>}</>}
       </> : <><h2>{relation.id ? '관계 편집' : '새 관계'}</h2><fieldset disabled={busy}><legend>관계와 근거</legend>
         {(['source_id', 'target_id'] as const).map((key, i) => <label key={key}>{i ? '대상 항목' : '시작 항목'}<select value={relation[key] || ''} onChange={(e) => setRelation({ ...relation, [key]: e.target.value })}><option value="">항목 선택</option>{entities.map((entity) => <option key={entity.id} value={entity.id}>{entity.name} ({typeLabels[entity.type] || entity.type})</option>)}</select></label>)}
-        <label>관계 유형<select value={relation.type || ''} onChange={(e) => setRelation({ ...relation, type: e.target.value })}><option value="">유형 선택</option>{types.map((t) => <option key={t} value={t}>{t}</option>)}</select></label>
+        <EvidencePicker ids={relation.evidence_id ? [relation.evidence_id] : []} onChange={(ids) => setRelation({ ...relation, evidence_id: ids.at(-1) || '' })} />
+        {typeError && <ErrorNotice message={typeError} />}
+        <label>관계 유형<select disabled={!types.length} value={relation.type || ''} onChange={(e) => setRelation({ ...relation, type: e.target.value })}><option value="">유형 선택</option>{types.map((t) => <option key={t} value={t}>{t}</option>)}</select></label>
         <label>관계 설명<input aria-label="관계 설명" value={relation.label || ''} onChange={(e) => setRelation({ ...relation, label: e.target.value })} /></label>
         <label>상태<select value={relation.status || 'candidate'} onChange={(e) => setRelation({ ...relation, status: e.target.value })}><option value="candidate">검토 후보</option><option value="approved">검수 완료 · 그래프에 반영</option><option value="deprecated">사용 중단 · 그래프에서 제외</option></select></label>
-        <EvidencePicker ids={relation.evidence_id ? [relation.evidence_id] : []} onChange={(ids) => setRelation({ ...relation, evidence_id: ids.at(-1) || '' })} />
-        <button className="primary-button" onClick={() => void perform(async () => { await api(`/api/v1/relation-management${relation.id ? `/${relation.id}` : ''}`, { method: relation.id ? 'PATCH' : 'POST', body: JSON.stringify(relation) }); setRelation({ status: 'candidate' }); setNotice('관계를 저장했습니다. 검수 완료된 관계는 연결 지식 화면에 반영됩니다.'); })}>관계 저장</button>
+        <button className="primary-button" disabled={!relation.evidence_id || !types.includes(relation.type)} onClick={() => void perform(async () => { await api(`/api/v1/relation-management${relation.id ? `/${relation.id}` : ''}`, { method: relation.id ? 'PATCH' : 'POST', body: JSON.stringify(relation) }); setRelation({ status: 'candidate' }); setNotice('관계를 저장했습니다. 검수 완료된 관계는 연결 지식 화면에 반영됩니다.'); })}>관계 저장</button>
       </fieldset></>}</section>
     </div>}
     </div>

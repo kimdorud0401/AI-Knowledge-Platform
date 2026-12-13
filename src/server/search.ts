@@ -386,7 +386,7 @@ function graphRows(plan: QueryPlan, scope: EffectiveScope, options: SearchOption
   };
   const sourceAcl=entityAcl('s'),targetAcl=entityAcl('t'),relationDoc=documentAcl();
   const typeClause = relationTypes.length ? `r.type IN (${marks(relationTypes)})` : '';
-  const entityIds = new Set(roots), directEvidence=new Set<string>(),scanned=new Set<string>();
+  const entityIds = new Set(roots), orderedEvidenceIds = new Set<string>(), scanned = new Set<string>();
   let frontier=roots,truncated=plan.entityIds.length>scanLimit;
   // Two bounded breadth-first layers collect multi-hop evidence. An inaccessible
   // or stale edge never contributes endpoints to the next layer.
@@ -431,7 +431,7 @@ function graphRows(plan: QueryPlan, scope: EffectiveScope, options: SearchOption
           if(!entityIds.has(endpoint))next.add(endpoint);
           entityIds.add(endpoint);
         }
-        if (relation.evidence_id) directEvidence.add(String(relation.evidence_id));
+        if (relation.evidence_id) orderedEvidenceIds.add(String(relation.evidence_id));
       }
     }
     frontier=[...next];
@@ -443,9 +443,9 @@ function graphRows(plan: QueryPlan, scope: EffectiveScope, options: SearchOption
   const entities = endpoints.length ? prepareRead(`SELECT ${checked?'evidence_id':'*'} FROM entities WHERE tenant_id=? AND id IN (${marks(endpoints)}) ORDER BY id`)
     .all(scope.tenantId,...endpoints) : [];
   for(const entity of entities) {
-    if(entity.evidence_id && (checked || entityVisible(scope,entity))) directEvidence.add(String(entity.evidence_id));
+    if(entity.evidence_id && (checked || entityVisible(scope,entity))) orderedEvidenceIds.add(String(entity.evidence_id));
   }
-  const evidenceIds=[...directEvidence];
+  const evidenceIds = [...orderedEvidenceIds];
   const rows=new Map<string,FragmentRow>();
   // These rows passed the same filters and ACLs in this request's read snapshot.
   const byId=new Map(visibleRows.map(row=>[row.id,row]));

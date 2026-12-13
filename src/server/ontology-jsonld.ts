@@ -37,7 +37,10 @@ function definition(item: OntologyItem) {
   const fields: Node = typeof item === 'string' ? {} : item;
   const name = definitionName(item).trim();
   const label = literal(fields.label) ?? literal(fields.title) ?? name;
-  return { name, fields, labels: { 'paikp:name': name, 'rdfs:label': label } };
+  const source = literal(fields.iri);
+  return { name, fields, labels: {
+    'paikp:name': name, 'rdfs:label': label, ...(source && { 'paikp:sourceIRI': { '@id': source } }),
+  } };
 }
 
 export function ontologyJsonLd(ontology: OntologyState & { version: unknown }, tenantId: string, packageId?: string) {

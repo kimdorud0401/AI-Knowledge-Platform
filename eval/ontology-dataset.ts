@@ -46,12 +46,13 @@ export const corpus: CorpusDocument[] = [
   ].map(([key,title,text])=>({key,title,text,origin:'synthetic' as const})),
 ];
 export const chains = ['Amber','Birch','Cedar','Delta','Elm','Fir','Grove','Hazel','Iris','Juniper'];
+// Keep synthetic dependency titles neutral and free of search or identity hints.
 for (const name of chains) {
-  corpus.push({key:`${name}-ab`,title:`${name} application dependency`,origin:'synthetic',text:`Server ${name}Web depends on Server ${name}Compute.`},
-    {key:`${name}-bc`,title:`${name} compute dependency`,origin:'synthetic',text:`Server ${name}Compute depends on Server ${name}Disk.`});
+  corpus.push({key:`${name}-ab`,title:'source',origin:'synthetic',text:`Server ${name}Web depends on Server ${name}Compute.`},
+    {key:`${name}-bc`,title:'source',origin:'synthetic',text:`Server ${name}Compute depends on Server ${name}Disk.`});
 }
 for (const [project,target] of [['red','RedDisk'],['blue','BlueDisk']]) corpus.push({key:`shared-${project}`,project,
-  title:`Shared endpoint in ${project}`,origin:'synthetic',text:`Server Shared depends on Server ${target}.`});
+  title:'source',origin:'synthetic',text:`Server Shared depends on Server ${target}.`});
 const contextTexts = [
   'Server Negative does not depend on Server Spare.',
   'Server Never never depends on Server Spare.',
@@ -65,8 +66,8 @@ const contextTexts = [
   'Assuming the migration succeeds, Server Hypothetical depends on Server Spare.',
 ];
 contextTexts.forEach((text,index)=>corpus.push({key:`context-${index+1}`,title:`Unconfirmed operating note ${index+1}`,origin:'synthetic',text}));
-corpus.push({key:'secret',title:'Restricted topology',origin:'synthetic',security:'restricted',text:'Server Confidential depends on Server Vault.'},
-  {key:'other',title:'Separate collection topology',origin:'synthetic',collection:'other',text:'Server Separate depends on Server External.'});
+corpus.push({key:'secret',title:'source',origin:'synthetic',security:'restricted',text:'Server Confidential depends on Server Vault.'},
+  {key:'other',title:'source',origin:'synthetic',collection:'other',text:'Server Separate depends on Server External.'});
 
 const queries: SearchCase[] = [];
 function add(category:Category, query:string, required:string[], options:Partial<SearchCase>={}) {
@@ -176,5 +177,5 @@ export const groundingTemplates = {
 export const thresholds = Object.freeze({precision:0.95,supportedCoverage:0.8,mandatoryFalseApprovals:0,
   relationRecall:0.9,relationImprovement:0.1,generalRecallDrop:0.02,aclLeaks:0,invalidConfirmedEvidence:0,
   latencyP95Ratio:1.25,scales:[1000,10000],repetitions:30,warmups:5,topK:10});
-export const datasetVersion='ontology@1.0.0';
+export const datasetVersion='ontology@1.1.0';
 export const dataset={version:datasetVersion,corpus,searchCases,relationCases,groundingTemplates,thresholds};

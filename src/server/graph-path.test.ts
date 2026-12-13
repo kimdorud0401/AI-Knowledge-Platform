@@ -28,31 +28,28 @@ function fixture() {
   const principal = { tenantId: tenant, principalId: 'reader', displayName: 'Reader', roles: ['employee'], collectionIds: [], projectIds: [], clearance: 'internal' as const, locale: 'ko' };
   const mcp = (options: object) => callTool('graph.find_path', { from_entity_id: source, to_entity_id: target, ...options }, principal, AuthorizationService.resolveScope(principal), id('trace'));
   const path = (options: object) => request(app).get('/api/v1/graph/path').set(headers).query({ source, target, ...options });
-  return { db, headers, source, target, node, edge, path, mcp };
+  const impact = async (as_of?: string) =>
+    (await request(app).get('/api/v1/impact/' + source).set(headers).query({ as_of }).expect(200)).body;
+  return { db, source, target, node, edge, path, impact, mcp };
 }
 
 it('includes the start and excludes the end of the validity interval in related impact', async () => {
-  const { db, headers, source, target, edge } = fixture();
+  const { db, source, target, edge, impact } = fixture();
   db.prepare('UPDATE relations SET valid_from=?, valid_to=? WHERE id=?').run(start, end, edge(source, target));
-  const impact = async (as_of: string) =>
-    (await request(app).get('/api/v1/impact/' + source).set(headers).query({ as_of }).expect(200)).body;
   expect(await impact(start)).toMatchObject({ impacted: [{ id: target }] });
   expect(await impact(end)).toMatchObject({ impacted: [], edges: [] });
 });
 
 it('excludes superseded relations even with an explicit as_of inside their validity interval', async () => {
-  const { db, headers, source, target, edge } = fixture();
+  const { db, source, target, edge, impact } = fixture();
   db.prepare('UPDATE relations SET superseded=1, valid_to=? WHERE id=?').run(end, edge(source, target));
-  const impact = await request(app).get('/api/v1/impact/' + source).set(headers).query({ as_of: start }).expect(200);
-  expect(impact.body).toMatchObject({ impacted: [], edges: [] });
+  expect(await impact(start)).toMatchObject({ impacted: [], edges: [] });
 });
 
 it('allows explicit reads only before known supersession, even when validity is open-ended', async () => {
-  const { db, headers, source, target, edge, path } = fixture();
+  const { db, source, target, edge, path, impact } = fixture();
   const relation = edge(source, target);
   const supersede = db.prepare('UPDATE relations SET superseded=1, superseded_at=? WHERE id=?');
-  const impact = async (as_of?: string) =>
-    (await request(app).get('/api/v1/impact/' + source).set(headers).query({ as_of }).expect(200)).body;
   const before = '2020-12-31T23:59:59.999Z';
   supersede.run(end, relation);
   expect(await impact(before)).toMatchObject({ impacted: [{ id: target }] });

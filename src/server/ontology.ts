@@ -1,11 +1,12 @@
 import fs from 'node:fs';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { appendAudit } from './audit.js';
+import { AuthorizationService } from './authz.js';
 import { createApproval, getApproval, markApprovalExecuted } from './approvals.js';
 import { config } from './config.js';
 import { getDb, transaction, prepareRead } from './db.js';
 import { id, nowIso, sha256 } from './id.js';
-import type { Principal } from '../shared/types.js';
+import type { EffectiveScope, Principal } from '../shared/types.js';
 import {ontologyPropertyTypes,matchesOntologyPropertyType} from '../shared/ontology-property-types.js';
 import { directParents, relationEndpointTypes } from '../shared/ontology-graph.js';
 import {entityWithProperties, entitySchemaView} from './entity-properties.js';
@@ -400,7 +401,7 @@ function currentVersionRow(tenantId: string): OntologyVersionRow {
 /** Initialize the lazy baseline before entering a read-only search snapshot. */
 export function ensureOntologyBaseline(tenantId:string):void {currentVersionRow(tenantId);}
 
-function ensureOntologyPack(
+function ensureImportedOntologyPack(
   tenantId: string,
   packageId: string,
   principalId = 'system',
@@ -445,10 +446,17 @@ function ensureOntologyPack(
         .run(legacyVersion, JSON.stringify(legacyState), legacyExtensions.at(-1)?.applied_at || createdAt, tenantId, packageId);
     }
   }
-  const row = db.prepare('SELECT * FROM ontology_packs WHERE tenant_id = ? AND id = ?')
-    .get(tenantId, packageId) as OntologyPackRow | undefined;
-  if (!row) throw new OntologyError(404, 'ONTOLOGY_PACK_NOT_FOUND', 'The ontology pack was not found.');
-  return row;
+  return requireOntologyPack(tenantId, packageId);
+}
+
+function requireOntologyPack(tenantId: string, packageId: string, scope?: EffectiveScope): OntologyPackRow {
+  const pack = getOntologyPack(tenantId, packageId);
+  if (!pack || (scope && !AuthorizationService.canRead(scope, {
+    tenantId, collectionId: pack.collection_id, securityLabel: scope.pushdown.securityLabelMax,
+  }))) {
+    throw new OntologyError(404, 'ONTOLOGY_PACK_NOT_FOUND', 'The ontology pack was not found.');
+  }
+  return pack;
 }
 
 function combineOntologyStates(base: OntologyState, overlay: OntologyState): OntologyState {
@@ -868,7 +876,7 @@ function applyPackageExtensionRow(
     if (!extension) throw new OntologyError(404, 'ONTOLOGY_EXTENSION_NOT_FOUND', 'The ontology extension proposal was not found.');
     const packageId = String(extension.package_id || '');
     if (!packageId) throw new OntologyError(400, 'ONTOLOGY_PACKAGE_REQUIRED', 'A package-scoped extension requires a pack id.');
-    const pack = ensureOntologyPack(tenantId, packageId, principalId, { description: extension.description });
+    const pack = requireOntologyPack(tenantId, packageId);
     if (pack.status === 'archived') throw new OntologyError(409, 'ONTOLOGY_PACK_ARCHIVED', 'An archived ontology pack cannot be changed.');
     const currentVersion = db.prepare(`SELECT * FROM ontology_pack_versions
       WHERE tenant_id = ? AND package_id = ? AND is_current = 1`).get(tenantId, packageId) as OntologyPackVersionRow | undefined;
@@ -1010,6 +1018,9 @@ export function proposeOntologyExtension(
     return resumeOntologyExtension(tenantId, raw.approval_id, principal.principalId, correlationId);
   }
   const input = normalizeOntologyExtensionInput(rawInput);
+  const pack = input.scope_type === 'package'
+    ? requireOntologyPack(tenantId, String(input.package_id), AuthorizationService.resolveScope(principal))
+    : undefined;
   if (input.target_extension_id) {
     const target = getDb().prepare('SELECT * FROM ontology_extensions WHERE tenant_id = ? AND id = ?')
       .get(tenantId, input.target_extension_id) as OntologyExtensionRow | undefined;
@@ -1035,8 +1046,7 @@ export function proposeOntologyExtension(
   const tenantState = parseState(current.state_json);
   let comparisonState = tenantState;
   let packState: OntologyState | undefined;
-  if (input.scope_type === 'package') {
-    const pack = ensureOntologyPack(tenantId, String(input.package_id), principal.principalId, { description: input.description });
+  if (pack) {
     if (pack.status === 'archived') throw new OntologyError(409, 'ONTOLOGY_PACK_ARCHIVED', 'An archived ontology pack cannot be changed.');
     packState = parseState(pack.state_json);
     comparisonState = combineOntologyStates(tenantState, packState);
@@ -1362,9 +1372,9 @@ export function updateOntologyPack(
   return listOntologyPacks(tenantId).packs.find((pack) => pack.id === packageId) as JsonRecord;
 }
 
-export function getOntologyPack(tenantId: string, packageId: string): JsonRecord | undefined {
+export function getOntologyPack(tenantId: string, packageId: string): OntologyPackRow | undefined {
   return getDb().prepare('SELECT * FROM ontology_packs WHERE tenant_id = ? AND id = ?')
-    .get(tenantId, packageId) as JsonRecord | undefined;
+    .get(tenantId, packageId) as OntologyPackRow | undefined;
 }
 
 export function activeOntologyPackForCollection(tenantId: string, collectionId: string): string | undefined {
@@ -1383,7 +1393,7 @@ export function applyOntologyPackImport(
   source: unknown,
   overwrite: boolean,
 ): number {
-  const pack = ensureOntologyPack(tenantId, packageId, principalId, {
+  const pack = ensureImportedOntologyPack(tenantId, packageId, principalId, {
     name: packageId, description: `Imported from knowledge package ${packageId}.`, collectionId,
   });
   if (pack.status === 'archived') throw new OntologyError(409, 'ONTOLOGY_PACK_ARCHIVED', 'An archived ontology pack cannot be changed.');

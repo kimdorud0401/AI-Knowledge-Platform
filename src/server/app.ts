@@ -612,6 +612,13 @@ export function createApp() {
         return;
       }
       const replay = JSON.parse(existing.response_json) as { status: number; body: unknown };
+      if (routeKey === 'POST /api/v1/ontology/extensions' && replay.status < 300) {
+        if (!hasCuratorRole(context(res).principal)) throw new OntologyError(403, 'CURATOR_REQUIRED', 'Curator role required.');
+        const packageId = (replay.body as { extension?: { package_id?: string } }).extension?.package_id;
+        if (packageId && !ontologyPackCollectionVisible(scope, getOntologyPack(scope.tenantId, packageId))) {
+          throw new OntologyError(404, 'ONTOLOGY_PACK_NOT_FOUND', 'The ontology pack was not found.');
+        }
+      }
       if (routeKey === 'POST /api/v1/packages/export' && replay.status < 300) {
         try {
           const {principal} = context(res);
@@ -2521,13 +2528,6 @@ export function createApp() {
           403, 'CURATOR_REQUIRED', 'Curator role required',
           'Ontology extensions, including domain tool aliases, require a curator or administrator.', correlationId,
         ));
-        return;
-      }
-      const packageId = req.body?.scope_type === 'package' ? String(req.body.package_id || '') : '';
-      const pack = packageId ? getOntologyPack(scope.tenantId, packageId) : undefined;
-      if (packageId && (!pack || !ontologyPackCollectionVisible(scope, pack))) {
-        res.status(404).type('application/problem+json').json(problem(404, 'ONTOLOGY_PACK_NOT_FOUND', 'Ontology pack unavailable',
-          'The ontology pack is not available in the current access scope.', correlationId));
         return;
       }
       const retry = req.body && typeof req.body === 'object' && typeof req.body.approval_id === 'string'

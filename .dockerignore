@@ -1,6 +1,8 @@
 node_modules
 addons/graphify/.venv
 addons/graphify/__pycache__
+addons/owl/.venv/
+addons/owl/__pycache__/
 .data
 dist
 dist-server

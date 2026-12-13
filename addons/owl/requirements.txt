@@ -1,0 +1,4 @@
+rdflib==7.6.0
+owlrl==7.6.2
+defusedxml==0.7.1
+pyparsing==3.3.3

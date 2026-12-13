@@ -604,15 +604,17 @@ function assertClassHierarchy(classes: OntologyItem[], tenantId?: string): Set<s
     checked.add(name);
   };
   for (const name of parents.keys()) visit(name);
-  // A tenant change can remove a pack's parent or close a cycle through a pack override.
-  if (tenantId) {
-    const packs = getDb().prepare('SELECT state_json FROM ontology_packs WHERE tenant_id = ?').all(tenantId);
-    for (const pack of packs) {
-      const overlay = parseState(pack.state_json).classes;
-      if (overlay.length) assertClassHierarchy(mergeItems(classes, overlay));
-    }
-  }
+  if (tenantId) assertOntologyPackHierarchies(tenantId, classes);
   return classNames;
+}
+
+// A tenant change can remove a pack's parent or close a cycle through a pack override.
+export function assertOntologyPackHierarchies(tenantId: string, classes = parseState(currentVersionRow(tenantId).state_json).classes): void {
+  const packs = getDb().prepare('SELECT state_json FROM ontology_packs WHERE tenant_id = ?').all(tenantId);
+  for (const pack of packs) {
+    const overlay = parseState(pack.state_json).classes;
+    if (overlay.length) assertClassHierarchy(mergeItems(classes, overlay));
+  }
 }
 
 export function assertOntologyState(state: OntologyState, tenantId?: string): void {

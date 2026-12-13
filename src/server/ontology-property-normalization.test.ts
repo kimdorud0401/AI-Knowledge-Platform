@@ -119,19 +119,24 @@ it('satisfies closed flat and nested entity schemas without adding extra propert
   expect((await validate({...stage,stage_order:1,extra:true})).data).toMatchObject({valid:false});
 });
 
-it('retains accepted values and their diagnostic warnings across package import', async () => {
-  const {tenant,collection,principal,pack,scope} = fixture();
+it('retains inherited stage_order across package import and warns only about the typo', async () => {
+  const type = 'EtchStage';
+  const {tenant,collection,principal,pack,scope} = fixture({
+    ...semiconductor.state, classes:[...semiconductor.state.classes,{name:type,subClassOf:stage.type}],
+  });
   const {snapshot,evidence} = await legacySource(tenant,collection);
   const entityId = id('legacy');
   const properties = {stage_order:8,stage_oder:'preserved'};
+  const stored = ontologyEntityForStorage(tenant,{type,name:stage.name,...properties},pack);
   getDb().prepare('INSERT INTO entities(id,tenant_id,type,name,properties_json,evidence_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)')
-    .run(entityId,tenant,stage.type,stage.name,JSON.stringify(properties),evidence,nowIso(),nowIso());
+    .run(entityId,tenant,type,stage.name,String(stored.properties_json),evidence,nowIso(),nowIso());
   const document = snapshot();
   getDb().prepare('DELETE FROM entities WHERE id=?').run(entityId);
   const imported = importKnowledgePackage({tenantId:tenant, principal:{...principal,roles:['admin','knowledge-admin']},
     correlationId:id('trc'), package:document, mergeStrategy:'skip'});
   expect(imported.status).toBe('imported');
-  expect(diagnoseOntologyEntities(scope,{packageId:pack}).items.find(row=>row.entity_id===entityId))
-    .toMatchObject({errors:[],warnings:[expect.stringContaining('stage_oder')]});
+  const diagnosis = diagnoseOntologyEntities(scope,{packageId:pack}).items.find(row=>row.entity_id===entityId);
+  expect(diagnosis).toMatchObject({type,errors:[]});
+  expect(diagnosis?.warnings).toEqual([expect.stringContaining('EtchStage.stage_oder')]);
   expect(snapshot().sections.knowledge.entities.find(row=>row.id===entityId)?.properties).toEqual(properties);
 });

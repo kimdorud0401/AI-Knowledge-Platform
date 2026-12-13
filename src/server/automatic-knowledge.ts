@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { bundledDocumentRelations, SEMICONDUCTOR_COLLECTION_ID } from './bundled-document-relations.js';
 import { config } from './config.js';
 import { getDb, transaction } from './db.js';
 import { id, nowIso, stableId } from './id.js';
 import {
   activeOntologyPackForCollection, applyOntologyPackImport, assertOntologyEntity, assertOntologyRelation,
-  assertOntologyState, getEffectiveOntology, OntologyError, type OntologyState,
+  assertOntologyState, getEffectiveOntology, getReadOnlyOntology, OntologyError, type OntologyState,
 } from './ontology.js';
 import { ANCIENT_PHILOSOPHY_COLLECTION_ID, PHILOSOPHY_METADATA_FIELDS, PHILOSOPHY_ONTOLOGY_STATE } from './philosophy-ontology.js';
 import { referenceCollectionId, referenceOntologyState, referencePacks } from '../shared/reference-packs.js';
@@ -50,7 +51,7 @@ export const WORLD_CLASSICS_ONTOLOGY_STATE: OntologyState = {
   constraints: [], tool_aliases: {},
 };
 
-export const SEMICONDUCTOR_COLLECTION_ID = 'col_semiconductor_processes';
+export { SEMICONDUCTOR_COLLECTION_ID };
 
 export function readSemiconductorOntology(): OntologyState {
   const file = path.join(config.rootDir, 'packs/semiconductor-8-processes/ontology-pack.json');
@@ -141,7 +142,7 @@ export function syncDocumentKnowledge(tenantId: string, documentId: string, sync
     JOIN document_versions dv ON dv.tenant_id = d.tenant_id AND dv.document_id = d.id AND dv.version = d.current_version
     WHERE d.tenant_id = ? AND d.id = ? AND d.status <> 'deleted'`)
     .get(tenantId, documentId) as { title: string; text: string; version_id: string; collection_id: string;
-      project_id: string | null; security_label: string } | undefined;
+      project_id: string | null; security_label: string; status: string } | undefined;
   if (!doc) return;
   const packageId = ensureAutomaticOntology(tenantId, doc.collection_id, doc.text);
   const timestamp = nowIso();
@@ -158,7 +159,7 @@ export function syncDocumentKnowledge(tenantId: string, documentId: string, sync
   if (first) db.prepare('UPDATE entities SET evidence_id = ? WHERE tenant_id = ? AND id = ?')
     .run(first.evidence_id, tenantId, documentEntityId);
   if (packageId) {
-    const node = (type: string, name: string, key = name): { id: string; evidenceId: string } | undefined => {
+    const node = (type: string, name: string, key = name, retained = entityIds): { id: string; evidenceId: string } | undefined => {
       const fragment = fragments.find((f) => f.content.includes(name)) || (key === 'work' ? first : undefined);
       if (!fragment) return undefined;
       const entityId = stableId('ent', `${tenantId}:document-knowledge:${documentId}:${type}:${key}`);
@@ -181,12 +182,13 @@ export function syncDocumentKnowledge(tenantId: string, documentId: string, sync
       db.prepare('DELETE FROM entity_aliases WHERE tenant_id = ? AND entity_id = ?').run(tenantId, entityId);
       db.prepare('INSERT INTO entity_aliases (tenant_id, entity_id, alias, normalized_alias) VALUES (?, ?, ?, ?)')
         .run(tenantId, entityId, name, name.normalize('NFKC').toLocaleLowerCase().replace(/\s+/gu, ''));
-      entityIds.add(entityId);
+      retained.add(entityId);
       return { id: entityId, evidenceId };
     };
-    const edge = (sourceId: string, target: { id: string; evidenceId: string } | undefined, type: string, label: string) => {
+    const edge = (sourceId: string, target: { id: string; evidenceId: string } | undefined, type: string, label: string, declared = false) => {
       if (!target) return;
-      try { assertOntologyRelation(tenantId, { source_id: sourceId, target_id: target.id, type }, packageId); }
+      try { assertOntologyRelation(tenantId, { source_id: sourceId, target_id: target.id, type,
+        ...(declared ? { evidence_id: target.evidenceId } : {}) }, packageId); }
       catch (error) { if (error instanceof OntologyError) return; throw error; }
       const relationId = stableId('rel', `${tenantId}:document-knowledge:${documentId}:${sourceId}:${type}:${target.id}`);
       db.prepare(`INSERT INTO relations
@@ -197,6 +199,7 @@ export function syncDocumentKnowledge(tenantId: string, documentId: string, sync
         .run(relationId, tenantId, sourceId, target.id, type, label, AUTOMATIC_KNOWLEDGE_EXTRACTOR,
           target.evidenceId, doc.security_label, timestamp);
       expected.add(relationId);
+      return relationId;
     };
     for (const heading of [...new Set([...doc.text.matchAll(/^#{1,6}\s+(.+)$/gmu)].map((m) => m[1].trim()))].slice(0, 100)) {
       edge(documentEntityId, node('DocumentSection', heading), 'HAS_SECTION', '원문 항목');
@@ -205,17 +208,45 @@ export function syncDocumentKnowledge(tenantId: string, documentId: string, sync
       edge(documentEntityId, node('DocumentKeyword', keyword), 'HAS_KEYWORD', '명시된 주제어');
     }
     const reference = referencePacks.find(pack => doc.collection_id === referenceCollectionId(pack.key));
+    const concepts = new Map<string, ReturnType<typeof node>>();
     if (reference) {
       const topic = node(reference.topic, doc.title, 'topic');
       if (topic && first) {
         edge(topic.id, { id: documentEntityId, evidenceId: first.evidence_id }, 'REFERENCE_DOCUMENTED_BY', '근거 문서');
         for (const concept of list(field(doc.text, 'concepts', '주요 개념'))) {
-          edge(topic.id, node(reference.concept, concept), 'DISCUSSES_REFERENCE_CONCEPT', '논의하는 개념');
+          const target = node(reference.concept, concept);
+          concepts.set(concept, target);
+          edge(topic.id, target, 'DISCUSSES_REFERENCE_CONCEPT', '논의하는 개념');
         }
         for (const source of list(field(doc.text, 'sources', '참고 출처'))) {
           edge(topic.id, node('ReferenceSource', source), 'CITES_REFERENCE_SOURCE', '참고 출처');
         }
       }
+    }
+    for (const { source, target, type, quote } of bundledDocumentRelations(tenantId, doc)) {
+      const fragment = fragments.find(item => item.content.includes(quote));
+      const definition = getReadOnlyOntology(tenantId, packageId).pack_state?.relation_types
+        .find(item => typeof item !== 'string' && item.name === type);
+      if (!fragment || !definition || typeof definition === 'string') continue;
+      // Validate against persisted endpoints, but retain no new nodes if the pack rejects the edge.
+      const staged = new Set<string>();
+      const endpoint = (item: typeof source) => reference
+        ? (item.type === reference.concept ? concepts.get(item.name) : undefined)
+        : node(item.type, item.name, item.name, staged);
+      const rejected = new Error('Invalid bundled relation');
+      try {
+        transaction(() => {
+          const from = endpoint(source), to = endpoint(target);
+          if (!from || !to) throw rejected;
+          const evidenceId = stableId('evd', JSON.stringify([tenantId, fragment.id, type, quote]));
+          db.prepare(`INSERT OR IGNORE INTO evidence
+            (id, tenant_id, document_id, fragment_id, quote, location, confidence, security_label, created_at)
+            VALUES (?, ?, ?, ?, ?, '문서 팩 관계 근거', 1, ?, ?)`)
+            .run(evidenceId, tenantId, documentId, fragment.id, quote, doc.security_label, timestamp);
+          if (!edge(from.id, { id: to.id, evidenceId }, type, String(definition.label || type), true)) throw rejected;
+        });
+        for (const entityId of staged) entityIds.add(entityId);
+      } catch (error) { if (error !== rejected) throw error; }
     }
     if ((doc.collection_id === ANCIENT_PHILOSOPHY_COLLECTION_ID || field(doc.text, 'domain', '분야') === 'ancient_philosophy')
       && getEffectiveOntology(tenantId, packageId).classes.some((c) => typeof c !== 'string' && c.name === 'PhilosophicalTopic')) {

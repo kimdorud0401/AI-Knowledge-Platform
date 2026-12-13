@@ -1,0 +1,18 @@
+{
+  "05-deposition-and-epitaxy": [
+    {
+      "source": { "type": "Process", "name": "에피택셜 성장" },
+      "type": "FORMS_FILM",
+      "target": { "type": "ThinFilm", "name": "단결정층" },
+      "quote": "에피택셜 성장에서는 기판의 결정 배열을 따라 단결정층을 성장시킨다."
+    }
+  ],
+  "11-process-integration": [
+    {
+      "source": { "type": "Process", "name": "BEOL" },
+      "type": "CREATES_INTERCONNECT",
+      "target": { "type": "InterconnectLevel", "name": "다층 신호·전력 배선" },
+      "quote": "MOL은 콘택과 로컬 인터커넥트를 만들고, BEOL은 다층 신호·전력 배선을 형성한다."
+    }
+  ]
+}

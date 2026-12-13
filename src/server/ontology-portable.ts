@@ -1,7 +1,7 @@
 import type { ImportDefinitions, OntologyImport } from '../shared/ontology-import.js';
 import { sha256 } from './id.js';
 import { getReadOnlyOntology, OntologyError } from './ontology.js';
-import { ontologyJsonLd } from './ontology-jsonld.js';
+import { ontologyJsonLd, projectOntologyJsonLd } from './ontology-jsonld.js';
 import { canonicalJson } from './supplychain.js';
 
 const portable = 'paikp:portable';
@@ -10,7 +10,7 @@ const isObject = (value: unknown): value is JsonObject =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
 function invalid(): never {
-  throw new OntologyError(422, 'INVALID_ONTOLOGY_IMPORT', 'Invalid, modified or unsupported portable ontology.');
+  throw new OntologyError(422, 'INVALID_ONTOLOGY_IMPORT', '지원하지 않는 파일 형식이거나 온톨로지 그래프와 복원 정보가 일치하지 않습니다.');
 }
 
 const forbiddenKeys = new Set([
@@ -95,5 +95,37 @@ export function readPortableOntology(document: unknown): OntologyImport | undefi
   const { definitions } = payload;
   checkDefinitions(definitions);
   if (payload.sha256 !== checksum({ ...document, '@graph': [ontology, ...rest] }, definitions)) invalid();
-  return { definitions, warnings: [], source_iri, source_version };
+  // The checksum can be recomputed by the sender. Independently project the
+  // selected definitions and match them against the graph including inherited terms.
+  const expected = projectOntologyJsonLd({ ...definitions, version: source_version }, source_iri);
+  if (canonicalJson(document['@context']) !== canonicalJson(expected['@context'])) invalid();
+  const counts = new Map<string, number>();
+  const ids = new Set<string>();
+  const inheritedProperties = new Set<unknown>();
+  for (const entry of [ontology, ...rest]) {
+    if (!isObject(entry)) invalid();
+    const iri = entry['@id'];
+    if (iri !== undefined) {
+      if (typeof iri !== 'string' || ids.has(iri)) invalid();
+      ids.add(iri);
+      if (entry['@type'] === 'owl:DatatypeProperty') inheritedProperties.add(iri);
+    }
+    const key = canonicalJson(entry);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  for (const entry of expected['@graph']) inheritedProperties.delete(entry['@id']);
+  const warnings = new Set(['상속된 정의는 가져오지 않습니다. JSON Schema 등 표준 그래프에 표현되지 않는 내용은 파일의 복원 정보에서 가져오므로 변경 사항을 확인하세요.']);
+  for (const entry of expected['@graph']) {
+    const key = canonicalJson(JSON.parse(JSON.stringify(entry)));
+    const count = counts.get(key);
+    if (!count) {
+      // Inherited nullable or array fields suppress the generated required count.
+      const path = entry['sh:path'];
+      if (entry['sh:minCount'] !== 1 || !isObject(path) || !inheritedProperties.has(path['@id'])) invalid();
+      warnings.add('상속된 속성의 필수 여부를 표준 그래프로 확인할 수 없습니다. 복원 정보의 필수 속성을 확인하세요.');
+      continue;
+    }
+    counts.set(key, count - 1);
+  }
+  return { definitions, warnings: [...warnings], source_iri, source_version };
 }

@@ -24,6 +24,7 @@ const supported = new Set([
 // Flattening merges repeated subjects and assigns IDs to inline blank nodes.
 interface Node { '@id': string; '@type'?: string[]; [predicate: string]: unknown }
 interface Value { '@id'?: string; '@value'?: unknown; '@list'?: Value[] }
+interface EndpointConstraint extends Record<string, unknown> { relation_type: string }
 interface Term extends Record<string, unknown> { name: string; iri: string }
 const values = (node: Node, predicate: string) => (node[predicate] ?? []) as Value[];
 const hasType = (node: Node, type: string) => node['@type']?.includes(type);
@@ -66,12 +67,12 @@ function count(node: Node, key: string) {
   return value;
 }
 
-function assign(field: Term, key: string, value: string | number | string[] | undefined) {
+function assign(field: Term | EndpointConstraint, key: string, value: string | number | string[] | undefined) {
   if (value === undefined) return;
   const old = field[key];
   if (old === undefined) field[key] = value;
   else if (Array.isArray(old) && Array.isArray(value) && old.length === value.length && old.every(v => value.includes(v))) return;
-  else if (old !== value) invalid('Conflicting ' + key + ' on ' + field.name);
+  else if (old !== value) invalid((field.name ?? field.relation_type) + '의 ' + key + ' 정의가 서로 충돌합니다.');
 }
 
 function term(node: Node): Term {
@@ -115,7 +116,7 @@ export async function readStandardOntology(document: unknown): Promise<OntologyI
   for (const node of flattened) {
     nodes.push(node);
     if (node['@graph']) {
-      warnings.add('Named graph contents are imported into one ontology.');
+      warnings.add('이름이 있는 그래프의 내용을 하나의 온톨로지로 합칩니다.');
       nodes.push(...node['@graph']);
     }
   }
@@ -132,14 +133,14 @@ export async function readStandardOntology(document: unknown): Promise<OntologyI
   for (const node of nodes) {
     const iri = node['@id'];
     for (const key of [...Object.keys(node), ...node['@type'] ?? []]) {
-      if (!supported.has(key)) warnings.add('Ignored unsupported type or predicate: ' + key);
+      if (!supported.has(key)) warnings.add('지원하지 않는 유형 또는 술어를 제외했습니다. ' + key);
     }
     const disabled = single(node, SH + 'deactivated');
     if (disabled) {
       const value = disabled['@value'];
       if (value === true || value === 'true' || value === '1') {
         deactivated.add(iri);
-        warnings.add('Skipped deactivated SHACL shapes.');
+        warnings.add('비활성화된 SHACL 제약(sh:deactivated)을 제외했습니다.');
       } else if (value !== false && value !== 'false' && value !== '0') invalid('Invalid sh:deactivated.');
     }
     const range = single(node, RDFS + 'range')?.['@id'];
@@ -149,8 +150,11 @@ export async function readStandardOntology(document: unknown): Promise<OntologyI
       .some(type => hasType(node, OWL + type))) {
       relations.set(iri, term(node));
     }
-    if (node[OWL + 'unionOf']) continue;
-    if (hasType(node, SKOS + 'Concept')) warnings.add('SKOS concepts and broader links become classes and inheritance.');
+    if (node[OWL + 'unionOf']) {
+      if (!iri.startsWith('_:')) warnings.add('owl:unionOf 합집합은 정의역과 치역에서만 사용하고 별도 클래스로 가져오지 않습니다. ' + iri);
+      continue;
+    }
+    if (hasType(node, SKOS + 'Concept')) warnings.add('SKOS 개념은 클래스로, 상위 개념 연결은 상속 관계로 변환합니다.');
     if (hasType(node, OWL + 'Class') || hasType(node, RDFS + 'Class') || hasType(node, SKOS + 'Concept')) {
       classes.set(node['@id'], term(node));
     }
@@ -205,7 +209,7 @@ export async function readStandardOntology(document: unknown): Promise<OntologyI
     const relation = relations.get(iri);
     const field = properties.get(iri) ?? relation;
     if (field) {
-      warnings.add('Domains and ranges validate values locally. OWL inference and XSD number precision may differ.');
+      warnings.add('정의역과 치역은 값 검증에 사용합니다. OWL 추론 결과와 XSD 숫자 정밀도가 원본과 다를 수 있습니다.');
       for (const key of ['domain', 'range']) {
         const target = single(node, RDFS + key);
         if (!target) continue;
@@ -263,7 +267,7 @@ export async function readStandardOntology(document: unknown): Promise<OntologyI
       else if (range) relations.set(path, item);
       else invalid('Undeclared sh:path ' + path);
     }
-    warnings.add('SHACL targets become local domains. Literal fields are single-valued and relation counts use available facts.');
+    warnings.add('SHACL 대상은 정의역으로 변환합니다. 속성값은 하나만 허용하며 관계 수는 확인 가능한 사실로 계산합니다.');
     const field = properties.get(path);
     if (field) {
       if (range || (min ?? 0) > 1 || max === 0) invalid('Unsupported scalar property shape ' + path);
@@ -280,12 +284,14 @@ export async function readStandardOntology(document: unknown): Promise<OntologyI
     }
   }
 
-  const constraints: Record<string, unknown>[] = [];
+  const endpoints = new Map<string, EndpointConstraint>();
   for (const shape of nodes) {
     if (deactivated.has(shape['@id'])) continue;
     const targets = values(shape, SH + 'targetClass').map(className);
     if (targets.length) {
       if (shape[SH + 'path']) applyShape(shape, targets);
+      else if (shape[SH + 'class'] || shape[SH + 'or'])
+        warnings.add('sh:targetClass 노드 자체의 sh:class 또는 sh:or 제약은 가져오지 않습니다. ' + targets.join(', '));
       for (const property of values(shape, SH + 'property')) {
         applyShape(graph.get(id(property)) || invalid('Missing referenced property shape.'), targets);
       }
@@ -293,11 +299,15 @@ export async function readStandardOntology(document: unknown): Promise<OntologyI
     for (const [predicate, endpoint] of [['targetSubjectsOf', 'domain'], ['targetObjectsOf', 'range']]) {
       for (const target of values(shape, SH + predicate)) {
         const allowed = allowedClasses(shape) || invalid('Expected class constraint on sh:' + predicate);
-        constraints.push({ relation_type: relationName(target), [endpoint]: allowed });
+        const name = relationName(target);
+        const constraint = endpoints.get(name) ?? { relation_type: name };
+        assign(constraint, endpoint, allowed);
+        endpoints.set(name, constraint);
       }
     }
   }
 
+  const constraints = [...endpoints.values()];
   if (!classes.size && !properties.size && !relations.size && !constraints.length) invalid('No supported ontology definitions.');
   return {
     definitions: { classes: [...classes.values()], properties: [...properties.values()], relation_types: [...relations.values()], constraints },

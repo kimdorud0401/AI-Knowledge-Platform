@@ -2,7 +2,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import request from 'supertest';
 import { expect, it, vi } from 'vitest';
 import { createApp } from './app.js';
-import { id } from './id.js';
+import { id, sha256 } from './id.js';
+import { canonicalJson } from './supplychain.js';
 import { applyOntologyPackImport, updateOntologyPack } from './ontology.js';
 
 const app = createApp();
@@ -188,4 +189,66 @@ it('returns the executed import approval on successful application', async () =>
     .set({ ...reviewer, 'x-roles': 'knowledge-admin' }).send({ decision: 'approved', reason: 'Reviewed' }).expect(200);
   expect(result.body).toMatchObject({ status: 'executed', executed_at: expect.any(String),
     ontology: { extension: { status: 'applied' } } });
+});
+
+it('rejects mismatched portable classes and shapes even when the file checksum is recomputed', async () => {
+  const source = pack();
+  applyOntologyPackImport(headers['x-tenant-id'], 'reviewer', source, headers['x-collections'], {
+    classes: ['Shelf'], relation_types: [{ name: 'CONTAINS', domain: ['Shelf'], minCount: 1 }],
+  }, true);
+  const original = await download(source);
+  for (const change of ['class', 'shape']) {
+    const file = structuredClone(original);
+    const header = file['@graph'][0];
+    const metadata = header['paikp:portable'];
+    delete header['paikp:portable'];
+    const { definitions } = metadata['@value'];
+    if (change === 'class') definitions.classes[0] = 'Drawer';
+    else definitions.relation_types[0].minCount = 2;
+    metadata['@value'].sha256 = sha256(canonicalJson({ file, version: 1, definitions }));
+    header['paikp:portable'] = metadata;
+    await request(app).post(url + '/preview').set(headers).send({ package_id: pack(), document: file }).expect(422);
+  }
+});
+
+function previewGraph(...nodes: object[]) {
+  const context = { ex: 'https://example.org/', owl: 'http://www.w3.org/2002/07/owl#', sh: 'http://www.w3.org/ns/shacl#' };
+  return request(app).post(url + '/preview').set(headers).send({
+    package_id: pack(), document: { '@context': context, '@graph': nodes },
+  });
+}
+
+const shelf = { '@id': 'ex:Shelf', '@type': 'owl:Class' };
+const drawer = { '@id': 'ex:Drawer', '@type': 'owl:Class' };
+
+it('warns in Korean when a named union or node-level class restriction cannot be restored', async () => {
+  const preview = await previewGraph(shelf, drawer,
+    { '@id': 'ex:Container', '@type': 'owl:Class', 'owl:unionOf': { '@list': [{ '@id': 'ex:Shelf' }, { '@id': 'ex:Drawer' }] } },
+    { '@type': 'sh:NodeShape', 'sh:targetClass': { '@id': 'ex:Shelf' }, 'sh:class': { '@id': 'ex:Drawer' } },
+  ).expect(200);
+  expect(preview.body.warnings).toEqual(expect.arrayContaining([
+    expect.stringMatching(/owl:unionOf.*[가-힣]/), expect.stringMatching(/sh:class.*[가-힣]/),
+  ]));
+});
+
+it('combines complementary SHACL endpoint restrictions without a conflict', async () => {
+  const relation = { '@id': 'ex:STORED_IN' };
+  const preview = await previewGraph(shelf, drawer, { ...relation, '@type': 'owl:ObjectProperty' },
+    { '@type': 'sh:NodeShape', 'sh:targetSubjectsOf': relation, 'sh:class': { '@id': 'ex:Drawer' } },
+    { '@type': 'sh:NodeShape', 'sh:targetObjectsOf': relation, 'sh:class': { '@id': 'ex:Shelf' } },
+  ).expect(200);
+  expect(preview.body).toMatchObject({ conflicts: [], definitions: {
+    constraints: [{ relation_type: 'STORED_IN', domain: ['Drawer'], range: ['Shelf'] }],
+  } });
+});
+
+it('preserves requirements on inherited nullable properties omitted from portable SHACL counts', async () => {
+  await request(app).post('/api/v1/ontology/extensions').set(headers).set('idempotency-key', id('key'))
+    .send({ scope_type: 'tenant', properties: [{ name: 'catalogId', nullable: true }] }).expect(201);
+  const source = pack();
+  const classes = [{ name: 'Catalog', required_properties: ['catalogId'] }];
+  applyOntologyPackImport(headers['x-tenant-id'], 'reviewer', source, headers['x-collections'], { classes }, true);
+  const preview = await request(app).post(url + '/preview').set(headers)
+    .send({ package_id: pack(), document: await download(source) }).expect(200);
+  expect(preview.body.definitions).toMatchObject({ classes, properties: [] });
 });

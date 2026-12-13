@@ -13,13 +13,14 @@ export function supportsRequiredFields(original?: Definition): boolean {
 }
 export interface EditorDraft {
   kind: DefinitionKind; original?: Definition; name: string; label: string; description: string; aliases: string;
-  sources: string[]; targets: string[]; required: boolean; requiredFields: string[]; reason: string; removing: boolean; preview: boolean;
+  parents: string[]; sources: string[]; targets: string[]; required: boolean; requiredFields: string[]; reason: string; removing: boolean; preview: boolean;
   valueType: string; nullable: boolean;
 }
 export function newDraft(kind: DefinitionKind = 'classes', original?: Definition): EditorDraft {
   const item = typeof original === 'object' ? original : {};
   return { kind, original, name: original ? definitionName(original) : `${({ classes: 'Concept', properties: 'field', relation_types: 'REL', constraints: 'rule' })[kind]}_${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`,
     label: original ? definitionLabel(original) : '', description: String(item.description ?? item.comment ?? ''), aliases: listValue(item.aliases).join(', '),
+    parents: listValue(item.subClassOf),
     sources: listValue(item.domain ?? item.source_types ?? item.source_type ?? item.entity_types ?? item.entity_type ?? item.class ?? item.class_name),
     targets: listValue(item.range ?? item.target_types ?? item.target_type), required: item.required === true,
     valueType:String(item.value_type ?? ''),nullable:item.nullable===true,
@@ -27,8 +28,17 @@ export function newDraft(kind: DefinitionKind = 'classes', original?: Definition
 }
 export function draftDefinition(draft: EditorDraft): Record<string, unknown> {
   // Preserve extension-specific metadata and validation rules when editing ordinary fields.
-  const item: Record<string, unknown> = { ...(typeof draft.original === 'object' ? draft.original : {}), name: draft.name,
-    label: draft.label.trim(), description: draft.description.trim(), aliases: draft.aliases.split(/[,\n]/u).map((s) => s.trim()).filter(Boolean) };
+  const existingClass = draft.kind === 'classes' && typeof draft.original === 'object'
+    ? newDraft('classes', draft.original) : undefined;
+  const item: Record<string, unknown> = { ...(typeof draft.original === 'object' ? draft.original : {}) };
+  if (!existingClass) item.name = draft.name;
+  if (draft.label !== existingClass?.label) item.label = draft.label.trim();
+  if (draft.description !== existingClass?.description) item.description = draft.description.trim();
+  if (draft.aliases !== existingClass?.aliases) item.aliases = draft.aliases.split(/[,\n]/u).map((s) => s.trim()).filter(Boolean);
+  if (draft.kind === 'classes' && JSON.stringify(draft.parents) !== JSON.stringify(existingClass?.parents)) {
+    if (draft.parents.length) item.subClassOf = draft.parents;
+    else delete item.subClassOf;
+  }
   if (draft.kind === 'properties') {
     item.domain = draft.sources; item.required = draft.required;
     if(draft.valueType) item.value_type=draft.valueType; else delete item.value_type;
@@ -40,11 +50,37 @@ export function draftDefinition(draft: EditorDraft): Record<string, unknown> {
   }
   return item;
 }
+export function blockedParents(name: string, classes: Definition[]): Set<string> {
+  if (name === 'Entity') return new Set(classes.map(definitionName));
+  const children = new Map<string, string[]>();
+  for (const item of classes) {
+    if (typeof item === 'string') continue;
+    for (const parent of listValue(item.subClassOf)) {
+      if (!children.has(parent)) children.set(parent, []);
+      children.get(parent)!.push(definitionName(item));
+    }
+  }
+  // Set iteration visits newly added descendants once, even in a malformed cycle.
+  const blocked = new Set([name]);
+  for (const parent of blocked) {
+    for (const child of children.get(parent) || []) blocked.add(child);
+  }
+  return blocked;
+}
+
 export function draftError(draft: EditorDraft, effective: Vocabulary): string {
   if (!draft.label.trim()) return '표시 이름을 입력하세요.';
   if (!draft.reason.trim()) return '변경 이유를 입력하세요. 승인자와 다음 담당자에게 전달됩니다.';
   if (draft.original && JSON.stringify((effective[draft.kind] || []).find((item) => definitionName(item) === draft.name)) !== JSON.stringify(draft.original)) return '편집 중 원래 정의가 변경되었습니다. 편집을 취소한 뒤 최신 항목을 다시 선택하세요.';
   if (!draft.original && (effective[draft.kind] || []).some((item) => definitionLabel(item).trim().toLocaleLowerCase() === draft.label.trim().toLocaleLowerCase())) return '같은 이름이 있습니다. 기존 항목을 선택해 수정하세요.';
+  if (!draft.removing && draft.kind === 'classes' && draft.parents.length) {
+    const classes = effective.classes || [];
+    const names = new Set(classes.map(definitionName));
+    const missing = draft.parents.filter((name) => !names.has(name));
+    if (missing.length) return `등록되지 않은 상위 지식 종류를 해제하세요: ${missing.join(', ')}`;
+    const blocked = blockedParents(draft.name, classes);
+    if (draft.parents.some((name) => blocked.has(name))) return '순환 상속이 발생합니다. 자기 자신과 하위 종류를 상위 지식 종류에서 해제하세요.';
+  }
   if (!draft.removing && ['properties', 'relation_types'].includes(draft.kind) && !draft.sources.length) return '적용할 지식 종류를 하나 이상 선택하세요.';
   if(!draft.removing && draft.kind==='properties' && draft.valueType && !(ontologyPropertyTypes as readonly string[]).includes(draft.valueType)) return '지원하는 값 형식을 선택하세요.';
   if (!draft.removing && draft.kind === 'relation_types' && !draft.targets.length) return '관계의 도착 지식 종류를 선택하세요.';
@@ -53,7 +89,7 @@ export function draftError(draft: EditorDraft, effective: Vocabulary): string {
 }
 
 export function deletionDependencies(draft: EditorDraft, effective: Vocabulary): string[] {
-  const keys = draft.kind === 'classes' ? ['domain', 'range', 'source_types', 'target_types', 'source_type', 'target_type', 'entity_types', 'entity_type', 'class', 'class_name']
+  const keys = draft.kind === 'classes' ? ['subClassOf', 'domain', 'range', 'source_types', 'target_types', 'source_type', 'target_type', 'entity_types', 'entity_type', 'class', 'class_name']
     : draft.kind === 'properties' ? ['required_properties', 'required'] : draft.kind === 'relation_types' ? ['relation_type', 'relationType'] : [];
   return (Object.keys(kindLabels) as DefinitionKind[]).flatMap((kind) => (effective[kind] || []).filter((item) => typeof item === 'object'
     && !(kind === draft.kind && definitionName(item) === draft.name) && keys.some((key) => listValue(item[key]).includes(draft.name))).map(definitionLabel));

@@ -11,6 +11,7 @@ import { registerMcpRoutes } from './routes/mcp.js';
 import { registerAgentConnectionRoutes, registerAgentPublicRoutes } from './routes/agent-auth.js';
 import { registerAgentDelegationRoutes } from './routes/agent-delegation.js';
 import { registerWorkflowControlRoutes } from './routes/workflow-controls.js';
+import { readablePackCollection } from './ontology-neighborhood.js';
 import { registerKnowledgeChangeRoutes } from './routes/knowledge-changes.js';
 import { registerTaskRoutes } from './routes/tasks.js';
 import { registerReviewQueueRoutes } from './routes/review-queue.js';
@@ -550,7 +551,7 @@ export function createApp() {
   registerAgentDelegationRoutes(app);
   registerWorkflowControlRoutes(app);
   registerWorkflowCatalogRoutes(app);
-  registerKnowledgeChangeRoutes(app);
+  registerKnowledgeChangeRoutes(app, syncOntologyRelations);
   registerTaskRoutes(app);
   registerReviewQueueRoutes(app);
   registerResearchRoutes(app);
@@ -2796,6 +2797,8 @@ export function createApp() {
       const pending = getApproval(scope.tenantId, req.params.id, correlationId);
       const packageDecision = pending?.action.kind === 'knowledge_package_import'
         && String(pending.action.toolName || pending.action.tool_name || '') === 'packages.import';
+      const importDecision = pending?.action.kind === 'ontology_extension' && !!pending.action.import_target;
+      let importOutcome: JsonRecord | null = null;
       let packageOutcome: JsonRecord | null = null;
       const approval = decideApproval(
         scope.tenantId, req.params.id, principal, decision as 'approved' | 'rejected', reason, correlationId,
@@ -2811,9 +2814,12 @@ export function createApp() {
           } else {
             packageOutcome = { kind: 'knowledge_package_import', ...imported, approval_id: decided.id };
           }
+        } : importDecision ? (decided) => {
+          readablePackCollection(scope, String(decided.action.package_id));
+          importOutcome = finalizeOntologyApproval(scope.tenantId, decided.id, principal.principalId, correlationId);
         } : undefined,
       );
-      const ontology = packageDecision ? null
+      const ontology = packageDecision || importDecision ? importOutcome
         : finalizeOntologyApproval(scope.tenantId, approval.id, principal.principalId, correlationId);
       const administration = packageDecision ? null : finalizeAdministrationApproval(
         scope.tenantId, approval, principal.principalId, correlationId,

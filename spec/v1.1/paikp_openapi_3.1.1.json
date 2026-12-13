@@ -283,7 +283,10 @@
         "description": "Human curators and administrators can download the current tenant ontology, optionally including one active pack whose collection they can read. Includes an embedded context and constraints. Excludes individual facts and source documents.",
         "x-source-route": "src/server/routes/knowledge-changes.ts",
         "security": [{ "oidc": [] }, { "localSession": [] }],
-        "parameters": [{ "$ref": "#/components/parameters/ontologyPackageId" }],
+        "parameters": [
+          { "$ref": "#/components/parameters/ontologyPackageId" },
+          { "name": "profile", "in": "query", "description": "Include versioned metadata for restoring directly stored definitions.", "schema": { "const": "portable" } }
+        ],
         "responses": {
           "200": {
             "description": "JSON-LD 1.1 attachment with an embedded context",
@@ -309,6 +312,77 @@
           "401": { "description": "Authentication required" },
           "403": { "description": "Human curator/admin required" },
           "404": { "description": "Active pack unavailable in the current scope" },
+          "default": { "$ref": "#/components/responses/problemResponse" }
+        }
+      }
+    },
+    "/ontology/import/preview": {
+      "post": {
+        "operationId": "previewOntologyImport",
+        "summary": "Preview JSON-LD additions without writing to an active pack",
+        "x-source-route": "src/server/routes/knowledge-changes.ts",
+        "security": [{ "oidc": [] }, { "localSession": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["package_id", "document"],
+                "properties": {
+                  "package_id": { "type": "string", "minLength": 1, "maxLength": 200 },
+                  "document": { "type": ["object", "array"], "description": "Local JSON-LD document, up to 2 MiB and 64 levels deep." }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "New definitions, unchanged count, conflicts and conversion warnings", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OntologyImportPreview" } } } },
+          "400": { "description": "Invalid request or extension schema" },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Human curator/admin required" },
+          "404": { "description": "Active pack unavailable in the current scope" },
+          "413": { "description": "Document exceeds 2 MiB" },
+          "422": { "description": "Invalid JSON-LD or ontology definitions" },
+          "default": { "$ref": "#/components/responses/problemResponse" }
+        }
+      }
+    },
+    "/ontology/import": {
+      "post": {
+        "operationId": "submitOntologyImport",
+        "summary": "Revalidate and propose the reviewed additions for the active pack",
+        "x-source-route": "src/server/routes/knowledge-changes.ts",
+        "security": [{ "oidc": [] }, { "localSession": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["package_id", "document", "preview_id"],
+                "properties": {
+                  "package_id": { "type": "string", "minLength": 1, "maxLength": 200 },
+                  "document": { "type": ["object", "array"], "description": "Local JSON-LD document, up to 2 MiB and 64 levels deep." },
+                  "preview_id": { "type": "string", "minLength": 1 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Extension applied and relations synchronized", "content": { "application/json": { "schema": { "type": "object", "required": ["extension", "relation_sync"] } } } },
+          "202": { "description": "Extension pending approval", "content": { "application/json": { "schema": { "type": "object", "required": ["extension", "approval_id"] } } } },
+          "409": { "description": "Stale preview, conflicting definitions or no changes" },
+          "400": { "description": "Invalid request or extension schema" },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Human curator/admin required" },
+          "404": { "description": "Active pack unavailable in the current scope" },
+          "413": { "description": "Document exceeds 2 MiB" },
+          "422": { "description": "Invalid JSON-LD or ontology definitions" },
           "default": { "$ref": "#/components/responses/problemResponse" }
         }
       }
@@ -19670,6 +19744,25 @@
       }
     },
     "schemas": {
+      "OntologyImportPreview": {
+        "type": "object",
+        "required": ["package_id", "version", "preview_id", "definitions", "conflicts", "warnings", "unchanged"],
+        "properties": {
+          "package_id": { "type": "string" },
+          "version": { "type": "string" },
+          "preview_id": { "type": "string" },
+          "source_iri": { "type": "string" },
+          "source_version": { "type": "string" },
+          "definitions": {
+            "type": "object",
+            "required": ["classes", "properties", "relation_types", "constraints"],
+            "additionalProperties": { "type": "array", "items": { "type": ["object", "string"] }, "maxItems": 500 }
+          },
+          "conflicts": { "type": "array", "items": { "type": "string" } },
+          "warnings": { "type": "array", "items": { "type": "string" } },
+          "unchanged": { "type": "integer", "minimum": 0 }
+        }
+      },
       "OntologyConsistency": {
         "type": "object",
         "required": ["entity_id", "ontology_version", "read_only", "violations", "uncertain"],

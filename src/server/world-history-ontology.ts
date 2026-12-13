@@ -1,6 +1,6 @@
 import { getDb } from './db.js';
 import { id, nowIso, stableId } from './id.js';
-import { assertOntologyEntity, assertOntologyRelation, assertOntologyState, type OntologyState } from './ontology.js';
+import { assertOntologyEntity, assertOntologyRelation, assertOntologyState, ontologyPackBaselineStatus, type OntologyState } from './ontology.js';
 
 export const WORLD_HISTORY_ONTOLOGY_ID = 'ontology_world_history_v1';
 export const WORLD_HISTORY_CURATED_EXTRACTOR_VERSION = 'world-history-curation@1.0.0';
@@ -51,10 +51,11 @@ export function ensureWorldHistoryOntology(tenantId: string, collectionId: strin
 
   const timestamp = nowIso();
   const stateJson = JSON.stringify(state);
+  const status = ontologyPackBaselineStatus(tenantId, collectionId);
   db.prepare(`INSERT INTO ontology_packs
     (id, tenant_id, name, description, collection_id, version, status, state_json, created_by, created_at, updated_at)
-    VALUES (?, ?, '세계사 온톨로지', '세계사 위키의 역사 주제·시기·지역과 근거 그래프를 관리합니다.', ?, '1.0.0', 'active', ?, 'system:world-history', ?, ?)`)
-    .run(WORLD_HISTORY_ONTOLOGY_ID, tenantId, collectionId, stateJson, timestamp, timestamp);
+    VALUES (?, ?, '세계사 온톨로지', '세계사 위키의 역사 주제·시기·지역과 근거 그래프를 관리합니다.', ?, '1.0.0', ?, ?, 'system:world-history', ?, ?)`)
+    .run(WORLD_HISTORY_ONTOLOGY_ID, tenantId, collectionId, status, stateJson, timestamp, timestamp);
   db.prepare(`INSERT INTO ontology_pack_versions
     (id, tenant_id, package_id, version, compatibility_grade, change_kind, changelog_json, state_json,
      is_current, created_by, created_at)

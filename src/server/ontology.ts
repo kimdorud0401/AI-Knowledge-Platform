@@ -401,6 +401,13 @@ function currentVersionRow(tenantId: string): OntologyVersionRow {
 /** Initialize the lazy baseline before entering a read-only search snapshot. */
 export function ensureOntologyBaseline(tenantId:string):void {currentVersionRow(tenantId);}
 
+/** Installing a baseline must not displace an active pack. */
+export function ontologyPackBaselineStatus(tenantId: string, collectionId?: string | null): 'paused' | 'active' {
+  return collectionId && getDb().prepare(`SELECT 1 FROM ontology_packs
+    WHERE tenant_id = ? AND collection_id = ? AND status = 'active' LIMIT 1`)
+    .get(tenantId, collectionId) ? 'paused' : 'active';
+}
+
 function ensureImportedOntologyPack(
   tenantId: string,
   packageId: string,
@@ -409,10 +416,11 @@ function ensureImportedOntologyPack(
 ): OntologyPackRow {
   const db = getDb();
   const createdAt = nowIso();
+  const status = ontologyPackBaselineStatus(tenantId, metadata.collectionId);
   const inserted = db.prepare(`INSERT OR IGNORE INTO ontology_packs
     (id, tenant_id, name, description, collection_id, version, status, state_json, created_by, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, '0.0.0', 'active', ?, ?, ?, ?)`)
-    .run(packageId, tenantId, metadata.name || packageId, metadata.description || '', metadata.collectionId || null,
+    VALUES (?, ?, ?, ?, ?, '0.0.0', ?, ?, ?, ?, ?)`)
+    .run(packageId, tenantId, metadata.name || packageId, metadata.description || '', metadata.collectionId || null, status,
       JSON.stringify(EMPTY_STATE), principalId, createdAt, createdAt);
   if (Number(inserted.changes) > 0) {
     db.prepare(`INSERT INTO ontology_pack_versions
@@ -1289,6 +1297,12 @@ export function resumeOntologyExtension(
   return result;
 }
 
+function pauseOtherActivePacks(tenantId: string, collectionId: string, packageId: string, timestamp: string): void {
+  getDb().prepare(`UPDATE ontology_packs SET status = 'paused', updated_at = ?
+    WHERE tenant_id = ? AND collection_id = ? AND id <> ? AND status = 'active'`)
+    .run(timestamp, tenantId, collectionId, packageId);
+}
+
 export function createOntologyPack(
   tenantId: string,
   principal: Principal,
@@ -1312,9 +1326,7 @@ export function createOntologyPack(
   const packageId = id('opk');
   const createdAt = nowIso();
   transaction((db) => {
-    if (collectionId && status === 'active') db.prepare(`UPDATE ontology_packs SET status = 'paused', updated_at = ?
-      WHERE tenant_id = ? AND collection_id = ? AND created_by = 'system:document-knowledge' AND status = 'active'`)
-      .run(createdAt, tenantId, collectionId);
+    if (collectionId && status === 'active') pauseOtherActivePacks(tenantId, collectionId, packageId, createdAt);
     db.prepare(`INSERT INTO ontology_packs
       (id, tenant_id, name, description, collection_id, version, status, state_json, created_by, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, '0.0.0', ?, ?, ?, ?, ?)`)
@@ -1359,10 +1371,8 @@ export function updateOntologyPack(
   }
   const updatedAt = nowIso();
   transaction((db) => {
-    if (collectionId && status === 'active' && current.created_by !== 'system:document-knowledge') {
-      db.prepare(`UPDATE ontology_packs SET status = 'paused', updated_at = ?
-        WHERE tenant_id = ? AND collection_id = ? AND created_by = 'system:document-knowledge' AND status = 'active'`)
-        .run(updatedAt, tenantId, collectionId);
+    if (collectionId && status === 'active' && (current.status !== status || current.collection_id !== collectionId)) {
+      pauseOtherActivePacks(tenantId, collectionId, packageId, updatedAt);
     }
     db.prepare(`UPDATE ontology_packs SET name = ?, description = ?, collection_id = ?, status = ?, updated_at = ?
       WHERE tenant_id = ? AND id = ?`).run(name, description, collectionId, status, updatedAt, tenantId, packageId);
@@ -1393,9 +1403,18 @@ export function applyOntologyPackImport(
   source: unknown,
   overwrite: boolean,
 ): number {
-  const pack = ensureImportedOntologyPack(tenantId, packageId, principalId, {
-    name: packageId, description: `Imported from knowledge package ${packageId}.`, collectionId,
+  return transaction(() => {
+    const pack = ensureImportedOntologyPack(tenantId, packageId, principalId, {
+      name: packageId, description: `Imported from knowledge package ${packageId}.`, collectionId,
+    });
+    return applyImportedPackState(pack, principalId, collectionId, source, overwrite);
   });
+}
+
+function applyImportedPackState(
+  pack: OntologyPackRow, principalId: string, collectionId: string, source: unknown, overwrite: boolean,
+): number {
+  const { tenant_id: tenantId, id: packageId } = pack;
   if (pack.status === 'archived') throw new OntologyError(409, 'ONTOLOGY_PACK_ARCHIVED', 'An archived ontology pack cannot be changed.');
   const currentTenant = currentVersionRow(tenantId);
   const currentPackState = parseState(pack.state_json);
@@ -1433,6 +1452,7 @@ export function applyOntologyPackImport(
     .run(id('opv'), tenantId, packageId, version, grade,
       JSON.stringify([{ summary: `Imported ontology state from knowledge package ${packageId}.`, package_id: packageId }]),
       JSON.stringify(nextPackState), principalId, timestamp);
+  if (collectionId) pauseOtherActivePacks(tenantId, collectionId, packageId, timestamp);
   getDb().prepare(`UPDATE ontology_packs SET collection_id = ?, version = ?, state_json = ?, status = 'active', updated_at = ?
     WHERE tenant_id = ? AND id = ?`).run(collectionId, version, JSON.stringify(nextPackState), timestamp, tenantId, packageId);
   return 1;
@@ -1452,8 +1472,10 @@ export function listOntologyPacks(
   tenantId: string,
   options: { activeOnly?: boolean; visibleCollectionIds?: string[] } = {},
 ): { total: number; packs: JsonRecord[] } {
-  const rows = getDb().prepare('SELECT * FROM ontology_packs WHERE tenant_id = ? ORDER BY updated_at DESC, name COLLATE NOCASE')
-    .all(tenantId) as OntologyPackRow[];
+  const rows = getDb().prepare(`SELECT *,
+      count(*) FILTER (WHERE status = 'active') OVER (PARTITION BY collection_id) AS active_count
+    FROM ontology_packs WHERE tenant_id = ? ORDER BY updated_at DESC, name COLLATE NOCASE`)
+    .all(tenantId) as Array<OntologyPackRow & { active_count: number }>;
   const scopedRows = rows.filter((row) => (!options.activeOnly || row.status === 'active')
     && (!options.visibleCollectionIds || !row.collection_id || options.visibleCollectionIds.includes(row.collection_id)));
   const count = (sql: string, ...params: Array<string | number>): number => Number((getDb().prepare(sql).get(...params) as { count: number }).count);
@@ -1485,6 +1507,10 @@ export function listOntologyPacks(
     const definitions = state.classes.length + state.properties.length + state.relation_types.length + state.constraints.length
       + Object.keys(state.tool_aliases).length;
     const checks: Array<{ code: string; severity: 'warning' | 'info'; message: string }> = [];
+    if (collectionId && row.status === 'active' && row.active_count > 1) {
+      checks.push({ code: 'multiple_active_packs', severity: 'warning',
+        message: '이 컬렉션에 사용 중인 팩이 여러 개여서 자동 적용되지 않습니다. 사용할 팩 하나만 남기고 나머지는 일시중지하세요.' });
+    }
     if (definitions === 0) checks.push({ code: 'ontology_empty', severity: 'warning', message: '아직 등록된 온톨로지가 없습니다.' });
     if (docs === 0) checks.push({ code: 'no_documents', severity: 'warning', message: '연결된 문서가 없습니다.' });
     if (Number(extensions.pending || 0) > 0) checks.push({ code: 'pending_review', severity: 'info', message: `검수 대기 변경 ${extensions.pending}건이 있습니다.` });

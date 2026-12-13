@@ -1594,13 +1594,17 @@ function constraintLists(value: JsonRecord): { sources: string[]; targets: strin
 }
 
 export function validateOntologyPayload(tenantId: string, payload: JsonRecord, packageId?: string, options: {allowDeletedEvidence?: boolean} = {}): { valid: boolean; errors: string[]; warnings?: string[] } {
+  const keys = Object.keys(jsonRecord(payload) || {});
+  if (keys.length !== 1 || !['entity', 'relation', 'statement'].includes(keys[0])) {
+    return { valid: false, errors: ['The payload must contain exactly one of entity, relation, or statement.'] };
+  }
+  let subject = jsonRecord(payload[keys[0]]);
+  if (!subject) {
+    return { valid: false, errors: ['The ontology validation target must be an object.'] };
+  }
   const ontology = getEffectiveOntology(tenantId, packageId);
   const warnings: string[] = [];
   const errors: string[] = [];
-  let subject = (payload.entity || payload.relation || payload.statement || payload) as JsonRecord;
-  if (!subject || typeof subject !== 'object' || Array.isArray(subject)) {
-    return { valid: false, errors: ['The ontology validation target must be an object.'] };
-  }
   if(payload.entity) {
     try {subject=entityWithProperties(subject);} catch(error) {return {valid:false,errors:[(error as Error).message]};}
   }
@@ -1611,7 +1615,7 @@ export function validateOntologyPayload(tenantId: string, payload: JsonRecord, p
       if (!schema || typeof schema !== 'object' || Array.isArray(schema)) {errors.push(`${label} has an invalid extension-defined JSON Schema constraint.`);continue;}
       try {
         const validate = ajv.compile(schema as object);
-        const value = payload.entity && target === subject ? entitySchemaView(subject, schema as JsonRecord) : target;
+        const value = payload.entity && subject && target === subject ? entitySchemaView(subject, schema as JsonRecord) : target;
         if (!validate(value)) errors.push(...(validate.errors || []).map((error) => `${label}${error.instancePath || '/'} ${error.message}`));
       } catch {
         errors.push(`${label} has an invalid extension-defined JSON Schema constraint.`);

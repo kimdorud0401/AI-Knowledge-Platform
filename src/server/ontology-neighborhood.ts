@@ -2,7 +2,7 @@ import type { EffectiveScope } from '../shared/types.js';
 import { AuthorizationService } from './authz.js';
 import { prepareRead } from './db.js';
 import { entityVisible, evidenceVisible, relationVisible } from './knowledge-visibility.js';
-import { getEffectiveOntology, getOntologyPack, OntologyError, type OntologyState } from './ontology.js';
+import { getReadOnlyOntology, getOntologyPack, OntologyError, type OntologyState } from './ontology.js';
 import { structuredEvidenceIds } from './structured-knowledge.js';
 
 type Node = { id: string; name: string; type: string };
@@ -53,7 +53,7 @@ export function loadOntologyNeighborhood(scope: EffectiveScope, entityId: string
 
   const root = node(entityId);
   if (!root) throw new OntologyError(404, 'ENTITY_NOT_FOUND', '개체를 찾을 수 없습니다.');
-  const ontology = getEffectiveOntology(tenantId, options.packageId);
+  const ontology = getReadOnlyOntology(tenantId, options.packageId);
   const followTypes = options.followTypes?.(ontology);
   const entities = new Map([[entityId, root]]);
   const relations: NeighborhoodRelation[] = [];

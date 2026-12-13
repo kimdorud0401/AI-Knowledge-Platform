@@ -371,9 +371,13 @@ function serializeVersion(row: OntologyVersionRow): JsonRecord {
   };
 }
 
-function currentVersionRow(tenantId: string): OntologyVersionRow {
-  let row = prepareRead('SELECT * FROM ontology_versions WHERE tenant_id = ? AND is_current = 1')
+function findCurrentVersion(tenantId: string): OntologyVersionRow | undefined {
+  return prepareRead('SELECT * FROM ontology_versions WHERE tenant_id = ? AND is_current = 1')
     .get(tenantId) as OntologyVersionRow | undefined;
+}
+
+function currentVersionRow(tenantId: string): OntologyVersionRow {
+  let row = findCurrentVersion(tenantId);
   if (row) return row;
   const createdAt = nowIso();
   try {
@@ -522,8 +526,8 @@ function validateExtensionSemantics(input: OntologyExtensionInput): void {
     const name = relationName(definition);
     for (const key of ['minCount', 'maxCount']) {
       const value = definition[key];
-      if (value !== undefined && (typeof value !== 'number' || !Number.isInteger(value) || value < 0)) {
-        throw new OntologyError(400, 'ONTOLOGY_EXTENSION_SCHEMA_INVALID', `Relation ${name}.${key} must be a non-negative integer.`);
+      if (value !== undefined && (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)) {
+        throw new OntologyError(400, 'ONTOLOGY_EXTENSION_SCHEMA_INVALID', `Relation ${name}.${key} must be a non-negative safe integer.`);
       }
     }
     const { minCount, maxCount, acyclic } = definition;
@@ -1600,8 +1604,16 @@ export function rollbackOntology(
 export function getEffectiveOntology(tenantId: string, packageId?: string): JsonRecord & OntologyState {
   return memoKnowledgeRead(tenantId,'effective-ontology',packageId,()=>getEffectiveOntologyUncached(tenantId,packageId));
 }
-function getEffectiveOntologyUncached(tenantId: string, packageId?: string): JsonRecord & OntologyState {
-  const current = currentVersionRow(tenantId);
+
+export function getReadOnlyOntology(tenantId: string, packageId?: string): JsonRecord & OntologyState {
+  const current = findCurrentVersion(tenantId) ?? { version: CORE_ONTOLOGY_VERSION, state_json: JSON.stringify(EMPTY_STATE) };
+  return getEffectiveOntologyUncached(tenantId, packageId, current);
+}
+
+function getEffectiveOntologyUncached(
+  tenantId: string, packageId?: string,
+  current: Pick<OntologyVersionRow, 'version' | 'state_json'> = currentVersionRow(tenantId),
+): JsonRecord & OntologyState {
   const tenantState = parseState(current.state_json);
   const pack = packageId
     ? getDb().prepare('SELECT * FROM ontology_packs WHERE tenant_id = ? AND id = ?').get(tenantId, packageId) as OntologyPackRow | undefined

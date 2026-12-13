@@ -1,4 +1,4 @@
-import type { Express } from 'express';
+import type { Express, Response } from 'express';
 import { context } from '../http/context.js';
 import { getSourceProvenance, reviewSourceProvenance, SourceProvenanceError } from '../source-provenance.js';
 import { getKnowledgeChange, getKnowledgeChangeTarget, listKnowledgeChanges, rollbackKnowledgeChange, submitKnowledgeChange } from '../knowledge-changes.js';
@@ -9,6 +9,13 @@ import {diagnoseOntologyEntities} from '../ontology-diagnostics.js';
 import { diagnoseConsistency } from '../ontology-consistency.js';
 import {OntologyError} from '../ontology.js';
 import {previewEntityRegistrations,EntityIdentityError} from '../entity-identities.js';
+
+function diagnosticScope(res: Response) {
+  const { principal, scope } = context(res);
+  if (principal.agent || !principal.roles.some(role => ['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role)))
+    throw new OntologyError(403, 'CURATOR_REQUIRED', '기존 지식 진단에는 검수자 권한이 필요합니다.');
+  return scope;
+}
 
 export function registerKnowledgeChangeRoutes(app: Express): void {
   app.get('/api/v1/entity-registration-sources/:id',(req,res,next)=>{
@@ -22,9 +29,7 @@ export function registerKnowledgeChangeRoutes(app: Express): void {
   });
   app.get('/api/v1/ontology/consistency', (req, res, next) => {
     try {
-      const { principal, scope } = context(res);
-      if (principal.agent || !principal.roles.some(role => ['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role)))
-        throw new OntologyError(403, 'CURATOR_REQUIRED', '기존 지식 진단에는 검수자 권한이 필요합니다.');
+      const scope = diagnosticScope(res);
       const { entity_id, package_id } = req.query;
       if (typeof entity_id !== 'string' || !entity_id.trim()
         || (package_id !== undefined && (typeof package_id !== 'string' || !package_id.trim()))
@@ -35,9 +40,7 @@ export function registerKnowledgeChangeRoutes(app: Express): void {
   });
   app.get('/api/v1/ontology/entity-diagnostics',(req,res,next)=>{
     try {
-      const {principal,scope}=context(res);
-      if(principal.agent || !principal.roles.some(role=>['knowledge-curator','knowledge-admin','admin','platform-admin'].includes(role)))
-        throw new OntologyError(403,'CURATOR_REQUIRED','기존 지식 진단에는 검수자 권한이 필요합니다.');
+      const scope = diagnosticScope(res);
       if(Object.keys(req.query).some(key=>!['package_id','limit','cursor'].includes(key)) || Object.values(req.query).some(value=>typeof value!=='string'))
         throw new OntologyError(400,'INVALID_ARGUMENT','지원하지 않는 진단 조회 조건입니다.');
       res.json(diagnoseOntologyEntities(scope,{packageId:req.query.package_id as string|undefined,limit:req.query.limit===undefined?undefined:Number(req.query.limit),cursor:req.query.cursor as string|undefined}));

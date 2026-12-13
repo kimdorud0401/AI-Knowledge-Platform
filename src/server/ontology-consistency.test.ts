@@ -4,7 +4,7 @@ import { createApp } from './app.js';
 import { getDb } from './db.js';
 import { id, nowIso } from './id.js';
 import { ingestDocument } from './ingest.js';
-import { applyOntologyPackImport } from './ontology.js';
+import { applyOntologyPackImport, CORE_ONTOLOGY_VERSION } from './ontology.js';
 
 const app = createApp();
 const url = '/api/v1/ontology/consistency';
@@ -117,4 +117,37 @@ it('makes a private pack indistinguishable from a nonexistent one', async () => 
     .set({ ...f.headers, 'x-collections': id('another') }).query({ ...f.query, package_id }).expect(404)).body;
   const missing = await denied(id('missing'));
   expect(await denied(f.query.package_id)).toMatchObject({ code: missing.code, detail: missing.detail });
+});
+
+it('diagnoses a tenant without initializing version history or applying an unrequested pack', async () => {
+  const f = await fixture([{ name: 'LINK', minCount: 1 }]);
+  f.edge(f.root, f.root, 'NARROWER_THAN_CONCEPT');
+  f.db.prepare('DELETE FROM ontology_versions WHERE tenant_id=?').run(f.headers['x-tenant-id']);
+  f.db.exec(`CREATE TEMP TRIGGER forbid_baseline BEFORE INSERT ON ontology_versions
+    BEGIN SELECT RAISE(ABORT, 'read-only history'); END`);
+  try {
+    const result = await request(app).get(url).set(f.headers).query({ entity_id: f.root }).expect(200);
+    expect(result.body).toMatchObject({ ontology_version: CORE_ONTOLOGY_VERSION,
+      violations: [{ code: 'CYCLE', relation_type: 'NARROWER_THAN_CONCEPT' }], uncertain: [] });
+    expect((await f.inspect()).uncertain).toMatchObject([{ code: 'MIN_COUNT', count: 0 }]);
+  } finally {
+    f.db.exec('DROP TRIGGER forbid_baseline');
+  }
+});
+
+it('reports a traversal limit only when a visible ninth hop extends the classification path', async () => {
+  const f = await fixture([]);
+  const type = 'NARROWER_THAN_CONCEPT';
+  const inspect = async () => (await request(app).get(url).set(f.headers).query({ entity_id: f.root }).expect(200)).body;
+  let tail = f.root;
+  for (let step = 0; step < 8; step++) {
+    const next = f.entity();
+    f.edge(tail, next, type);
+    tail = next;
+  }
+  const collection = id('private');
+  f.edge(tail, f.root, type, await f.source(collection));
+  expect(await inspect()).toMatchObject({ violations: [], uncertain: [] });
+  f.headers['x-collections'] += ',' + collection;
+  expect(await inspect()).toMatchObject({ violations: [], uncertain: [{ code: 'TRAVERSAL_LIMIT' }] });
 });

@@ -35,7 +35,7 @@ it.each(['Missing', '', null, [], ['Person', 7], 'Device', 'Entity'].map(disjoin
 
 it.each([
   { minCount: -1 }, { maxCount: 0.5 }, { minCount: '1' }, { maxCount: null },
-  { minCount: 1, maxCount: 0 }, { acyclic: 'true' },
+  { maxCount: Number.MAX_SAFE_INTEGER + 1 }, { minCount: 1, maxCount: 0 }, { acyclic: 'true' },
 ])('rejects an invalid relation rule %j during pack import', rule => {
   const { save } = fixture();
   expect(() => save({ relation_types: [{ name: 'MONITORS', ...rule }] })).toThrow(/MONITORS.*(minCount|maxCount|acyclic)/u);

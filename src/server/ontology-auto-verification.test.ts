@@ -248,6 +248,22 @@ describe('automatic ontology relation fact gate', () => {
     expect(result.task_id).not.toBe(originalTask);expect(relationVisible(f.scope,f.relation())).toBe(true);
   });
 
+  it.each([
+    ['<title>Rejected claims</title><blockquote><del>Server uses Storage.</del></blockquote>', []],
+    ['<title>Rejected claims</title><p>Server uses Storage.</p>', ['held']],
+    ['<blockquote>Server uses Storage.</blockquote>', ['held']],
+    ['<p>Server uses Storage.</p>', ['applied']],
+  ] as const)('respects source context after review of %s', async (html, expected) => {
+    const f = await fixture('Original document.');
+    await ingestDocument({...f.input, documentId:f.source.documentId, expectedVersion:1,
+      filename:'source.html', mimeType:'text/html', buffer:Buffer.from(html)});
+    f.review();
+    await expect.poll(() => {
+      recoverAutomaticRelationVerifications(100);
+      return listAutomaticRelationCandidates(f.scope).items.map(item => item.state);
+    }, {timeout:8000,interval:100}).toEqual(expected);
+  });
+
   it('keeps a denial before a paragraph from being omitted by a positive candidate sentence',async () => {
     const f = await fixture('The following is false:\nServer uses Storage.');f.review();
     recoverAutomaticRelationVerifications(100);

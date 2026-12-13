@@ -316,6 +316,67 @@
         }
       }
     },
+    "/ontology/reason": {
+      "post": {
+        "operationId": "reasonOntology",
+        "summary": "Simulate OWL 2 RL on the saved schema locally",
+        "description": "Send {} for tenant definitions or name one readable active pack. No individual facts or uploaded definitions are accepted. Derived relationships are for review only and never stored.",
+        "x-source-route": "src/server/routes/knowledge-changes.ts",
+        "security": [{ "oidc": [] }, { "localSession": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": { "package_id": { "type": "string", "minLength": 1, "maxLength": 200 } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "New schema implications between named terms and reasoning warnings",
+            "headers": { "Cache-Control": { "schema": { "const": "private, no-store" } } },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ontology_version", "inferred", "warnings", "truncated"],
+                  "properties": {
+                    "ontology_version": { "type": "string" },
+                    "inferred": {
+                      "type": "array", "maxItems": 200,
+                      "items": {
+                        "type": "object", "required": ["source", "predicate", "target"],
+                        "properties": {
+                          "source": { "type": "string" },
+                          "predicate": { "type": "string", "enum": ["rdfs:subClassOf", "rdfs:subPropertyOf", "rdfs:domain", "rdfs:range", "owl:equivalentClass", "owl:equivalentProperty", "owl:inverseOf", "owl:disjointWith"] },
+                          "target": { "type": "string" }
+                        }
+                      }
+                    },
+                    "warnings": { "type": "array", "maxItems": 20, "items": { "type": "string", "maxLength": 900 } },
+                    "truncated": { "type": "boolean", "description": "More implications or warnings exist than displayed" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Invalid scope or unsupported input" },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Human curator/admin required" },
+          "404": { "description": "Active pack unavailable in the current scope" },
+          "409": { "description": "Saved definitions changed during analysis" },
+          "422": { "description": "Saved schema exceeds the analysis limit" },
+          "429": { "description": "Local analysis capacity reached" },
+          "502": { "description": "Invalid worker result" },
+          "503": { "description": "Local OWL RL unavailable or execution failed" },
+          "default": { "$ref": "#/components/responses/problemResponse" }
+        }
+      }
+    },
     "/ontology/import/preview": {
       "post": {
         "operationId": "previewOntologyImport",

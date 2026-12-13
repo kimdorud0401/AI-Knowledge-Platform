@@ -1,3 +1,6 @@
+import { authenticate } from '../authn.js';
+import { AuthorizationService } from '../authz.js';
+import { analyzeOntology } from '../ontology-reasoning.js';
 import { canReviewOntology } from '../ontology-import-access.js';
 import type { Express, Request, Response } from 'express';
 import { context } from '../http/context.js';
@@ -56,6 +59,25 @@ export function registerKnowledgeChangeRoutes(app: Express,
     const result = submitOntologyImport(context(res), input);
     if (result.approval_id) res.status(202).json(result);
     else res.status(201).json({ ...result, relation_sync: await syncOntologyRelations(scope.tenantId, input.packageId) });
+  });
+  app.post('/api/v1/ontology/reason', async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    const scope = curatorScope(res);
+    const packageId: unknown = req.body?.package_id;
+    if (Object.keys(req.query).length || !req.body || typeof req.body !== 'object' || Array.isArray(req.body)
+      || Object.keys(req.body).some(key => key !== 'package_id')
+      || (packageId !== undefined && (typeof packageId !== 'string' || !packageId.trim() || packageId.length > 200)))
+      throw new OntologyError(400, 'INVALID_ARGUMENT', '분석할 지식팩 식별자만 지정하세요.');
+    readablePackCollection(scope, packageId);
+    const saved = getReadOnlyOntology(scope.tenantId, packageId);
+    const analysis = await analyzeOntology(ontologyJsonLd(saved, scope.tenantId, packageId));
+    const current = await authenticate(req);
+    if (current.tenantId !== scope.tenantId || current.principalId !== scope.principalId || !canReviewOntology(current))
+      throw new OntologyError(403, 'CURATOR_REQUIRED', '검수자 권한이 필요합니다.');
+    readablePackCollection(AuthorizationService.resolveScope(current), packageId);
+    if (getReadOnlyOntology(scope.tenantId, packageId).version !== saved.version)
+      throw new OntologyError(409, 'OWL_VERSION_CHANGED', '분석 중 온톨로지가 변경되었습니다. 다시 분석하세요.');
+    res.json({ ontology_version: saved.version, ...analysis });
   });
   app.get('/api/v1/ontology/export', (req, res) => {
     const scope = curatorScope(res);

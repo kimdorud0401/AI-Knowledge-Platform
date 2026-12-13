@@ -18,6 +18,11 @@ WORKDIR /app
 COPY addons/graphify ./addons/graphify
 RUN python3 -m venv /opt/graphify && /opt/graphify/bin/pip install --no-cache-dir -r addons/graphify/requirements.txt
 ENV PAIKP_GRAPHIFY_PYTHON=/opt/graphify/bin/python
+COPY addons/owl/requirements.txt ./addons/owl/
+RUN python3 -m venv /opt/owl && /opt/owl/bin/pip install --no-cache-dir -r addons/owl/requirements.txt
+ENV PAIKP_OWL_PYTHON=/opt/owl/bin/python
+COPY addons/owl/ontology.py ./addons/owl/
+COPY scripts/owl.mjs ./scripts/
 COPY --from=build /app/package.json /app/package-lock.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist

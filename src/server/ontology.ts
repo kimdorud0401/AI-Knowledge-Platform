@@ -371,9 +371,13 @@ function serializeVersion(row: OntologyVersionRow): JsonRecord {
   };
 }
 
-function currentVersionRow(tenantId: string): OntologyVersionRow {
-  let row = prepareRead('SELECT * FROM ontology_versions WHERE tenant_id = ? AND is_current = 1')
+function findCurrentVersion(tenantId: string): OntologyVersionRow | undefined {
+  return prepareRead('SELECT * FROM ontology_versions WHERE tenant_id = ? AND is_current = 1')
     .get(tenantId) as OntologyVersionRow | undefined;
+}
+
+function currentVersionRow(tenantId: string): OntologyVersionRow {
+  let row = findCurrentVersion(tenantId);
   if (row) return row;
   const createdAt = nowIso();
   try {
@@ -517,6 +521,23 @@ function governancePresetKey(value: unknown): string | undefined {
 }
 
 function validateExtensionSemantics(input: OntologyExtensionInput): void {
+  for (const definition of input.relation_types) {
+    if (typeof definition === 'string') continue;
+    const name = relationName(definition);
+    for (const key of ['minCount', 'maxCount']) {
+      const value = definition[key];
+      if (value !== undefined && (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)) {
+        throw new OntologyError(400, 'ONTOLOGY_EXTENSION_SCHEMA_INVALID', `Relation ${name}.${key} must be a non-negative safe integer.`);
+      }
+    }
+    const { minCount, maxCount, acyclic } = definition;
+    if (typeof minCount === 'number' && typeof maxCount === 'number' && minCount > maxCount) {
+      throw new OntologyError(400, 'ONTOLOGY_EXTENSION_SCHEMA_INVALID', `Relation ${name}.minCount must not exceed maxCount.`);
+    }
+    if (acyclic !== undefined && typeof acyclic !== 'boolean') {
+      throw new OntologyError(400, 'ONTOLOGY_EXTENSION_SCHEMA_INVALID', `Relation ${name}.acyclic must be boolean.`);
+    }
+  }
   for(const definition of input.properties) {
     if(typeof definition==='string') continue;
     if(definition.value_type!==undefined && !(ontologyPropertyTypes as readonly unknown[]).includes(definition.value_type))
@@ -572,22 +593,25 @@ function validateExtensionSemantics(input: OntologyExtensionInput): void {
   }
 }
 
-function assertClassHierarchy(classes: OntologyItem[], tenantId?: string): Set<string> {
+function assertClassHierarchy(classes: OntologyItem[]): Set<string> {
   const classNames = new Set([...CORE_CLASSES, ...classes.map(namedItem)]);
+  const references = (definition: JsonRecord, field: 'subClassOf' | 'disjointWith') => {
+    const path = `Class ${namedItem(definition)}.${field}`;
+    if (!validTypeList(definition[field])) {
+      throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `${path} must be a class name or a non-empty array of class names.`);
+    }
+    const names = stringList(definition[field]).map(value => value.trim());
+    for (const name of names) {
+      if (!classNames.has(name)) {
+        throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `${path} references undeclared class ${name}.`);
+      }
+    }
+    return names;
+  };
   const parents = new Map<string, string[]>();
   for (const definition of classes) {
     if (typeof definition === 'string' || definition.subClassOf === undefined) continue;
-    const name = namedItem(definition);
-    if (!validTypeList(definition.subClassOf)) {
-      throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Class ${name}.subClassOf must be a class name or a non-empty array of class names.`);
-    }
-    const direct = directParents(definition);
-    parents.set(name, direct);
-    for (const parent of direct) {
-      if (!classNames.has(parent)) {
-        throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Class ${name}.subClassOf references undeclared class ${parent}.`);
-      }
-    }
+    parents.set(namedItem(definition), references(definition, 'subClassOf'));
   }
   const visiting = new Set<string>(), checked = new Set<string>();
   const visit = (name: string): void => {
@@ -601,17 +625,51 @@ function assertClassHierarchy(classes: OntologyItem[], tenantId?: string): Set<s
     checked.add(name);
   };
   for (const name of parents.keys()) visit(name);
-  if (tenantId) assertOntologyPackHierarchies(tenantId, classes);
+  for (const definition of classes) {
+    if (typeof definition === 'string' || definition.disjointWith === undefined) continue;
+    const name = namedItem(definition);
+    const disjoint = references(definition, 'disjointWith');
+    for (const candidate of classNames) {
+      if (ontologyTypeApplies([name], candidate, classes) && ontologyTypeApplies(disjoint, candidate, classes)) {
+        throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Class ${candidate} violates ${name}.disjointWith (${disjoint.join(', ')}).`);
+      }
+    }
+  }
   return classNames;
 }
 
-// A tenant change can remove a pack's parent or close a cycle through a pack override.
-export function assertOntologyPackHierarchies(tenantId: string, classes = parseState(currentVersionRow(tenantId).state_json).classes): void {
+// Tenant removals and rollbacks can invalidate references in a pack overlay.
+export function assertOntologyPackHierarchies(tenantId: string, state = parseState(currentVersionRow(tenantId).state_json)): void {
   const packs = getDb().prepare('SELECT state_json FROM ontology_packs WHERE tenant_id = ?').all(tenantId);
   for (const pack of packs) {
-    const overlay = parseState(pack.state_json).classes;
-    if (overlay.length) assertClassHierarchy(mergeItems(classes, overlay));
+    const overlay = parseState(pack.state_json);
+    if (overlay.classes.length) assertClassHierarchy(mergeItems(state.classes, overlay.classes));
+    if (overlay.relation_types.length) assertRelationConflicts(mergeItems(state.relation_types, overlay.relation_types, relationName));
   }
+}
+
+function assertDefinitionReferences(state: OntologyState, tenantId?: string) {
+  const classNames = assertClassHierarchy(state.classes);
+  const relationNames = assertRelationConflicts(state.relation_types);
+  if (tenantId) assertOntologyPackHierarchies(tenantId, state);
+  return { classNames, relationNames };
+}
+
+function assertRelationConflicts(definitions: OntologyItem[]): Set<string> {
+  const declared = new Set([...CORE_RELATION_TYPES, ...definitions.map(relationName)]);
+  for (const definition of definitions) {
+    if (typeof definition === 'string' || definition.conflictsWith === undefined) continue;
+    const name = relationName(definition);
+    if (!validTypeList(definition.conflictsWith)) {
+      throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Relation ${name}.conflictsWith requires one or more predicate names.`);
+    }
+    for (const target of stringList(definition.conflictsWith).map(relationName)) {
+      if (name === target || !declared.has(target)) {
+        throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Relation ${name}.conflictsWith must reference another declared relation (${target}).`);
+      }
+    }
+  }
+  return declared;
 }
 
 export function assertOntologyState(state: OntologyState, tenantId?: string): void {
@@ -623,8 +681,7 @@ export function assertOntologyState(state: OntologyState, tenantId?: string): vo
       throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', 'Ontology definition names must be unique within their collection.');
     }
   }
-  const classNames = assertClassHierarchy(state.classes, tenantId);
-  const relationNames = new Set([...CORE_RELATION_TYPES, ...state.relation_types.map(relationName)]);
+  const { classNames, relationNames } = assertDefinitionReferences(state, tenantId);
   for (const definition of state.relation_types) {
     if (typeof definition === 'string') continue;
     const { sources, targets } = relationEndpointTypes(definition);
@@ -960,11 +1017,16 @@ export function proposeOntologyExtension(
     packState = parseState(pack.state_json);
     comparisonState = combineOntologyStates(tenantState, packState);
   }
-  if (input.classes.length) {
+  if (input.classes.length || input.relation_types.length) {
+    const base = packState || tenantState;
     const update = input.change_kind === 'removal' ? removeItems : mergeItems;
-    const classes = update((packState || tenantState).classes, input.classes);
-    if (packState) assertClassHierarchy(mergeItems(tenantState.classes, classes));
-    else assertClassHierarchy(classes, tenantId);
+    const next = {
+      ...base,
+      classes: update(base.classes, input.classes),
+      relation_types: update(base.relation_types, input.relation_types, relationName),
+    };
+    if (packState) assertDefinitionReferences(combineOntologyStates(tenantState, next));
+    else assertDefinitionReferences(next, tenantId);
   }
   input.change_kind = deriveChangeKind(input, comparisonState);
   const extensionId = id('ontx');
@@ -1146,7 +1208,7 @@ export function proposeOntologyRollback(
     .get(tenantId, targetVersion) as OntologyVersionRow | undefined;
   if (!target) throw new OntologyError(404, 'ONTOLOGY_VERSION_NOT_FOUND', 'The requested ontology version was not found.');
   if (target.version === current.version) throw new OntologyError(409, 'ONTOLOGY_ROLLBACK_CURRENT_VERSION', 'The ontology is already at the requested state.');
-  assertClassHierarchy(parseState(target.state_json).classes, tenantId);
+  assertDefinitionReferences(parseState(target.state_json), tenantId);
   const binding = { target_version: targetVersion, current_version: current.version };
   const grade = rollbackGrade(parseState(current.state_json), parseState(target.state_json));
   const approval = createApproval({
@@ -1491,7 +1553,7 @@ export function rollbackOntology(
     if (target.version === current.version) throw new OntologyError(409, 'ONTOLOGY_ROLLBACK_CURRENT_VERSION', 'The ontology is already at the requested state.');
     const currentState = parseState(current.state_json);
     const targetState = parseState(target.state_json);
-    assertClassHierarchy(targetState.classes, tenantId);
+    assertDefinitionReferences(targetState, tenantId);
     const grade = rollbackGrade(currentState, targetState);
     const version = bumpVersion(current.version, grade);
     const createdAt = nowIso();
@@ -1542,8 +1604,16 @@ export function rollbackOntology(
 export function getEffectiveOntology(tenantId: string, packageId?: string): JsonRecord & OntologyState {
   return memoKnowledgeRead(tenantId,'effective-ontology',packageId,()=>getEffectiveOntologyUncached(tenantId,packageId));
 }
-function getEffectiveOntologyUncached(tenantId: string, packageId?: string): JsonRecord & OntologyState {
-  const current = currentVersionRow(tenantId);
+
+export function getReadOnlyOntology(tenantId: string, packageId?: string): JsonRecord & OntologyState {
+  const current = findCurrentVersion(tenantId) ?? { version: CORE_ONTOLOGY_VERSION, state_json: JSON.stringify(EMPTY_STATE) };
+  return getEffectiveOntologyUncached(tenantId, packageId, current);
+}
+
+function getEffectiveOntologyUncached(
+  tenantId: string, packageId?: string,
+  current: Pick<OntologyVersionRow, 'version' | 'state_json'> = currentVersionRow(tenantId),
+): JsonRecord & OntologyState {
   const tenantState = parseState(current.state_json);
   const pack = packageId
     ? getDb().prepare('SELECT * FROM ontology_packs WHERE tenant_id = ? AND id = ?').get(tenantId, packageId) as OntologyPackRow | undefined

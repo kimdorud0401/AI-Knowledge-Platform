@@ -343,7 +343,7 @@
       "get": {
         "operationId": "inferRelations",
         "summary": "Read direct and inferred relations with their supporting evidence",
-        "description": "Returns outgoing conclusions computed at query time from currently readable direct facts. Conflicting assertions are excluded as premises for derived relations. Results flagged as conflicting remain disputed. Traversal covers at most 8 hops, 128 entities and 512 relations.",
+        "description": "Returns outgoing conclusions computed at query time from currently readable direct facts. Each conclusion appears once. Direct proofs come first, then shorter proofs, with stable tie ordering. Conflicting assertions are excluded as premises for derived relations. Results flagged as conflicting remain disputed. Traversal covers at most 8 hops, 128 entities and 512 relations.",
         "x-source-route": "src/server/routes/knowledge-changes.ts",
         "security": [{ "oidc": [] }, { "localSession": [] }, { "agentBearer": [] }],
         "x-agent-scopes-any-of": ["knowledge:read"],
@@ -19760,21 +19760,38 @@
           }
         ]
       },
+      "InferenceProof": {
+        "type": "object",
+        "required": ["rule", "premises", "evidence_ids", "valid_from", "valid_to"],
+        "properties": {
+          "rule": { "enum": ["direct", "inverseOf", "symmetric", "transitive", "propertyChain"] },
+          "premises": {
+            "type": "array",
+            "description": "Direct relations in proof order, preserving their original direction.",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": { "$ref": "#/components/schemas/InferencePremise" }
+          },
+          "evidence_ids": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } },
+          "valid_from": { "type": ["string", "null"], "description": "Latest inclusive start of the premises, or null if unbounded." },
+          "valid_to": { "type": ["string", "null"], "description": "Earliest exclusive end of the premises, or null if unbounded." }
+        }
+      },
       "InferenceConclusion": {
         "allOf": [
           { "$ref": "#/components/schemas/InferenceFact" },
+          { "$ref": "#/components/schemas/InferenceProof" },
           {
             "type": "object",
-            "required": ["rule", "ontology_version", "premises", "conflict"],
+            "required": ["ontology_version", "conflict"],
             "properties": {
-              "rule": { "enum": ["direct", "inverseOf", "symmetric", "transitive", "propertyChain"] },
               "ontology_version": { "type": "string" },
-              "premises": {
+              "alternative_proofs": {
                 "type": "array",
-                "description": "Direct relations in proof order, preserving their original direction.",
+                "description": "Additional proofs for this conclusion, omitted when only the primary proof is available.",
                 "minItems": 1,
-                "maxItems": 8,
-                "items": { "$ref": "#/components/schemas/InferencePremise" }
+                "maxItems": 3,
+                "items": { "$ref": "#/components/schemas/InferenceProof" }
               },
               "conflict": { "type": "boolean", "description": "A conflicting relation was also found for this ordered pair." }
             }
@@ -19788,7 +19805,7 @@
           "entity_id": { "type": "string" },
           "ontology_version": { "type": "string" },
           "read_only": { "const": true },
-          "truncated": { "type": "boolean", "description": "Traversal reached a limit and the results may be incomplete." },
+          "truncated": { "type": "boolean", "description": "Traversal reached a limit or additional proofs were omitted." },
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/InferenceConclusion" } }
         }
       },

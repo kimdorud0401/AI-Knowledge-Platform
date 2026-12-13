@@ -202,3 +202,87 @@ it('rejects ambiguous queries, hidden roots and packs while leaving unrequested 
   expect((await f.inspect()).items).toHaveLength(1);
   expect((await request(app).get(url + '/').query(f.query).set(f.headers).expect(200)).headers['cache-control']).toContain('no-store');
 });
+
+it('keeps one conclusion with independent direct, reversed and chained proofs in stable order', async () => {
+  const f = await fixture([{ name: 'P', symmetric: true, propertyChain: ['Q', 'R'] }, { name: 'Q' }, { name: 'R' }]);
+  const other = await f.source(), middle = f.entity();
+  const direct = [f.edge(f.root, f.target, 'P'), f.edge(f.root, f.target, 'P', other)].sort();
+  const reversed = f.edge(f.target, f.root, 'P');
+  const first = f.edge(f.root, middle, 'Q'), second = f.edge(middle, f.target, 'R', other);
+  f.db.prepare("UPDATE relations SET valid_from='2021-01-01' WHERE id=?").run(first);
+  f.db.prepare("UPDATE relations SET valid_to='2040-01-01' WHERE id=?").run(second);
+  const result = await f.inspect();
+  expect(result.items).toHaveLength(2);
+  expect(result.items).toContainEqual(expect.objectContaining({
+    rule: 'direct', premises: [expect.objectContaining({ id: direct[0] })],
+    alternative_proofs: [
+      expect.objectContaining({ rule: 'direct', premises: [expect.objectContaining({ id: direct[1] })] }),
+      expect.objectContaining({ rule: 'symmetric', premises: [expect.objectContaining({ id: reversed })] }),
+      expect.objectContaining({ rule: 'propertyChain', evidence_ids: [f.evidence, other],
+        valid_from: '2021-01-01', valid_to: '2040-01-01',
+        premises: [expect.objectContaining({ id: first }), expect.objectContaining({ id: second })] }),
+    ],
+  }));
+  expect(result.truncated).toBe(false);
+  expect(await f.inspect()).toEqual(result);
+});
+
+it('keeps the shortest transitive proofs through a shared suffix and reports omitted paths', async () => {
+  const f = await fixture([{ name: 'P', transitive: true }]);
+  const join = f.entity();
+  f.edge(f.root, join, 'P');
+  for (let i = 0; i < 3; i++) {
+    const via = f.entity();
+    f.edge(f.root, via, 'P');
+    f.edge(via, join, 'P');
+  }
+  f.edge(join, f.target, 'P');
+  f.edge(join, f.root, 'P');
+  const direct = f.edge(f.root, f.target, 'P');
+  const result = await f.inspect();
+  expect(result.truncated).toBe(true);
+  const conclusion = result.items.find((row: { target_id: string }) => row.target_id === f.target);
+  expect(conclusion.premises[0].id).toBe(direct);
+  expect(conclusion.alternative_proofs.map((proof: { premises: unknown[] }) => proof.premises.length)).toEqual([2, 3, 3]);
+});
+
+it('finds a longer detour even when more than four shorter paths have inferred disputes', async () => {
+  const f = await fixture([{ name: 'P', transitive: true }, { name: 'BLOCK', conflictsWith: 'P', symmetric: true }]);
+  const join = f.entity();
+  for (let i = 0; i < 6; i++) {
+    const via = f.entity();
+    f.edge(f.root, via, 'P');
+    f.edge(via, join, 'P');
+    f.edge(join, via, 'BLOCK');
+  }
+  const a = f.entity(), b = f.entity();
+  const valid = [f.edge(f.root, a, 'P'), f.edge(a, b, 'P'), f.edge(b, join, 'P'), f.edge(join, f.target, 'P')];
+  const result = await f.inspect();
+  expect(result.items).toContainEqual(expect.objectContaining({
+    target_id: f.target, rule: 'transitive', premises: valid.map(id => expect.objectContaining({ id })),
+  }));
+  expect(result.truncated).toBe(false);
+  f.edge(b, f.root, 'BLOCK');
+  expect((await f.inspect()).items).not.toContainEqual(expect.objectContaining({ target_id: f.target }));
+});
+
+it('promotes an accessible inverse proof on withdrawal and hides its evidence when access changes', async () => {
+  const f = await fixture([{ name: 'P', inverseOf: 'Q' }, { name: 'Q' }]);
+  const other = await f.source();
+  const direct = f.edge(f.root, f.target, 'P');
+  const inverse = f.edge(f.target, f.root, 'Q', other);
+  expect((await f.inspect()).items).toMatchObject([{ rule: 'direct',
+    alternative_proofs: [{ rule: 'inverseOf', premises: [{ id: inverse }], evidence_ids: [other] }] }]);
+  f.db.prepare("UPDATE evidence SET security_label='restricted' WHERE id=?").run(other);
+  const restricted = await f.inspect();
+  expect(restricted.items[0]).not.toHaveProperty('alternative_proofs');
+  expect(JSON.stringify(restricted)).not.toContain(other);
+  f.db.prepare("UPDATE evidence SET security_label='internal' WHERE id=?").run(other);
+  f.db.prepare("UPDATE relations SET superseded=1 WHERE id=?").run(direct);
+  const remaining = await f.inspect();
+  expect(remaining.items).toMatchObject([{ rule: 'inverseOf', evidence_ids: [other] }]);
+  expect(remaining.items[0]).not.toHaveProperty('alternative_proofs');
+  expect(JSON.stringify(remaining)).not.toContain(direct);
+  f.db.prepare("UPDATE documents SET current_version=current_version+1 WHERE id=(SELECT document_id FROM evidence WHERE id=?)").run(other);
+  expect((await f.inspect()).items).toEqual([]);
+});

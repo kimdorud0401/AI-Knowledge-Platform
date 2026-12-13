@@ -4,16 +4,20 @@ import { expect, it, vi } from 'vitest';
 import { createApp } from './app.js';
 import { id, sha256 } from './id.js';
 import { canonicalJson } from './supplychain.js';
-import { applyOntologyPackImport, updateOntologyPack } from './ontology.js';
+import { activeOntologyPackForCollection, applyOntologyPackImport, updateOntologyPack } from './ontology.js';
 
 const app = createApp();
 const url = '/api/v1/ontology/import';
+const targetCollection = id('collection'), sourceCollection = id('collection');
 const headers = { 'x-tenant-id': id('tenant'), 'x-roles': 'knowledge-curator', 'x-principal-id': 'reviewer',
-  'x-collections': id('collection'), 'x-clearance': 'internal' };
+  'x-collections': [targetCollection, sourceCollection].join(','), 'x-clearance': 'internal' };
 
-function pack(classes: string[] = []) {
+function pack(state: object = {}, collection = targetCollection) {
+  const tenant = headers['x-tenant-id'];
+  const previous = activeOntologyPackForCollection(tenant, collection);
+  if (previous) updateOntologyPack(tenant, previous, { status: 'paused', collection_id: null }, 'reviewer', id('request'));
   const packageId = id('pack');
-  applyOntologyPackImport(headers['x-tenant-id'], 'reviewer', packageId, headers['x-collections'], { classes }, true);
+  applyOntologyPackImport(tenant, 'reviewer', packageId, collection, state, true);
   return packageId;
 }
 
@@ -38,9 +42,9 @@ async function download(package_id: string) {
 }
 
 it('previews portable definitions against the selected pack without changing the target', async () => {
-  const package_id = pack(['Shelf', 'Holder']);
+  const package_id = pack({ classes: ['Shelf', 'Holder'] });
   const before = await download(package_id);
-  const file = await download(pack(['Shelf', 'holder', 'Book']));
+  const file = await download(pack({ classes: ['Shelf', 'holder', 'Book'] }, sourceCollection));
   const preview = await request(app).post(url + '/preview').set(headers).send({ package_id, document: file }).expect(200);
   expect(preview.body).toMatchObject({ package_id, definitions: { classes: ['Book'] }, unchanged: 1,
     conflicts: [expect.stringContaining('holder')], preview_id: expect.any(String) });
@@ -52,7 +56,7 @@ it('binds submission to the reviewed file, pack and version and applies new defi
   const body = { package_id, document };
   const preview = await request(app).post(url + '/preview').set(headers).send(body).expect(200);
   const submit = (changes = {}) => request(app).post(url).set(headers).send({ ...body, preview_id: preview.body.preview_id, ...changes });
-  await submit({ package_id: pack() }).expect(409);
+  await submit({ package_id: pack({}, sourceCollection) }).expect(409);
   await submit({ document: { ...document, '@id': 'https://example.org/Other' } }).expect(409);
   await submit({ scope_type: 'tenant', tool_aliases: {}, approval_id: 'invalid' }).expect(400);
   const applied = await submit().expect(201);
@@ -73,24 +77,22 @@ it('limits JSON-LD size and nesting before conversion', async () => {
 });
 
 it('validates even independent relation endpoints against the target vocabulary', async () => {
-  const source = pack();
-  applyOntologyPackImport(headers['x-tenant-id'], 'reviewer', source, headers['x-collections'], {
+  const source = pack({
     constraints: [{ name: 'ownership', relation_type: 'OWNED_BY', source_types: ['Missing'] }],
-  }, true);
+  }, sourceCollection);
   await request(app).post(url + '/preview').set(headers).send({ package_id: pack(), document: await download(source) }).expect(422);
 });
 
 it('retains review for narrowing changes and prevents stale approvals from replacing newer definitions', async () => {
-  const source = pack();
-  applyOntologyPackImport(headers['x-tenant-id'], 'reviewer', source, headers['x-collections'], {
+  const source = pack({
     properties: [{ name: 'number', domain: ['Person'], value_type: 'integer' }],
-  }, true);
+  }, sourceCollection);
   const package_id = pack();
   const input = { package_id, document: await download(source) };
   const preview = await request(app).post(url + '/preview').set(headers).send(input).expect(200);
   const proposal = await request(app).post(url).set(headers).send({ ...input, preview_id: preview.body.preview_id }).expect(202);
   expect(proposal.body.extension.status).toBe('pending_review');
-  applyOntologyPackImport(headers['x-tenant-id'], 'reviewer', package_id, headers['x-collections'], {
+  applyOntologyPackImport(headers['x-tenant-id'], 'reviewer', package_id, targetCollection, {
     properties: [{ name: 'number', domain: ['Person'], value_type: 'string' }],
   }, true);
   const before = await download(package_id);
@@ -106,8 +108,7 @@ it('previews portable downloads from all 28 published packs in an empty pack', a
   const package_id = pack();
   for (const path of paths) {
     const { state } = JSON.parse(readFileSync(path, 'utf8'));
-    const source = pack();
-    applyOntologyPackImport(headers['x-tenant-id'], 'reviewer', source, headers['x-collections'], state, true);
+    const source = pack(state, sourceCollection);
     const preview = await request(app).post(url + '/preview').set(headers).send({ package_id, document: await download(source) });
     expect(preview.status, path + ' ' + preview.body.detail).toBe(200);
     expect(preview.body.conflicts, path).toEqual([]);
@@ -117,10 +118,9 @@ it('previews portable downloads from all 28 published packs in an empty pack', a
 }, 30000);
 
 async function proposeImport() {
-  const source = pack();
-  applyOntologyPackImport(headers['x-tenant-id'], 'reviewer', source, headers['x-collections'], {
+  const source = pack({
     properties: [{ name: 'archivalNumber', domain: ['Person'], value_type: 'integer' }],
-  }, true);
+  }, sourceCollection);
   const input = { package_id: pack(), document: await download(source) };
   const preview = await request(app).post(url + '/preview').set(headers).send(input).expect(200);
   const proposal = await request(app).post(url).set(headers).send({ ...input, preview_id: preview.body.preview_id }).expect(202);
@@ -174,10 +174,9 @@ it('protects rejected import approvals across MCP and HTTP retries after access 
 });
 
 it.each(['entity', 'statement', 'relation'])('requires import approval for a global %s constraint bundled with a new class', async target => {
-  const source = pack();
-  applyOntologyPackImport(headers['x-tenant-id'], 'reviewer', source, headers['x-collections'], {
+  const source = pack({
     classes: ['Shelf'], constraints: [{ target, required_properties: ['origin'] }],
-  }, true);
+  }, sourceCollection);
   const input = { package_id: pack(), document: await download(source) };
   const preview = await request(app).post(url + '/preview').set(headers).send(input).expect(200);
   await request(app).post(url).set(headers).send({ ...input, preview_id: preview.body.preview_id }).expect(202);
@@ -192,10 +191,9 @@ it('returns the executed import approval on successful application', async () =>
 });
 
 it('rejects mismatched portable classes and shapes even when the file checksum is recomputed', async () => {
-  const source = pack();
-  applyOntologyPackImport(headers['x-tenant-id'], 'reviewer', source, headers['x-collections'], {
+  const source = pack({
     classes: ['Shelf'], relation_types: [{ name: 'CONTAINS', domain: ['Shelf'], minCount: 1 }],
-  }, true);
+  }, sourceCollection);
   const original = await download(source);
   for (const change of ['class', 'shape']) {
     const file = structuredClone(original);
@@ -245,9 +243,8 @@ it('combines complementary SHACL endpoint restrictions without a conflict', asyn
 it('preserves requirements on inherited nullable properties omitted from portable SHACL counts', async () => {
   await request(app).post('/api/v1/ontology/extensions').set(headers).set('idempotency-key', id('key'))
     .send({ scope_type: 'tenant', properties: [{ name: 'catalogId', nullable: true }] }).expect(201);
-  const source = pack();
   const classes = [{ name: 'Catalog', required_properties: ['catalogId'] }];
-  applyOntologyPackImport(headers['x-tenant-id'], 'reviewer', source, headers['x-collections'], { classes }, true);
+  const source = pack({ classes }, sourceCollection);
   const preview = await request(app).post(url + '/preview').set(headers)
     .send({ package_id: pack(), document: await download(source) }).expect(200);
   expect(preview.body.definitions).toMatchObject({ classes, properties: [] });

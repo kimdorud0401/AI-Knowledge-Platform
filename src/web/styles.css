@@ -566,6 +566,11 @@
 .management-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .management-editor code { overflow-wrap: anywhere; }
 .ontology-packs { display: grid; gap: 18px; margin-top: 20px; }
+.ontology-import, .ontology-export { padding: 22px; min-width: 0; overflow-wrap: anywhere; }
+.ontology-import p, .ontology-export p { color: var(--ink-soft); margin: 10px 0; }
+.ontology-import summary { cursor: pointer; font-weight: 600; }
+.ontology-import pre, .ontology-import ul { max-height: 18rem; overflow: auto; white-space: pre-wrap; }
+.ontology-import .primary-button { margin-top: 14px; }
 .ontology-editor { padding: 22px; min-width: 0; }
 .ontology-kind-switch { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
 .ontology-kind-switch button { padding: 9px 12px; border-radius: 8px; background: var(--paper); }

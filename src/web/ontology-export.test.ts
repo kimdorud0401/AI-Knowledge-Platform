@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { File } from 'node:buffer';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -20,10 +21,20 @@ const blobs: Blob[] = [];
 const exportRequest = vi.fn(async (_path: string, _options: RequestInit) =>
   Response.json(saved, { headers: { 'content-type': 'application/ld+json' } }));
 
+const preview = {
+  package_id: 'B & C', version: '2', preview_id: 'preview-1', source_iri: 'urn:example:HR', source_version: '1.4',
+  definitions: { classes: [{ name: 'Staff', description: '직원' }], properties: [], relation_types: [], constraints: [] },
+  conflicts: [], unchanged: 1, warnings: ['일부 공리를 제외했습니다.'],
+};
+const importRequest = vi.fn(async (path: string, _options: RequestInit) =>
+  Response.json(path.endsWith('/preview') ? preview : { extension: { status: 'pending_review' } }));
+
 beforeEach(async () => {
   setProfile('reviewer');
   exportRequest.mockClear();
+  importRequest.mockReset();
   vi.stubGlobal('fetch', async (path: string, options: RequestInit) => {
+    if (path.startsWith('/api/v1/ontology/import')) return importRequest(path, options);
     if (path.startsWith('/api/v1/ontology/export')) return exportRequest(path, options);
     if (path === '/api/v1/ontology/packs') return Response.json({ packs });
     if (path.startsWith('/api/v1/ontology/extensions')) return Response.json({ extensions: [], versions: [], state: {} });
@@ -95,4 +106,79 @@ it('discards a late download after the manager switches packs', async () => {
   await act(async () => finish(Response.json(saved)));
   expect(downloads).toHaveLength(0);
   expect(host.textContent).not.toContain('선택한 팩 JSON-LD');
+});
+
+it('offers separate portable downloads for tenant defaults and the selected active pack', async () => {
+  expect(host.textContent).toContain('JSON Schema');
+  expect(host.textContent).not.toContain('선택한 팩 복원용');
+  await click('테넌트 기본 정의 복원용');
+  expect(exportRequest.mock.lastCall?.[0]).toBe('/api/v1/ontology/export?profile=portable');
+  await click('인사');
+  await click('선택한 팩 복원용');
+  expect(exportRequest.mock.lastCall?.[0]).toBe('/api/v1/ontology/export?package_id=B%20%26%20C&profile=portable');
+  expect(downloads).toEqual(['ontology-tenant-portable.jsonld', 'ontology-pack-B & C-portable.jsonld']);
+});
+
+async function selectFile(text = JSON.stringify(saved)) {
+  const input = host.querySelector<HTMLInputElement>('input[type="file"]')!;
+  expect(input).toBeTruthy();
+  Object.defineProperty(input, 'files', { configurable: true, value: [new File([text], 'terms.jsonld')] });
+  await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })); });
+}
+
+it('lets a reviewer inspect the source and proposed additions before submitting the same preview for approval', async () => {
+  expect(host.querySelector('input[type="file"]')).toBeNull();
+  await click('인사');
+  await selectFile();
+  await click('가져오기 미리보기');
+  const [path, request] = importRequest.mock.calls[0];
+  expect(path).toBe('/api/v1/ontology/import/preview');
+  expect(request.method).toBe('POST');
+  expect(JSON.parse(String(request.body))).toEqual({ package_id: 'B & C', document: saved });
+  expect(importRequest).toHaveBeenCalledTimes(1);
+  for (const label of ['urn:example:HR', '1.4', '클래스 1', 'Staff', '동일 1', preview.warnings[0]]) {
+    expect(host.textContent).toContain(label);
+  }
+  expect(host.querySelector('details pre')?.textContent).toContain('직원');
+  await click('새 정의 반영');
+  const [applyPath, apply] = importRequest.mock.calls[1];
+  expect(applyPath).toBe('/api/v1/ontology/import');
+  expect(apply.method).toBe('POST');
+  expect(JSON.parse(String(apply.body))).toEqual({ package_id: 'B & C', document: saved, preview_id: 'preview-1' });
+  expect(host.textContent).toContain('승인 대기');
+  expect(host.textContent).not.toContain('새 정의 반영');
+});
+
+it('blocks submission when names conflict or there is nothing to add', async () => {
+  await click('인사');
+  await selectFile();
+  importRequest.mockResolvedValueOnce(Response.json({ ...preview, conflicts: ['기존 클래스 Person'] }));
+  await click('가져오기 미리보기');
+  expect(host.textContent).toContain('기존 클래스 Person');
+  await click('새 정의 반영');
+  importRequest.mockResolvedValueOnce(Response.json({ ...preview, definitions: { ...preview.definitions, classes: [] } }));
+  await click('가져오기 미리보기');
+  expect(host.textContent).toContain('추가할 정의가 없습니다');
+  await click('새 정의 반영');
+  expect(importRequest.mock.calls.map(([path]) => path)).toEqual(Array(2).fill('/api/v1/ontology/import/preview'));
+});
+
+it('discards late previews when the file or target changes and rejects oversized files locally', async () => {
+  await click('인사');
+  await selectFile();
+  let finish!: (response: Response) => void;
+  importRequest.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+  await click('가져오기 미리보기');
+  await selectFile(' '.repeat(2 * 1024 * 1024 + 1));
+  await act(async () => finish(Response.json(preview)));
+  expect(host.textContent).not.toContain('새 정의 반영');
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain('2 MiB');
+  await click('가져오기 미리보기');
+  expect(importRequest).toHaveBeenCalledTimes(1);
+  await selectFile();
+  importRequest.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+  await click('가져오기 미리보기');
+  await click('구매');
+  await act(async () => finish(Response.json(preview)));
+  expect(host.textContent).not.toContain('새 정의 반영');
 });

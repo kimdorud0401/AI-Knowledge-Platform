@@ -19,7 +19,12 @@ export interface InferenceConclusion extends InferenceFact {
   ontology_version: string;
   premises: InferencePremise[];
   conflict: boolean;
+  alternative_proofs?: InferenceProof[];
 }
+
+export type InferenceProof = Pick<InferenceConclusion,
+  'rule' | 'premises' | 'valid_from' | 'valid_to' | 'evidence_ids'
+>;
 
 export interface OntologyInference {
   entity_id: string;

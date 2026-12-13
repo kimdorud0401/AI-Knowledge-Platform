@@ -15,6 +15,7 @@ import { assertTaskActive, currentTaskId, TaskRuntimeError } from './task-contro
 import { bindWorkflowTools } from './workflow-runtime.js';
 import { documentVisible, entityVisible, evidenceVisible, materializedPageVisible, relationVisible, statementVisible } from './knowledge-visibility.js';
 import { verifiedSourceVersionReadable } from './source-lineage.js';
+import { explainInference } from './mcp/inference.js';
 import { result } from './mcp/result.js';
 import fs from 'node:fs';
 import { Ajv2020, type ErrorObject } from 'ajv/dist/2020.js';
@@ -25,7 +26,7 @@ import { compareDocumentVersions, DocumentComparisonError, readDocumentVersion }
 import { KnowledgeSelectionError, resolveKnowledgeSelection } from './knowledge-selection.js';
 import { listDocumentPage } from './document-list.js';
 import {
-  activeOntologyPackForCollection, finalizeOntologyApproval, getEffectiveOntology, getOntologyPack, proposeOntologyExtension,
+  OntologyError, activeOntologyPackForCollection, finalizeOntologyApproval, getEffectiveOntology, getOntologyPack, proposeOntologyExtension,
   rollbackOntology, simulateOntologyExtension, validateOntologyPayload,
 } from './ontology.js';
 import { adapterRegistry, resolveTenantAdapter, bindBuiltinAgentRuntime } from './adapters.js';
@@ -796,6 +797,13 @@ async function executeTool(
         direction,
         asOf: args.as_of ? String(args.as_of) : undefined,
       });
+      if (name === 'graph.get_neighborhood' && args.include_inference === true) {
+        const { inference, evidence, warnings } = explainInference(scope, rootId, {
+          packageId: args.package_id as string | undefined, maxDepth: Number(args.max_depth ?? 2),
+          maxResults: Number(args.max_results ?? 20), includeEvidence: args.include_evidence !== false,
+        }, readEvidence);
+        return result('주변 그래프와 관계 설명입니다.', { ...graph, inference }, invocationId, { evidence, warnings });
+      }
       return result('ACL과 깊이 제한을 적용한 지식 Graph입니다.', graph, invocationId);
     }
     case 'graph.find_path': {
@@ -1430,7 +1438,7 @@ export async function callTool(name: string, args: JsonRecord, principal: Princi
       details: { error: error instanceof Error ? error.message : String(error), coreToolName,
         aliasBindingHash: tool.alias_binding_hash || null, runId: associatedRunId || null } });
     if (error instanceof ApprovalError) throw new ToolError(error.code, error.message);
-    if (error instanceof ContextPackError || error instanceof DocumentComparisonError || error instanceof KnowledgeSelectionError || error instanceof AgentAuthError
+    if (error instanceof OntologyError || error instanceof ContextPackError || error instanceof DocumentComparisonError || error instanceof KnowledgeSelectionError || error instanceof AgentAuthError
       || error instanceof WorkflowError || error instanceof SourceProvenanceError || error instanceof KnowledgeChangeError || error instanceof FactVerificationError || error instanceof StructuredKnowledgeError || error instanceof TaskRuntimeError || error instanceof BundledPackReviewError) throw new ToolError(error.code, error.message, error.status);
     throw error;
   }

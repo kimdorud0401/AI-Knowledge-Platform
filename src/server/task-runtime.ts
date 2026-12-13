@@ -4,6 +4,7 @@ import { AuthorizationService } from './authz.js';
 import { config } from './config.js';
 import { getDb, transaction } from './db.js';
 import { documentVisible, entityVisible, evidenceVisible } from './knowledge-visibility.js';
+import { inferenceStillCurrent } from './mcp/inference.js';
 import { structuredSnapshotReadable } from './structured-knowledge.js';
 import { getActiveLocalAccount } from './local-auth.js';
 import { id, nowIso, sha256 } from './id.js';
@@ -67,6 +68,7 @@ export function referencedResourcesVisible(scope: EffectiveScope, value: unknown
   if (Array.isArray(value)) return value.every((child) => referencedResourcesVisible(scope, child, depth + 1));
   if (!value || typeof value !== 'object') return true;
   const row = value as Row;
+  if (row.inference?.read_only === true && !inferenceStillCurrent(scope, row.inference)) return false;
   for (const key of ['document_ids','documentIds']) {
     if (row[key] !== undefined && (!Array.isArray(row[key]) || row[key].some((value: unknown) => typeof value !== 'string' || !documentVisible(scope, value)))) return false;
   }

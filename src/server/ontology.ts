@@ -5,6 +5,7 @@ import { AuthorizationService } from './authz.js';
 import { createApproval, getApproval, markApprovalExecuted } from './approvals.js';
 import { config } from './config.js';
 import { getDb, transaction, prepareRead } from './db.js';
+import { normalizeOntologyPhrase, phrasePattern } from './ontology-phrases.js';
 import { id, nowIso, sha256 } from './id.js';
 import type { EffectiveScope, Principal } from '../shared/types.js';
 import {ontologyPropertyTypes,matchesOntologyPropertyType} from '../shared/ontology-property-types.js';
@@ -1861,15 +1862,13 @@ function ontologyItemTerms(item: OntologyItem): string[] {
   return [...new Set([...direct, ...lists, ...(CORE_SEARCH_ALIASES[name] || CORE_SEARCH_ALIASES[name.toLocaleUpperCase()] || [])])];
 }
 
-function normalizedOntologyText(value: string): string {
-  return value.normalize('NFKC').toLocaleLowerCase().replace(/[\s_.-]+/gu, ' ').trim();
-}
-
 /** Expands a query only from the tenant's current, approved ontology snapshot. */
 export function expandQueryWithOntology(tenantId: string, query: string, packageId?: string): OntologySearchExpansion {
   const ontology = getEffectiveOntology(tenantId, packageId);
-  const normalizedQuery = normalizedOntologyText(query);
-  const queryTokens = new Set(normalizedQuery.split(' ').filter((token) => token.length >= 2));
+  const normalizedQuery = normalizeOntologyPhrase(query);
+  if (normalizedQuery.length < 2) {
+    return { version: String(ontology.version), terms: [], classNames: [], relationTypes: [], matches: [] };
+  }
   const terms = new Set<string>();
   const classNames = new Set<string>();
   const relationTypes = new Set<string>();
@@ -1877,11 +1876,8 @@ export function expandQueryWithOntology(tenantId: string, query: string, package
   const visit = (kind: OntologySearchExpansion['matches'][number]['kind'], item: OntologyItem): void => {
     const values = ontologyItemTerms(item);
     const matched = values.some((value) => {
-      const normalized = normalizedOntologyText(value);
-      if (normalized.length < 2) return false;
-      if (normalizedQuery.includes(normalized) || normalized.includes(normalizedQuery)) return true;
-      const tokens = normalized.split(' ').filter((token) => token.length >= 2);
-      return tokens.length > 0 && tokens.every((token) => queryTokens.has(token));
+      const term = normalizeOntologyPhrase(value);
+      return normalizedQuery.includes(term) && phrasePattern(term)?.test(normalizedQuery);
     });
     if (!matched) return;
     values.forEach((value) => terms.add(value));

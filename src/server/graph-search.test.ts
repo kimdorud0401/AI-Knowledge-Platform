@@ -98,7 +98,9 @@ it('keeps separate named roots in comparisons while ignoring an alias nested ins
   const f=await fixture();
   for(const [entityId,alias] of [[f.root,'North Bridge'],[f.target,'Bridge'],[f.target,'South']])
     f.db.prepare('INSERT INTO entity_aliases(tenant_id,entity_id,alias,normalized_alias) VALUES(?,?,?,?)').run(f.tenantId,entityId,alias,alias.toLowerCase().replace(/\s/gu,''));
-  expect(buildQueryPlan('North Bridge System',f.scope).entityIds).toEqual([f.root]);
+  const fullName = buildQueryPlan('North Bridge System', f.scope);
+  expect(fullName.entityIds).toEqual([f.root]);
+  expect(fullName.expandedTerms).not.toContain('WQJXZ');
   expect(buildQueryPlan('North Bridge는 System',f.scope).entityIds).toEqual([f.root]);
   expect(new Set(buildQueryPlan('Compare North Bridge and South System',f.scope).entityIds)).toEqual(new Set([f.root,f.target]));
   expect(new Set(buildQueryPlan('North Bridge and Bridge System',f.scope).entityIds)).toEqual(new Set([f.root,f.target]));
@@ -177,7 +179,7 @@ it('keeps document ACLs, current versions and scan warnings consistent at the wh
 it('checks current proof and source access before traversing bounded registered edges',async()=>{
   const previous=config.authMode;config.authMode='local';
   try {
-    const f=createFixture('bounded-registered-graph'),docs=[];
+    const f=createFixture('bounded-registered-graph'), docs: Array<{documentId: string; text: string}> = [];
     for(const [a,b] of [['A','B'],['B','C']]) {
       const text=`Server ${a} depends on Server ${b}.`,source=await f.upload(text,a+'-'+b,{title:'source'});
       f.review(source.documentId);docs.push({documentId:source.documentId,text});
@@ -293,4 +295,35 @@ it('does not use old version evidence or a deleted source even when timestamps a
   expect(searchKnowledge(f.alias,f.scope,{type:'fragment',vectorIds:[]}).results).toEqual([]);
   f.db.prepare("UPDATE documents SET current_version=1,status='deleted' WHERE id=?").run(f.source.documentId);
   expect(searchKnowledge(f.alias,f.scope,{type:'fragment',vectorIds:[]}).results).toEqual([]);
+});
+
+it('does not activate ontology or graph retrieval for partial words and short queries', async () => {
+  const {scope} = await fixture();
+  for (const query of ['what causes downtime', '사용자 권한', '관리자 연락처', 'reprocessing queue',
+    'identity provider login', 'a', '리', '_', '%']) {
+    const plan = buildQueryPlan(query, scope);
+    expect.soft(plan.ontologyMatches, query).toEqual([]);
+    expect.soft(plan.routes, query).not.toContain('graph');
+  }
+  const result = searchKnowledge('what causes downtime', scope, {type: 'fragment', noCache: true});
+  expect(result.results.some(row => row.matchedBy.includes('graph'))).toBe(false);
+  expect(buildQueryPlan('사용을 확인', scope).ontologyRelationTypes).toContain('USES');
+  expect(buildQueryPlan('DEPENDS_ON?', scope).ontologyRelationTypes).toContain('DEPENDS_ON');
+});
+
+it('matches literal aliases at phrase boundaries without joining adjacent words', async () => {
+  const f = await fixture();
+  for (const alias of ['tabas', '보존소', 'a_b', 'c%d']) {
+    f.db.prepare('INSERT INTO entity_aliases(tenant_id,entity_id,alias,normalized_alias) VALUES(?,?,?,?)')
+      .run(f.tenantId, f.root, alias, alias);
+  }
+  for (const query of ['data base tuning', 'tabasco', 'tab', '보존소장', 'axb', 'card', 'GJ_XZ']) {
+    const plan = buildQueryPlan(query, f.scope);
+    expect.soft(plan.entityIds, query).toEqual([]);
+    expect.soft(plan.expandedTerms, query).not.toContain('QZXVK');
+    expect.soft(plan.routes, query).not.toContain('graph');
+  }
+  for (const query of ['TABAS?', '보존소에서는', 'a_b', 'c%d']) {
+    expect(buildQueryPlan(query, f.scope).entityIds, query).toEqual([f.root]);
+  }
 });

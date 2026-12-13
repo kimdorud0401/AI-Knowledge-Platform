@@ -391,3 +391,84 @@ it('preserves single exclusion references and relation metadata on description e
   expect(draftDefinition({ ...newDraft('classes', staff), description: '소속' })).toEqual({ ...staff, description: '소속' });
   expect(draftDefinition({ ...newDraft('relation_types', leads), description: '지휘' })).toEqual({ ...leads, description: '지휘' });
 });
+
+const leader = { name: 'LEADS', label: '지휘한다', domain: ['Person'], range: ['Person'], metadata: { curator: '팀장' } };
+const inference = { inverseOf: 'REPORTS', symmetric: true, transitive: true, propertyChain: ['MANAGES', 'EMPLOYS'] };
+
+async function editRelation(rules = {}) {
+  const state = { classes: ['Person'], relation_types: [
+    { ...leader, ...rules }, { name: 'REPORTS', label: '보고한다' },
+    { name: 'EMPLOYS', label: '고용한다' }, { name: 'MANAGES', label: '관리한다' },
+  ] };
+  vi.mocked(api).mockImplementation(async path => path === '/api/v1/ontology/packs' ? { packs }
+    : path === '/api/v1/overview' ? { collections: [] } : path.startsWith('/api/v1/ontology?') ? state : { ...details, state });
+  await act(async () => root.render(React.createElement(OntologyPacksView)));
+  await act(async () => button('관계 ').click());
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="지휘한다 수정"]')!.click());
+  await input('[aria-label="쉬운 편집 변경 이유"]', '관계 추론 변경');
+}
+
+async function selectRelation(label: string, value: string) {
+  const select = host.querySelector<HTMLSelectElement>(`[aria-label="${label}"]`)!;
+  await act(async () => {
+    select.value = value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
+
+async function toggleInference() {
+  for (const label of ['대칭 관계', '전이 관계']) {
+    await act(async () => host.querySelector<HTMLInputElement>(`[aria-label="${label}"]`)!.click());
+  }
+}
+
+async function submitRelation() {
+  await act(async () => button('승인 요청').click());
+  const post = vi.mocked(api).mock.calls.find(([, options]) => options?.method === 'POST')!;
+  return JSON.parse(String(post[1]?.body)).relation_types;
+}
+
+it('reviews relation inference by label and submits ordered predicate names with existing metadata', async () => {
+  await editRelation();
+  await selectRelation('역관계', 'REPORTS');
+  await selectRelation('첫 번째 관계', 'MANAGES');
+  await selectRelation('두 번째 관계', 'EMPLOYS');
+  await toggleInference();
+  await act(async () => button('변경 내용 확인').click());
+  expect(host.querySelector('.ontology-change-review')?.textContent).toContain('역관계: 보고한다 · 대칭 관계 · 전이 관계 · 관계 조합: 관리한다 → 고용한다');
+  expect(await submitRelation()).toEqual([{ ...leader, ...inference }]);
+});
+
+it('clears all relation inference rules without removing other relation metadata', async () => {
+  await editRelation(inference);
+  await selectRelation('역관계', '');
+  await selectRelation('첫 번째 관계', '');
+  await selectRelation('두 번째 관계', '');
+  await toggleInference();
+  await act(async () => button('변경 내용 확인').click());
+  expect(host.querySelector('.ontology-change-review')?.textContent).toContain('역관계: 없음 · 대칭 미선택 · 전이 미선택 · 관계 조합: 없음');
+  expect(await submitRelation()).toEqual([leader]);
+});
+
+it('blocks incomplete or unavailable relation inference references before review', async () => {
+  await editRelation({ inverseOf: 'RETIRED' });
+  await act(async () => button('변경 내용 확인').click());
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain('RETIRED');
+  await selectRelation('역관계', 'LEADS');
+  await act(async () => button('변경 내용 확인').click());
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain('자기 자신');
+  await selectRelation('역관계', '');
+  await selectRelation('두 번째 관계', 'EMPLOYS');
+  await act(async () => button('변경 내용 확인').click());
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain('두 관계');
+});
+
+it('protects every predicate used by relation inference from deletion', async () => {
+  await editRelation(inference);
+  for (const label of ['보고한다', '관리한다', '고용한다']) {
+    await act(async () => button('편집 취소').click());
+    await act(async () => host.querySelector<HTMLButtonElement>(`[aria-label="${label} 삭제"]`)!.click());
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain('지휘한다');
+    expect(button('변경 내용 확인').disabled).toBe(true);
+  }
+});

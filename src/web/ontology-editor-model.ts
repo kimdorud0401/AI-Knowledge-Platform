@@ -16,15 +16,19 @@ const references = (value: unknown) => listValue(value).map(name => name.trim())
 export interface EditorDraft {
   kind: DefinitionKind; original?: Definition; name: string; label: string; description: string; aliases: string;
   disjointWith: string[];
+  inverseOf: string; symmetric: boolean; transitive: boolean; propertyChain: [string, string];
   minCount: string; maxCount: string; acyclic: boolean; conflictsWith: string[];
   parents: string[]; sources: string[]; targets: string[]; required: boolean; requiredFields: string[]; reason: string; removing: boolean; preview: boolean;
   valueType: string; nullable: boolean;
 }
 export function newDraft(kind: DefinitionKind = 'classes', original?: Definition): EditorDraft {
   const item = typeof original === 'object' ? original : {};
+  const chain = listValue(item.propertyChain);
   return { kind, original, name: original ? definitionName(original) : `${({ classes: 'Concept', properties: 'field', relation_types: 'REL', constraints: 'rule' })[kind]}_${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`,
     label: original ? definitionLabel(original) : '', description: String(item.description ?? item.comment ?? ''), aliases: listValue(item.aliases).join(', '),
     parents: directParents(item), disjointWith: references(item.disjointWith),
+    inverseOf: String(item.inverseOf ?? '').trim(), symmetric: item.symmetric === true, transitive: item.transitive === true,
+    propertyChain: [chain[0]?.trim() ?? '', chain[1]?.trim() ?? ''],
     minCount: String(item.minCount ?? ''), maxCount: String(item.maxCount ?? ''),
     acyclic: item.acyclic === true, conflictsWith: references(item.conflictsWith),
     sources: listValue(item.domain ?? item.source_types ?? item.sourceTypes ?? item.source_type ?? item.entity_types ?? item.entity_type ?? item.class ?? item.class_name),
@@ -60,6 +64,15 @@ export function draftDefinition(draft: EditorDraft): Record<string, unknown> {
     for (const key of ['minCount', 'maxCount'] as const) {
       if (draft[key] !== '') item[key] = Number(draft[key]);
       else delete item[key];
+    }
+    for (const key of ['inverseOf', 'symmetric', 'transitive'] as const) {
+      if (draft[key] === existing?.[key]) continue;
+      if (draft[key]) item[key] = draft[key];
+      else delete item[key];
+    }
+    if (draft.propertyChain.some((name, index) => name !== existing?.propertyChain[index])) {
+      if (draft.propertyChain.every(Boolean)) item.propertyChain = draft.propertyChain;
+      else delete item.propertyChain;
     }
     if (draft.acyclic || item.acyclic !== undefined) item.acyclic = draft.acyclic;
     if (JSON.stringify(draft.conflictsWith) !== JSON.stringify(existing?.conflictsWith)) {
@@ -112,6 +125,11 @@ export function draftError(draft: EditorDraft, effective: Vocabulary): string {
   if(!draft.removing && draft.kind==='properties' && draft.valueType && !(ontologyPropertyTypes as readonly string[]).includes(draft.valueType)) return '지원하는 값 형식을 선택하세요.';
   if (!draft.removing && draft.kind === 'relation_types') {
     if (!draft.targets.length) return '관계의 도착 지식 종류를 선택하세요.';
+    if (draft.inverseOf === draft.name) return '역관계로 자기 자신을 선택할 수 없습니다. 대칭 관계를 선택하세요.';
+    if (draft.propertyChain.some(Boolean) && !draft.propertyChain.every(Boolean)) return '관계 조합의 두 관계를 모두 선택하거나 비우세요.';
+    const names = new Set(effective.relation_types?.map(definitionName));
+    const missing = [draft.inverseOf, ...draft.propertyChain].filter(name => name && !names.has(name));
+    if (missing.length) return `추론 규칙에서 등록되지 않은 관계를 해제하세요: ${missing.join(', ')}`;
     if ([draft.minCount, draft.maxCount].some(value => value && (!Number.isSafeInteger(Number(value)) || Number(value) < 0))) {
       return '도착 개체 수는 0 이상의 정수로 입력하세요.';
     }
@@ -128,7 +146,8 @@ export function deletionDependencies(draft: EditorDraft, effective: Vocabulary):
     && !(kind === draft.kind && definitionName(item) === draft.name) && (
       draft.kind === 'classes' && directParents(item).includes(draft.name) ||
       kind === 'classes' && draft.kind === kind && references(item.disjointWith).includes(draft.name) ||
-      kind === 'relation_types' && draft.kind === kind && references(item.conflictsWith).includes(draft.name) ||
+      kind === 'relation_types' && draft.kind === kind &&
+        [item.conflictsWith, item.inverseOf, item.propertyChain].some(value => references(value).includes(draft.name)) ||
       keys.some((key) => listValue(item[key]).includes(draft.name))
     )).map(definitionLabel));
 }

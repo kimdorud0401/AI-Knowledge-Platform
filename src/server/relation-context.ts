@@ -18,9 +18,13 @@ function independentTitle(tenantId: string, versionId: string, title: string, cl
   if (assertionKey(title) === claimKey || !qualifiedSourceTitle(title)) return true;
   // A platform ID after a record label must identify the actual uploader of this version.
   const tagged = /^(.+) ([a-z][a-z0-9_]*_[a-f0-9]{20})$/u.exec(title);
-  return !!tagged && recordLabels.has(tagged[1].toLowerCase()) && !!getDb().prepare(
-    'SELECT 1 FROM source_provenance WHERE tenant_id=? AND version_id=? AND ingested_by=?'
-  ).get(tenantId,versionId,tagged[2]);
+  if (!tagged || !recordLabels.has(tagged[1].toLowerCase())) return false;
+  // Package imports retain the original uploader in the signed provenance snapshot.
+  // This only identifies a title label. The local review is still mandatory.
+  return !!getDb().prepare(`SELECT 1 FROM source_provenance p
+    LEFT JOIN source_imports i ON i.tenant_id=p.tenant_id AND i.version_id=p.version_id AND p.ingested_by='package:'||i.package_id
+    WHERE p.tenant_id=? AND p.version_id=? AND (p.ingested_by=? OR json_extract(i.snapshot_json,'$.provenance.ingested_by')=?)`)
+    .get(tenantId,versionId,tagged[2],tagged[2]);
 }
 
 // Topology labels can use identifiers from this exact pair of endpoints. Every

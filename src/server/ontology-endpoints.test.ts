@@ -42,6 +42,7 @@ it.each([
 
 it.each([
   ['Server A never uses Storage X.', 'Server A', 'Storage X'],
+  ['Although Server A uses Storage X, review it.', 'Server A', 'Storage X'],
   ['Server never uses Storage.', undefined, undefined],
   ['If the Primary Server uses Fast Storage X-2, review it.', 'Primary Server', 'Fast Storage X-2'],
   ['Server AX uses Storage BY; check the document.', 'Server AX', 'Storage BY'],
@@ -55,6 +56,7 @@ it.each([
 
 it.each([
   ['문서는 시스템을 사용한다, 제품 설명 참조.', undefined, undefined],
+  ['그러나 문서는 시스템을 사용한다.', undefined, undefined],
   ['제품 설명에서, 문서는 시스템을 사용한다.', undefined, undefined],
   ['내부 문서는 새 시스템을 사용한다.', '내부 문서', '새 시스템'],
   ['문서 A는 새 시스템 B를 사용한다.', '문서 A', '새 시스템 B'],

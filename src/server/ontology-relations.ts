@@ -85,6 +85,8 @@ function subjectEnd(sentence: string, match: SurfaceMatch, limit: number): numbe
 
 const trailingParticle = new RegExp(`${particle}$`, 'u');
 const qualifierBoundaries = new Set([
+  '그러나', '하지만', '그런데', '그리고', '또한', '또는', '혹은', '그래서', '따라서', '그러므로', '만약', '비록',
+  'although', 'though', 'whereas', 'whether', 'because', 'since', 'nor', 'yet', 'however', 'therefore',
   'a', 'an', 'the', 'if', 'unless', 'and', 'or', 'but', 'when', 'while', 'that', 'never', 'not', 'cannot', 'no', 'without',
   'say', 'says', 'said', 'claim', 'claims', 'claimed', 'does', 'do', 'did', 'is', 'was', 'may', 'might', 'could', 'would',
   'should', 'previously', 'formerly', 'according', 'to', 'in', 'on', 'for', 'of', 'by', 'with', 'from',

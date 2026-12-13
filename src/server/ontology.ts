@@ -10,6 +10,7 @@ import type { EffectiveScope, Principal } from '../shared/types.js';
 import {ontologyPropertyTypes,matchesOntologyPropertyType} from '../shared/ontology-property-types.js';
 import { definitionSources, definitionTargets, directParents, relationEndpointTypes } from '../shared/ontology-graph.js';
 import {entityWithProperties, entitySchemaView} from './entity-properties.js';
+import { entityVisible, relationVisible } from './knowledge-visibility.js';
 import {memoKnowledgeRead} from './knowledge-read.js';
 
 type JsonRecord = Record<string, unknown>;
@@ -273,9 +274,12 @@ function ontologyItems(value: unknown): OntologyItem[] {
     || Boolean(item && typeof item === 'object' && !Array.isArray(item)));
 }
 
+const identifierFields = ['name', 'id', 'relation_type', 'property', 'class', 'type'];
+
 function namedItem(item: OntologyItem): string {
   if (typeof item === 'string') return item.trim();
-  return String(item.name ?? item.id ?? item.relation_type ?? item.property ?? item.class ?? item.type ?? '').trim();
+  const field = identifierFields.find(key => item[key] != null);
+  return field ? String(item[field]).trim() : '';
 }
 
 function canonicalJson(value: unknown): string {
@@ -289,6 +293,30 @@ function canonicalJson(value: unknown): string {
 
 export function itemKey(item: OntologyItem): string {
   return namedItem(item) || canonicalJson(item);
+}
+
+// Compare identifiers without changing the spelling used in stored entity data.
+// Anonymous constraints use their full JSON, including case-sensitive literals.
+function definitionKey(item: OntologyItem): string {
+  const name = namedItem(item);
+  return name || typeof item === 'string' ? name.toUpperCase() : canonicalJson(item);
+}
+
+function preserveDeclaredNames(items: OntologyItem[], declarations: OntologyItem[]): OntologyItem[] {
+  const names = new Map(declarations.map(item => [definitionKey(item), namedItem(item)]));
+  return items.map(item => {
+    const name = names.get(definitionKey(item));
+    if (!name || namedItem(item) === name) return item;
+    if (typeof item === 'string') return name;
+    const field = identifierFields.find(key => item[key] != null);
+    return field ? { ...item, [field]: name } : item;
+  });
+}
+
+function normalizeDefinitionNames(input: OntologyState, current: OntologyState): void {
+  assertUniqueDefinitionNames(input);
+  input.classes = preserveDeclaredNames(input.classes, [...current.classes, ...CORE_CLASSES]);
+  input.properties = preserveDeclaredNames(input.properties, current.properties);
 }
 
 function cloneState(state: OntologyState): OntologyState {
@@ -306,15 +334,15 @@ function parseState(value: unknown): OntologyState {
   };
 }
 
-function mergeItems(current: OntologyItem[], changes: OntologyItem[], key = itemKey): OntologyItem[] {
-  const values = new Map(current.map((item) => [key(item), item]));
-  for (const item of changes) values.set(key(item), item);
+function mergeItems(current: OntologyItem[], changes: OntologyItem[]): OntologyItem[] {
+  const values = new Map(current.map((item) => [definitionKey(item), item]));
+  for (const item of changes) values.set(definitionKey(item), item);
   return [...values.values()];
 }
 
-function removeItems(current: OntologyItem[], changes: OntologyItem[], key = itemKey): OntologyItem[] {
-  const removed = new Set(changes.map(key));
-  return current.filter((item) => !removed.has(key(item)));
+function removeItems(current: OntologyItem[], changes: OntologyItem[]): OntologyItem[] {
+  const removed = new Set(changes.map(definitionKey));
+  return current.filter((item) => !removed.has(definitionKey(item)));
 }
 
 function serializeExtension(row: OntologyExtensionRow): JsonRecord {
@@ -471,7 +499,7 @@ function combineOntologyStates(base: OntologyState, overlay: OntologyState): Ont
   return {
     classes: mergeItems(base.classes, overlay.classes),
     properties: mergeItems(base.properties, overlay.properties),
-    relation_types: mergeItems(base.relation_types, overlay.relation_types, relationName),
+    relation_types: mergeItems(base.relation_types, overlay.relation_types),
     constraints: mergeItems(base.constraints, overlay.constraints),
     tool_aliases: { ...base.tool_aliases, ...overlay.tool_aliases },
   };
@@ -709,13 +737,24 @@ function assertRelationReferences(definitions: OntologyItem[]): Set<string> {
   return declared;
 }
 
-export function assertOntologyState(state: OntologyState, tenantId?: string, scope?: EffectiveScope): void {
+function assertUniqueDefinitionNames(state: OntologyState): void {
   const namedCollections = [state.classes, state.properties, state.relation_types];
   for (const definitions of namedCollections) {
     const names = definitions.map(namedItem);
     if (names.some((name) => !name)) throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', 'Ontology definitions require a name or id.');
-    if (new Set(names.map((name) => name.toLocaleLowerCase())).size !== names.length) {
+    if (new Set(names.map(definitionKey)).size !== names.length) {
       throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', 'Ontology definition names must be unique within their collection.');
+    }
+  }
+}
+
+export function assertOntologyState(state: OntologyState, tenantId?: string, scope?: EffectiveScope): void {
+  assertUniqueDefinitionNames(state);
+  const coreNames = new Map(CORE_CLASSES.map(name => [definitionKey(name), name]));
+  for (const item of state.classes) {
+    const core = coreNames.get(definitionKey(item));
+    if (core && namedItem(item) !== core) {
+      throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', `Core class names must retain their original spelling: ${core}.`);
     }
   }
   const classNames = assertClassHierarchy(state.classes);
@@ -825,21 +864,21 @@ function extensionGrade(changeKind: OntologyChangeKind): CompatibilityGrade {
 
 function deriveChangeKind(input: OntologyExtensionInput, state: OntologyState): OntologyChangeKind {
   if (input.change_kind !== 'addition') return input.change_kind;
-  const existingClasses = new Set([...CORE_CLASSES, ...state.classes.map(namedItem)]);
-  const existingProperties = new Set(state.properties.map(namedItem));
+  const existingClasses = new Set([...CORE_CLASSES, ...state.classes].map(definitionKey));
+  const existingProperties = new Set(state.properties.map(definitionKey));
   const existingRelations = new Set([...CORE_RELATION_TYPES, ...state.relation_types.map(relationName)]);
-  const existingConstraints = new Set(state.constraints.map(itemKey));
-  const addedClasses = new Set(input.classes.map(namedItem));
+  const existingConstraints = new Set(state.constraints.map(definitionKey));
+  const addedClasses = new Set(input.classes.map(definitionKey));
   const addedRelations = new Set(input.relation_types.map(relationName));
   for(const definition of input.properties) {
     if(typeof definition==='string' || !(definition.required===true || definition.value_type!==undefined || definition.schema!==undefined || definition.json_schema!==undefined)) continue;
-    const domains=stringList(definition.domain ?? definition.entity_types ?? definition.entity_type);
+    const domains = definitionSources(definition).map(definitionKey);
     if(!domains.length || domains.some(domain=>existingClasses.has(domain) && !addedClasses.has(domain))) return 'narrowing';
   }
-  if (input.classes.some((item) => existingClasses.has(namedItem(item)))
-    || input.properties.some((item) => existingProperties.has(namedItem(item)))
+  if (input.classes.some((item) => existingClasses.has(definitionKey(item)))
+    || input.properties.some((item) => existingProperties.has(definitionKey(item)))
     || input.relation_types.some((item) => existingRelations.has(relationName(item)))
-    || input.constraints.some((item) => existingConstraints.has(itemKey(item)))
+    || input.constraints.some((item) => existingConstraints.has(definitionKey(item)))
     || Object.keys(input.tool_aliases).some((aliasName) => state.tool_aliases[aliasName] !== undefined)) {
     return 'narrowing';
   }
@@ -850,7 +889,7 @@ function deriveChangeKind(input: OntologyExtensionInput, state: OntologyState): 
     }
     const relatedRelation = constraintRelation(constraint);
     if (relatedRelation && existingRelations.has(relatedRelation) && !addedRelations.has(relatedRelation)) return 'narrowing';
-    const relatedClass = String(constraint.entity_type ?? constraint.class ?? constraint.class_name ?? '').trim();
+    const relatedClass = definitionKey(String(constraint.entity_type ?? constraint.class ?? constraint.class_name ?? ''));
     if (relatedClass && existingClasses.has(relatedClass) && !addedClasses.has(relatedClass)) return 'narrowing';
     const targetKind = String(constraint.target ?? constraint.subject ?? '').toLocaleLowerCase();
     const predicate = String(constraint.predicate ?? '');
@@ -865,8 +904,7 @@ function applyChange(state: OntologyState, values: OntologyExtensionInput): Onto
   if (values.change_kind === 'description') return next;
   const remove = values.change_kind === 'removal';
   for (const key of ['classes', 'properties', 'relation_types', 'constraints'] as const) {
-    const definitionKey = key === 'relation_types' ? relationName : itemKey;
-    next[key] = remove ? removeItems(next[key], values[key], definitionKey) : mergeItems(next[key], values[key], definitionKey);
+    next[key] = remove ? removeItems(next[key], values[key]) : mergeItems(next[key], values[key]);
   }
   if (remove) {
     for (const aliasName of Object.keys(values.tool_aliases)) delete next.tool_aliases[aliasName];
@@ -1019,6 +1057,90 @@ export function ontologyImportTarget(tenantId: string, packageId: string): strin
   return sha256(canonicalJson([tenantId, packageId, pack?.collection_id, pack?.status, current.version, current.extension_state]));
 }
 
+function affectedTypes(input: OntologyExtensionInput, before: OntologyState, after: OntologyState, overlay = EMPTY_STATE) {
+  function changed(kind: 'classes' | 'properties' | 'relation_types' | 'constraints') {
+    const overridden = new Set(overlay[kind].map(definitionKey));
+    return input[kind].filter(item => !overridden.has(definitionKey(item)));
+  }
+  const classes = new Set(changed('classes').map(namedItem));
+  const relations = new Set(changed('relation_types').map(relationName));
+  const properties = new Set(changed('properties').map(definitionKey));
+  const constraints = new Set(changed('constraints').map(definitionKey));
+  // A replacement or a removal can relax requirements on the old domain.
+  for (const state of [before, after]) {
+    for (const property of state.properties) {
+      if (!properties.has(definitionKey(property))) continue;
+      const domains = definitionSources(property);
+      for (const domain of domains.length ? domains : ['Entity']) classes.add(domain);
+    }
+    for (const rule of state.constraints) {
+      if (typeof rule === 'string' || !constraints.has(definitionKey(rule))) continue;
+      const relation = constraintRelation(rule);
+      const target = String(rule.target ?? rule.subject ?? '').toLowerCase();
+      const type = String(rule.entity_type ?? rule.class ?? rule.class_name ?? '');
+      if (relation) relations.add(relation);
+      else if (target === 'relation') relations.add('*');
+      else if (type || target === 'entity') classes.add(type || 'Entity');
+    }
+  }
+  const types = [...classes];
+  const entities = new Set<string>();
+  for (const state of [before, after]) {
+    const hierarchy = overlay.classes.length ? mergeItems(state.classes, overlay.classes) : state.classes;
+    for (const type of expandOntologyClasses(types, hierarchy)) entities.add(type);
+  }
+  return { entities, relations };
+}
+
+function ontologyImpact(
+  tenantId: string, input: OntologyExtensionInput, before: OntologyState, after: OntologyState,
+  collectionId?: string | null, scope?: EffectiveScope,
+) {
+  const base = affectedTypes(input, before, after);
+  const byCollection = new Map<string, typeof base>();
+  if (input.scope_type === 'tenant' && base.entities.size + base.relations.size) {
+    // An active pack can override a tenant definition or introduce its own subclasses.
+    const packs = getDb().prepare(`SELECT collection_id, state_json FROM ontology_packs
+      WHERE tenant_id = ? AND status = 'active' AND collection_id IS NOT NULL
+      GROUP BY collection_id HAVING count(*) = 1`).all(tenantId);
+    for (const pack of packs) {
+      byCollection.set(String(pack.collection_id), affectedTypes(input, before, after, parseState(pack.state_json)));
+    }
+  }
+  function count(table: 'entities' | 'relations') {
+    const names = new Set(base[table]);
+    for (const impact of byCollection.values()) for (const name of impact[table]) names.add(name);
+    if (!names.size) return 0;
+    const isEntity = table === 'entities';
+    const universal = isEntity ? 'Entity' : '*';
+    const type = isEntity ? 'r.type' : 'upper(r.type)';
+    const source = isEntity ? "CASE WHEN r.type='Document' THEN r.external_id ELSE ev.document_id END" : 'ev.document_id';
+    const params = [tenantId];
+    let filter = '';
+    if (!names.has(universal)) {
+      filter += ` AND ${type} IN (SELECT value FROM json_each(?))`;
+      params.push(JSON.stringify([...names]));
+    }
+    if (collectionId) {
+      filter += ' AND d.collection_id = ?';
+      params.push(collectionId);
+    }
+    const rows = getDb().prepare(`SELECT r.*, d.collection_id AS source_collection FROM ${table} r
+      LEFT JOIN evidence ev ON ev.tenant_id = r.tenant_id AND ev.id = r.evidence_id
+      LEFT JOIN documents d ON d.tenant_id = r.tenant_id AND d.id = ${source}
+      WHERE r.tenant_id = ?${filter}`).iterate(...params);
+    const visible = isEntity ? entityVisible : relationVisible;
+    let total = 0;
+    for (const row of rows) {
+      const targets = (byCollection.get(String(row.source_collection)) ?? base)[table];
+      const name = isEntity ? String(row.type) : relationName(String(row.type));
+      if ((targets.has(universal) || targets.has(name)) && (!scope || visible(scope, row))) total++;
+    }
+    return total;
+  }
+  return { entities: count('entities'), relations: count('relations') };
+}
+
 function prepareOntologyExtension(tenantId: string, rawInput: unknown, scope?: EffectiveScope) {
   const input = normalizeOntologyExtensionInput(rawInput);
   const pack = input.scope_type === 'package'
@@ -1050,11 +1172,13 @@ function prepareOntologyExtension(tenantId: string, rawInput: unknown, scope?: E
   const tenantState = parseState(current.state_json);
   const packState = pack ? parseState(pack.state_json) : undefined;
   const comparisonState = packState ? combineOntologyStates(tenantState, packState) : tenantState;
+  normalizeDefinitionNames(input, comparisonState);
   input.change_kind = deriveChangeKind(input, comparisonState);
   const state = applyChange(packState || tenantState, input);
-  if (packState) assertOntologyState(combineOntologyStates(tenantState, state));
-  else assertOntologyState(state, tenantId, scope);
-  return { input, state, currentVersion: pack?.version || current.version };
+  const effective = packState ? combineOntologyStates(tenantState, state) : state;
+  assertOntologyState(effective, packState ? undefined : tenantId, scope);
+  const affected = ontologyImpact(tenantId, input, comparisonState, effective, pack?.collection_id, scope);
+  return { input, state, affected, currentVersion: pack?.version || current.version };
 }
 
 export function proposeOntologyExtension(
@@ -1069,23 +1193,23 @@ export function proposeOntologyExtension(
   if (raw && typeof raw.approval_id === 'string' && Object.keys(raw).every((key) => ['approval_id'].includes(key))) {
     return resumeOntologyExtension(tenantId, raw.approval_id, principal.principalId, correlationId, scope);
   }
-  const { input } = prepareOntologyExtension(tenantId, rawInput, scope);
+  const { input, affected } = prepareOntologyExtension(tenantId, rawInput, scope);
   const extensionId = id('ontx');
   const createdAt = nowIso();
   const grade = extensionGrade(input.change_kind);
   const risk = grade === 'major' ? 'destructive' : grade === 'patch' ? 'description-only' : 'additive';
-  getDb().prepare(`INSERT INTO ontology_extensions
-    (id, tenant_id, scope_type, package_id, description, classes_json, properties_json,
-     relation_types_json, constraints_json, tool_aliases_json, change_kind, risk_classification, status,
-     target_extension_id, created_by, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_review', ?, ?, ?)`) 
-    .run(extensionId, tenantId, input.scope_type, input.package_id || null, input.description,
-      JSON.stringify(input.classes), JSON.stringify(input.properties), JSON.stringify(input.relation_types),
-      JSON.stringify(input.constraints), JSON.stringify(input.tool_aliases), input.change_kind, risk, input.target_extension_id || null,
-      principal.principalId, createdAt);
+  return transaction((db) => {
+    db.prepare(`INSERT INTO ontology_extensions
+      (id, tenant_id, scope_type, package_id, description, classes_json, properties_json,
+       relation_types_json, constraints_json, tool_aliases_json, change_kind, risk_classification, status,
+       target_extension_id, created_by, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_review', ?, ?, ?)`)
+      .run(extensionId, tenantId, input.scope_type, input.package_id || null, input.description,
+        JSON.stringify(input.classes), JSON.stringify(input.properties), JSON.stringify(input.relation_types),
+        JSON.stringify(input.constraints), JSON.stringify(input.tool_aliases), input.change_kind, risk, input.target_extension_id || null,
+        principal.principalId, createdAt);
 
-  if (risk !== 'destructive') return applyExtensionRow(tenantId, extensionId, principal.principalId, correlationId, scope);
-  try {
+    if (risk !== 'destructive') return { ...applyExtensionRow(tenantId, extensionId, principal.principalId, correlationId, scope), affected };
     const approval = createApproval({
       tenantId,
       requestedBy: principal,
@@ -1102,51 +1226,37 @@ export function proposeOntologyExtension(
       preview: { compatibility_grade: grade, risk_classification: risk },
       correlationId,
     });
-    getDb().prepare('UPDATE ontology_extensions SET approval_id = ? WHERE tenant_id = ? AND id = ?')
+    db.prepare('UPDATE ontology_extensions SET approval_id = ? WHERE tenant_id = ? AND id = ?')
       .run(approval.id, tenantId, extensionId);
     appendAudit({
       tenantId, principalId: principal.principalId, action: 'ontology.extension.propose',
       resourceType: 'ontology_extension', resourceId: extensionId, correlationId,
       details: { approval_id: approval.id, change_kind: input.change_kind, risk_classification: risk },
     });
-    const row = getDb().prepare('SELECT * FROM ontology_extensions WHERE tenant_id = ? AND id = ?')
+    const row = db.prepare('SELECT * FROM ontology_extensions WHERE tenant_id = ? AND id = ?')
       .get(tenantId, extensionId) as OntologyExtensionRow;
     const pack = input.scope_type === 'package'
-      ? getDb().prepare('SELECT version, state_json FROM ontology_packs WHERE tenant_id = ? AND id = ?')
+      ? db.prepare('SELECT version, state_json FROM ontology_packs WHERE tenant_id = ? AND id = ?')
         .get(tenantId, String(input.package_id)) as { version: string; state_json: string } | undefined
       : undefined;
     return {
-      extension: serializeExtension(row), approval_id: approval.id,
+      extension: serializeExtension(row), approval_id: approval.id, affected,
       current_version: pack?.version || currentVersionRow(tenantId).version,
       state: pack ? parseState(pack.state_json) : parseState(currentVersionRow(tenantId).state_json),
     };
-  } catch (error) {
-    getDb().prepare('DELETE FROM ontology_extensions WHERE tenant_id = ? AND id = ? AND status = ?')
-      .run(tenantId, extensionId, 'pending_review');
-    throw error;
-  }
+  });
 }
 
 export function simulateOntologyExtension(tenantId: string, rawInput: unknown, scope?: EffectiveScope): JsonRecord {
-  const { input, state, currentVersion } = prepareOntologyExtension(tenantId, rawInput, scope);
+  const { input, state, affected, currentVersion } = prepareOntologyExtension(tenantId, rawInput, scope);
   const grade = extensionGrade(input.change_kind);
-  const affectedClasses = new Set(input.classes.map(namedItem));
-  const affectedRelations = new Set(input.relation_types.map(relationName));
-  const entityCount = affectedClasses.size
-    ? Number((getDb().prepare(`SELECT count(*) AS count FROM entities WHERE tenant_id = ? AND type IN (${[...affectedClasses].map(() => '?').join(',')})`)
-      .get(tenantId, ...affectedClasses) as { count: number }).count)
-    : 0;
-  const relationCount = affectedRelations.size
-    ? Number((getDb().prepare(`SELECT count(*) AS count FROM relations WHERE tenant_id = ? AND type IN (${[...affectedRelations].map(() => '?').join(',')})`)
-      .get(tenantId, ...affectedRelations) as { count: number }).count)
-    : 0;
   return {
     current_version: currentVersion,
     projected_version: bumpVersion(currentVersion, grade),
     compatibility_grade: grade,
     change_kind: input.change_kind,
     risk_classification: grade === 'major' ? 'destructive' : grade === 'patch' ? 'description-only' : 'additive',
-    affected: { entities: entityCount, relations: relationCount },
+    affected,
     proposed_state: state,
   };
 }
@@ -1399,13 +1509,17 @@ function applyImportedPackState(
   if (pack.status === 'archived') throw new OntologyError(409, 'ONTOLOGY_PACK_ARCHIVED', 'An archived ontology pack cannot be changed.');
   const currentTenant = currentVersionRow(tenantId);
   const currentPackState = parseState(pack.state_json);
-  const importedState = stateFromContainer(source) as OntologyState;
-  const nextPackState = overwrite
-    ? combineOntologyStates(currentPackState, importedState)
-    : combineOntologyStates(importedState, currentPackState);
-  if (canonicalState(nextPackState) === canonicalState(currentPackState)) return 0;
-  try { assertOntologyState(combineOntologyStates(parseState(currentTenant.state_json), nextPackState)); }
-  catch (error) {
+  const tenantState = parseState(currentTenant.state_json);
+  const importedState = { ...EMPTY_STATE, ...stateFromContainer(source) };
+  let nextPackState: OntologyState;
+  try {
+    normalizeDefinitionNames(importedState, combineOntologyStates(tenantState, currentPackState));
+    nextPackState = overwrite
+      ? combineOntologyStates(currentPackState, importedState)
+      : combineOntologyStates(importedState, currentPackState);
+    if (canonicalState(nextPackState) === canonicalState(currentPackState)) return 0;
+    assertOntologyState(combineOntologyStates(tenantState, nextPackState));
+  } catch (error) {
     if (error instanceof OntologyError) throw new OntologyError(422, 'PACKAGE_ONTOLOGY_INVALID', error.message);
     throw error;
   }
@@ -1543,7 +1657,7 @@ export function listOntologyExtensions(
 }
 
 function stateKeys(items: OntologyItem[]): Set<string> {
-  return new Set(items.map(itemKey));
+  return new Set(items.map(definitionKey));
 }
 
 function structuralItem(item: OntologyItem): string {
@@ -1562,8 +1676,8 @@ function rollbackGrade(current: OntologyState, target: OntologyState): Compatibi
     const to = stateKeys(target[key]);
     if ([...from].some((item) => !to.has(item))) removed = true;
     if ([...to].some((item) => !from.has(item))) added = true;
-    const fromByKey = new Map(current[key].map((item) => [itemKey(item), structuralItem(item)]));
-    const toByKey = new Map(target[key].map((item) => [itemKey(item), structuralItem(item)]));
+    const fromByKey = new Map(current[key].map((item) => [definitionKey(item), structuralItem(item)]));
+    const toByKey = new Map(target[key].map((item) => [definitionKey(item), structuralItem(item)]));
     if ([...fromByKey].some(([item, definition]) => toByKey.has(item) && toByKey.get(item) !== definition)) {
       structurallyChanged = true;
     }
@@ -1681,9 +1795,9 @@ function getEffectiveOntologyUncached(
     tenant_version: current.version,
     ...(pack ? { package_id: pack.id, package_version: pack.version, package_status: pack.status, pack_state: packState } : {}),
     classes: mergeItems(CORE_CLASSES.map(name => ({ name, label: CORE_SEARCH_ALIASES[name].find(term => /[가-힣]/u.test(term)) || name, aliases: CORE_SEARCH_ALIASES[name],
-      ...(name === 'Entity' ? { description: '온톨로지에 선언된 모든 종류를 포함하는 공통 상위 종류. 개별 관계는 자료팩에서 더 좁은 출발·대상 종류로 정의할 수 있다.' } : {}) })), state.classes),
+      ...(name === 'Entity' ? { description: '온톨로지에 선언된 모든 종류를 포함하는 공통 상위 종류. 개별 관계는 자료팩에서 더 좁은 출발·대상 종류로 정의할 수 있다.' } : {}) })), preserveDeclaredNames(state.classes, [...CORE_CLASSES])),
     properties: state.properties,
-    relation_types: mergeItems(CORE_RELATION_DEFINITIONS, state.relation_types, relationName),
+    relation_types: mergeItems(CORE_RELATION_DEFINITIONS, state.relation_types),
     constraints: state.constraints,
     tool_aliases: state.tool_aliases,
     extension_state: state,
@@ -1792,12 +1906,12 @@ function stringList(value: unknown): string[] {
 }
 
 export function relationName(value: OntologyItem): string {
-  return namedItem(value).toLocaleUpperCase();
+  return definitionKey(value);
 }
 
 function constraintRelation(value: OntologyItem): string {
   if (typeof value === 'string') return '';
-  return String(value.relation_type ?? value.relationType ?? '').toLocaleUpperCase();
+  return definitionKey(String(value.relation_type ?? value.relationType ?? ''));
 }
 
 type ValidationResult = { valid: boolean; errors: string[]; warnings?: string[] };
@@ -1862,7 +1976,7 @@ function inspectOntologyPayload(tenantId: string, payload: JsonRecord, packageId
     }
     for (const propertyDefinition of ontology.properties as OntologyItem[]) {
       if (typeof propertyDefinition === 'string') continue;
-      const domains = stringList(propertyDefinition.domain ?? propertyDefinition.entity_types ?? propertyDefinition.entity_type);
+      const domains = definitionSources(propertyDefinition);
       const propertyName = namedItem(propertyDefinition);
       if (!ontologyTypeApplies(domains, entityType, ontology.classes)) {
         if (Object.hasOwn(properties, propertyName))

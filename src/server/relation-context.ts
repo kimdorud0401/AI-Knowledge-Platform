@@ -1,12 +1,12 @@
 import {getDb} from './db.js';
 
-export const RELATION_CONTEXT_POLICY = 'relation-context@1.1.0';
+export const RELATION_CONTEXT_POLICY = 'relation-context@1.2.0';
 const normalize = (text: string) => text.normalize('NFKC').replace(/\s+/gu, ' ').trim();
 const assertionKey = (text: string) => normalize(text).replace(/[.。]$/u, '');
 
 // These complete labels only identify the kind of record. Unknown or expanded
 // titles require semantic review even if the body is an exact assertion.
-const recordLabels = new Set(['source','inventory','dependencies','topology','restricted topology','separate collection topology',
+const recordLabels = new Set(['source','inventory','dependencies','topology',
   '원문','검증 원문','운영 원문']);
 
 export function qualifiedSourceTitle(title: string): boolean {
@@ -27,19 +27,6 @@ function independentTitle(tenantId: string, versionId: string, title: string, cl
     .get(tenantId,versionId,tagged[2],tagged[2]);
 }
 
-// Topology labels can use identifiers from this exact pair of endpoints. Every
-// variable part must match a complete identifier or component, never free prose.
-function endpointTitle(title: string, subject: string, object: string): boolean {
-  if (title === subject || title === object) return true;
-  const from = subject.split(' ').at(-1)!, to = object.split(' ').at(-1)!;
-  if (/^[A-Z]-[A-Z]$/u.test(title)) return title === `${from}-${to}`;
-  const component = (id: string) => id.split(/(?=[A-Z])/u)[0];
-  const dependency = /^([A-Z][a-z0-9]+) (?:application |compute )?dependency$/u.exec(title);
-  if (dependency) return component(from) === dependency[1] && component(to) === dependency[1];
-  const endpoint = /^([A-Z][a-z0-9]+) endpoint in ([a-z0-9]+)$/u.exec(title);
-  return !!endpoint && from === endpoint[1] && component(to).toLowerCase() === endpoint[2];
-}
-
 /**
  * Exact extraction can prove only a document made entirely of independent assertions.
  * Any unconsumed heading, paragraph or fragment needs whole-source semantic review.
@@ -49,7 +36,8 @@ function endpointTitle(title: string, subject: string, object: string): boolean 
 export function relationContextIndependent(tenantId: string, versionId: string, text: string, title: string,
   claim: string, template?: string): boolean {
   const label = normalize(title), key = assertionKey(claim);
-  let titleChecked = independentTitle(tenantId,versionId,label,key);
+  // Entity names can themselves contain qualifiers, so they cannot certify a title.
+  if (!independentTitle(tenantId,versionId,label,key)) return false;
   const assertions = new Set([key]);
   if (template) {
     const peers = getDb().prepare(`SELECT s.name AS subject,t.name AS object FROM ontology_relation_candidates c
@@ -62,10 +50,8 @@ export function relationContextIndependent(tenantId: string, versionId: string, 
       const subject = String(peer.subject), object = String(peer.object);
       const assertion = assertionKey(template.replace('{subject}',()=>subject).replace('{object}',()=>object));
       assertions.add(assertion);
-      if (!titleChecked && assertion === key) titleChecked = endpointTitle(label,subject,object);
     }
   }
-  if (!titleChecked) return false;
   const parts = text.split(/\n+|(?<=[.!?。])\s+/u).map(assertionKey).filter(Boolean);
   return parts.length > 0 && parts.every(part => assertions.has(part));
 }

@@ -289,14 +289,14 @@ describe('automatic ontology relation fact gate', () => {
     expect(relationVisible(f.scope,f.relation())).toBe(true);
   });
 
-  it('hides a previously published proof with an unchecked title before recovery runs',async () => {
+  it.each(['relation-context@1.0.0','relation-context@1.1.0'])('hides a previously published proof with an unchecked title before recovery runs (%s)',async policy => {
     const f = await fixture();
     f.review();
     expect(await settle(f)).toMatchObject({state:'applied'});
     // Model the stored source and matching proof issued under the previous policy.
     const title = 'Common myths about our infrastructure';
     const row = f.relation(), proof = JSON.parse(row.verification_json);
-    proof.context_policy = 'relation-context@1.0.0';
+    proof.context_policy = policy;
     proof.sources[0].title_hash = sha256(title);
     f.db.prepare('UPDATE documents SET title=? WHERE id=?').run(title,f.source.documentId);
     f.db.prepare('UPDATE relations SET verification_json=? WHERE id=?').run(JSON.stringify(proof),row.id);

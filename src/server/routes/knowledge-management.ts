@@ -5,7 +5,7 @@ import { getDb, transaction } from '../db.js';
 import { id, nowIso, sha256 } from '../id.js';
 import { AuthorizationService } from '../authz.js';
 import { authenticate, AuthenticationError } from '../authn.js';
-import { evidenceVisible, evidenceReadableForReview, entityReadableForReview } from '../knowledge-visibility.js';
+import { evidenceVisible, evidenceReadableForReview, entityReadableForReview, entityVisible } from '../knowledge-visibility.js';
 import { structuredSnapshotReadable, structuredState } from '../structured-knowledge.js';
 import { adapterRegistry, resolveTenantAdapter } from '../adapters.js';
 import { createApproval } from '../approvals.js';
@@ -500,6 +500,10 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
     const evidence = relationEvidence(scope, value.evidence_id);
     if (!endpoints.every((row) => row && entityReadableForReview(scope, row)) || !evidence) { res.status(422).json({ detail: '접근 가능한 두 항목과 원문 근거를 선택하세요.' }); return; }
     if (!['candidate', 'approved', 'deprecated'].includes(value.status || 'candidate') || !String(value.label || '').trim()) { res.status(422).json({ detail: '관계 이름과 유효한 상태가 필요합니다.' }); return; }
+    if (value.status === 'approved' && !endpoints.every((row) => row && entityVisible(scope, row))) {
+      res.status(422).json({ detail: '공개 가능한 개체 사이의 관계만 승인할 수 있습니다. 미확정 이름은 원천 ID 등록을 거치고 자동 추출 개념은 유효한 검증 근거를 확인하세요.' });
+      return;
+    }
     assertOntologyRelation(scope.tenantId, value, evidence.packageId);
     const security = [...endpoints.map((e) => e!.security_label), evidence.security_label].sort((a, b) => ranks[b] - ranks[a])[0];
     const relationId = old?.id || id('rel');

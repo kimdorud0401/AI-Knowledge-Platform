@@ -222,3 +222,16 @@ it('separates the same source ID in different projects and rejects cross-project
  const wrong=await submitKnowledgeChange(principal,scope,{...proposal,request_key:id('wrong'),entity:{...proposal.entity,mention_ids:[f.mentions[0].id]}});
  expect(wrong.verification.hold_reasons).toContain('ENTITY_MENTION_MISMATCH');
 });
+
+it('preserves both current source ID registrations when a curator attempts a generic merge', async () => {
+  const f = await fixture();
+  const a = await f.submit(), b = await f.submit(1);
+  const cookie = 'paikp_session=' + createLocalSession(f.principal.principalId).token;
+  const app = createApp();
+  const read = (key: string) => request(app).get('/api/v1/entities/' + key).set('Cookie', cookie).expect(200);
+  const before = await read(a.target_id);
+  await request(app).post('/api/v1/entities/merge').set('Cookie', cookie).set('Origin', 'http://127.0.0.1')
+    .set('idempotency-key', crypto.randomUUID()).send({ canonical_id: a.target_id, duplicate_id: b.target_id }).expect(422);
+  expect((await read(a.target_id)).body.aliases).toEqual(before.body.aliases);
+  expect((await read(b.target_id)).body.identity_kind).toBe('instance');
+});

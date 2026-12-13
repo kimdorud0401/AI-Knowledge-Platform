@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { api } from './api';
 import { UsersView } from './views/users';
 import { AgentConnections } from './components/agent-connections';
+import { mcpConfig } from './components/mcp-client';
 vi.mock('./api', async (original) => ({ ...await original<typeof import('./api')>(), api: vi.fn() }));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let host: HTMLDivElement, root: Root;
@@ -130,4 +131,99 @@ it('changes scope presets without adding operations outside the chosen purpose',
   expect(host.querySelector<HTMLInputElement>('[aria-label="작업 실행·취소"]')!.checked).toBe(true);
   await click('검색만 허용');
   expect(host.querySelector<HTMLInputElement>('[aria-label="작업 실행·취소"]')!.checked).toBe(false);
+});
+
+it('makes indefinite access explicit, limits the delegated scope and clears the receipt', async () => {
+  const data = { supported: true, endpoint: '/mcp', connections: [], collections, scopes: ['knowledge:read'],
+    project_ids: ['p1', 'p2'], clearances: ['public', 'internal'] };
+  vi.mocked(api).mockImplementation(async (_url, options) => (options?.method === 'POST'
+    ? { access_token: 'access', refresh_token: 'refresh', access_expires_at: null, refresh_expires_at: null } : data) as any);
+  await act(async () => root.render(React.createElement(AgentConnections)));
+  await inputValue('Agent 이름', 'Cursor');
+  const change = async (selector: string, value: string) => {
+    const input = host.querySelector<HTMLSelectElement>(selector)!;
+    await act(async () => { input.value = value; input.dispatchEvent(new Event('change', { bubbles: true })); });
+  };
+  await change('[aria-label="접근 토큰 사용 기간"]', 'never');
+  expect(host.textContent).toContain('직접 회수');
+  await change('details select', 'public');
+  await act(async () => host.querySelector<HTMLInputElement>('details input[type=checkbox]')!.click());
+  await click('연결 발급');
+  const payload = vi.mocked(api).mock.calls.find(([, options]) => options?.method === 'POST')![1]!.body;
+  expect(JSON.parse(String(payload))).toMatchObject({ access_lifetime_seconds: 'never', expires_in_days: 'never',
+    scopes: ['knowledge:read'], project_ids: ['p2'], clearance: 'public' });
+  expect(host.textContent).toContain('토큰 만료 무기한');
+  await click('저장 완료·화면에서 지우기');
+  expect(host.querySelector<HTMLSelectElement>('[aria-label="접근 토큰 사용 기간"]')!.value).toBe('3600');
+  expect(host.querySelector('[aria-label="접근 토큰"]')).toBeNull();
+});
+
+it('requires confirmation before replacing a connection and tests with Bearer access only', async () => {
+  const connection = { id: 'existing', name: 'My app', revision: 'current', scopes: ['knowledge:read'], collection_ids: ['c1'], expires_at: null };
+  const data = { supported: true, collections, scopes: ['knowledge:read'], endpoint: 'https://example.test/mcp', connections: [connection] };
+  vi.mocked(api).mockImplementation(async (_url, options) => (options?.method === 'POST'
+    ? { access_token: 'test-access-only', refresh_token: 'do-not-send', connection_id: 'existing' } : data) as any);
+  await act(async () => root.render(React.createElement(AgentConnections)));
+  await click('토큰 교체');
+  expect(vi.mocked(api).mock.calls.some(([, options]) => options?.method)).toBe(false);
+  await click('교체 확인');
+  expect(vi.mocked(api)).toHaveBeenCalledWith('/api/v1/agent-connections/existing/rotate',
+    { method: 'POST', body: JSON.stringify({ revision: 'current' }) });
+  const fetcher = vi.fn().mockResolvedValueOnce({ ok: true, json: async () => ({ id: 1, result: {} }) })
+    .mockResolvedValueOnce({ ok: true, status: 202 }).mockResolvedValueOnce({ ok: true, json: async () => ({ id: 2, result: { tools: [{}] } }) });
+  vi.stubGlobal('fetch', fetcher);
+  try {
+    await click('연결 테스트');
+    expect(host.textContent).toContain('도구 1개 확인');
+    expect(fetcher.mock.calls.length).toBe(3);
+    for (const [url, options] of fetcher.mock.calls) {
+      expect(url).toBe('/mcp');
+      expect(options).toMatchObject({ credentials: 'omit', redirect: 'error', headers: { Authorization: 'Bearer test-access-only' } });
+      expect(JSON.stringify(options)).not.toContain('do-not-send');
+    }
+  } finally { vi.unstubAllGlobals(); }
+});
+
+it('generates app-specific configuration without a token in the template', () => {
+  const url = 'https://workspace.example/mcp';
+  const vscode = JSON.parse(mcpConfig('vscode', url));
+  expect(vscode.servers.cratos).toEqual({ type: 'http', url, headers: { Authorization: 'Bearer ${env:CRATOS_ACCESS_TOKEN}' } });
+  expect(JSON.parse(mcpConfig('cursor', url, 'explicit')).mcpServers.cratos.headers.Authorization).toBe('Bearer explicit');
+  const codex = mcpConfig('codex', url, 'private');
+  expect(codex).toContain('bearer_token_env_var = "CRATOS_ACCESS_TOKEN"');
+  expect(codex).not.toContain('private');
+});
+
+it('raises the connection period to fit custom access and never sends a fractional day', async () => {
+  const data = { supported: true, collections, scopes: ['knowledge:read'], endpoint: '/mcp', connections: [] };
+  vi.mocked(api).mockResolvedValue(data);
+  await act(async () => root.render(React.createElement(AgentConnections)));
+  await inputValue('Agent 이름', 'Research');
+  const period = host.querySelector<HTMLSelectElement>('[aria-label="접근 토큰 사용 기간"]')!;
+  await act(async () => { period.value = 'custom'; period.dispatchEvent(new Event('change', { bubbles:true })); });
+  const days = host.querySelector<HTMLInputElement>('input[type=number]')!;
+  const set = (value: string) => act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(days, value);
+    days.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await set('1.5'); await click('연결 발급');
+  expect(vi.mocked(api).mock.calls.filter(([, options]) => options?.method === 'POST')).toHaveLength(0);
+  await set('120');
+  expect(host.querySelector<HTMLSelectElement>('[aria-label="연결 기간"]')!.value).toBe('120');
+  await click('연결 발급');
+  const request = vi.mocked(api).mock.calls.find(([, options]) => options?.method === 'POST')!;
+  expect(JSON.parse(String(request[1]!.body))).toMatchObject({ expires_in_days: 120, access_lifetime_seconds: 120 * 86400 });
+});
+
+it.each(['demo', 'oidc'])('offers setup instructions and a read-only search trial in %s mode', async mode => {
+  vi.mocked(api).mockImplementation(async path => path === '/mcp'
+    ? { result: { structuredContent: { evidence: [{ quote: 'Visible source' }] } } }
+    : { mode, supported: false, endpoint: 'https://example.test/mcp', connections: [] });
+  await act(async () => root.render(React.createElement(AgentConnections)));
+  expect(button('연결 발급')).toBeUndefined();
+  expect(host.textContent).toContain(mode === 'demo' ? 'PAIKP_AUTH_MODE=local' : '조직 인증 서버');
+  await click('검색 실행');
+  expect(host.textContent).toContain('Visible source');
+  const request = vi.mocked(api).mock.calls.find(([path]) => path === '/mcp')!;
+  expect(JSON.parse(String(request[1]!.body))).toMatchObject({ method: 'tools/call', params: { name: 'knowledge.search' } });
 });

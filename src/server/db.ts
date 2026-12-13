@@ -1887,6 +1887,10 @@ function migrateOntologyPackIds(db: DatabaseSync): void {
 
 function applyDefensiveMigrations(db: DatabaseSync): void {
   migrateOntologyPackIds(db);
+  if (!db.prepare('PRAGMA table_info(agent_connections)').all().some(column => column.name === 'access_lifetime_seconds')) {
+    db.exec('ALTER TABLE agent_connections ADD COLUMN access_lifetime_seconds INTEGER NOT NULL DEFAULT 3600');
+  }
+  db.exec('CREATE INDEX IF NOT EXISTS idx_agent_current_credential ON agent_credentials(connection_id) WHERE rotated_at IS NULL');
   const entityPropertyColumns=new Set((db.prepare('PRAGMA table_info(entities)').all() as Array<{name:string}>).map(row=>row.name));
   if(!entityPropertyColumns.has('properties_json')) db.exec("ALTER TABLE entities ADD COLUMN properties_json TEXT NOT NULL DEFAULT '{}'");
   migrateReviewResolutionKinds(db);

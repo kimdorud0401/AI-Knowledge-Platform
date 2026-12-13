@@ -7,6 +7,8 @@ export default defineConfig({
   build: {
     outDir: '../../dist/web',
     emptyOutDir: true,
+    // Keep the stable React runtime cacheable across workspace releases.
+    rollupOptions: { output: { manualChunks: { react: ['react', 'react-dom/client'] } } },
   },
   server: {
     port: 4311,

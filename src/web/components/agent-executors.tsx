@@ -28,7 +28,7 @@ function ExecutorSettings() {
   const pending = useRef(false), request = useRef<{ signature: string; key: string } | null>(null);
   const active = (data?.executors || []).filter((item: Json) => item.enabled && item.state !== 'unavailable');
   const selected = active.find((item: Json) => item.id === executorId) || active[0];
-  const choices = (data?.connections || []).filter((item: Json) => !item.revoked_at && Date.parse(item.expires_at) > Date.now()
+  const choices = (data?.connections || []).filter((item: Json) => !item.revoked_at && (item.expires_at === null || Date.parse(item.expires_at) > Date.now())
     && item.scopes.includes('tasks:execute') && !(data?.executors || []).some((executor: Json) => executor.connection_id === item.id));
   const act = async (work: () => Promise<void>) => {
     if (pending.current) return;

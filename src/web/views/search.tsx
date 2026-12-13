@@ -95,7 +95,7 @@ export function SearchView({ seed, onSeedConsumed, ontologyPacks = [], wikiCateg
   const current = answer || results;
   const stages = current?.stages || [];
   return <div className="page search-page">
-    <PageHeading eyebrow="Evidence retrieval" title="검색과 질문" description="하나의 질문을 키워드·의미·Graph로 찾고, ACL을 다시 확인한 뒤 답합니다." actions={<button className={`outline-button ${showPlan ? 'active' : ''}`} onClick={() => setShowPlan(!showPlan)}><PanelRight size={16} /> Query plan</button>} />
+    <PageHeading eyebrow="Evidence retrieval" title="검색과 질문" description="권한이 있는 자료에서 답변과 출처를 찾거나 키워드로 원문을 검색하세요." actions={<button className={`outline-button ${showPlan ? 'active' : ''}`} onClick={() => setShowPlan(!showPlan)}><PanelRight size={16} /> 검색 과정</button>} />
     <section className="query-console">
       <div className="mode-tabs" role="tablist" aria-label="검색 방식"><button id="search-mode-ask" type="button" role="tab" aria-selected={mode === 'ask'} aria-controls="search-mode-panel" tabIndex={mode === 'ask' ? 0 : -1} className={mode === 'ask' ? 'active' : ''} onKeyDown={handleTabKey} onClick={() => changeMode('ask')}><Sparkles size={15} /> AI 질문</button><button id="search-mode-search" type="button" role="tab" aria-selected={mode === 'search'} aria-controls="search-mode-panel" tabIndex={mode === 'search' ? 0 : -1} className={mode === 'search' ? 'active' : ''} onKeyDown={handleTabKey} onClick={() => changeMode('search')}><Search size={15} /> 통합 검색</button></div>
       <div id="search-mode-panel" role="tabpanel" aria-labelledby={mode === 'ask' ? 'search-mode-ask' : 'search-mode-search'}>
@@ -209,7 +209,7 @@ function SearchResultCard({ item, rank, onOpen }: { item: SearchResult; rank: nu
 }
 
 function QueryPlanDrawer({ data, onClose }: { data: AnswerResponse | SearchResponse; onClose: () => void }) {
-  return <aside className="plan-drawer"><div className="plan-head"><div><span className="eyebrow">Inspectable retrieval</span><h2>Query plan</h2></div><IconButton label="닫기" onClick={onClose}><X size={18} /></IconButton></div><div className="plan-body">
+  return <aside className="plan-drawer"><div className="plan-head"><div><span className="eyebrow">Inspectable retrieval</span><h2>검색 과정</h2></div><IconButton label="닫기" onClick={onClose}><X size={18} /></IconButton></div><div className="plan-body">
     <div className="plan-block"><small>Intent</small><strong>{data.plan.intent}</strong><p>언어 {data.plan.locale} · Hot path LLM 호출 없음</p></div>
     <div className="plan-block"><small>Expanded terms</small><div className="term-cloud">{data.plan.expandedTerms.map((term) => <span key={term}>{term}</span>)}</div></div>
     <div className="plan-block"><small>Retrieval routes</small><div className="route-stack">{data.plan.routes.map((route, index) => <div key={route}><span>{index + 1}</span><b>{route}</b><Check size={14} /></div>)}</div></div>

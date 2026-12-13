@@ -11,7 +11,22 @@ import { assertTaskActive, currentTaskId } from './task-control.js';
 
 export const AGENT_SCOPES = ['knowledge:read', 'documents:write', 'knowledge:propose', 'tasks:execute', 'workflows:write', 'workflows:execute'] as const;
 const labels: SecurityLabel[] = ['public', 'internal', 'confidential', 'restricted'];
-const accessLifetime = 3600;
+// Older installations have NOT NULL timestamp columns. Keep the sentinel private to storage.
+const noExpiry = 'never';
+const expired = (value: string) => value !== noExpiry && !(Date.parse(value) > Date.now());
+const expiration = (value: string) => value === noExpiry ? null : value;
+const maxDays = 3650;
+export function agentGrantOptions(owner: Principal) {
+  const scope = AuthorizationService.resolveScope(owner);
+  const clearances = labels.slice(0, labels.indexOf(owner.clearance) + 1);
+  if (!scope.pushdown.projectIds.includes('*')) return { project_ids: scope.pushdown.projectIds, clearances };
+  // A project wildcard does not grant access to every collection or security level.
+  const visible = AuthorizationService.documentPushdown(scope, 'd');
+  const projects = getDb().prepare(`SELECT DISTINCT d.project_id AS id FROM documents d
+    WHERE ${visible.clause} AND d.project_id IS NOT NULL AND d.project_id NOT IN ('', '*') ORDER BY d.project_id`)
+    .all(...visible.params as string[]) as { id: string }[];
+  return { project_ids: projects.map(row => row.id), clearances };
+}
 type Row = Record<string, any>;
 export class AgentAuthError extends Error {
   constructor(public readonly code: string, message: string, public readonly status = 401) { super(message); }
@@ -28,7 +43,7 @@ function audit(owner: Principal, action: string, connectionId: string, details: 
     resourceId: connectionId, correlationId: id('trc'), details });
 }
 function activeOwner(row: Row): Principal {
-  if (config.authMode !== 'local' || row.revoked_at || row.expires_at <= nowIso()) throw deny();
+  if (config.authMode !== 'local' || row.revoked_at || expired(row.expires_at)) throw deny();
   try { assertTenantActive(row.tenant_id); } catch { throw deny(); }
   const owner = getActiveLocalAccount(row.tenant_id, row.owner_id);
   if (!owner) throw deny();
@@ -51,13 +66,16 @@ function mint(row: Row) {
   const accessToken = `paikp_at_${randomBytes(32).toString('base64url')}`;
   const refreshToken = `paikp_rt_${randomBytes(32).toString('base64url')}`;
   const createdAt = nowIso();
-  const expiresAt = new Date(Math.min(Date.parse(row.expires_at), Date.now() + accessLifetime * 1000)).toISOString();
+  const deadline = row.expires_at === noExpiry ? Infinity : Date.parse(row.expires_at);
+  const lifetime = row.access_lifetime_seconds === 0 ? Infinity : row.access_lifetime_seconds * 1000;
+  const end = Math.min(deadline, Date.now() + lifetime);
+  const expiresAt = end === Infinity ? noExpiry : new Date(end).toISOString();
   getDb().prepare(`INSERT INTO agent_credentials
     (id, connection_id, access_hash, refresh_hash, access_expires_at, refresh_expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`)
     .run(id('acred'), row.id, sha256(accessToken), sha256(refreshToken), expiresAt, row.expires_at, createdAt);
   return { connection_id: row.id, access_token: accessToken, refresh_token: refreshToken, token_type: 'Bearer',
-    expires_in: Math.max(0, Math.floor((Date.parse(expiresAt) - Date.now()) / 1000)), access_expires_at: expiresAt,
-    refresh_expires_at: row.expires_at, scope: JSON.parse(row.scopes_json).join(' ') };
+    expires_in: expiresAt === noExpiry ? null : Math.max(0, Math.floor((end - Date.now()) / 1000)), access_expires_at: expiration(expiresAt),
+    refresh_expires_at: expiration(row.expires_at), scope: JSON.parse(row.scopes_json).join(' ') };
 }
 function humanOwner(principal: Principal): void {
   if (principal.agent) throw new AgentAuthError('HUMAN_SESSION_REQUIRED', '연결 관리는 웹 계정에서 진행하세요.', 403);
@@ -67,7 +85,7 @@ function humanOwner(principal: Principal): void {
 }
 export function createAgentConnection(owner: Principal, input: Row) {
   humanOwner(owner);
-  const allowedKeys = ['name', 'scopes', 'collection_ids', 'project_ids', 'clearance', 'expires_in_days'];
+  const allowedKeys = ['name', 'scopes', 'collection_ids', 'project_ids', 'clearance', 'expires_in_days', 'access_lifetime_seconds'];
   if (Object.keys(input).some((key) => !allowedKeys.includes(key))) throw new AgentAuthError('INVALID_ARGUMENT', '지원하지 않는 연결 설정입니다.', 400);
   const name = typeof input.name === 'string' ? input.name.trim() : '';
   if (!name || name.length > 100) throw new AgentAuthError('INVALID_ARGUMENT', 'Agent 이름은 1~100자여야 합니다.', 400);
@@ -80,41 +98,66 @@ export function createAgentConnection(owner: Principal, input: Row) {
   }
   const scope = AuthorizationService.resolveScope(owner);
   const collectionIds = strings(input.collection_ids ?? scope.pushdown.collectionIds, 'collection_ids');
-  const projectDefaults = scope.pushdown.projectIds.includes('*')
-    ? (getDb().prepare("SELECT DISTINCT project_id AS id FROM documents WHERE tenant_id = ? AND project_id IS NOT NULL AND project_id != ''")
-      .all(owner.tenantId) as { id: string }[]).map((row) => row.id) : scope.pushdown.projectIds;
-  const projectIds = strings(input.project_ids ?? projectDefaults, 'project_ids');
+  const projectIds = strings(input.project_ids ?? agentGrantOptions(owner).project_ids, 'project_ids');
   const clearance = (input.clearance ?? owner.clearance) as SecurityLabel;
   if (collectionIds.some((value) => !scope.pushdown.collectionIds.includes(value)) || projectIds.some((value) => value === '*'
     || (!scope.pushdown.projectIds.includes('*') && !scope.pushdown.projectIds.includes(value)))
     || !labels.includes(clearance) || labels.indexOf(clearance) > labels.indexOf(owner.clearance)) {
     throw new AgentAuthError('SCOPE_NOT_ALLOWED', '현재 계정이 사용할 수 있는 자료 범위만 위임할 수 있습니다.', 403);
   }
-  const days = input.expires_in_days ?? 30;
-  if (!Number.isInteger(days) || days < 1 || days > 90) throw new AgentAuthError('INVALID_ARGUMENT', '연결 수명은 1~90일이어야 합니다.', 400);
+  const days = input.expires_in_days === undefined ? 30 : input.expires_in_days;
+  const lifetime = input.access_lifetime_seconds === undefined ? 3600 : input.access_lifetime_seconds;
+  if (days !== 'never' && (!Number.isInteger(days) || days < 1 || days > maxDays)) {
+    throw new AgentAuthError('INVALID_ARGUMENT', '연결 기간은 1~3650일 또는 무기한을 선택하세요.', 400);
+  }
+  if (lifetime === 'never' ? days !== 'never' : !Number.isInteger(lifetime) || lifetime < 60 || lifetime > maxDays * 86400) {
+    throw new AgentAuthError('INVALID_ARGUMENT', '접근 토큰은 1분~3650일로 지정하세요. 무기한 토큰은 무기한 연결에서만 발급됩니다.', 400);
+  }
   return transaction((db) => {
-    const count = db.prepare('SELECT count(*) AS count FROM agent_connections WHERE tenant_id = ? AND owner_id = ? AND revoked_at IS NULL AND expires_at > ?')
-      .get(owner.tenantId, owner.principalId, nowIso()) as { count: number };
+    const count = db.prepare('SELECT count(*) AS count FROM agent_connections WHERE tenant_id = ? AND owner_id = ? AND revoked_at IS NULL AND (expires_at = ? OR expires_at > ?)')
+      .get(owner.tenantId, owner.principalId, noExpiry, nowIso()) as { count: number };
     if (count.count >= 30) throw new AgentAuthError('CONNECTION_LIMIT', '활성 연결은 계정당 최대 30개입니다.', 409);
     const row = { id: id('acon'), tenant_id: owner.tenantId, owner_id: owner.principalId, name, scopes_json: JSON.stringify(scopes),
       collection_ids_json: JSON.stringify(collectionIds), project_ids_json: JSON.stringify(projectIds), clearance,
-      expires_at: new Date(Date.now() + days * 86400000).toISOString(), created_at: nowIso() };
-    db.prepare(`INSERT INTO agent_connections (id, tenant_id, owner_id, name, scopes_json, collection_ids_json, project_ids_json, clearance, expires_at, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(row.id, row.tenant_id, row.owner_id, name, row.scopes_json, row.collection_ids_json, row.project_ids_json, clearance, row.expires_at, row.created_at);
-    audit(owner, 'agent.connection.create', row.id, { scopes, collection_ids: collectionIds, expires_at: row.expires_at });
+      access_lifetime_seconds: lifetime === 'never' ? 0 : lifetime,
+      expires_at: days === 'never' ? noExpiry : new Date(Date.now() + days * 86400000).toISOString(), created_at: nowIso() };
+    db.prepare(`INSERT INTO agent_connections (id, tenant_id, owner_id, name, scopes_json, collection_ids_json, project_ids_json, clearance, expires_at, created_at, access_lifetime_seconds)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(row.id, row.tenant_id, row.owner_id, name, row.scopes_json, row.collection_ids_json, row.project_ids_json, clearance, row.expires_at, row.created_at, row.access_lifetime_seconds);
+    audit(owner, 'agent.connection.create', row.id, { scopes, collection_ids: collectionIds, expires_at: expiration(row.expires_at), access_lifetime_seconds: lifetime });
     return { connection: publicConnection(row), ...mint(row) };
   });
 }
 function publicConnection(row: Row) {
   return { id: row.id, name: row.name, owner_id: row.owner_id, scopes: JSON.parse(row.scopes_json),
     collection_ids: JSON.parse(row.collection_ids_json), project_ids: JSON.parse(row.project_ids_json), clearance: row.clearance,
-    expires_at: row.expires_at, revoked_at: row.revoked_at || null, last_used_at: row.last_used_at || null, created_at: row.created_at };
+    expires_at: expiration(row.expires_at), access_lifetime_seconds: row.access_lifetime_seconds === 0 ? 'never' : row.access_lifetime_seconds,
+    ...(row.revision ? { revision: row.revision, access_expires_at: expiration(row.access_expires_at) } : {}),
+    revoked_at: row.revoked_at || null, last_used_at: row.last_used_at || null, created_at: row.created_at };
 }
 export function listAgentConnections(owner: Principal) {
   humanOwner(owner);
-  return (getDb().prepare('SELECT * FROM agent_connections WHERE tenant_id = ? AND owner_id = ? ORDER BY created_at DESC LIMIT 200')
+  return (getDb().prepare(`SELECT c.*, k.id AS revision, k.access_expires_at FROM agent_connections c
+    LEFT JOIN agent_credentials k ON k.connection_id = c.id AND k.rotated_at IS NULL
+    WHERE c.tenant_id = ? AND c.owner_id = ? ORDER BY c.created_at DESC LIMIT 200`)
     .all(owner.tenantId, owner.principalId) as Row[]).map(publicConnection);
+}
+export function rotateAgentConnection(owner: Principal, connectionId: string, revision: unknown) {
+  humanOwner(owner);
+  return transaction(db => {
+    const row = db.prepare('SELECT * FROM agent_connections WHERE id = ? AND tenant_id = ? AND owner_id = ?')
+      .get(connectionId, owner.tenantId, owner.principalId) as Row | undefined;
+    if (!row) throw new AgentAuthError('RESOURCE_NOT_FOUND', '연결을 찾을 수 없습니다.', 404);
+    if (row.revoked_at || expired(row.expires_at)) throw new AgentAuthError('INACTIVE_CONNECTION', '만료되거나 회수된 연결입니다.', 409);
+    activeOwner(row);
+    // A stale tab or a concurrent client refresh must not invalidate a newer credential.
+    if (typeof revision !== 'string' || !db.prepare('UPDATE agent_credentials SET rotated_at = ? WHERE id = ? AND connection_id = ? AND rotated_at IS NULL')
+      .run(nowIso(), revision, connectionId).changes) {
+      throw new AgentAuthError('STALE_CREDENTIAL', '토큰이 변경되었습니다. 연결 목록을 새로 고침하세요.', 409);
+    }
+    audit(owner, 'agent.credential.replace', connectionId);
+    return { connection: publicConnection(row), ...mint(row) };
+  });
 }
 export function revokeAgentConnection(owner: Principal, connectionId: string): void {
   humanOwner(owner);
@@ -132,7 +175,7 @@ export function refreshAgentCredential(token: unknown) {
   let reused = false;
   const result = transaction((db) => {
     const credential = db.prepare('SELECT * FROM agent_credentials WHERE refresh_hash = ?').get(sha256(token)) as Row | undefined;
-    if (!credential || credential.refresh_expires_at <= nowIso()) throw deny();
+    if (!credential || expired(credential.refresh_expires_at)) throw deny();
     const row = db.prepare('SELECT * FROM agent_connections WHERE id = ?').get(credential.connection_id) as Row;
     const owner = activeOwner(row);
     if (credential.rotated_at) {
@@ -150,7 +193,7 @@ export function authenticateAgentToken(token: string): Principal {
   if (!/^paikp_at_[A-Za-z0-9_-]{43}$/u.test(token)) throw deny();
   const db = getDb();
   const credential = db.prepare('SELECT * FROM agent_credentials WHERE access_hash = ?').get(sha256(token)) as Row | undefined;
-  if (!credential || credential.rotated_at || credential.access_expires_at <= nowIso()) throw deny();
+  if (!credential || credential.rotated_at || expired(credential.access_expires_at)) throw deny();
   const row = db.prepare('SELECT * FROM agent_connections WHERE id = ?').get(credential.connection_id) as Row;
   const principal = delegatedPrincipal(row, credential.id);
   if (!row.last_used_at || Date.now() - Date.parse(row.last_used_at) > 60000) db.prepare('UPDATE agent_connections SET last_used_at = ? WHERE id = ?').run(nowIso(), row.id);
@@ -170,7 +213,7 @@ export function assertAgentActive(principal: Principal): void {
   }
   const credential = getDb().prepare('SELECT * FROM agent_credentials WHERE id = ? AND connection_id = ?')
     .get(principal.agent.credentialId, principal.agent.connectionId) as Row | undefined;
-  if (!credential || credential.rotated_at || credential.access_expires_at <= nowIso()) throw deny();
+  if (!credential || credential.rotated_at || expired(credential.access_expires_at)) throw deny();
   const row = getDb().prepare('SELECT * FROM agent_connections WHERE id = ?').get(principal.agent.connectionId) as Row;
   const live = delegatedPrincipal(row, credential.id);
   if (AuthorizationService.resolveScope(live).aclFingerprint !== AuthorizationService.resolveScope(principal).aclFingerprint) {

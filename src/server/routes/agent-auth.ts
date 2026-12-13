@@ -1,5 +1,5 @@
 import type { Express, Request } from 'express';
-import { AGENT_SCOPES, AgentAuthError, createAgentConnection, listAgentConnections, refreshAgentCredential, revokeAgentConnection } from '../agent-auth.js';
+import { AGENT_SCOPES, AgentAuthError, agentGrantOptions, rotateAgentConnection, createAgentConnection, listAgentConnections, refreshAgentCredential, revokeAgentConnection } from '../agent-auth.js';
 import { config } from '../config.js';
 import { context } from '../http/context.js';
 import { getDb } from '../db.js';
@@ -39,12 +39,12 @@ export function registerAgentConnectionRoutes(app: Express): void {
     res.setHeader('Cache-Control', 'no-store');
     try {
       const { principal, scope } = context(res);
-      if (config.authMode !== 'local') { res.json({ supported: false, mode: config.authMode, connections: [] }); return; }
+      if (config.authMode !== 'local') { res.json({ supported: false, mode: config.authMode, endpoint: `${origin(_req)}/mcp`, connections: [] }); return; }
       const connections = listAgentConnections(principal);
       const collections = (getDb().prepare('SELECT id, name FROM collections WHERE tenant_id = ? ORDER BY name').all(scope.tenantId) as { id: string; name: string }[])
         .filter((row) => scope.pushdown.collectionIds.includes(row.id));
       const canWrite = principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin', 'platform-admin'].includes(role));
-      res.json({ supported: true, mode: config.authMode, connections, collections, scopes: canWrite ? AGENT_SCOPES : ['knowledge:read'],
+      res.json({ supported: true, mode: config.authMode, connections, collections, ...agentGrantOptions(principal), scopes: canWrite ? AGENT_SCOPES : ['knowledge:read'],
         access_lifetime_seconds: 3600, endpoint: `${origin(_req)}/mcp`, refresh_endpoint: `${origin(_req)}/auth/agent/token` });
     } catch (error) { next(error); }
   });
@@ -54,6 +54,13 @@ export function registerAgentConnectionRoutes(app: Express): void {
       sameOrigin(req);
       if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) throw new AgentAuthError('INVALID_ARGUMENT', '연결 설정이 필요합니다.', 400);
       res.status(201).json(createAgentConnection(context(res).principal, req.body));
+    } catch (error) { next(error); }
+  });
+  app.post('/api/v1/agent-connections/:id/rotate', (req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      sameOrigin(req);
+      res.json(rotateAgentConnection(context(res).principal, String(req.params.id), req.body?.revision));
     } catch (error) { next(error); }
   });
   app.delete('/api/v1/agent-connections/:id', (req, res, next) => {

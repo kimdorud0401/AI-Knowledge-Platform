@@ -87,7 +87,7 @@ export function Portal() {
   const local = authConfig?.mode === 'local';
   return <main className="auth-page">
     <section className="auth-card" aria-labelledby="auth-title">
-      <div className="auth-brand"><div className="brand-mark" aria-hidden="true"><span /><span /><span /></div><span>PAIKP</span></div>
+      <div className="auth-brand"><img width="36" height="36" src="/favicon.svg" alt=""/><span>PAIKP</span></div>
       <span className="eyebrow">Evidence knowledge</span>
       {identity?.account?.must_change_password ? <>
         <h1 id="auth-title">관리자 비밀번호 변경</h1>

@@ -44,7 +44,7 @@ export function QuickLauncher({ items, navigate, onSearch }: { items: Array<{ id
   ];
   const execute = (index: number) => { const action = actions[index]; if (action) { setOpen(false); action.run(); } };
   return <>
-    <button type="button" className="quick-launch-button" aria-label="빠른 실행 열기" aria-keyshortcuts="Control+k Meta+k" onClick={() => { setQuery(''); setSelected(0); setOpen(true); }}><Search size={16} /><span>빠른 실행</span><kbd>Ctrl / ⌘ K</kbd></button>
+    <button type="button" className="quick-launch-button" aria-label="빠른 실행 열기" aria-keyshortcuts="Control+k Meta+k" onClick={() => { setQuery(''); setSelected(0); setOpen(true); }}><Search size={16} /><span>검색 및 빠른 실행</span><kbd>{/Mac/.test(navigator.platform) ? "⌘" : "Ctrl"} K</kbd></button>
     {open && <WorkspaceDialog title="빠른 실행" onClose={() => setOpen(false)}>
       <input className="launcher-input" role="combobox" aria-label="메뉴 또는 질문 찾기" aria-expanded="true" aria-controls="launcher-results" aria-autocomplete="list" aria-activedescendant={actions[selected] ? `launcher-${actions[selected].id}` : undefined} value={query} placeholder="메뉴 이름을 찾거나 업무 질문을 입력하세요" onChange={(event) => { setQuery(event.target.value); setSelected(0); }} onKeyDown={(event) => {
         if (event.nativeEvent.isComposing) return;
@@ -89,7 +89,7 @@ export function NotificationCenter({ scopeKey, view }: { scopeKey: string; view:
     if (!controller.signal.aborted) setSubscriptions(response.subscriptions);
   });
   return <>
-    <button type="button" className="notification-pill" aria-label={`알림 ${data?.unread ?? data?.total ?? 0}개 열기`} onClick={() => { setOpen(true); setSubscriptions(null); setFailure(''); void reload(); }}><Bell size={14} /><span>알림</span><b>{data?.unread ?? data?.total ?? 0}</b></button>
+    <button type="button" className="notification-pill" aria-label={`알림 ${data?.unread ?? data?.total ?? 0}개 열기`} onClick={() => { setOpen(true); setSubscriptions(null); setFailure(''); void reload(); }}><Bell size={19} /><span>알림</span><b>{data?.unread ?? data?.total ?? 0}</b></button>
     {open && <WorkspaceDialog title="알림함" onClose={() => setOpen(false)}>
       <div className="notification-toolbar"><p>구독한 문서와 지식의 변경 사항</p><RefreshButton onClick={reload} loading={loading} /><button type="button" className="outline-button" disabled={!!busy} onClick={() => subscriptions ? setSubscriptions(null) : void showSubscriptions()}>{subscriptions ? '알림으로 돌아가기' : '구독 관리'}</button></div>
       {error && <ErrorNotice message={error} onRetry={reload} />}

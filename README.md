@@ -31,7 +31,7 @@ npm.cmd start
 - OIDC 포털 로그인·갱신·로그아웃, OAuth Token 검증 Adapter, Session 한도, R0–R5 Tool 가시성, RFC 9457 오류
 - SQLite WAL, append-only hash-chain Audit, 검증 백업·restore smoke, Stage latency 계측
 - Collection·Model·Agent Registry, 실패 Job 재시도, 검증 가능한 오프라인 업데이트 Bundle
-- React Portal: Evidence spine, 문서 수집, Graph Explorer, Agent Gateway, 운영 Console
+- React Portal에서 근거 검색, 문서 수집, 그래프 탐색, [MCP 연결](docs/AGENT_INTEGRATION.md), 운영 관리
 
 **P2 Growth 및 Enterprise:** 요청 원문·대상·diff에 결합된 Approval Center와 이중 통제, plan·simulate·verify·handoff와 승인된 파일 변경을 제공하는 Workflow DSL, Tenant별 workspace 격리·기본 egress deny·변경 전 preview diff를 구현했다. MCP 비동기 task와 agent run, Hermes profile, Principal/Tenant/Tool/Model/Connector quota·비용 계측·batch 성능 격리, 수집 민감도 분류·삭제 전파·외부 OCR 연결 지점·증분 재처리, conformance kit를 갖춘 Connector SPI와 permission sync를 제공한다. Ontology 확장 versioning·review·시간 유효성 timeline, 검색 explainability·feedback·export·subscription, Prompt Registry·feature flag·webhook·dataset governance, online evaluation experiment와 judge calibration도 포함한다. 보안·관리 범위는 incident response endpoint와 policy simulation, Tenant 관리·암호화·retention·legal hold, WORM Audit export·SBOM·secret broker·전용 deployment channel까지 확장되며, Knowledge Package export/import와 Model·Vector Index·Graph Store·Object Store·Agent Runtime adapter seam으로 배포와 저장 계층을 교체할 수 있다.
 

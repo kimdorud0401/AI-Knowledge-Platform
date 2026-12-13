@@ -37,7 +37,7 @@ function mockPageData() {
 it.each([
   ['사용자 관리', () => React.createElement(UsersView)],
   ['운영과 감사', () => React.createElement(OperationsView)],
-  ['Agent Gateway', () => React.createElement(AgentView)],
+  ['MCP와 에이전트', () => React.createElement(AgentView)],
   ['문서 수집', () => React.createElement(DocumentsView)],
   ['오늘의 지식', () => React.createElement(HomeView, { navigate: vi.fn(), onSearch: vi.fn(), profile: 'employee' })],
 ] as const)('%s keeps its heading, stops the spinner on failure, and offers recovery', async (title, element) => {

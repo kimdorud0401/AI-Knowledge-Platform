@@ -13712,6 +13712,37 @@
                       "items": {
                         "$ref": "#/components/schemas/AgentConnection"
                       }
+                    },
+                    "clearances": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "project_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "scopes": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "knowledge:read",
+                          "documents:write",
+                          "knowledge:propose",
+                          "tasks:execute",
+                          "workflows:write",
+                          "workflows:execute"
+                        ]
+                      },
+                      "default": [
+                        "knowledge:read"
+                      ]
+                    },
+                    "endpoint": {
+                      "type": "string"
                     }
                   }
                 }
@@ -13801,10 +13832,31 @@
                     ]
                   },
                   "expires_in_days": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 90,
+                    "oneOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3650
+                      },
+                      {
+                        "const": "never"
+                      }
+                    ],
                     "default": 30
+                  },
+                  "access_lifetime_seconds": {
+                    "oneOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 60,
+                        "maximum": 315360000
+                      },
+                      {
+                        "const": "never"
+                      }
+                    ],
+                    "default": 3600,
+                    "description": "Access duration in seconds, capped by connection expiry. 'never' requires expires_in_days 'never'."
                   }
                 }
               }
@@ -13869,6 +13921,90 @@
           }
         ]
       }
+    },
+    "/agent-connections/{id}/rotate": {
+      "post": {
+        "operationId": "rotateAgentConnection",
+        "summary": "Replace both credentials without changing the grant or extending its lifetime",
+        "security": [
+          {
+            "localSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "revision"
+                ],
+                "properties": {
+                  "revision": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One-time credentials; Cache-Control: no-store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentCredential"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid, expired, revoked or insufficient credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Inactive connection or revision no longer current"
+          }
+        }
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "/agent-connections/{id}": {
       "parameters": [
@@ -20419,8 +20555,12 @@
             "type": "string"
           },
           "expires_at": {
-            "type": "string",
-            "format": "date-time"
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Null indicates no scheduled expiry."
           },
           "revoked_at": {
             "type": [
@@ -20436,6 +20576,31 @@
           },
           "created_at": {
             "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "access_expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Null indicates no scheduled expiry."
+          },
+          "access_lifetime_seconds": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 60,
+                "maximum": 315360000
+              },
+              {
+                "const": "never"
+              }
+            ],
+            "default": 3600,
+            "description": "Access duration in seconds, capped by connection expiry. 'never' requires expires_in_days 'never'."
           }
         }
       },
@@ -20467,14 +20632,27 @@
             "const": "Bearer"
           },
           "expires_in": {
-            "type": "integer",
-            "maximum": 3600
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
           },
           "access_expires_at": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Null indicates no scheduled expiry."
           },
           "refresh_expires_at": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Null indicates no scheduled expiry."
           },
           "scope": {
             "type": "string"

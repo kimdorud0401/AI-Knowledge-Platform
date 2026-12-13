@@ -1,7 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, formatDate } from '../api';
 import { useResource } from '../use-resource';
-import { ErrorNotice, Loading } from './ui';
+import { ErrorNotice, Loading, RefreshButton } from './ui';
+import { Check, Copy, KeyRound, Plug, ShieldCheck } from './icons';
+import { ClientHelp, ClientPicker, ClientSetup, ConnectionTest, SearchTrial, type Client } from './mcp-client';
+import { statusLabels } from '../labels';
 import type { Json } from '../types';
 import './agent-connections.css';
 
@@ -11,11 +14,26 @@ const scopeNames: Record<string, string> = {
   'knowledge:propose': '근거 기반 지식 변경 제안', 'tasks:execute': '작업 실행·취소',
   'workflows:write': '업무 흐름 작성·수정', 'workflows:execute': '업무 흐름 시작·재개·취소',
 };
+const presets: [string, string[]][] = [
+  ['검색만 허용', ['knowledge:read']],
+  ['문서 수집·제안', ['knowledge:read', 'documents:write', 'knowledge:propose']],
+  ['검색·작업 실행', ['knowledge:read', 'tasks:execute']],
+  ['업무 흐름 실행', ['knowledge:read', 'workflows:execute']],
+];
+const deadlines: Record<string, string> = { '3600': '1시간', '86400': '1일', '604800': '7일', '2592000': '30일', '7776000': '90일', custom: '직접 지정', never: '무기한' };
+const until = (value?: string | null) => value === null ? '무기한' : value ? formatDate(value, true) : '확인 필요';
+const toggle = (group: string[], id: string) => group.includes(id) ? group.filter(item => item !== id) : [...group, id];
+
 export function AgentConnections() {
   const { data, error: loadError, loading, reload } = useResource(loadConnections);
+  const [client, setClient] = useState<Client>('pi');
   const [name, setName] = useState('');
-  const [scopes, setScopes] = useState(['knowledge:read']);
+  const [requestedScopes, setScopes] = useState(['knowledge:read']);
   const [collections, setCollections] = useState<string[] | null>(null);
+  const [projects, setProjects] = useState<string[] | null>(null);
+  const [level, setLevel] = useState('');
+  const [duration, setDuration] = useState('3600');
+  const [customDays, setCustomDays] = useState('14');
   const [days, setDays] = useState('30');
   const [collectionQuery, setCollectionQuery] = useState('');
   const [credential, setCredential] = useState<Json | null>(null);
@@ -23,122 +41,231 @@ export function AgentConnections() {
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const nameInput = useRef<HTMLInputElement>(null);
+  const receipt = useRef<HTMLHeadingElement>(null);
   const [error, setError] = useState('');
+  const errorBox = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (error) errorBox.current?.scrollIntoView?.({ block: 'nearest' }); }, [error]);
   const [notice, setNotice] = useState('');
-  const selected = collections ?? data?.collections?.map((item: Json) => String(item.id)) ?? [];
-  const visibleCollections = (data?.collections || []).filter((item: Json) => `${item.name} ${item.id}`.toLocaleLowerCase().includes(collectionQuery.trim().toLocaleLowerCase()));
-  const clientConfig = (token: string) => JSON.stringify({ mcpServers: { cratos: { url: data?.endpoint, headers: { Authorization: `Bearer ${token}` } } } }, null, 2);
-  const reuse = (connection: Json) => {
-    if (!data || busy) return;
-    setName(`${connection.name}`.slice(0, 100));
-    setScopes(connection.scopes.filter((scope: string) => data.scopes.includes(scope)));
-    setCollections(connection.collection_ids.filter((id: string) => data.collections.some((item: Json) => item.id === id)));
-    setCollectionQuery(''); setError('');
-    setNotice('현재 계정이 허용하는 범위만 가져왔습니다. 선택을 수정하고 새 연결을 발급하세요. 기존 연결은 유지되며 필요하면 별도로 회수하세요.');
+  const [confirmation, setConfirmation] = useState<{ id: string; action: 'rotate' | 'revoke' } | null>(null);
+  const listHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(''), 4000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => { if (credential) receipt.current?.focus(); }, [credential]);
+  const available: Json[] = data?.collections ?? [];
+  const all = available.map(item => String(item.id));
+  const selected = collections?.filter(id => all.includes(id)) ?? all;
+  const visible = available.filter(item => `${item.name} ${item.id}`.toLocaleLowerCase().includes(collectionQuery.trim().toLocaleLowerCase()));
+  const allowed: string[] = data?.scopes ?? [];
+  const scopes = requestedScopes.filter(scope => allowed.includes(scope));
+  const levels: string[] = data?.clearances ?? [];
+  const clearance = levels.includes(level) ? level : levels.at(-1);
+  const projectIds: string[] = data?.project_ids ?? [];
+  const chosenProjects = projects?.filter(id => projectIds.includes(id)) ?? projectIds;
+  const lifetime = duration === 'custom' ? Number(customDays) * 86400 : duration === 'never' ? 'never' : Number(duration);
+  const lifetimeLabel = duration === 'custom' ? customDays + '일' : deadlines[duration];
+
+  function chooseDuration(value: string, custom = customDays) {
+    setDuration(value);
+    const minimum = value === 'custom' ? Number(custom) : Math.ceil(Number(value) / 86400);
+    if (value === 'never') setDays('never');
+    else if (days === 'never' || Number(days) < minimum) setDays(String(Math.max(30, Math.min(3650, minimum))));
+  }
+  function reuse(connection: Json) {
+    setConfirmation(null); setName(connection.name);
+    setScopes(connection.scopes.filter((scope: string) => allowed.includes(scope)));
+    setCollections(all.filter(id => connection.collection_ids.includes(id)));
+    setProjects(projectIds.filter(id => connection.project_ids?.includes(id)));
+    setLevel(levels.includes(connection.clearance) ? connection.clearance : levels.at(-1) || '');
+    setDuration('3600'); setDays('30'); setCollectionQuery(''); setError('');
+    setNotice('현재 계정에 허용된 범위만 가져왔습니다. 사용 기간은 기본값으로 설정했습니다. 기존 연결은 유지됩니다.');
     nameInput.current?.focus();
-  };
-  const create = async (event: React.FormEvent) => {
-    event.preventDefault(); if (pending.current || loading) return;
-    if (!name.trim()) { setError('Agent 이름을 입력하세요. 예: 내 MCP'); nameInput.current?.focus(); return; }
-    if (!selected.length) { setError(data?.collections.length ? '접근할 자료를 1개 이상 선택하세요. 모두 선택 버튼을 사용할 수 있습니다.' : '접근 가능한 자료가 없습니다. 서비스 관리자에게 자료 접근 권한을 요청하세요.'); return; }
-    pending.current = true; setBusy(true); setError(''); setNotice(''); setCredential(null); setShowTokens(false);
+  }
+  async function submit(action: 'create' | 'revoke' | 'rotate', connection?: Json) {
+    if (pending.current || loading) return;
+    setNotice(''); setError('');
+    if (action === 'create') {
+      if (!name.trim()) { setError('Agent 이름을 입력하세요.'); nameInput.current?.focus(); return; }
+      if (!selected.length) { setError('접근할 자료를 1개 이상 선택하세요. 자료가 없으면 관리자에게 접근 권한을 요청하세요.'); return; }
+      if (duration === 'custom' && (!Number.isInteger(Number(customDays)) || Number(customDays) < 1 || Number(customDays) > 3650)) {
+        setError('토큰 사용 기간은 1~3650일로 입력하세요.'); return;
+      }
+      if (days !== 'never' && (!Number.isInteger(Number(days)) || Number(days) < 1 || Number(days) > 3650 || lifetime === 'never' || lifetime > Number(days) * 86400)) {
+        setError('연결 기간은 토큰 사용 기간 이상으로 1~3650일 안에서 지정하세요.'); return;
+      }
+    }
+    pending.current = true; setBusy(true); setShowTokens(false);
     try {
-      const result = await api<Json>('/api/v1/agent-connections', { method: 'POST', body: JSON.stringify({ name: name.trim(),
-        scopes, collection_ids: selected, expires_in_days: Number(days) }) });
-      setCredential(result); setName(''); reload();
-    } catch (value) { setError(value instanceof Error ? value.message : '연결을 만들지 못했습니다.'); }
+      const path = '/api/v1/agent-connections';
+      if (action === 'revoke') {
+        await api(`${path}/${connection!.id}`, { method: 'DELETE' });
+        if (credential?.connection_id === connection!.id) setCredential(null);
+        setNotice(`${connection!.name} 연결을 회수했습니다.`);
+      } else {
+        const result = await api<Json>(connection ? `${path}/${connection.id}/rotate` : path, {
+          method: 'POST', body: JSON.stringify(connection ? { revision: connection.revision } : {
+            name: name.trim(), scopes, collection_ids: selected, project_ids: chosenProjects, clearance,
+            expires_in_days: days === 'never' ? 'never' : Number(days), access_lifetime_seconds: lifetime,
+          }),
+        });
+        setCredential(result); setName(''); setNow(Date.now());
+        setScopes(['knowledge:read']); setDays('30'); setDuration('3600'); setCollectionQuery('');
+      }
+      setConfirmation(null); reload();
+    } catch (value) { setError(value instanceof Error ? value.message : '연결 요청을 처리하지 못했습니다.'); }
     finally { pending.current = false; setBusy(false); }
-  };
-  const revoke = async (connection: Json) => {
-    if (pending.current) return; pending.current = true; setBusy(true); setError('');
-    try {
-      await api(`/api/v1/agent-connections/${connection.id}`, { method: 'DELETE' });
-      if (credential?.connection_id === connection.id) setCredential(null);
-      setNotice(`${connection.name} 연결을 회수했습니다.`); reload();
-    } catch (value) { setError(value instanceof Error ? value.message : '연결을 회수하지 못했습니다.'); }
-    finally { pending.current = false; setBusy(false); }
-  };
+  }
   const copy = async (value: string, label: string) => {
-    try { await navigator.clipboard.writeText(value); setNotice(`${label}을 복사했습니다.`); }
-    catch { setError('복사하지 못했습니다. 값을 표시한 뒤 직접 복사하세요.'); }
+    setError(''); setNotice('');
+    try { await navigator.clipboard.writeText(value); setNotice(`${label} 복사 완료`); }
+    catch { setError('복사하지 못했습니다. 표시된 값을 직접 복사하세요.'); }
   };
-  return <section className="panel agent-connections" aria-label="원격 Agent 연결">
-    <div className="panel-head"><div><span className="eyebrow">Remote agents</span><h2>원격 Agent 연결</h2></div></div>
-    {loading && !data && <Loading label="Agent 연결을 불러오는 중입니다" />}
+  if (!data) return loadError ? <ErrorNotice message={loadError} onRetry={reload} /> : <Loading label="MCP 연결을 불러오는 중입니다" />;
+  const endpoint = data.endpoint || new URL('/mcp', location.href).href;
+  const connections: Json[] = data.connections || [];
+  const local = data.supported === true;
+  return <section className="mcp-hub" aria-label="MCP 연결 설정">
     {loadError && <ErrorNotice message={loadError} onRetry={reload} />}
-    {notice && <p role="status" className="connection-notice">{notice}</p>}
-    {data && !data.supported && <p>{data.mode === 'oidc' ? '외부 인증 서버에서 발급한 Bearer 토큰으로 MCP에 연결할 수 있습니다.' : '원격 연결을 발급하려면 로컬 계정 로그인을 설정하세요. 현재는 데모 모드입니다.'}</p>}
-    {data?.supported && <>
-      <p>Agent마다 접근할 자료와 작업을 선택하세요. 계정 권한이 바뀌거나 연결을 회수하면 Agent 접근에도 반영됩니다.</p>
-      <p>연결 순서: 자료·작업 선택 → 연결 발급 → 클라이언트 설정 복사. 이 연결은 Bearer 인증을 사용합니다. OAuth 로그인만 지원하는 설치기에서는 사용할 수 없습니다.</p>
-      <details><summary>Pi Agent 연결 방법과 오류 해결</summary>
-        <p>Pi의 pi-mcp-adapter에서는 발급 후 복사한 설정의 cratos 항목을 사용자 설정 ~/.pi/agent/mcp.json의 mcpServers에 추가하세요. 기존 서버 항목은 유지하고 /reload 후 /mcp에서 상태를 확인하세요. 프로젝트 설정에 같은 이름이 있으면 그 설정도 확인하세요.</p>
-        <p>401: Authorization 헤더 누락 또는 접근 토큰 만료를 확인하세요. OAuth 로그인 대신 Bearer 헤더가 전달되어야 합니다. 403: 자료·작업 권한과 클라이언트 요청 차단 여부를 확인하세요.</p>
-        <p>발급된 접근 토큰은 1시간 후 갱신해야 합니다. 설정 JSON 복사만으로 자동 갱신되지는 않습니다.</p>
-      </details>
-      <label>MCP 주소<input aria-label="MCP 주소" readOnly value={data.endpoint} /></label>
-      <button type="button" className="text-button" onClick={() => copy(data.endpoint, 'MCP 주소')}>MCP 주소 복사</button>
-      <form noValidate onSubmit={create} className="connection-form">
-        <div className="connection-fields"><label>Agent 이름<input ref={nameInput} aria-label="Agent 이름" required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} placeholder="예: 개인 연구 Agent" disabled={busy} /></label>
-          <label>연결 만료<select value={days} disabled={busy} onChange={(event) => setDays(event.target.value)}><option value="7">7일</option><option value="30">30일</option><option value="90">90일</option></select></label></div>
-        <fieldset disabled={busy}><legend>허용할 작업</legend>
-          <div className="connection-actions connection-wide">
-            <button type="button" className="text-button" onClick={() => setScopes(['knowledge:read'])}>검색만 허용</button>
-            {data.scopes.includes('documents:write') && data.scopes.includes('knowledge:propose') && <button type="button" className="text-button" onClick={() => setScopes(['knowledge:read', 'documents:write', 'knowledge:propose'])}>문서 수집·제안</button>}
-            {data.scopes.includes('tasks:execute') && <button type="button" className="text-button" onClick={() => setScopes(['knowledge:read', 'tasks:execute'])}>검색·작업 실행</button>}
+    {notice && <p role="status" className="connection-notice"><Check size={16}/>{notice}</p>}
+    {error && <div ref={errorBox} className="connection-error"><ErrorNotice message={error}/></div>}
+    <div className="mcp-grid">
+      <div className="panel agent-connections">
+        {credential ? <>
+          <h2 tabIndex={-1} ref={receipt}><Check size={20}/>설정 준비 완료 · {credential.connection?.name}</h2>
+          <p>접근 토큰 만료 <b>{until(credential.access_expires_at)}</b> · 연결 만료 <b>{until(credential.refresh_expires_at)}</b></p>
+          <ConnectionTest key={credential.connection_id} token={credential.access_token}/>
+          <ClientPicker value={client} onChange={setClient}/>
+          <ClientSetup client={client} endpoint={endpoint} token={credential.access_token} copy={copy}/>
+          <div className="connection-credential">
+            <h3>토큰 보관</h3>
+            <p>화면을 떠나면 다시 볼 수 없습니다. 갱신 토큰은 자동 갱신을 구현한 앱에서만 필요합니다.</p>
+            {(['access_token','refresh_token'] as const).map(key => {
+              const label = key === 'access_token' ? '접근 토큰' : '갱신 토큰';
+              return <div key={key} className="mcp-copy"><input aria-label={label} type={showTokens ? 'text' : 'password'} readOnly autoComplete="off" value={credential[key]}/>
+                <button type="button" className="outline-button" onClick={() => copy(credential[key], label)}>{label} 복사</button></div>;
+            })}
+            <button type="button" className="text-button" onClick={() => setShowTokens(!showTokens)}>{showTokens ? '토큰 숨기기' : '토큰 표시'}</button>
           </div>
-          <p className="connection-wide">용도를 선택하면 아래 작업 권한이 교체됩니다. 필요한 작업만 추가로 체크하세요. 보이지 않는 권한은 사용자 관리에서 계정 역할을 먼저 확인하세요.</p>
-          {data.scopes.map((scope: string) => <label className="connection-choice" key={scope}>
-          <input aria-label={scopeNames[scope] || scope} type="checkbox" checked={scopes.includes(scope)} disabled={scope === 'knowledge:read'} onChange={(event) => setScopes((current) => event.target.checked ? [...current, scope] : current.filter((item) => item !== scope))} />{scopeNames[scope] || scope}</label>)}</fieldset>
-        <fieldset disabled={busy}><legend>접근할 자료 · {selected.length}개 선택</legend>
-          <label className="connection-wide">자료 검색<input type="search" aria-label="자료 검색" value={collectionQuery} onChange={(event) => setCollectionQuery(event.target.value)} placeholder="자료 이름 또는 ID" /></label>
-          <div className="connection-actions">
-            <button type="button" className="text-button" disabled={!data.collections.length} onClick={() => setCollections(data.collections.map((item: Json) => String(item.id)))}>모두 선택</button>
-            <button type="button" className="text-button" disabled={!selected.length} onClick={() => setCollections([])}>모두 해제</button>
-          </div>
-          {!data.collections.length && <p>접근 가능한 자료가 없습니다. 서비스 관리자에게 사용자 관리에서 자료 접근 범위를 지정해 달라고 요청하세요.</p>}
-          {collectionQuery.trim() && <div className="connection-actions connection-wide">
-            <button type="button" className="text-button" disabled={!visibleCollections.length} onClick={() => setCollections([...new Set([...selected, ...visibleCollections.map((item: Json) => String(item.id))])])}>검색 결과 선택</button>
-            <span>{visibleCollections.length}개 검색됨 · 모두 선택은 검색과 관계없이 전체 자료를 선택합니다.</span>
-          </div>}
-          {visibleCollections.map((collection: Json) => <label className="connection-choice" key={collection.id}>
-          <input aria-label={collection.name} type="checkbox" checked={selected.includes(collection.id)} onChange={(event) => setCollections(event.target.checked ? [...selected, collection.id] : selected.filter((item: string) => item !== collection.id))} />{collection.name} ({collection.id})</label>)}</fieldset>
-        <p>현재 {selected.length}개 자료 · {scopes.length}개 작업 · 연결 수명 {days}일. 새로 추가된 자료는 이 연결에 자동 포함되지 않습니다.</p>
-        <p>Agent 이름을 직접 입력하고 접근할 자료를 1개 이상 선택한 뒤 연결 발급을 누르세요.</p>
-        {error && <ErrorNotice message={error} />}
-        <button className="primary-button" type="submit" disabled={busy || loading}>{busy ? '처리 중…' : '연결 발급'}</button>
-      </form>
-      {credential && <section className="connection-credential" aria-label="새 연결 자격 증명">
-        <h3>연결 자격 증명이 발급되었습니다</h3><p>이 화면을 닫으면 토큰을 다시 볼 수 없습니다. 접근 토큰은 1시간 동안 유효하며 갱신 토큰으로 교체할 수 있습니다.</p>
-        <label>접근 토큰<input aria-label="접근 토큰" type={showTokens ? 'text' : 'password'} readOnly autoComplete="off" value={credential.access_token} /></label>
-        <button type="button" className="outline-button" onClick={() => copy(credential.access_token, '접근 토큰')}>접근 토큰 복사</button>
-        <label>갱신 토큰<input aria-label="갱신 토큰" type={showTokens ? 'text' : 'password'} readOnly autoComplete="off" value={credential.refresh_token} /></label>
-        <button type="button" className="outline-button" onClick={() => copy(credential.refresh_token, '갱신 토큰')}>갱신 토큰 복사</button>
-        <div className="connection-actions"><button type="button" className="text-button" onClick={() => setShowTokens((value) => !value)}>{showTokens ? '토큰 숨기기' : '토큰 표시'}</button>
-          <button type="button" className="text-button" onClick={() => setCredential(null)}>저장 완료·화면에서 지우기</button></div>
-        <h3>클라이언트 설정 복사</h3>
-        <p>아래 미리보기는 환경변수 CRATOS_ACCESS_TOKEN을 참조합니다. 환경변수를 지원하는 클라이언트에서 설정하거나, 접근 토큰 포함 설정을 복사해 사용하세요. 토큰 포함 설정은 비밀이므로 공유하거나 저장소에 커밋하지 마세요.</p>
-        <pre aria-label="MCP 설정 미리보기">{clientConfig('${CRATOS_ACCESS_TOKEN}')}</pre>
-        <div className="connection-actions">
-          <button type="button" className="outline-button" onClick={() => copy(clientConfig('${CRATOS_ACCESS_TOKEN}'), '환경변수 설정')}>환경변수 설정 복사</button>
-          <button type="button" className="outline-button" onClick={() => copy(clientConfig(credential.access_token), '접근 토큰 포함 설정')}>접근 토큰 포함 설정 복사</button>
-        </div>
-        <details><summary>토큰 갱신 방법</summary><p>MCP와 REST 요청에 Authorization: Bearer 접근_토큰 헤더를 넣으세요.</p>
-          <p>갱신 주소: <code>{data.refresh_endpoint}</code></p><pre>{JSON.stringify({ grant_type: 'refresh_token', refresh_token: '보관한 갱신 토큰' }, null, 2)}</pre>
-          <p>위 JSON을 POST로 보내고 응답의 두 토큰을 함께 교체하세요. 사용한 갱신 토큰을 다시 보내면 연결이 회수됩니다. 네트워크 오류로 갱신 결과를 받지 못했다면 이 화면에서 새 연결을 발급하세요.</p></details>
-      </section>}
-      <div className="connection-list">{data.connections.length === 0 && <p>아직 발급한 연결이 없습니다.</p>}
-        {data.connections.map((connection: Json) => {
-          const active = !connection.revoked_at && Date.parse(connection.expires_at) > Date.now();
-          return <article key={connection.id}><div><h3>{connection.name}</h3><p>{connection.scopes.map((scope: string) => scopeNames[scope] || scope).join(' · ')}</p>
-            <details><summary>자료 범위 확인 · {connection.collection_ids?.length || 0}개</summary>
-              <ul>{(connection.collection_ids || []).map((id: string) => <li key={id}>{data.collections.find((item: Json) => item.id === id)?.name || '현재 접근할 수 없는 자료'} <code>{id}</code></li>)}</ul>
-              <p>실제 접근은 이 연결의 범위와 현재 계정 권한을 모두 만족해야 합니다.</p>
+          <button type="button" className="primary-button" onClick={() => { setCredential(null); setShowTokens(false); setNotice(''); setError(''); setConfirmation(null); }}>저장 완료·화면에서 지우기</button>
+        </> : !local ? <>
+          <h2><Plug size={20}/>{data.mode === 'oidc' ? '조직 계정 연결' : 'MCP 설정 미리보기'}</h2>
+          <p>{data.mode === 'oidc' ? '조직 인증 서버에서 발급한 Bearer 토큰을 사용하세요. 자료 접근은 조직 계정의 권한을 따릅니다.' : '데모 모드에서는 아래 설정을 미리 보고 MCP 검색을 체험할 수 있습니다. 개인 토큰 발급은 로컬 계정으로 로그인한 뒤 이용하세요.'}</p>
+          {data.mode === 'demo' && <details className="demo-setup">
+            <summary>관리자용 · 개인 토큰 발급 활성화</summary>
+            <ol>
+              <li>서버에서 <code>PAIKP_AUTH_MODE=local</code>을 설정하고 <code>PAIKP_PUBLIC_ORIGIN</code>에 사용자가 접속할 웹 주소를 지정하세요.</li>
+              <li>웹 연결 테스트에는 같은 주소를 <code>PAIKP_MCP_ALLOWED_ORIGINS</code>에 추가하세요.</li>
+              <li>처음 설정할 때는 운영 안내서의 자체 이메일 계정 절차로 관리자를 생성한 후 서버를 다시 시작하세요.</li>
+              <li>사용자 관리에서 계정을 활성화하고 자료 접근 범위를 지정한 뒤 MCP 연결을 여세요.</li>
+            </ol>
+          </details>}
+          <ClientPicker value={client} onChange={setClient}/>
+          <ClientSetup endpoint={endpoint} client={client} copy={copy}/>
+        </> : <form className="connection-form" noValidate onSubmit={e => { e.preventDefault(); void submit('create'); }}>
+          <div className="mcp-form-title"><h2><Plug size={20}/>새 MCP 연결</h2>
+            <button type="button" className="text-button" onClick={() => listHeading.current?.focus()}>내 연결 {connections.length}개 보기</button></div>
+          <fieldset disabled={busy} className="connection-fields">
+            <label>연결 이름<input ref={nameInput} aria-label="Agent 이름" maxLength={100} placeholder="예: 내 연구 도우미" value={name} onChange={e => setName(e.target.value)}/></label>
+            <ClientPicker value={client} onChange={setClient}/>
+            <label>접근 토큰 사용 기간<select aria-label="접근 토큰 사용 기간" value={duration} onChange={e => chooseDuration(e.target.value)}>
+              {Object.entries(deadlines).map(([id, text]) => <option key={id} value={id}>{text}</option>)}
+            </select></label>
+            {duration === 'custom' && <label>사용 일수<input type="number" min={1} max={3650} value={customDays} onChange={e => { setCustomDays(e.target.value); chooseDuration('custom', e.target.value); }}/></label>}
+            <label>연결 기간<select aria-label="연결 기간" disabled={duration === 'never'} value={days} onChange={e => setDays(e.target.value)}>
+              {Array.from(new Set(['7','30','90',days,'never'])).map(value =>
+                <option key={value} value={value} disabled={typeof lifetime === 'number' && Number(value)*86400 < lifetime}>{value === 'never' ? '무기한' : value + '일'}</option>)}
+            </select></label>
+          </fieldset>
+          {days === 'never' ? <p className="mcp-warning">{duration === 'never' ? '토큰과 연결은' : '연결은'} 직접 회수할 때까지 유지됩니다. 토큰이 노출되면 즉시 연결을 회수하세요.</p>
+            : <p>접근 토큰이 만료되면 연결 기간 안에서 토큰을 교체할 수 있습니다.</p>}
+          <fieldset disabled={busy}>
+            <legend>허용할 작업</legend>
+            <div className="mcp-presets">{presets.filter(([, group]) => group.every(scope => allowed.includes(scope))).map(([label, group]) =>
+              <button type="button" key={label} aria-pressed={group.length === scopes.length && group.every(scope => scopes.includes(scope))} onClick={() => setScopes(group)}>{label}</button>)}</div>
+            {allowed.length <= 1 ? <p>현재 계정은 읽기 전용입니다. 자료 변경이나 작업 실행은 관리자에게 지식 편집자 권한을 요청하세요.</p>
+              : <details><summary>작업별로 조정 · {scopes.length}개 허용</summary><div className="mcp-checks">{allowed.map(scope =>
+                <label key={scope}><input type="checkbox" aria-label={scopeNames[scope]} disabled={scope === 'knowledge:read'} checked={scopes.includes(scope)} onChange={() => setScopes(toggle(scopes, scope))}/>{scopeNames[scope]}</label>)}</div></details>}
+          </fieldset>
+          <fieldset disabled={busy}>
+            <legend>접근할 자료 · {selected.length}/{all.length}개</legend>
+            <input type="search" aria-label="자료 검색" placeholder="컬렉션 이름 또는 ID 검색" value={collectionQuery} onChange={e => setCollectionQuery(e.target.value)}/>
+            <div className="connection-actions">
+              <button type="button" className="text-button" onClick={() => setCollections(all)}>모두 선택</button>
+              <button type="button" className="text-button" onClick={() => setCollections([])}>모두 해제</button>
+              {collectionQuery.trim() && <button type="button" className="text-button" onClick={() => setCollections([...new Set([...selected, ...visible.map(item => item.id)])])}>검색 결과 선택</button>}
+            </div>
+            {!all.length ? <p>접근 가능한 자료가 없습니다. 관리자에게 컬렉션 접근 권한을 요청하세요.</p> :
+              !visible.length ? <p>일치하는 자료가 없습니다.</p> : <div className="mcp-checks">{visible.map(item => <label key={item.id}>
+                <input aria-label={item.name} type="checkbox" checked={selected.includes(item.id)} onChange={() => setCollections(toggle(selected, item.id))}/>
+                <span>{item.name}<small>{item.id}</small></span></label>)}</div>}
+            {!!levels.length && <details><summary>보안 등급 · {statusLabels[clearance!]} / 프로젝트 {chosenProjects.length}개</summary>
+              <label>최대 보안 등급<select aria-label="최대 보안 등급" value={clearance} onChange={e => setLevel(e.target.value)}>{levels.map(item => <option key={item} value={item}>{statusLabels[item]}</option>)}</select></label>
+              <div className="mcp-checks">{projectIds.map(id => <label key={id}><input type="checkbox" checked={chosenProjects.includes(id)} onChange={() => setProjects(toggle(chosenProjects, id))}/>{id}</label>)}</div>
+              <p>선택하지 않은 프로젝트의 문서는 제외됩니다. 새 컬렉션은 자동으로 추가되지 않습니다.</p>
+            </details>}
+          </fieldset>
+          <button type="submit" className="primary-button" disabled={busy || loading}><KeyRound size={16}/>{busy ? '처리 중…' : '연결 발급'}</button>
+        </form>}
+      </div>
+      <aside>
+        <section className="panel agent-connections">
+          {local && !credential && <><h2><ShieldCheck size={19}/>권한 요약</h2>
+            <dl className="grant-summary"><dt>접근 토큰</dt><dd>{lifetimeLabel}</dd><dt>연결 기간</dt><dd>{days === 'never' ? '무기한' : days+'일'}</dd>
+              <dt>컬렉션</dt><dd>{selected.length}개</dd><dt>보안 등급</dt><dd>{statusLabels[clearance!] || '계정 기준'}</dd></dl>
+            {scopes.map(scope => <div key={scope} className="grant-row"><Check size={15}/>{scopeNames[scope]}</div>)}
+            <p>계정 권한과 연결 권한이 모두 허용하는 범위에서만 사용할 수 있습니다.</p></>}
+          <h3>MCP 주소</h3><div className="mcp-copy"><input aria-label="MCP 주소" value={endpoint} readOnly/>
+            <button type="button" className="outline-button" aria-label="MCP 주소 복사" onClick={() => copy(endpoint, 'MCP 주소')}><Copy size={15}/></button></div>
+          <p>Streamable HTTP · Bearer 인증<br/>로그인만 지원하는 설치기에서는 사용할 수 없습니다.</p>
+          {(!local || credential) && <SearchTrial token={credential?.access_token}/>}
+          <ClientHelp copy={copy}/>
+          {local && <details><summary>토큰 갱신 방법</summary><p>내 연결에서 토큰을 교체한 뒤 앱 설정도 바꾸세요. 설정 복사만으로 자동 갱신되지 않습니다.</p>
+            <p>자동화할 때는 아래 주소에 JSON을 POST하고 두 토큰을 함께 교체하세요. 이전 갱신 토큰을 재사용하면 연결이 회수됩니다.</p>
+            <code>{data.refresh_endpoint}</code><pre>{JSON.stringify({grant_type:'refresh_token',refresh_token:'보관한 갱신 토큰'}, null, 2)}</pre></details>}
+        </section>
+      </aside>
+    </div>
+    {local && <section className="agent-connections panel connection-list">
+      <div className="panel-head"><h2 ref={listHeading} tabIndex={-1}>내 연결 · {connections.length}</h2><RefreshButton loading={loading} onClick={() => { setConfirmation(null); reload(); }}/></div>
+      {!connections.length && <p>발급한 연결이 없습니다.</p>}
+      {connections.map(connection => {
+        const active = !connection.revoked_at && (connection.expires_at === null || Date.parse(connection.expires_at) > now);
+        const expired = connection.access_expires_at && Date.parse(connection.access_expires_at) <= now;
+        const availableScopes = connection.scopes.filter((scope: string) => allowed.includes(scope)) as string[];
+        const availableCount = connection.collection_ids.filter((id: string) => all.includes(id)).length;
+        const limited = availableCount < connection.collection_ids.length || availableScopes.length < connection.scopes.length
+          || (connection.clearance && !levels.includes(connection.clearance))
+          || connection.project_ids?.some((id: string) => !projectIds.includes(id));
+        const action = confirmation && confirmation.id === connection.id ? confirmation.action : null;
+        return <article key={connection.id}>
+          <div><h3>{connection.name}<span className={active && !expired ? 'state-live' : ''}>{connection.revoked_at ? '회수됨' : !active ? '만료됨' : expired ? '토큰 만료' : '활성'}</span></h3>
+            <p>토큰 만료 {until(connection.access_expires_at)} · 연결 만료 {until(connection.expires_at)}{connection.last_used_at && ' · 최근 사용 '+until(connection.last_used_at)}</p>
+            {active && limited && <p className="mcp-warning">계정 권한이 달라져 일부 권한이 제한됩니다. 아래에서 현재 범위를 확인하세요.</p>}
+            <details><summary>자료 범위 확인 · {availableCount}/{connection.collection_ids.length}개</summary>
+              {limited && <p>현재 허용 작업 · {availableScopes.map(scope => scopeNames[scope]).join(' · ') || '없음'}</p>}
+              <b>발급한 범위</b>
+              <p>{connection.scopes.map((scope: string) => scopeNames[scope]).join(' · ')} / {statusLabels[connection.clearance]}</p>
+              {connection.collection_ids.map((id: string) => <div key={id}>{available.find(item => item.id === id)?.name || '현재 접근할 수 없는 자료'} <code>{id}</code></div>)}
+              <p>프로젝트 {(connection.project_ids || []).join(', ') || '없음'}</p>
             </details>
-            <button type="button" className="text-button" disabled={busy} onClick={() => reuse(connection)}>이 설정으로 새 연결 준비</button>
-            <small>{connection.revoked_at ? '회수됨' : active ? `만료 ${formatDate(connection.expires_at, true)}` : '만료됨'}{connection.last_used_at ? ` · 최근 사용 ${formatDate(connection.last_used_at, true)}` : ''}</small></div>
-            {active && <button type="button" className="outline-button" disabled={busy} onClick={() => revoke(connection)} aria-label={`${connection.name} 연결 회수`}>연결 회수</button>}</article>;
-        })}</div>
-    </>}
+          </div>
+          {action ? <div><p>{action === 'rotate' ? '기존 토큰 두 개가 즉시 만료됩니다. 이전 갱신 토큰을 재사용하면 연결이 회수됩니다.' : '연결과 활성 세션이 즉시 중단됩니다.'}</p>
+            <div className="connection-actions"><button className="outline-button" disabled={busy} onClick={() => setConfirmation(null)}>취소</button>
+              <button className="primary-button" disabled={busy || loading} onClick={() => submit(action, connection)}>{action === 'rotate' ? '교체 확인' : '회수 확인'}</button></div></div>
+            : <div className="connection-actions">
+              {!credential && <button className="text-button" disabled={busy} onClick={() => reuse(connection)}>이 설정으로 새 연결 준비</button>}
+              {active && !credential && connection.revision && <button className="outline-button" disabled={busy} onClick={() => setConfirmation({ id: connection.id, action: 'rotate' })}>토큰 교체</button>}
+              {active && <button className="outline-button" disabled={busy} onClick={() => setConfirmation({ id: connection.id, action: 'revoke' })}>연결 회수</button>}
+            </div>}
+        </article>;
+      })}
+    </section>}
   </section>;
 }

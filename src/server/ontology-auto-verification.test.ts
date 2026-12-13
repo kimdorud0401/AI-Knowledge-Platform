@@ -187,16 +187,16 @@ describe('automatic ontology relation fact gate', () => {
   it('hides old verified automatic bindings until identity reconciliation and preserves a valid generic proof',async()=>{
     const f=await fixture();f.review();expect(await settle(f)).toMatchObject({state:'applied'});
     const relationId=f.relation().id,taskId=f.candidate().task_id;
-    f.db.prepare("UPDATE ontology_relation_candidates SET extractor_version='ontology-auto@2.0.0' WHERE relation_id=?").run(relationId);
+    f.db.prepare("UPDATE ontology_relation_candidates SET extractor_version='ontology-auto@3.3.0' WHERE relation_id=?").run(relationId);
     expect(relationVisible(f.scope,f.relation())).toBe(false);
     recoverAutomaticRelationVerifications(100);
-    expect(f.candidate()).toMatchObject({state:'applied',extractor_version:'ontology-auto@3.3.0',task_id:taskId});
+    expect(f.candidate()).toMatchObject({state:'applied',extractor_version:'ontology-auto@3.4.0',task_id:taskId});
     expect(f.relation().id).toBe(relationId);expect(relationVisible(f.scope,f.relation())).toBe(true);
   });
 
   it('preserves a human edit with an older candidate baseline during identity migration',async()=>{
     const f=await fixture();const relationId=f.relation().id;
-    f.db.prepare("UPDATE ontology_relation_candidates SET extractor_version='ontology-auto@2.0.0' WHERE relation_id=?").run(relationId);
+    f.db.prepare("UPDATE ontology_relation_candidates SET extractor_version='ontology-auto@3.3.0' WHERE relation_id=?").run(relationId);
     f.db.prepare("UPDATE relations SET label='Human reviewed relation',status='approved' WHERE id=?").run(relationId);
     recoverAutomaticRelationVerifications(100);
     expect(f.relation()).toMatchObject({label:'Human reviewed relation',status:'approved',extractor_version:'manual@1.2'});
@@ -265,7 +265,7 @@ describe('automatic ontology relation fact gate', () => {
     f.db.prepare('DELETE FROM ontology_relation_candidates WHERE tenant_id=?').run(f.tenantId);
     expect(relationVisible(f.scope,legacy)).toBe(false);
     recoverAutomaticRelationVerifications(100);
-    expect(f.relation()).toMatchObject({status:'draft',extractor_version:'ontology-auto@3.3.0'});
+    expect(f.relation()).toMatchObject({status:'draft',extractor_version:'ontology-auto@3.4.0'});
     expect(f.candidate().state).toBe('held');
   });
 
@@ -308,6 +308,77 @@ describe('automatic ontology relation fact gate', () => {
     expect(f.candidate()).toMatchObject({state:'held',reasons_json:'["GROUNDING_RULE_UNAVAILABLE"]',task_id:null});
     saveGroundingRule(f.principal,f.scope,{...fields,revision:off.revision,enabled:true,reason:'주어와 목적어의 대응을 재확인했습니다.'},off.id);
     expect(await settle(f)).toMatchObject({state:'applied'});
+  });
+
+  it('reviews and publishes a named document using its existing graph node', async () => {
+    const sentence = 'Document Atlas depends on Document Beacon.';
+    const f = await fixture('Original text.');
+    await ingestDocument({...f.input, title:'Document Atlas', filename:'atlas.md', buffer:Buffer.from('Atlas reference.')});
+    await ingestDocument({...f.input, title:'Document Beacon', filename:'beacon.md', buffer:Buffer.from('A separate document.')});
+    await ingestDocument({...f.input, documentId:f.source.documentId, expectedVersion:1, buffer:Buffer.from(sentence)});
+    const candidates = () => listAutomaticRelationCandidates(f.scope).items;
+    const cookie = `paikp_session=${createLocalSession(f.principal.principalId).token}`;
+    const graph = async () => (await request(app).get('/api/v1/graph').query({relation_types:'DEPENDS_ON'}).set('Cookie',cookie).expect(200)).body;
+    const before = await graph();
+    const documentId = (label: string) => before.nodes.find((node:Row) => node.type === 'Document' && node.label === label).id;
+    const source = documentId('Document Atlas'), target = documentId('Document Beacon');
+    expect(candidates()).toMatchObject([{document_id:f.source.documentId, sentence, state:'pending'}]);
+    recoverAutomaticRelationVerifications(100);
+    expect(candidates()).toMatchObject([{state:'held', reasons:['SOURCE_UNREVIEWED']}]);
+    expect(before.edges).toEqual([]);
+    f.review();
+    await expect.poll(() => {
+      recoverAutomaticRelationVerifications(100);
+      return candidates();
+    }, {timeout:8000,interval:100}).toMatchObject([{state:'applied', reasons:[]}]);
+    expect((await graph()).edges).toMatchObject([{id:candidates()[0].relation_id, source, target, status:'published'}]);
+  });
+
+  it('skips generic, missing and ambiguous document names without creating the opposite endpoint', async () => {
+    const f = await fixture('Reference A.', false, 'Document Atlas');
+    await ingestDocument({...f.input, filename:'other.md', buffer:Buffer.from('Reference B.')});
+    const sentences = ['Document depends on System.', 'System uses Document Missing.', 'Document Atlas depends on System.'];
+    await ingestDocument({...f.input, title:'Inventory', filename:'inventory.md', buffer:Buffer.from(sentences.join('\n'))});
+    expect(listAutomaticRelationCandidates(f.scope).items).toEqual([]);
+    const cookie = `paikp_session=${createLocalSession(f.principal.principalId).token}`;
+    const list = await request(app).get('/api/v1/relation-management').set('Cookie',cookie).expect(200);
+    expect(list.body.entities.filter((row:Row) => row.type === 'Document')).toHaveLength(3);
+    expect(list.body.entities.map((row:Row) => row.type)).not.toContain('System');
+  });
+
+  it('rejects manual edits to automatic relations before and after verification', async () => {
+    const f = await fixture();
+    const url = '/api/v1/relation-management';
+    const cookie = `paikp_session=${createLocalSession(f.principal.principalId).token}`;
+    const candidate = () => listAutomaticRelationCandidates(f.scope).items[0];
+    const read = async () => {
+      const list = await request(app).get(url).set('Cookie', cookie).expect(200);
+      return list.body.relations.find((row: Row) => row.id === candidate().relation_id);
+    };
+    const rejectEdit = async (row: Row) => {
+      const result = await request(app).patch(`${url}/${row.id}`).set('Cookie',cookie).set('Origin','http://127.0.0.1')
+        .set('idempotency-key',crypto.randomUUID()).send({revision:row.revision, status:'approved', label:'Manual', extractor_version:'manual@1.2'});
+      expect(result.status, JSON.stringify(result.body)).toBe(409);
+      expect(result.body.detail).toContain('자동 관계 검증');
+      expect(row.read_only_reason).toBe(result.body.detail);
+      expect(await read()).toEqual(row);
+    };
+    const draft = await read();
+    expect(draft.status).toBe('draft');
+    await rejectEdit(draft);
+    reconcileDocumentOntologyRelations({tenantId:f.tenantId,documentId:f.source.documentId});
+    recoverAutomaticRelationVerifications(100);
+    expect(candidate()).toMatchObject({state:'held', reasons:['SOURCE_UNREVIEWED']});
+    f.review();
+    await expect.poll(() => {
+      recoverAutomaticRelationVerifications(100);
+      return candidate();
+    }, {timeout:8000,interval:100}).toMatchObject({state:'applied', reasons:[]});
+    const published = await read();
+    expect(published.status).toBe('published');
+    await rejectEdit(published);
+    const graph = await request(app).get('/api/v1/graph').set('Cookie',cookie).expect(200);
+    expect(graph.body.edges.map((row:Row) => row.id)).toContain(published.id);
   });
 
   it('paginates candidates without duplicates and rejects replay after the reading scope changes', async () => {

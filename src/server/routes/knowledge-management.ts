@@ -81,6 +81,14 @@ function relationEvidence(scope: EffectiveScope, evidenceId: unknown) {
   if (!evidence) return undefined;
   return { security_label: evidence.security_label, packageId: activeOntologyPackForCollection(scope.tenantId, evidence.collection_id) };
 }
+function relationReadOnlyReason(row: Row): string | undefined {
+  // Publication replaces the extractor with structured-fact, but the candidate still owns the proof.
+  if (String(row.extractor_version).startsWith('ontology-auto@') || row.verification_json && getDb().prepare(
+    'SELECT 1 FROM ontology_relation_candidates WHERE tenant_id=? AND relation_id=?'
+  ).get(row.tenant_id, row.id)) {
+    return '자동 추출한 관계는 직접 편집하거나 승인할 수 없습니다. 온톨로지의 자동 관계 검증에서 원문과 검증 상태를 확인하세요.';
+  }
+}
 function canManageKnowledge(principal: { roles: string[] }): boolean {
   return principal.roles.some((role) => ['knowledge-curator', 'knowledge-admin', 'admin', 'platform-admin'].includes(role));
 }
@@ -471,7 +479,8 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
     const ids = new Set(entities.map((e) => e.id));
     const relations = (getDb().prepare('SELECT * FROM relations WHERE tenant_id = ? ORDER BY created_at DESC').all(scope.tenantId) as Row[])
       .filter((r) => ids.has(r.source_id) && ids.has(r.target_id) && structuredSnapshotReadable(scope, r, 'relation', true))
-      .map((r) => ({ ...r, verification_state: structuredState(r, 'relation'), revision: sha256(JSON.stringify(r)) }));
+      .map((r) => ({ ...r, verification_state: structuredState(r, 'relation'), read_only_reason: relationReadOnlyReason(r),
+        revision: sha256(JSON.stringify(r)) }));
     res.json({ entities, relations });
   });
   const writeRelation = (req: any, res: any) => {
@@ -484,6 +493,8 @@ export function registerKnowledgeManagement(app: Express, documentUpload: Reques
       return entity && entityReadableForReview(scope, entity);
     }) || (old.evidence_id && !evidenceVisible(scope, old.evidence_id)) || !AuthorizationService.canRead(scope, { tenantId: scope.tenantId, securityLabel: old.security_label }))) { res.status(404).json({ detail: '관계를 찾을 수 없습니다.' }); return; }
     if (old && req.body.revision !== sha256(JSON.stringify(old))) { res.status(409).json({ detail: '관계가 변경되었습니다. 새로고침 후 다시 시도하세요.' }); return; }
+    const readOnlyReason = old && relationReadOnlyReason(old);
+    if (readOnlyReason) { res.status(409).json({ detail: readOnlyReason }); return; }
     const value = { ...old, ...req.body, type: String(req.body.type || old?.type || '').toUpperCase() };
     const endpoints = [value.source_id, value.target_id].map((eid) => db.prepare('SELECT * FROM entities WHERE tenant_id = ? AND id = ?').get(scope.tenantId, String(eid)) as Row | undefined);
     const evidence = relationEvidence(scope, value.evidence_id);

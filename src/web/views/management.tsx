@@ -56,7 +56,7 @@ export function ManagementView({ initialPageId = '', onInitialPageConsumed }: { 
   };
   useEffect(() => { void load(); return () => { ++revisionRequest.current; }; }, []);
   useEffect(() => {
-    if (tab !== 'relations' || loading) return;
+    if (tab !== 'relations' || loading || relation.read_only_reason) return;
     let active = true;
     setTypes([]); setTypeError('');
     const query = relation.evidence_id ? `?evidence_id=${encodeURIComponent(relation.evidence_id)}` : '';
@@ -66,7 +66,7 @@ export function ManagementView({ initialPageId = '', onInitialPageConsumed }: { 
       setRelation((current) => current.type && !relation_types.includes(current.type) ? { ...current, type: '' } : current);
     }).catch((e: Error) => { if (active) setTypeError(e.message); });
     return () => { active = false; };
-  }, [tab, loading, relation.evidence_id]);
+  }, [tab, loading, relation.evidence_id, relation.read_only_reason]);
   useEffect(() => {
     if (!initialPageId || loading) return;
     const target = pages.find((entry) => entry.id === initialPageId);
@@ -145,6 +145,11 @@ export function ManagementView({ initialPageId = '', onInitialPageConsumed }: { 
         })}>저장된 내용 게시 검토 요청</button>}
         {revisions.length > 0 && <><label>비교할 저장 버전<select value={compare} onChange={(e) => setCompare(e.target.value)}><option value="">버전 선택</option>{revisions.map((rev, i) => <option key={rev.id} value={rev.id}>{revisions.length - i} · {new Date(rev.created_at).toLocaleString()} · {rev.created_by}</option>)}</select></label>
           {old && <div className="revision-compare"><section><h3>선택한 버전</h3><b>{old.title}</b><p>{old.summary}</p><pre>{JSON.stringify(old.body, null, 2)}</pre></section><section><h3>현재 편집 내용</h3><b>{page.title}</b><p>{page.summary}</p><pre>{page.content}</pre></section></div>}</>}
+      </> : relation.read_only_reason ? <>
+        <h2>{relation.label} · {statusLabels[relation.status] || relation.status}</h2>
+        <p>{entities.find(entity => entity.id === relation.source_id)?.name} → {entities.find(entity => entity.id === relation.target_id)?.name} ({relation.type})</p>
+        <p>{relation.read_only_reason}</p>
+        <a href="#/ontology">자동 관계 검증으로 이동</a>
       </> : <><h2>{relation.id ? '관계 편집' : '새 관계'}</h2><fieldset disabled={busy}><legend>관계와 근거</legend>
         {(['source_id', 'target_id'] as const).map((key, i) => <label key={key}>{i ? '대상 항목' : '시작 항목'}<select value={relation[key] || ''} onChange={(e) => setRelation({ ...relation, [key]: e.target.value })}><option value="">항목 선택</option>{entities.map((entity) => <option key={entity.id} value={entity.id}>{entity.name} ({typeLabels[entity.type] || entity.type})</option>)}</select></label>)}
         <EvidencePicker ids={relation.evidence_id ? [relation.evidence_id] : []} onChange={(ids) => setRelation({ ...relation, evidence_id: ids.at(-1) || '' })} />

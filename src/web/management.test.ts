@@ -95,3 +95,24 @@ it('creates and edits a pack relation using the types offered for the selected e
   await act(async () => button('관계 저장').click());
   expect(api).toHaveBeenCalledWith(`${url}/rel1`, { method: 'PATCH', body: JSON.stringify({ ...saved, label: '수정' }) });
 });
+
+it('shows the reason and review path in place of editing an automatic relation', async () => {
+  const reason = '자동 추출한 관계는 직접 편집하거나 승인할 수 없습니다. 온톨로지의 자동 관계 검증에서 원문과 검증 상태를 확인하세요.';
+  const relation = { id: 'auto', source_id: 'a', target_id: 'b', type: 'USES', label: '사용한다', evidence_id: 'ev',
+    status: 'draft', revision: 'r1', extractor_version: 'ontology-auto@3.4.0', read_only_reason: reason };
+  vi.mocked(api).mockImplementation(async (path) => {
+    if (path === '/api/v1/page-management') return { pages: [] };
+    if (path === '/api/v1/relation-management') return { entities: [{ id: 'a', name: '서버' }, { id: 'b', name: '저장소' }], relations: [relation] };
+    return { relation_types: ['USES'] };
+  });
+  await act(async () => root.render(React.createElement(ManagementView)));
+  await act(async () => button('관계 관리').click());
+  await act(async () => button('사용한다 ·').click());
+  expect(host.textContent).toContain(reason);
+  expect(host.textContent).toContain('서버');
+  expect(host.textContent).toContain('저장소');
+  expect(host.querySelector('a[href="#/ontology"]')?.textContent).toContain('자동 관계 검증');
+  expect(button('관계 저장')).toBeUndefined();
+  await act(async () => button('새로 만들기').click());
+  expect(button('관계 저장')).toBeDefined();
+});

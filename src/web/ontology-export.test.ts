@@ -252,7 +252,7 @@ it('prevents duplicate analysis and discards the pending analysis when switching
   expect(host.textContent).not.toContain('이전 경고');
 });
 
-it.each([[503, 'npm run owl:install'], [403, '권한'], [409, '새로고침'], [500, '다시 시도']] as const)(
+it.each([[503, 'npm run owl:install'], [403, '권한'], [409, '새로고침'], [422, '10,000'], [500, '다시 시도']] as const)(
   'explains analysis failure %i and clears the error on retry', async (status, guidance) => {
     reasonRequest.mockResolvedValueOnce(Response.json({ detail: 'Internal exception' }, { status }));
     await click('테넌트 기본 정의 분석');

@@ -107,3 +107,16 @@ it('keeps service secrets out of the worker and refuses results outside the save
     vi.unstubAllEnvs();
   }
 });
+
+it('distinguishes rejected OWL input from an unavailable worker without exposing diagnostics', async () => {
+  const python = config.owlPython;
+  try {
+    config.owlPython = 'test-worker';
+    worker.mockImplementationOnce((_args, _options, done) => ({
+      stdin: { on() {}, end() { done({ code: 65 }, '', 'private worker diagnostics'); } },
+    }));
+    const result = await request(app).post(url).set(headers).send({}).expect(422);
+    expect(result.body.detail).toContain('10,000');
+    expect(result.text).not.toContain('private worker diagnostics');
+  } finally { config.owlPython = python; }
+});

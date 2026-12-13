@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import type { OntologyReasoning } from '../../shared/ontology-reasoning';
+import type { OntologyReasoning, ReasoningPredicate } from '../../shared/ontology-reasoning';
 import { api, ApiError } from '../api';
 import { ErrorNotice } from './ui';
 
 type Pack = { id: string; name: string };
-const predicates: Record<string, string> = {
+const predicates: Record<ReasoningPredicate, string> = {
   'rdfs:subClassOf': '상위 클래스', 'rdfs:subPropertyOf': '상위 속성',
   'rdfs:domain': '정의역', 'rdfs:range': '치역',
   'owl:equivalentClass': '동등한 클래스', 'owl:equivalentProperty': '동등한 속성',
@@ -14,6 +14,7 @@ const predicates: Record<string, string> = {
 function analysisError(value: unknown) {
   if (value instanceof ApiError) {
     if (value.status === 503) return '로컬 추론기를 실행할 수 없습니다. 서버 관리자에게 설치 상태를 확인해 달라고 요청하세요. 설치 명령은 npm run owl:install 입니다.';
+    if (value.status === 422) return '저장된 정의의 형식을 확인하고 분석 범위를 2 MiB, 삼중항 10,000개 이내로 줄여 주세요.';
     if (value.status === 403) return '분석 권한이 없습니다. 지식 검수자 또는 관리자 권한을 확인하세요.';
     if (value.status === 404 || value.status === 409) return '정의 또는 접근 권한이 변경되었을 수 있습니다. 새로고침한 뒤 분석 대상을 확인하세요.';
   }

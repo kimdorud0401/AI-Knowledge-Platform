@@ -369,7 +369,7 @@
           "403": { "description": "Human curator/admin required" },
           "404": { "description": "Active pack unavailable in the current scope" },
           "409": { "description": "Saved definitions changed during analysis" },
-          "422": { "description": "Saved schema exceeds the analysis limit" },
+          "422": { "description": "Saved schema is unsupported or exceeds 2 MiB or 10,000 triples" },
           "429": { "description": "Local analysis capacity reached" },
           "502": { "description": "Invalid worker result" },
           "503": { "description": "Local OWL RL unavailable or execution failed" },

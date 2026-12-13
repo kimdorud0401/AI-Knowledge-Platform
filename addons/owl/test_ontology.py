@@ -37,6 +37,12 @@ def hierarchy(count):
 
 
 class Analyze(unittest.TestCase):
+    def test_rejected_input_has_a_distinct_exit_status(self):
+        data = json.dumps({"@id": "urn:s", "urn:p": list(range(10_001))})
+        result = cli("analyze", stdin=data)
+        self.assertIn("10,000", result.stderr)
+        self.assertEqual(result.returncode, 65)
+
     def test_specific_edges_precede_common_ancestor_when_truncated(self):
         data = hierarchy(23).replace(json.dumps("분류0"), '"Entity"')
         result = cli("analyze", stdin=data)
@@ -104,6 +110,7 @@ class Files(unittest.TestCase):
             ("external.rdf", '<!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><x>&e;</x>'),
             ("file.ttl", "<urn:s> <urn:p> <file:///etc/passwd> ."),
             ("imports.ttl", "<urn:s> <http://www.w3.org/2002/07/owl#imports> <https://example.org/> ."),
+            ("reserved.jsonld", '{"@id":"urn:x-rdflib:default","@graph":[{"@id":"urn:s","urn:p":"text"}]}'),
             ("named.jsonld", '{"@id":"urn:g","@graph":[{"@id":"urn:s","urn:p":"text"}]}'),
         ):
             with self.subTest(name=name):
@@ -112,6 +119,33 @@ class Files(unittest.TestCase):
                 result = cli("convert", source, output)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertFalse(output.exists())
+
+    def test_same_blank_node_label_in_separate_documents_identifies_distinct_individuals(self):
+        schema = self.root / "schema.jsonld"
+        schema.write_text(json.dumps([
+            {"@id": "urn:A", "http://www.w3.org/2002/07/owl#disjointWith": {"@id": "urn:B"}},
+            {"@id": "_:x", "@type": "urn:A"},
+        ]))
+        facts = self.root / "facts.jsonld"
+        facts.write_text('{"@id":"_:x","@type":"urn:B"}')
+        result = cli("reason", schema, self.root / "out.nt", "--facts", facts)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["warnings"], [])
+
+    def test_warns_for_existential_restrictions_only_on_the_superclass_side(self):
+        schema = self.root / "schema.ttl"
+        restriction = "[ a owl:Restriction ; owl:onProperty :child ; owl:someValuesFrom :Person ]"
+        for index, (sub, sup) in enumerate([(restriction, ":Parent"), (":Parent", restriction)]):
+            schema.write_text(f"""
+                @prefix : <urn:test:> .
+                @prefix owl: <http://www.w3.org/2002/07/owl#> .
+                @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+                {sub} rdfs:subClassOf {sup} .
+            """)
+            result = cli("reason", schema, self.root / f"out{index}.nt")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            warnings = json.loads(result.stdout)["warnings"]
+            self.assertEqual("owl:someValuesFrom" in str(warnings), sup == restriction)
 
     def test_reason_separates_asserted_facts_and_reports_conflicts_and_limits(self):
         schema = self.root / "schema.ttl"

@@ -1,6 +1,7 @@
 """Isolated, offline OWL 2 RL worker. See docs/ontology/reasoner.md."""
 
 import argparse
+from collections import defaultdict
 import json
 from pathlib import Path
 import os
@@ -10,8 +11,9 @@ import sys
 import rdflib
 from defusedxml import ElementTree
 from rdflib.compare import isomorphic
+from rdflib.plugins.parsers.jsonld import to_rdf
 from rdflib.plugins.serializers.jsonld import from_rdf
-from rdflib import Dataset, Graph, Literal, OWL, RDF, RDFS, SH, URIRef, XSD
+from rdflib import BNode, Dataset, Graph, Literal, OWL, RDF, RDFS, SH, URIRef, XSD
 from owlrl import DeductiveClosure, OWLRL_Semantics
 from owlrl.Namespaces import ERRNS
 
@@ -62,15 +64,22 @@ def rdf_format(path):
     return fmt
 
 
+class SingleGraphDataset(Dataset):
+    # Reject named graphs before RDFLib folds urn:x-rdflib:default into the default graph.
+    def get_context(self, identifier, *args, **kwargs):
+        raise InvalidInput("이름 있는 그래프를 지원하지 않습니다.")
+
+
 def parse(data, fmt):
     if fmt == "json-ld":
-        guard_contexts(json.loads(data))
-    if fmt == "xml":
-        ElementTree.fromstring(data, forbid_dtd=True)
-    dataset = Dataset().parse(data=data, format=fmt)
-    if any(g.identifier != dataset.default_graph.identifier for g in dataset.graphs()):
-        raise InvalidInput("이름 있는 그래프를 지원하지 않습니다.")
-    graph = dataset.default_graph
+        document = json.loads(data)
+        guard_contexts(document)
+        dataset = SingleGraphDataset()
+        graph = to_rdf(document, dataset, base=dataset.absolutize(""), version=1.1)
+    else:
+        if fmt == "xml":
+            ElementTree.fromstring(data, forbid_dtd=True)
+        graph = Graph().parse(data=data, format=fmt)
     if (None, OWL.imports, None) in graph:
         raise InvalidInput("owl:imports는 허용하지 않습니다. 필요한 정의를 한 파일로 제공하세요.")
     for triple in graph:
@@ -132,6 +141,11 @@ def infer(graph):
             str(bound) not in ("0", "1") for bound in graph.objects(None, p)
         ):
             warnings.append(f"OWL RL은 owl:{p.split('#')[-1]}의 0과 1만 지원합니다.")
+    if any((None, RDFS.subClassOf, node) in graph
+           or (None, OWL.equivalentClass, node) in graph
+           or (node, OWL.equivalentClass, None) in graph
+           for node in graph.subjects(OWL.someValuesFrom)):
+        warnings.append("OWL RL은 상위 클래스의 owl:someValuesFrom 제한을 지원하지 않습니다.")
     if any(str(p).startswith(str(SH)) for p in graph.predicates()):
         warnings.append("SHACL 제약 조건은 검사하지 않았습니다.")
     return delta, sorted(warnings)
@@ -185,7 +199,10 @@ def main():
     elif args.command == "reason":
         graph = load(args.source)
         if args.facts:
-            graph += load(args.facts)
+            # Blank node labels are local to each document, even in JSON-LD.
+            nodes = defaultdict(BNode)
+            for triple in load(args.facts):
+                graph.add(tuple(nodes[t] if isinstance(t, BNode) else t for t in triple))
         report = reason(graph, args.output)
     else:
         save(load(args.source), args.output)
@@ -215,6 +232,7 @@ if __name__ == "__main__":
     except FileExistsError:
         sys.exit("이미 있는 출력 파일을 덮어쓸 수 없습니다.")
     except InvalidInput as error:
-        sys.exit(str(error))
+        print(error, file=sys.stderr)
+        sys.exit(65)  # EX_DATAERR, also used on Windows.
     except Exception as error:
         sys.exit(f"RDF 처리 실패 ({type(error).__name__}). 입력 형식과 제한을 확인하세요.")

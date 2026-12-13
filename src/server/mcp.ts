@@ -861,7 +861,7 @@ async function executeTool(
       });
     }
     case 'ontology.simulate_change': {
-      const simulation = simulateOntologyExtension(scope.tenantId, ontologyInputFromTool(args));
+      const simulation = simulateOntologyExtension(scope.tenantId, ontologyInputFromTool(args), scope);
       return result('Ontology 변경의 호환성과 영향 범위를 계산했습니다.', simulation, invocationId);
     }
     case 'ontology.apply_change': {

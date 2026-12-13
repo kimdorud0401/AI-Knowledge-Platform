@@ -435,7 +435,7 @@ function ensureImportedOntologyPack(
     let legacyState = cloneState(EMPTY_STATE);
     let legacyVersion = '0.0.0';
     for (const extension of legacyExtensions) {
-      legacyState = applyChange(legacyState, extension);
+      legacyState = applyChange(legacyState, extensionInputFromRow(extension));
       const grade = extensionGrade(extension.change_kind as OntologyChangeKind);
       legacyVersion = bumpVersion(legacyVersion, grade);
       db.prepare('UPDATE ontology_pack_versions SET is_current = 0 WHERE tenant_id = ? AND package_id = ? AND is_current = 1')
@@ -656,20 +656,33 @@ function assertClassHierarchy(classes: OntologyItem[]): Set<string> {
   return classNames;
 }
 
-// Tenant removals and rollbacks can invalidate references in a pack overlay.
-export function assertOntologyPackHierarchies(tenantId: string, state = parseState(currentVersionRow(tenantId).state_json)): void {
-  const packs = getDb().prepare('SELECT state_json FROM ontology_packs WHERE tenant_id = ?').all(tenantId);
+// Check every overlay, including paused packs, against the proposed tenant state.
+export function assertOntologyPackHierarchies(
+  tenantId: string, state = parseState(currentVersionRow(tenantId).state_json), scope?: EffectiveScope,
+): void {
+  const packs = getDb().prepare('SELECT id, collection_id, state_json FROM ontology_packs WHERE tenant_id = ? ORDER BY id')
+    .all(tenantId) as Pick<OntologyPackRow, 'id' | 'collection_id' | 'state_json'>[];
+  const issues: string[] = [];
+  let hidden = false;
   for (const pack of packs) {
-    const overlay = parseState(pack.state_json);
-    if (overlay.classes.length) assertClassHierarchy(mergeItems(state.classes, overlay.classes));
-    if (overlay.relation_types.length) assertRelationReferences(mergeItems(state.relation_types, overlay.relation_types, relationName));
+    try {
+      assertOntologyState(combineOntologyStates(state, parseState(pack.state_json)));
+    } catch (error) {
+      if (!(error instanceof OntologyError)) throw error;
+      if (scope && !AuthorizationService.canRead(scope, {
+        tenantId, collectionId: pack.collection_id, securityLabel: scope.pushdown.securityLabelMax,
+      })) hidden = true;
+      else issues.push(`Ontology pack ${pack.id}: ${error.message}`);
+    }
   }
+  if (hidden) issues.push('The change conflicts with a restricted ontology pack.');
+  if (issues.length) throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', issues.join(' '));
 }
 
-function assertDefinitionReferences(state: OntologyState, tenantId?: string) {
+function assertDefinitionReferences(state: OntologyState, tenantId?: string, scope?: EffectiveScope) {
   const classNames = assertClassHierarchy(state.classes);
   const relationNames = assertRelationReferences(state.relation_types);
-  if (tenantId) assertOntologyPackHierarchies(tenantId, state);
+  if (tenantId) assertOntologyPackHierarchies(tenantId, state, scope);
   return { classNames, relationNames };
 }
 
@@ -703,7 +716,7 @@ function assertRelationReferences(definitions: OntologyItem[]): Set<string> {
   return declared;
 }
 
-export function assertOntologyState(state: OntologyState, tenantId?: string): void {
+export function assertOntologyState(state: OntologyState, tenantId?: string, scope?: EffectiveScope): void {
   const namedCollections = [state.classes, state.properties, state.relation_types];
   for (const definitions of namedCollections) {
     const names = definitions.map(namedItem);
@@ -712,7 +725,7 @@ export function assertOntologyState(state: OntologyState, tenantId?: string): vo
       throw new OntologyError(422, 'ONTOLOGY_STATE_INVALID', 'Ontology definition names must be unique within their collection.');
     }
   }
-  const { classNames, relationNames } = assertDefinitionReferences(state, tenantId);
+  const { classNames, relationNames } = assertDefinitionReferences(state, tenantId, scope);
   for (const definition of state.relation_types) {
     if (typeof definition === 'string') continue;
     const { sources, targets } = relationEndpointTypes(definition);
@@ -849,17 +862,10 @@ function deriveChangeKind(input: OntologyExtensionInput, state: OntologyState): 
   return 'addition';
 }
 
-function applyChange(state: OntologyState, row: OntologyExtensionRow): OntologyState {
+function applyChange(state: OntologyState, values: OntologyExtensionInput): OntologyState {
   const next = cloneState(state);
-  if (row.change_kind === 'description') return next;
-  const values: OntologyState = {
-    classes: parseJson<OntologyItem[]>(row.classes_json, []),
-    properties: parseJson<OntologyItem[]>(row.properties_json, []),
-    relation_types: parseJson<OntologyItem[]>(row.relation_types_json, []),
-    constraints: parseJson<OntologyItem[]>(row.constraints_json, []),
-    tool_aliases: toolAliases(parseJson<unknown>(row.tool_aliases_json, {})),
-  };
-  const remove = row.change_kind === 'removal';
+  if (values.change_kind === 'description') return next;
+  const remove = values.change_kind === 'removal';
   for (const key of ['classes', 'properties', 'relation_types', 'constraints'] as const) {
     const definitionKey = key === 'relation_types' ? relationName : itemKey;
     next[key] = remove ? removeItems(next[key], values[key], definitionKey) : mergeItems(next[key], values[key], definitionKey);
@@ -894,7 +900,7 @@ function applyPackageExtensionRow(
     if (extension.status === 'rejected') throw new OntologyError(409, 'ONTOLOGY_EXTENSION_REJECTED', 'A rejected ontology proposal cannot be applied.');
     const tenantCurrent = db.prepare('SELECT * FROM ontology_versions WHERE tenant_id = ? AND is_current = 1')
       .get(tenantId) as OntologyVersionRow;
-    const state = applyChange(parseState(pack.state_json), extension);
+    const state = applyChange(parseState(pack.state_json), extensionInputFromRow(extension));
     assertOntologyState(combineOntologyStates(parseState(tenantCurrent.state_json), state));
     const grade = extensionGrade(extension.change_kind as OntologyChangeKind);
     const version = bumpVersion(pack.version, grade);
@@ -964,7 +970,7 @@ function applyExtensionRow(
     }
     if (extension.status === 'rejected') throw new OntologyError(409, 'ONTOLOGY_EXTENSION_REJECTED', 'A rejected ontology proposal cannot be applied.');
     const grade = extensionGrade(extension.change_kind as OntologyChangeKind);
-    const state = applyChange(parseState(current.state_json), extension);
+    const state = applyChange(parseState(current.state_json), extensionInputFromRow(extension));
     assertOntologyState(state, tenantId);
     const version = bumpVersion(current.version, grade);
     const appliedAt = nowIso();
@@ -1014,20 +1020,10 @@ export function ontologyImportTarget(tenantId: string, packageId: string): strin
   return sha256(canonicalJson([tenantId, packageId, pack?.collection_id, pack?.status, current.version, current.extension_state]));
 }
 
-export function proposeOntologyExtension(
-  tenantId: string,
-  principal: Principal,
-  rawInput: unknown,
-  correlationId: string,
-  importTarget?: string,
-): JsonRecord {
-  const raw = rawInput as JsonRecord;
-  if (raw && typeof raw.approval_id === 'string' && Object.keys(raw).every((key) => ['approval_id'].includes(key))) {
-    return resumeOntologyExtension(tenantId, raw.approval_id, principal.principalId, correlationId);
-  }
+function prepareOntologyExtension(tenantId: string, rawInput: unknown, scope?: EffectiveScope) {
   const input = normalizeOntologyExtensionInput(rawInput);
   const pack = input.scope_type === 'package'
-    ? requireOntologyPack(tenantId, String(input.package_id), AuthorizationService.resolveScope(principal))
+    ? requireOntologyPack(tenantId, String(input.package_id), scope)
     : undefined;
   if (input.target_extension_id) {
     const target = getDb().prepare('SELECT * FROM ontology_extensions WHERE tenant_id = ? AND id = ?')
@@ -1050,27 +1046,30 @@ export function proposeOntologyExtension(
       input.tool_aliases = toolAliases(parseJson<unknown>(target.tool_aliases_json, {}));
     }
   }
+  if (pack?.status === 'archived') throw new OntologyError(409, 'ONTOLOGY_PACK_ARCHIVED', 'An archived ontology pack cannot be changed.');
   const current = currentVersionRow(tenantId);
   const tenantState = parseState(current.state_json);
-  let comparisonState = tenantState;
-  let packState: OntologyState | undefined;
-  if (pack) {
-    if (pack.status === 'archived') throw new OntologyError(409, 'ONTOLOGY_PACK_ARCHIVED', 'An archived ontology pack cannot be changed.');
-    packState = parseState(pack.state_json);
-    comparisonState = combineOntologyStates(tenantState, packState);
-  }
-  if (input.classes.length || input.relation_types.length) {
-    const base = packState || tenantState;
-    const update = input.change_kind === 'removal' ? removeItems : mergeItems;
-    const next = {
-      ...base,
-      classes: update(base.classes, input.classes),
-      relation_types: update(base.relation_types, input.relation_types, relationName),
-    };
-    if (packState) assertDefinitionReferences(combineOntologyStates(tenantState, next));
-    else assertDefinitionReferences(next, tenantId);
-  }
+  const packState = pack ? parseState(pack.state_json) : undefined;
+  const comparisonState = packState ? combineOntologyStates(tenantState, packState) : tenantState;
   input.change_kind = deriveChangeKind(input, comparisonState);
+  const state = applyChange(packState || tenantState, input);
+  if (packState) assertOntologyState(combineOntologyStates(tenantState, state));
+  else assertOntologyState(state, tenantId, scope);
+  return { input, state, currentVersion: pack?.version || current.version };
+}
+
+export function proposeOntologyExtension(
+  tenantId: string,
+  principal: Principal,
+  rawInput: unknown,
+  correlationId: string,
+  importTarget?: string,
+): JsonRecord {
+  const raw = rawInput as JsonRecord;
+  if (raw && typeof raw.approval_id === 'string' && Object.keys(raw).every((key) => ['approval_id'].includes(key))) {
+    return resumeOntologyExtension(tenantId, raw.approval_id, principal.principalId, correlationId);
+  }
+  const { input } = prepareOntologyExtension(tenantId, rawInput, AuthorizationService.resolveScope(principal));
   const extensionId = id('ontx');
   const createdAt = nowIso();
   const grade = extensionGrade(input.change_kind);
@@ -1128,28 +1127,8 @@ export function proposeOntologyExtension(
   }
 }
 
-export function simulateOntologyExtension(tenantId: string, rawInput: unknown): JsonRecord {
-  const input = normalizeOntologyExtensionInput(rawInput);
-  const current = currentVersionRow(tenantId);
-  let comparisonState = parseState(current.state_json);
-  let packageBaseState: OntologyState | undefined;
-  let packageVersion = '0.0.0';
-  if (input.scope_type === 'package') {
-    const pack = getDb().prepare('SELECT version, state_json FROM ontology_packs WHERE tenant_id = ? AND id = ?')
-      .get(tenantId, String(input.package_id)) as { version: string; state_json: string } | undefined;
-    packageVersion = pack?.version || packageVersion;
-    packageBaseState = pack ? parseState(pack.state_json) : cloneState(EMPTY_STATE);
-    comparisonState = combineOntologyStates(comparisonState, packageBaseState);
-  }
-  input.change_kind = deriveChangeKind(input, comparisonState);
-  const simulatedRow = {
-    classes_json: JSON.stringify(input.classes), properties_json: JSON.stringify(input.properties),
-    relation_types_json: JSON.stringify(input.relation_types), constraints_json: JSON.stringify(input.constraints),
-    tool_aliases_json: JSON.stringify(input.tool_aliases), change_kind: input.change_kind,
-  } as OntologyExtensionRow;
-  const state = applyChange(packageBaseState || parseState(current.state_json), simulatedRow);
-  if (packageBaseState) assertOntologyState(combineOntologyStates(parseState(current.state_json), state));
-  else assertOntologyState(state, tenantId);
+export function simulateOntologyExtension(tenantId: string, rawInput: unknown, scope?: EffectiveScope): JsonRecord {
+  const { input, state, currentVersion } = prepareOntologyExtension(tenantId, rawInput, scope);
   const grade = extensionGrade(input.change_kind);
   const affectedClasses = new Set(input.classes.map(namedItem));
   const affectedRelations = new Set(input.relation_types.map(relationName));
@@ -1162,8 +1141,8 @@ export function simulateOntologyExtension(tenantId: string, rawInput: unknown): 
       .get(tenantId, ...affectedRelations) as { count: number }).count)
     : 0;
   return {
-    current_version: input.scope_type === 'package' ? packageVersion : current.version,
-    projected_version: bumpVersion(input.scope_type === 'package' ? packageVersion : current.version, grade),
+    current_version: currentVersion,
+    projected_version: bumpVersion(currentVersion, grade),
     compatibility_grade: grade,
     change_kind: input.change_kind,
     risk_classification: grade === 'major' ? 'destructive' : grade === 'patch' ? 'description-only' : 'additive',

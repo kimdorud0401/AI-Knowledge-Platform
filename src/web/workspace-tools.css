@@ -1,8 +1,6 @@
 /* Workspace utilities share the portal's evidence blue and amber accent. */
 .quick-launch-button { display: inline-flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); white-space: nowrap; }
 .quick-launch-button kbd { color: var(--ink-faint); font-size: 10px; }
-.topbar .global-search { min-width: 0; flex: 1; }
-.topbar .global-search input { min-width: 0; width: 100%; }
 .topbar .top-actions { flex-shrink: 0; }
 .workspace-dialog { width: min(600px, calc(100vw - 24px)); max-height: min(760px, calc(100dvh - 48px)); padding: 22px; border: 1px solid var(--line); border-top: 4px solid var(--evidence); border-radius: 14px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); overflow: auto; }
 .workspace-dialog::backdrop { background: rgb(18 26 49 / 48%); }

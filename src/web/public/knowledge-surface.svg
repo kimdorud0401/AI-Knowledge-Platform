@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 280" fill="none" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="fade"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".56" stop-color="#fff"/></linearGradient>
+    <mask id="mask"><path fill="url(#fade)" d="M0 0h740v280H0z"/></mask>
+    <linearGradient id="sky" x2=".85" y2=".55"><stop stop-color="#f0f4ff"/><stop offset="1" stop-color="#d4e2ff"/></linearGradient>
+    <linearGradient id="mountain" x2="0" y2="1"><stop stop-color="#8faaff"/><stop offset="1" stop-color="#eaf1ff"/></linearGradient>
+    <linearGradient id="slope" x1=".3" y1=".3" x2=".9" y2="1"><stop stop-color="#adc7ff"/><stop offset=".7" stop-color="#6d96fa"/><stop offset="1" stop-color="#8493ed"/></linearGradient>
+    <pattern id="speckle" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="5" cy="3" r=".9" fill="#94aeed" opacity=".5"/></pattern>
+    <pattern id="raster" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r=".82" fill="#fff" opacity=".85"/></pattern>
+    <g id="ripple" stroke="currentColor" stroke-width=".9">
+      <path id="curve" d="M0 240 Q130 100 265 160 T500 128 C610 6 666 72 754 139"/>
+      <use href="#curve" y="5"/><use href="#curve" y="10"/><use href="#curve" y="15"/><use href="#curve" y="20"/><use href="#curve" y="25"/>
+    </g>
+    <g id="waves">
+      <path id="wave" d="M-30 210 C180 294 267 42 453 165 S662 197 790 70"/>
+      <use href="#wave" y="4"/><use href="#wave" y="8"/><use href="#wave" y="12"/><use href="#wave" y="16"/><use href="#wave" y="20"/>
+    </g>
+    <g id="point">
+      <circle r="16" fill="#fff" fill-opacity=".24" stroke="#fff" stroke-opacity=".75"/>
+      <circle r="8.5" fill="#fff"/><circle r="4.5" fill="#4c6efa"/>
+    </g>
+  </defs>
+  <g mask="url(#mask)">
+    <path fill="url(#sky)" d="M0 0h740v280H0z"/>
+    <path fill="url(#speckle)" d="M0 0h740v280H0z"/>
+    <circle cx="600" cy="132" r="104" fill="#fff" opacity=".28"/>
+    <circle cx="600" cy="132" r="122" stroke="white" opacity=".65"/>
+    <path d="M0 240 Q130 100 265 160 T500 128 C610 6 666 72 754 139V320H0Z" fill="url(#mountain)" opacity=".6"/>
+    <g color="#628bfb" opacity=".47">
+      <use href="#ripple"/><use href="#ripple" y="30"/><use href="#ripple" y="60"/><use href="#ripple" y="90"/>
+      <use href="#ripple" y="120"/><use href="#ripple" y="150"/><use href="#ripple" y="180"/>
+    </g>
+    <path d="M-30 210 C180 294 267 42 453 165 S662 197 790 70V333H0Z" fill="url(#slope)"/>
+    <g stroke="white" opacity=".65" stroke-width=".85">
+      <use href="#waves"/><use href="#waves" y="24"/><use href="#waves" y="48"/><use href="#waves" y="72"/><use href="#waves" y="96"/><use href="#waves" y="120"/><use href="#waves" y="144"/>
+    </g>
+    <path d="M100 265 Q256 220 354 261 C476 315 554 102 752 197V300H100Z" fill="url(#slope)" opacity=".9"/>
+    <path d="M100 265 Q256 220 354 261 C476 315 554 102 752 197V300H100Z" fill="url(#raster)"/>
+    <g stroke="#6589e6" stroke-width="1.3"><path d="m272 121 117-43 94 53 108-72 99 64 65-40"/><path d="m389 78 60 129 34-76 112 52-4-124M690 123l-95 60 100 43" stroke="#fff"/></g>
+    <use href="#point" x="389" y="78"/><use href="#point" x="483" y="131"/><use href="#point" x="591" y="59"/><use href="#point" x="690" y="123"/>
+    <g fill="#fff"><circle cx="449" cy="207" r="5"/><circle cx="595" cy="183" r="6"/><circle cx="695" cy="226" r="4"/></g>
+  </g>
+</svg>

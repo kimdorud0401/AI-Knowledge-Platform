@@ -149,7 +149,7 @@
 - [이번 고정 평가 요약](reviews/ontology-2026-10-10/evaluation-summary.json)
 - [전체 검사 로그](reviews/ontology-2026-10-10/check.txt)
 - [빌드 로그](reviews/ontology-2026-10-10/build.txt)
-- [고정 평가 결과](../output/ontology-recheck-20261010-evaluation.json)
+- 고정 평가 결과(당시 로컬 경로 `output/ontology-recheck-20261010-evaluation.json`)
 - [실패한 두 파일의 단독 재시험 로그](reviews/ontology-2026-10-10/retry.txt)
 
 고정 평가 원본 SHA-256은 `aba1953853dcf5d0b3130fd1e4f08607f78bbbb62dc123cd4943ccdb16e4b23a`다. 원본 전체 결과는 Git 제외 대상 `output/`에 있고 핵심 수치·환경·코드/자료 해시는 위 평가 요약에 보존했다. 개별 재현과 검사 로그는 결과지 옆에 별도로 보존한다.
@@ -214,10 +214,10 @@ Windows/Node 24.21.0의 CPU 진단 실행에서 검색 비용은 주로 `keyword
 이 결과는 이번 측정의 통과이며 최초 재점검의 1.564 실패를 지우거나 장비·실행 조건에 무관한 성능을 보장하지 않는다. `release_ready`는 고정 평가 실행기의 판정이다. 전체 제품의 모든 런타임 호환성, 운영 자료, 실제 외부 의미 모델의 검증까지 의미하지 않는다.
 
 - [변경 후 검증 요약과 원본 해시](reviews/ontology-2026-10-10/fix-validation.json)
-- [Node 24.21.0 전체 검사](../output/ontology-context-full-tests-node2421.json)
-- [Node 24.15.0 상세 진단 로그](../output/ontology-context-full-tests-diagnostic.log)
-- [고정 평가 전체 결과](../output/ontology-context-evaluation-node2415.json), SHA-256 `951490f448a0cd7e0c6cee7805d47f07946af90206973fdfebd8a5df65eedb8c`
-- [빌드 로그](../output/ontology-context-build.log)
+- Node 24.21.0 전체 검사(당시 로컬 경로 `output/ontology-context-full-tests-node2421.json`)
+- Node 24.15.0 상세 진단 로그(당시 로컬 경로 `output/ontology-context-full-tests-diagnostic.log`)
+- 고정 평가 전체 결과(당시 로컬 경로 `output/ontology-context-evaluation-node2415.json`), SHA-256 `951490f448a0cd7e0c6cee7805d47f07946af90206973fdfebd8a5df65eedb8c`
+- 빌드 로그(당시 로컬 경로 `output/ontology-context-build.log`)
 
 위 로컬 검증을 마친 시점에는 운영 배포와 실제 외부 의미 모델 평가를 수행하지 않았다. 이후 운영 반영 결과는 다음 절에 기록한다.
 

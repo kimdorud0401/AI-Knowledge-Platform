@@ -1,32 +1,42 @@
-# 프로젝트 문서 안내
+# PAIKP 문서 안내
 
-현재 기능을 사용하려면 아래 실행·사용 문서를 먼저 읽는다. 설계 요구사항과 과거 검증 결과는 현재 구현의 보증이 아니다.
+v1.1 · 2026-12-14 · [프로젝트 홈](../README.md) · [설치부터 첫 검색까지](INSTALL.md) · [HTML 통합 매뉴얼](USER_MANUAL.html) · [설치·연결 검증 결과](VALIDATION.md)
 
-| 목적 | 문서 |
+## 설치와 운영
+
+| 할 일 | 읽을 문서 |
 |---|---|
-| 2026-10-16 상용 서비스 보완 범위·구현·출시 조건 | [출시 보완 계획](RELEASE_READINESS_PLAN_2026_10_16.md) |
-| 설치와 구현 범위 | [프로젝트 README](../README.md) |
-| 화면 사용과 문제 해결 | [사용자 매뉴얼](USER_MANUAL.html) |
-| 연구 공간·작업 결과 저장·검토함·구독 | [작업 공간 편의 기능](WORKSPACE_CONVENIENCE.md) |
-| 운영·복구·API 예제 | [Runbook](RUNBOOK.md) |
-| 코드 위치와 테스트 실행 | [프로젝트 구조](PROJECT_STRUCTURE.md) |
-| 2026-10-08 기능 검토·Agent 도구 재현·개선 인터뷰 | [기능 검토와 개선 인터뷰](FEATURE_REVIEW_2026_10_08.md) |
-| 2026-09-25 검수 결함 수정과 현재 제한 | [개선 결과](REMEDIATION_2026_09_25.md) |
-| 2026-09-25 설계·구현 검수와 재현된 결함 | [프로젝트 설계·구현 검수](PROJECT_AUDIT_2026_09_25.md) |
-| 외부 Agent 검색 연결 | [Agent 연결](AGENT_INTEGRATION.md) |
-| AI 생성과 JSON 문서 팩 일괄 등록 | [AI 문서 팩](DOCUMENT_PACKS.md) |
-| 기본 참고 자료 15개 팩·350편·출처·온톨로지 | [기본 참고 자료 안내](wiki/REFERENCE_PACKS.md) |
-| 기존 Codex 로그인으로 Luna/high 사용 | [Codex Luna 연결](CODEX_LUNA.md) |
-| 온톨로지와 검색 경로 | [온톨로지와 검색](ONTOLOGY_AND_SEARCH.md) |
-| 온톨로지 평가 결함·개선 순서·완료 기준 | [온톨로지 기능 개선 계획](ONTOLOGY_IMPROVEMENT_PLAN.md) |
-| 2026-10-10 현재 코드·고정 평가·새 문맥 사례 재점검 | [온톨로지 기능 재점검 결과](ONTOLOGY_RECHECK_2026_10_10.md) |
-| JSON 없이 온톨로지 추가·수정·삭제 | [온톨로지 관리 안내](ONTOLOGY_EDITOR.md) |
-| LLM·Wiki·그래프 범위 | [기능 검수](LLM_WIKI_GRAPH_REVIEW.md) |
-| 모델·로그인 설정 및 남은 과제 완료 | [후속 구현 완료](COMPLETION_2026-09-23.md) |
-| 2026-09-23 결함 보완·사용성·검증 | [이전 검수 기록](CODEBASE_REVIEW_2026-09-23.md) |
-| 2026-09-24 전체 기능·GUI 일관성·실제 화면 검증 | [전체 기능 및 GUI 검수](FULL_REVIEW_AND_GUI_2026_09_24.md) |
-| Solaris 11.2·Oracle 11gR2 RAC/ASM 운영 지식 | [Wiki 수집 묶음과 분류 안내](wiki/solaris112-oracle11g/IMPORT_PLAN.md) |
+| 외부 모델 없이 시작 | [Node.js 시연](INSTALL.md#nodejs-시연) |
+| 가입·승인·OIDC 설정 | [자체 계정](INSTALL.md#자체-계정) · [운영 전 확인](RUNBOOK.md#운영-배포-전-확인) |
+| 백업·업데이트·복구 | [운영 매뉴얼](RUNBOOK.md) · [실제 배포 절차](../deploy/PRODUCTION_RUNBOOK.ko.md) |
+| HTTPS·키·서비스 확장 | [배포 보안](../deploy/README.md) · [기업용 배포 설계](../deploy/enterprise-profile.md) |
+| 개발과 회귀 검사 | [프로젝트 구조](PROJECT_STRUCTURE.md) · [검사 명령과 한계](VALIDATION.md#회귀-검사) |
 
-`DEVELOPMENT_PLAN.md`, `DESIGN_REVIEW.md`, `improvements/`와 `spec/`는 설계·요구사항의 이력이다. `VERIFICATION_REPORT.md`는 2026-07-19 시험 기록이며, Agent·문서 생명주기 보고서의 실행 수치도 각각 표시된 날짜 기준이다.
+## MCP와 모델
 
-문서를 수정할 때는 화면 기능과 API 기능을 구분하고, 실제 연결된 모델과 확장 인터페이스를 구분한다. 테스트 수에는 실행일과 명령을 함께 기록하며 실제로 실행하지 않은 성능·배포·외부 연결 성공을 기재하지 않는다.
+| 할 일 | 읽을 문서 |
+|---|---|
+| 내 자료를 외부 앱에 연결 | [Pi·Cursor·VS Code·Codex 설정](AGENT_INTEGRATION.md#화면에서-외부-agent-연결하기) |
+| 토큰 만료·무기한·교체·회수 | [운영자 안내](RUNBOOK.md#mcp-연결과-토큰-관리) · [인증 API](AGENT_INTEGRATION.md#연결-정보) |
+| Pi에서 로컬 모델로 검색 | [Pi 직접 호출과 문제 해결](AGENT_INTEGRATION.md#pi에서-로컬-모델로-검색하기) |
+| 조직의 답변·임베딩 모델 선택 | [로컬 모델](AGENT_INTEGRATION.md#지식-서버의-로컬-모델-연결) · [Codex](CODEX_LUNA.md) · [색인과 검증](RUNBOOK.md#모델-교체와-색인-상태) |
+| 도구·작업 위임·업무 흐름 | [Agent 연동 매뉴얼](AGENT_INTEGRATION.md) · [REST 계약](../spec/v1.1/paikp_openapi_3.1.1.json) |
+
+## 자료와 지식 관리
+
+- [작업 공간·연구·검토함·알림](WORKSPACE_CONVENIENCE.md) · [Wiki 카테고리](WIKI_CATEGORIES.md) · [AI 문서 팩과 일괄 등록](DOCUMENT_PACKS.md)
+- [참고 자료 27개 팩 685편](wiki/REFERENCE_PACKS.md) · [Solaris 및 Oracle 운영 자료](wiki/solaris112-oracle11g/IMPORT_PLAN.md)
+- [온톨로지 편집](ONTOLOGY_EDITOR.md) · [수집과 검색 동작](ONTOLOGY_AND_SEARCH.md) · [의미 무결성](ONTOLOGY_SEMANTIC_INTEGRITY_SPEC.md)
+- [관계 근거와 추론 설명](ontology/explanations.md) · [JSON-LD 내보내기](ontology/export.md) · [가져오기](ontology/import.md) · [로컬 OWL 추론](ontology/reasoner.md)
+- [단계별 온톨로지 설계와 평가](ontology/README.md)
+
+## 과거 계획과 검증 기록
+
+아래 문서는 작성 당시의 결과를 보존한다. 현재 설치와 운영은 위 매뉴얼을 기준으로 한다. 과거 보고서의 `output/` 경로는 당시 로컬 시험 산출물이다.
+
+- 설계와 범위 · [개발 계획](DEVELOPMENT_PLAN.md) · [설계 검토](DESIGN_REVIEW.md) · [개선 제안](improvements/README.md) · [초기 시험](VERIFICATION_REPORT.md)
+- 9월 · [코드 검토](CODEBASE_REVIEW_2026-09-23.md) · [후속 구현](COMPLETION_2026-09-23.md) · [화면 검토](FULL_REVIEW_AND_GUI_2026_09_24.md) · [기능 검토](FEATURE_REVIEW_2026_09_24.md) · [감사](PROJECT_AUDIT_2026_09_25.md) · [조치](REMEDIATION_2026_09_25.md)
+- 10월 · [기능 검토와 개선 인터뷰](FEATURE_REVIEW_2026_10_08.md) · [구현·출시 기록](IMPLEMENTATION_RELEASE_2026_10_08.md) · [출시 조건](RELEASE_READINESS_PLAN_2026_10_16.md) · [실행 기록](reviews/)
+- 주제별 · [문서 생명주기 검토](DOCUMENT_LIFECYCLE_REVIEW.md) · [구현 계획](DOCUMENT_LIFECYCLE_IMPLEMENTATION_PLAN.md) · [LLM·Wiki·그래프](LLM_WIKI_GRAPH_REVIEW.md)
+
+문서를 수정할 때는 화면과 API의 지원 범위를 구분한다. 검사 결과에는 대상 버전과 실행일, 명령, 실패와 재실행 내역을 남긴다.

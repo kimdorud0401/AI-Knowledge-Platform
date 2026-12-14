@@ -1,5 +1,7 @@
 # 개체의 관계 설명 읽기
 
+[MCP 연결](../AGENT_INTEGRATION.md#화면에서-외부-agent-연결하기)에서 필요한 자료의 읽기를 허용한다. Pi의 직접 검색 예시는 `knowledge.search`에 적용된다. 관계 설명을 요청할 때는 실제 도구 목록에서 `graph.get_neighborhood`를 확인하고 `ent_example`을 열람 가능한 개체 ID로 교체한다.
+
 MCP에서 `graph.get_neighborhood`를 다음 인자로 호출한다.
 
 ```json

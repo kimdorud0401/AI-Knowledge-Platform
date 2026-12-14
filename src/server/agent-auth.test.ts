@@ -117,3 +117,77 @@ describe('remote Agent credentials', () => {
     } finally { ocr.mockRestore(); }
   });
 });
+
+it('lets only the signed-in owner replace tokens without extending or widening the grant', async () => {
+  const created = await connection(owner(['employee']));
+  const path = '/api/v1/agent-connections/' + created.connectionId + '/rotate';
+  const list = async () => (await request(app).get('/api/v1/agent-connections').set('Cookie', created.cookie).expect(200)).body;
+  const before = await list();
+  expect(before).toMatchObject({ clearances: ['public', 'internal'], project_ids: [], scopes: ['knowledge:read'] });
+  const revision = before.connections[0].revision;
+  expect(revision).toBeTruthy();
+  const rotate = (cookie: string) => request(app).post(path).set('Cookie', cookie).set('Origin', origin).send({ revision });
+  await request(app).post(path).set('Cookie', created.cookie).send({ revision }).expect(403);
+  await request(app).post(path).set('Authorization', bearer(created.token)).set('Origin', origin).send({ revision }).expect(403);
+  await rotate(owner().cookie).expect(404);
+  const next = await rotate(created.cookie).expect(200);
+  expect(next.headers['cache-control']).toContain('no-store');
+  expect(next.body.refresh_expires_at).toBe(before.connections[0].expires_at);
+  expect(next.body.scope).toBe('knowledge:read');
+  await rotate(created.cookie).expect(409);
+  await request(app).get('/api/v1/me').set('Authorization', bearer(created.token)).expect(401);
+  const me = await request(app).get('/api/v1/me').set('Authorization', bearer(next.body.access_token)).expect(200);
+  expect(me.body.scope.pushdown.collectionIds).toEqual(['col_product']);
+  const after = await list();
+  expect(after.connections[0].revision).not.toEqual(revision);
+  expect(JSON.stringify(after)).not.toContain(next.body.access_token);
+  await refresh(created.refresh).expect(401);
+  await request(app).post(path).set('Cookie', created.cookie).set('Origin', origin).send({ revision: after.connections[0].revision }).expect(409);
+});
+
+it('keeps explicitly indefinite credentials revocable and rotates with the same lifetime', async () => {
+  const account = owner(['employee']);
+  const requestGrant = (fields: object) => request(app).post('/api/v1/agent-connections')
+    .set('Cookie', account.cookie).set('Origin', origin).send({ name: 'Reader', ...fields });
+  for (const invalid of [null, 0, -1, '3600', 90.5, 1e15, 'never']) {
+    await requestGrant({ access_lifetime_seconds: invalid }).expect(400);
+  }
+  const grant = await requestGrant({ expires_in_days: 'never', access_lifetime_seconds: 'never' }).expect(201);
+  expect(grant.body).toMatchObject({ expires_in: null, access_expires_at: null, refresh_expires_at: null,
+    connection: { expires_at: null, access_lifetime_seconds: 'never' } });
+  const next = await refresh(grant.body.refresh_token).expect(200);
+  expect(next.body.access_expires_at).toBeNull();
+  await request(app).get('/api/v1/me').set('Authorization', bearer(grant.body.access_token)).expect(401);
+  await request(app).get('/api/v1/me').set('Authorization', bearer(next.body.access_token)).expect(200);
+  await request(app).delete('/api/v1/agent-connections/' + grant.body.connection_id)
+    .set('Cookie', account.cookie).set('Origin', origin).expect(204);
+  await request(app).get('/api/v1/me').set('Authorization', bearer(next.body.access_token)).expect(401);
+  await refresh(next.body.refresh_token).expect(401);
+});
+
+it('preserves custom durations on refresh and caps access at the connection expiry', async () => {
+  const timed = await connection(owner(), { expires_in_days: 'never', access_lifetime_seconds: 7200 });
+  const next = await refresh(timed.refresh).expect(200);
+  expect(next.body.expires_in).toBeGreaterThanOrEqual(7198);
+  expect(next.body.expires_in).toBeLessThanOrEqual(7200);
+  expect(next.body.refresh_expires_at).toBeNull();
+  const limited = await connection(owner(), { expires_in_days: 1, access_lifetime_seconds: 172800 });
+  const capped = await refresh(limited.refresh).expect(200);
+  expect(capped.body.access_expires_at).toBe(capped.body.refresh_expires_at);
+});
+
+it('limits wildcard project suggestions to documents visible to the signed-in owner', async () => {
+  const admin = owner(['employee', 'admin']);
+  const db = getDb();
+  db.prepare('UPDATE local_users SET project_ids_json=? WHERE id=?').run('["*"]', admin.userId);
+  const visible = id('visible'), hidden = id('hidden');
+  for (const [project, label] of [[visible, 'internal'], [hidden, 'restricted']]) {
+    db.prepare(`INSERT INTO documents (id, tenant_id, collection_id, project_id, title, source_type, mime_type,
+      security_label, content_hash, created_at, updated_at)
+      VALUES (?, 'acme', 'col_product', ?, 'project access', 'upload','text/plain', ?, ?, ?, ?)`)
+      .run(id('doc'), project, label, id('content'), nowIso(), nowIso());
+  }
+  const list = await request(app).get('/api/v1/agent-connections').set('Cookie', admin.cookie).expect(200);
+  expect(list.body.project_ids).toContain(visible);
+  expect(list.body.project_ids).not.toContain(hidden);
+});

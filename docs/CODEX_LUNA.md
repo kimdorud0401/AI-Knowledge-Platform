@@ -1,5 +1,11 @@
 # Codex Luna / high 연결
 
+## 사용할 모델 확인
+
+이 문서는 지식 서버가 Codex를 사용할 때 적용합니다. **운영과 감사 → 모델 선택 설정**에서 실제 답변 모델을 확인하세요. 조직이 고정한 모델과 별도 사실 검증 모델은 서버 기본값과 다를 수 있습니다. `codex://local`은 실행 계정의 CLI를 사용하며 모델 요청은 외부로 전송됩니다. 폐쇄망에는 [내장 기능 또는 로컬 모델](INSTALL.md#서버-모델-설정)을 사용하세요.
+
+Pi에서 검색만 하려면 [Pi와 MCP 설정](AGENT_INTEGRATION.md#pi에서-로컬-모델로-검색하기)을 따릅니다. MCP 접근 토큰은 Codex 로그인이나 모델 API 키와 분리합니다. Codex를 MCP 클라이언트로 사용할 때는 [앱별 설정](AGENT_INTEGRATION.md#화면에서-외부-agent-연결하기)을 참고하세요.
+
 문서 팩 생성과 근거 기반 답변의 프로젝트 기본 모델은 `gpt-6-luna`, 추론 수준 `high`입니다. 기본값은 추적되는 `src/shared/project-ai.ts`에 정의되어 있으며, 개인 PC의 `.env.codex` 없이 적용됩니다. 기존 Codex 로그인으로 호출하고 ChatGPT 계정의 모델 접근 권한·사용량 한도가 적용됩니다.
 
 ## 연결
@@ -14,7 +20,7 @@ npm run build
 npm start
 ```
 
-시작 코드가 기본 테넌트(`PAIKP_DEFAULT_TENANT`, 기본 acme)에 **Codex · GPT-6 Luna · high** 모델을 자동 등록합니다. endpoint는 `codex://local`입니다. 기존 관리자가 비활성화한 모델은 재시작해도 다시 활성화하지 않습니다. 등록만으로 연결 성공을 표시하지 않으며, `npm run model:codex`로 실제 구조화 응답을 검증하고 상태를 갱신할 수 있습니다.
+서버 기본 어댑터가 `codex`일 때 시작 코드가 기본 테넌트(`PAIKP_DEFAULT_TENANT`, 기본 acme)에 **Codex · GPT-6 Luna · high** 모델을 자동 등록합니다. endpoint는 `codex://local`입니다. 기존 관리자가 비활성화한 모델은 재시작해도 다시 활성화하지 않습니다. 등록만으로 연결 성공을 표시하지 않으며, `npm run model:codex`로 실제 구조화 응답을 검증하고 상태를 갱신할 수 있습니다.
 
 `npm start`, `npm run dev`, `npm run dev:api`는 같은 프로젝트 기본값을 사용합니다. `.env`와 기존 `.env.codex`는 선택적 재정의 파일이며 없어도 동작합니다. 셸 환경 변수가 파일보다 우선합니다. 운영 중인 프로세스는 코드 반영 후 재시작해야 합니다.
 

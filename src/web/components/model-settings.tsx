@@ -38,8 +38,40 @@ function EmbeddingIndex({ component }: { component: Json }) {
   </div>;
 }
 
-function ComponentSettings({ component, models, canManage, saved }: { component: Json; models: Json[]; canManage: boolean; saved: (name: string) => Promise<void> }) {
+function LocalModelPicker({ name, origins, value, onChange, saving }: {
+  name: string; origins: string[]; value: LocalChoice; onChange: (next: LocalChoice) => void; saving: boolean;
+}) {
+  const [models, setModels] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false), [error, setError] = useState('');
+  async function discover() {
+    setBusy(true); setError(''); setModels([]); onChange({...value, model:''});
+    try {
+      const result = await api<{models: string[]}>('/api/v1/model-settings/local-models', {method:'POST', body: JSON.stringify({origin:value.origin})});
+      setModels(result.models);
+      if (!result.models.length) setError('실행 중인 서버에 모델이 없습니다. 모델을 설치하거나 로드한 뒤 다시 시도하세요.');
+    } catch (e) { setError(e instanceof Error ? e.message : '모델 목록을 가져오지 못했습니다.'); }
+    finally { setBusy(false); }
+  }
+  if (!origins.length) return <p>서버의 PAIKP_PROVIDER_ORIGINS에 로컬 모델 주소를 추가하고 서버를 다시 시작하세요. Ollama 예시 <code>http://127.0.0.1:11434</code></p>;
+  return <>
+    <p>지식 서버에서 접근 가능한 OpenAI 호환 주소입니다. 저장하면 선택한 모델을 등록하고 이 조직에 적용합니다.</p>
+    <label>로컬 서버<select aria-label={name + ' 로컬 서버'} disabled={saving || busy} value={value.origin} onChange={e => {
+      setModels([]); setError(''); onChange({origin:e.target.value, model:''});
+    }}>{origins.map(origin => <option key={origin} value={origin}>{origin}/v1</option>)}</select></label>
+    <button type="button" className="outline-button" onClick={discover} disabled={saving || busy}>{busy ? '목록 확인 중…' : '모델 목록 불러오기'}</button>
+    {error && <ErrorNotice message={error} />}
+    {models.length > 0 && <label>로컬 모델 ID<select required aria-label={name + ' 로컬 ID'} value={value.model} disabled={saving}
+      onChange={e => onChange({...value, model:e.target.value})}>
+      <option value="">모델 선택</option>{models.map(model => <option key={model} value={model}>{model}</option>)}
+    </select></label>}
+    <p>{name === names.llm ? 'JSON 스키마 출력을 지원하는 대화 모델' : '임베딩 전용 모델'}을 선택하세요. 저장 후 연결 검사로 응답 형식을 확인하세요.</p>
+  </>;
+}
+type LocalChoice = {origin: string; model: string};
+
+function ComponentSettings({ component, models, canManage, saved, origins }: { origins?: string[]; component: Json; models: Json[]; canManage: boolean; saved: (name: string) => Promise<void> }) {
   const name = names[component.kind], setting = component.settings;
+  const [local, setLocal] = useState({origin: origins?.[0] || '', model:''});
   const [mode, setMode] = useState(setting.mode), [modelId, setModelId] = useState(setting.model_id || ''), [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false), [error, setError] = useState('');
   const [testing, setTesting] = useState(false), [probe, setProbe] = useState<Json | null>(null);
@@ -49,7 +81,8 @@ function ComponentSettings({ component, models, canManage, saved }: { component:
     event.preventDefault(); if (saving) return; setSaving(true); setError('');
     try {
       await api(`/api/v1/model-settings/${component.kind}`, { method: 'PATCH', body: JSON.stringify({
-        revision: setting.revision, mode, model_id: mode === 'model' ? modelId : null, reason: reason.trim(),
+        revision: setting.revision, mode, reason: reason.trim(),
+        ...(mode === 'local' ? {local} : {model_id: mode === 'model' ? modelId : null}),
       }) });
       await saved(name);
     } catch (value) { setError(value instanceof Error ? value.message : '설정을 저장하지 못했습니다.'); }
@@ -74,9 +107,11 @@ function ComponentSettings({ component, models, canManage, saved }: { component:
     </div>}
     {error && <ErrorNotice message={error} />}
     {canManage ? <form onSubmit={save}>
-      <label>{name} 선택 방식<select aria-label={`${name} 선택 방식`} value={mode} disabled={saving} onChange={event => setMode(event.target.value)}>
+      <label>{name} 선택 방식<select aria-label={`${name} 선택 방식`} value={mode} disabled={saving} onChange={event => { setMode(event.target.value); setLocal({origin: origins?.[0] || '', model:''}); }}>
         <option value="server">서버 기본 설정 따르기</option><option value="builtin">내장 기능 사용</option><option value="model">등록 모델 지정</option>
+        {origins && <option value="local">로컬 모델 연결</option>}
       </select></label>
+      {mode === 'local' && origins && <LocalModelPicker origins={origins} name={name} saving={saving} value={local} onChange={setLocal} />}
       {mode === 'model' && <label>{name}<select aria-label={name} value={modelId} required disabled={saving} onChange={event => setModelId(event.target.value)}>
         <option value="">모델 선택</option>{modelId && !available.some(model => model.id === modelId) && <option value={modelId} disabled>{modelId} · 등록 정보 없음</option>}
         {available.map(model => <option key={model.id} value={model.id} disabled={model.status !== 'active' || model.health === 'unhealthy'}>{model.name}{model.status !== 'active' || model.health === 'unhealthy' ? ' · 사용 불가' : ''}</option>)}
@@ -85,7 +120,7 @@ function ComponentSettings({ component, models, canManage, saved }: { component:
         ? component.kind === 'llm' ? '생성 모델을 호출하지 않고 검색된 원문에서 근거 문장을 선택합니다. 임베딩 설정은 별도로 적용됩니다.' : '학습된 임베딩 대신 내장 토큰 특징으로 검색합니다.'
         : '이 모델을 사용할 수 없으면 처리를 중단합니다. 다른 모델로 자동 전환하지 않습니다.'}</p>
       <label>변경 이유<textarea aria-label={`${name} 변경 이유`} value={reason} disabled={saving} required minLength={5} maxLength={2000} onChange={event => setReason(event.target.value)} /></label>
-      <button className="primary-button" disabled={saving || testing || reason.trim().length < 5 || mode === 'model' && !modelId}>{saving ? '저장 중…' : `${name} 저장`}</button>
+      <button className="primary-button" disabled={saving || testing || reason.trim().length < 5 || mode === 'model' && !modelId || mode === 'local' && (!local.model || !origins?.includes(local.origin))}>{saving ? '저장 중…' : `${name} 저장`}</button>
     </form> : <p>모델 선택은 관리자 사용자 계정에서 변경할 수 있습니다.</p>}
     {canManage && component.kind === 'embedding' && component.adapter === 'http' && component.readiness === 'configured' && <EmbeddingIndex component={component} />}
   </section>;
@@ -98,7 +133,7 @@ function SettingsForm() {
   const saved = async (name: string) => { await reload(); setNotice(`${name} 설정을 저장했습니다. 다음 요청부터 적용됩니다.`); };
   return <div className="model-settings-body">{notice && <SuccessNotice message={notice} />}{error && <ErrorNotice message={error} onRetry={reload} />}
     <div className="model-settings-actions"><RefreshButton onClick={reload} loading={loading} /></div>
-    <div className="model-settings-grid">{data.components.map((component: Json) => <ComponentSettings key={`${component.kind}:${component.settings.revision}`} component={component} models={data.models} canManage={data.can_manage} saved={saved} />)}</div>
+    <div className="model-settings-grid">{data.components.map((component: Json) => <ComponentSettings key={`${component.kind}:${component.settings.revision}`} component={component} models={data.models} canManage={data.can_manage} origins={data.local_origins} saved={saved} />)}</div>
     <p>기존 지식과 이전 모델의 색인을 보존합니다. 사실 검증 모델을 별도로 지정했다면 해당 선택도 유지됩니다. 외부 Agent의 연결 설정은 영향을 받지 않습니다.</p>
   </div>;
 }

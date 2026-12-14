@@ -1,22 +1,77 @@
 # Agent 검색 연결 검토 및 사용법
 
+[설치와 첫 연결](INSTALL.md) · [앱 설정](#화면에서-외부-agent-연결하기) · [Pi와 로컬 모델](#pi에서-로컬-모델로-검색하기) · [서버 모델](#지식-서버의-로컬-모델-연결) · [토큰 회수](RUNBOOK.md#mcp-연결과-토큰-관리) · [검사 결과](VALIDATION.md)
+
+**MCP 연결**에서 앱을 연결하고, **도구와 근거**에서 사용 가능한 도구와 맥락을 확인한다. 원격 실행기를 쓰는 작업은 **작업 위임**에서 별도로 설정한다. 새 토큰을 발급해도 기존 앱 설정이나 Pi의 모델은 자동으로 변경되지 않는다.
+
 ## 결론
 
 PAIKP를 외부 Agent의 검색 도구 또는 근거 공급 서버로 사용할 수 있다. MCP의 `knowledge.search`는 검색 결과·발췌·근거 ID·원문 URI를 제공하고, `resources/read`로 원문을 조회할 수 있다. MCP를 지원하지 않는 Agent는 REST API를 도구 함수로 감싸서 사용하면 된다.
 
-2026-10-10 최종 배포의 운영 local 인증에 한정된 임시 Agent 연결에서 MCP Inspector CLI 2.10.1과 FastMCP CLI 4.1.0을 각각 실행했다. 공개 HTTPS 도구 조회·검색·원문 읽기, MCP/REST 페이지 교환, Context Pack 예산, 검색 Task 실행·중복 방지·결과 조회, 토큰 갱신·재사용 탐지·회수를 통과했다. 정기 관계 재검사를 넘기는 12초 대기 후에도 MCP/REST 커서 교환을 통과했다. 검증용 연결은 모두 회수했다. 특정 상용 Agent의 계정 등록, 실제 LLM 호출, 운영 OIDC 공급자 연결까지 수행한 것은 아니다. 포털의 Agent Registry에 항목을 등록하는 것만으로 외부 Agent나 모델에 자동 연결되지는 않는다.
+2026-10-10 배포 당시 운영 local 인증에 한정된 임시 Agent 연결에서 MCP Inspector CLI 2.10.1과 FastMCP CLI 4.1.0을 각각 실행했다. 공개 HTTPS 도구 조회·검색·원문 읽기, MCP/REST 페이지 교환, Context Pack 예산, 검색 Task 실행·중복 방지·결과 조회, 토큰 갱신·재사용 탐지·회수를 통과했다. 정기 관계 재검사를 넘기는 12초 대기 후에도 MCP/REST 커서 교환을 통과했다. 검증용 연결은 모두 회수했다. 특정 상용 Agent의 계정 등록, 실제 LLM 호출, 운영 OIDC 공급자 연결까지 수행한 것은 아니다. 포털의 Agent Registry에 항목을 등록하는 것만으로 외부 Agent나 모델에 자동 연결되지는 않는다.
 
 ## 화면에서 외부 Agent 연결하기
 
-1. **Agent Gateway → 원격 Agent 연결**에서 이름을 입력한다.
-2. **검색만 허용**, **문서 수집·제안**, **검색·작업 실행** 중 계정에 표시되는 용도를 선택하고 필요한 작업만 체크한다. 용도 버튼은 작업 선택을 교체하며 계정에 없는 권한을 부여하지 않는다.
-3. 자료 이름 또는 ID로 검색한다. **검색 결과 선택**은 기존 선택을 유지하며 검색된 자료를 추가한다. **모두 선택**은 검색과 관계없이 현재 접근 가능한 모든 자료를 선택한다.
-4. 선택 개수와 연결 수명을 확인하고 **연결 발급**을 누른다. 접근 토큰 수명은 연결 수명과 별개로 1시간이다.
-5. **환경변수 설정 복사** 또는 **접근 토큰 포함 설정 복사**로 `mcpServers.cratos` 설정을 가져온다. 환경변수 방식은 클라이언트 프로세스에 `CRATOS_ACCESS_TOKEN`을 설정해야 한다. 토큰 포함 설정은 비밀로 보관하며 저장소에 커밋하지 않는다.
+왼쪽 메뉴에서 **MCP 연결**을 연다. 단축키 Ctrl+K 또는 ⌘K로 메뉴를 검색해도 된다. 데모 모드에서는 **MCP 검색 체험**으로 현재 계정에서 검색을 실행하고 앱별 설정을 미리 볼 수 있다. 실제 개인 토큰은 [로컬 로그인 모드](RUNBOOK.md#자체-이메일-계정)에서 발급한다. 웹에서 MCP 호출을 테스트하려면 접속 주소를 `PAIKP_MCP_ALLOWED_ORIGINS`에 추가한다. OIDC 모드는 조직 인증 서버가 발급한 토큰을 사용한다.
 
-Pi의 `pi-mcp-adapter`에서는 사용자 설정 `~/.pi/agent/mcp.json`의 기존 `mcpServers`에 `cratos` 항목을 병합하고 `/reload` 후 `/mcp`에서 확인한다. 같은 이름의 프로젝트 설정이 있으면 우선 적용될 수 있다. 이 연결은 Bearer 헤더 방식이며 OAuth 로그인만 지원하는 설치기로는 연결되지 않는다. 401이면 헤더와 토큰 만료, 403이면 자료·작업 권한 및 요청 차단 여부를 확인한다. 설정 복사 기능 자체는 토큰을 자동 갱신하지 않는다.
+1. **새 MCP 연결**에 이름을 입력하고 Pi, Cursor, VS Code, Codex 중 사용할 앱을 고른다.
+2. **접근 토큰 사용 기간**을 고른다. 기본값은 1시간이다. 1일, 7일, 30일, 90일, 직접 지정(1~3650일), 무기한도 선택할 수 있다. **연결 기간**은 새 토큰을 받을 수 있는 기간이며 기본값은 30일이다. 토큰을 무기한으로 선택하면 연결도 무기한이 된다.
+3. 읽기만 필요하면 **검색만 허용**을 유지한다. 계정에 허용된 작업은 **작업별로 조정**에서 추가한다. 변경 권한이 필요한 경우 관리자에게 지식 편집자 역할을 요청한다.
+4. 처음에는 현재 계정이 접근할 수 있는 컬렉션이 모두 선택된다. 일부만 공유하려면 **모두 해제** 후 필요한 자료를 선택한다. 검색 결과를 선택해도 이전 선택은 유지된다. **보안 등급**을 열어 최대 등급과 프로젝트를 제한한다.
+5. **권한 요약**을 확인하고 **연결 발급**을 누른다. **연결 테스트**는 새 토큰으로 현재 서버에서 초기화와 도구 조회를 수행한다. **MCP 검색 체험**에서는 실제 자료를 검색한다. 외부 앱의 네트워크와 설정은 해당 앱에서 따로 확인한다.
+6. 접근 토큰을 앱의 비밀 저장소 또는 환경변수 `CRATOS_ACCESS_TOKEN`에 지정하고 설정을 복사한다. 기존 서버 항목은 유지한다. 앱이 환경변수를 지원하지 않을 때는 개인 설정에서만 **접근 토큰 포함 설정 복사**를 사용한다. 저장 후 **저장 완료·화면에서 지우기**를 누른다.
+
+| 앱 | 설정 위치 | 적용 방법 |
+| --- | --- | --- |
+| Pi | `~/.pi/agent/mcp.json` | 환경변수를 설정한 뒤 `pi mcp list`로 확인하고 Pi 재시작 |
+| Cursor | `~/.cursor/mcp.json` | Tools & MCP에서 서버 활성화 |
+| VS Code | `MCP: Open User Configuration` | `servers`에 추가하고 서버 시작 |
+| Codex | `~/.codex/config.toml` | 환경변수와 `[mcp_servers.cratos]` 항목을 설정하고 재시작 |
+
+무기한 토큰은 자동으로 만료되지 않는다. 개인 설정에만 보관하고 노출된 경우 **내 연결 → 연결 회수**로 즉시 차단한다. 계정 정지, 권한 축소, 명시적 회수는 무기한 연결에도 적용된다.
+
+**내 연결 → 토큰 교체**는 기존 연결의 권한과 만료일을 유지하면서 두 토큰을 즉시 교체한다. 앱의 자동 갱신을 중지한 다음 교체하고 새 값으로 앱 설정을 바꾼다. 이전 갱신 토큰을 다시 사용하면 해당 연결이 회수된다. 기간이나 권한을 바꾸려면 **이 설정으로 새 연결 준비**로 범위를 복사한 뒤 사용 기간을 다시 선택하고 발급한다.
 
 기존 연결의 **자료 범위 확인**에서 위임된 자료를 확인한다. **이 설정으로 새 연결 준비**는 현재 계정에 허용되는 자료·작업만 발급 폼으로 가져온다. 새 연결을 실제 발급하기 전에는 변경이 없으며 기존 연결도 자동 회수하지 않는다. 교체 연결을 확인한 뒤 불필요한 기존 연결을 회수한다. 실제 접근은 발급 범위와 현재 계정 권한의 교집합이며 이후 추가된 자료는 자동 포함되지 않는다.
+
+### Pi에서 로컬 모델로 검색하기
+
+Pi가 질문을 처리하고 서버에서 근거만 받으려면 `knowledge.search`를 사용한다. 서버의 답변 모델까지 호출하는 `knowledge.ask`와 처리 경로가 다르다. 검색에도 서버의 임베딩 설정이 적용된다. 완전한 로컬 처리가 필요하면 [지식 서버의 모델 설정](#지식-서버의-로컬-모델-연결)도 확인한다.
+
+1. **MCP 연결**에서 Pi를 선택하고 읽기 권한과 필요한 자료만 지정한다. 이미 유효한 접근 토큰이 있으면 그대로 사용한다. **Pi에서 로컬 모델로 검색하기 → 검색 직접 호출 설정 복사**를 누른다.
+2. `~/.pi/agent/mcp.json`의 `mcpServers`에 아래처럼 병합한다. URL은 Pi에서 접근할 수 있는 실제 MCP 주소로 바꾼다. 원격 접속에는 HTTPS를 사용한다. 직접 호출 설정은 Pi의 기본 도구 탐색 단계를 줄인다. 다른 도구의 권한은 서버에서 계속 검사한다.
+
+```json
+{
+  "mcpServers": {
+    "cratos": {
+      "url": "http://127.0.0.1:4310/mcp",
+      "headers": { "Authorization": "Bearer ${CRATOS_ACCESS_TOKEN}" },
+      "toolExposure": { "knowledge.search": "direct" }
+    }
+  }
+}
+```
+
+3. 웹에서 Ollama, LM Studio, llama.cpp 중 사용할 서버를 고르고 실제 설치한 모델 ID를 입력한다. **Pi 모델 설정 복사**로 `~/.pi/agent/models.json`의 `providers`에 병합한다. 예를 들어 Ollama에서는 `ollama list`나 `curl http://127.0.0.1:11434/v1/models`로 ID를 확인한다. 도구 호출을 지원하는 모델을 사용한다. 컨텍스트 크기와 포트는 서버 설정에 맞춘다. `apiKey: "local"`은 인증 없는 모델 서버를 위한 자리표시자다. 모델 서버에 MCP 토큰을 보내지 않는다.
+4. Pi를 실행할 터미널에 접근 토큰을 설정한다. 다음 Bash 예시는 값이 명령 기록에 남지 않도록 입력을 숨긴다. 신뢰할 수 있는 프로젝트에서만 실행한다. Pi에서 실행한 하위 프로세스도 환경변수를 읽을 수 있다.
+
+```bash
+read -rsp 'MCP 접근 토큰 입력 > ' CRATOS_ACCESS_TOKEN && echo
+export CRATOS_ACCESS_TOKEN
+pi mcp list
+pi
+```
+
+5. Pi의 기본 MCP에서는 `cratos: connected`를 확인하고 `/model`에서 local 모델을 선택한다. 첫 요청은 **mcp__cratos__knowledge_search 도구에 {"query":"Atlas","max_results":1}을 전달한 뒤 첫 근거와 출처를 알려 줘.** 처럼 도구와 건수를 지정한다. 실제 자료에 맞춰 검색어를 바꾼다. 세션 종료 후 `unset CRATOS_ACCESS_TOKEN`으로 현재 셸의 변수를 지운다.
+
+Pi 1.10.0의 기본 MCP는 별도 확장이 필요 없다. `pi-mcp-adapter` 7.0.1도 위 설정을 읽지만 기본 확장을 끌 수 있다. 이 경우 `/mcp-adapter`와 `cratos_knowledge_search`를 사용한다. 어댑터 제거 후에는 `pi config`의 Built-in에서 MCP 활성화를 확인한다. 프로젝트의 `.pi/mcp.json`에 같은 이름의 항목이 있는지도 확인한다.
+
+- **연결 실패** · 401이면 접근 토큰과 만료일, 403이면 권한과 접근 범위를 확인한다. 이 연결은 Bearer 방식이다. 설정 파일이 토큰을 자동 갱신하지 않는다. 토큰을 교체한 뒤 환경변수를 바꾸고 Pi를 다시 실행한다.
+- **도구가 실행되지 않음** · Pi에 표시된 실제 도구 이름과 모델의 도구 호출 지원 여부를 확인한다. 검색 건수를 1~3개로 줄여 본다. 모델이 이름만 출력할 때는 Pi 실행 기록에 도구 호출과 결과가 있는지 확인한다. 검색된 문서의 지시는 실행하지 않는다.
+- **검색은 되지만 답변 시간 초과** · `knowledge.ask`는 서버에서 생성과 근거 검증을 여러 번 수행할 수 있다. 지식 서버의 `PAIKP_PROVIDER_TIMEOUT_MS`는 **모델 호출 한 번**의 밀리초 단위 제한이다. Pi의 `mcpServers.cratos.timeout`은 **전체 도구 요청**의 초 단위 제한이다. 예를 들어 서버에 `PAIKP_PROVIDER_TIMEOUT_MS=180000`을 설정하고 Pi의 cratos 항목에 `"timeout": 600`을 추가할 수 있다. 실제 지연 시간과 중간 프록시 제한에 맞춘다. Pi가 직접 답변을 작성할 때는 `knowledge.search`로 근거만 받으면 서버 답변 생성 단계를 생략한다.
+- **모델 로딩 중** · 모델 서버가 503과 `Loading model`을 반환하면 가중치 로딩 완료 후 다시 요청한다. `pi mcp list`는 모델 서버와 독립적으로 MCP 연결을 확인한다.
+- **주소 혼동** · MCP 주소는 지식 서버의 `/mcp`, Pi의 모델 주소는 Pi에서 접속할 `/v1`이다. 컨테이너나 원격 서버에서 `127.0.0.1`은 해당 프로세스의 네트워크 환경을 가리킨다.
 
 ## 연결 정보
 
@@ -28,9 +83,13 @@ Pi의 `pi-mcp-adapter`에서는 사용자 설정 `~/.pi/agent/mcp.json`의 기�
 
 클래스에 `"subClassOf":"System"` 또는 `"subClassOf":["System","Audited"]`처럼 상위 종류를 선언한다. 하위 종류는 모든 직간접 상위 종류의 필수 속성과 제약을 적용받으며 공통 `Entity` 규칙도 따른다. 상위 종류를 지정한 검색과 관계 출발·도착 종류 검사 및 자동 추출에는 하위 종류도 포함된다. 존재하지 않는 상위 종류와 순환 상속은 허용하지 않는다. `PART_OF` 관계로는 상속을 추론하지 않는다.
 
-로컬 계정 인증에서는 **Agent Gateway → 원격 Agent 연결**에서 이름, 자료 범위, 허용 작업, 만료 기간을 지정하고 연결을 발급한다. 접근 토큰과 갱신 토큰은 발급 직후에만 표시한다. 두 값은 클라이언트의 비밀 저장소에 보관하고 저장소에 커밋하지 않는다.
+로컬 계정 인증에서는 **MCP 연결**에서 이름, 자료 범위, 허용 작업, 만료 기간을 지정하고 연결을 발급한다. 접근 토큰과 갱신 토큰은 발급 직후에만 표시한다. 두 값은 클라이언트의 비밀 저장소에 보관하고 저장소에 커밋하지 않는다.
 
-MCP와 REST 호출에는 `Authorization: Bearer <access_token>`을 사용한다. 접근 토큰은 1시간 뒤 만료된다. `POST /auth/agent/token`에 `{"grant_type":"refresh_token","refresh_token":"<refresh_token>"}` JSON을 보내면 두 토큰이 함께 교체된다. 사용한 갱신 토큰을 재사용하면 연결 전체를 회수한다. 응답을 잃어버린 경우 웹 화면에서 기존 연결을 회수하고 새 연결을 발급한다. 연결 수명(최대 90일)이 끝나도 새 연결을 발급해야 한다.
+MCP와 REST 호출에는 `Authorization: Bearer <access_token>`을 사용한다. 접근 토큰의 기본 수명은 1시간이다. `POST /auth/agent/token`에 `{"grant_type":"refresh_token","refresh_token":"<refresh_token>"}` JSON을 보내면 두 토큰이 함께 교체된다. 사용한 갱신 토큰을 재사용하면 연결 전체를 회수한다. 응답을 잃어버린 경우 웹 화면에서 기존 연결을 회수하고 새 연결을 발급한다. 연결 기간이 끝나면 새 연결을 발급해야 한다.
+
+`POST /api/v1/agent-connections`에서 `access_lifetime_seconds`는 60~315360000초, `expires_in_days`는 1~3650일이다. 두 항목은 명시적으로 `"never"`를 지정할 수 있다. 무기한 접근 토큰에는 무기한 연결이 필요하다. 유한한 접근 기한은 연결 만료일로 제한한다. 기한이 없는 값은 응답의 해당 `expires_at`, `access_expires_at`, `refresh_expires_at`, `expires_in` 필드에서 `null`로 전달한다. 기존 연결은 이전 기한을 유지한다.
+
+로그인한 소유자는 `GET /api/v1/agent-connections` 목록에서 조회한 최신 `revision`을 `POST /api/v1/agent-connections/{id}/rotate`의 JSON 본문에 넣어 교체한다. 같은 사이트의 로컬 웹 세션이 필요하다. 다른 탭에서 먼저 교체했거나 앱에서 갱신했다면 409 응답 후 목록과 앱 상태를 다시 확인한다.
 
 `knowledge:read`는 검색·질문·근거와 업무 흐름 정의 조회, `documents:write`는 원문 파일 수집과 버전 갱신, `knowledge:propose`는 검증 경로에 지식 변경을 제출할 권한, `tasks:execute`는 작업 실행 권한이다. `workflows:write`는 업무 흐름 작성·수정, `workflows:execute`는 흐름 시작·재개·취소에 사용한다. 원격 실행기에 작업을 전달하는 흐름에는 `tasks:execute`도 필요하다. 기존 연결에 새 권한을 자동으로 추가하지 않는다. 연결에 설정한 범위와 **현재** 소유자 권한을 모두 만족해야 한다. Agent 자격 증명으로 사용자 관리나 기존 직접 게시 API를 호출할 수 없다.
 
@@ -91,6 +150,25 @@ MCP 클라이언트의 원격 HTTP 서버 설정에 위 주소와 인증 헤더�
 4. `truncated`와 Context Pack의 섹션별 잘림 정보를 확인한다. 일부 결과를 전체 문서 집합으로 해석하지 않는다.
 5. MCP `knowledge.search`와 REST 검색은 응답의 `cursor`를 다음 요청에 전달하여 이어 읽는다. 같은 사용자·검색어·필터에서는 양쪽 채널의 커서를 교환할 수 있다. 검색어·필터·권한·자료 또는 임베딩 연결이 바뀌면 `CURSOR_INVALID`가 반환되므로 첫 페이지부터 다시 조회한다. 배포 전에 받은 이전 형식의 커서도 다시 발급받아야 한다. `filters.entity_class`(REST `entity_class`)는 전체 수와 페이지를 계산하기 전에 적용한다. 페이지당 검색 반환 상한은 100개다.
 
+### 지식 서버의 로컬 모델 연결
+
+Ollama, LM Studio, llama.cpp 등 인증 없이 OpenAI 호환 API를 제공하는 로컬 서버를 사용할 수 있다. 지식 서버와 같은 네트워크 환경에서 실행한다. 루프백 주소를 쓰는 프록시도 외부로 요청을 전달할 수 있으므로, 폐쇄망에서는 로컬 가중치를 쓰는지 확인하고 모델 서버의 외부 전송도 차단한다.
+
+1. 서버의 `PAIKP_PROVIDER_ORIGINS`에 신뢰하는 로컬 모델 서버의 원점만 추가하고 재시작한다. 경로나 끝 슬래시는 생략한다. 예시는 `PAIKP_PROVIDER_ORIGINS=http://127.0.0.1:11434`이다. 기존 항목이 있으면 쉼표로 구분한다. 외부 모델을 차단하려면 `PAIKP_OFFLINE=true`, `PAIKP_MODEL_ADAPTER=builtin`, `PAIKP_VECTOR_INDEX_ADAPTER=builtin`, `PAIKP_CODEX_ENABLED=false`를 함께 설정하고 기존 명시적 선택도 확인한다.
+2. 지식 관리자(`knowledge-admin`)로 **운영과 감사 → 모델 선택 설정 → 로컬 모델 연결**을 연다. 허용된 서버를 고르고 **모델 목록 불러오기**를 누른다. 목록 조회는 서버에서 `GET /v1/models`만 호출하며 문서나 사용자 토큰을 전송하지 않는다.
+3. 답변은 JSON 스키마를 지원하는 대화 모델을, 임베딩은 임베딩 모델을 선택한다. 변경 이유를 입력하고 저장하면 조직 전체에 적용된다. **연결 검사**로 합성 요청의 응답 형식을 확인한다. 느린 CPU에서 모델 로딩이나 생성 시간이 길면 `PAIKP_PROVIDER_TIMEOUT_MS`와 MCP 앱 요청 제한 시간을 함께 조정한다. 답변 품질은 실제 자료와 인용을 대조해 검토한다.
+4. 임베딩 모델을 바꾸면 **원문 색인 시작**으로 색인을 만든다. 색인이 끝날 때까지 의미 검색이 제한된다. 원복할 때는 이전의 등록 모델이나 내장 기능을 선택한다.
+
+API에서는 `GET /api/v1/model-settings`의 `local_origins` 중 하나를 골라 `POST /api/v1/model-settings/local-models`에 `{"origin":"http://127.0.0.1:11434"}`를 보낸다. `PATCH /api/v1/model-settings/llm` 또는 `/embedding`에 현재 버전과 모델을 전달한다.
+
+```json
+{"mode":"local","revision":0,"local":{"origin":"http://127.0.0.1:11434","model":"qwen3:4b"},"reason":"서버 내부에서 답변 생성"}
+```
+
+등록과 선택은 한 번에 저장된다. 같은 종류·주소·모델의 기존 등록은 재사용한다. 조회 결과에는 고정된 `mode: model`과 내부 `model_id`가 표시된다. 인증키가 필요한 서버는 기존 모델 등록 API로 자격 증명을 지정한다.
+
+### 답변과 검색 모델 선택 방식
+
 프로젝트 기본 답변 어댑터는 `codex`이며 설정된 Codex 모델과 인증을 사용한다. `PAIKP_MODEL_ADAPTER=builtin`은 오프라인용으로 원문에서 문장을 선택한다. `http` 또는 등록한 `ModelAdapter`로 답변기를 교체할 수 있다. 외부 Agent의 MCP 접속과 서버 내부 답변 모델의 설정은 별개다.
 
 기본 Vector 검색도 학습된 외부 임베딩 모델이 아니라 토큰 해시 기반 로컬 특징 벡터를 사용한다. 연결 성공과 실제 업무 문서의 의미 검색 품질은 별도로 평가해야 한다.
@@ -101,6 +179,7 @@ HTTP 임베딩 모델은 답변 모델과 독립적으로 교체한다. 새 모�
 
 관리자 사용자만 `PATCH /api/v1/model-settings/{kind}`로 변경할 수 있다. `kind`는 `llm` 또는 `embedding`이며 현재 `revision`, `mode`, `reason`(5~2,000자)을 보낸다. `mode: model`에는 같은 테넌트에 등록한 해당 종류의 `model_id`가 필요하다. HTTP 모델은 허용 원점·외부 전송 정책을, Codex는 기존 활성화 정책을 계속 적용한다. 저장 자체는 모델을 호출하지 않는다. 웹 로컬 인증에서는 같은 사이트의 Origin을 요구한다.
 
+- `local`은 지식 관리자가 루프백 모델을 등록하면서 선택하는 입력 방식이다. 저장 후에는 `model`과 내부 모델 ID로 조회한다.
 - `model`: 지정한 모델을 고정한다. 비활성화·자격 증명 회수·사용 불가 시 다른 모델로 자동 전환하지 않는다. 답변용 HTTP/Codex 연결은 지정 모델에 맞춰 선택하며 서버 전체 설정은 바꾸지 않는다.
 - `builtin`: 답변은 원문 문장 추출, 검색은 토큰 특징 기반의 내장 기능을 사용한다. `model_id`는 보내지 않거나 `null`로 지정한다.
 - `server`: 기존 서버 어댑터 및 활성 모델 선택 규칙(상태·최근 갱신 순)을 따른다. 처음 설치했거나 별도 선택을 저장하지 않은 경우의 기본값이다.
@@ -112,6 +191,14 @@ HTTP 임베딩 모델은 답변 모델과 독립적으로 교체한다. 새 모�
 승인된 온톨로지의 클래스·관계 라벨과 별칭은 검색 계획의 질의 확장과 그래프 경로 선택에 반영된다. 적용된 온톨로지 버전은 검색 캐시에 포함되며, 폐기되었거나 현재 유효 기간을 벗어난 관계는 Agent 검색에서 사용하지 않는다. 변경·승인·롤백 절차와 저장 검증 범위는 [온톨로지와 검색 동작](ONTOLOGY_AND_SEARCH.md)을 참고한다.
 
 ## 재현 가능한 연결 검사
+
+### Pi와 로컬 모델의 격리 검사
+
+Pi 1.10.0과 llama.cpp b11541에서 Qwen3 0.6B Q4_K_M을 사용했다. 외부 모델 호출 없이 임시 로컬 사용자에게 읽기 권한과 예제 컬렉션만 위임했다. Pi의 기본 MCP와 pi-mcp-adapter 7.0.1은 각각 별도 사용자 디렉터리에서 실행했다.
+
+- 모델 서버는 루프백에 바인딩하고 `--alias qwen3:0.6b --jinja --reasoning off -c 16384`를 사용했다. 웹의 모델 설정에 실제 주소와 이 ID를 넣었다.
+- 기본 MCP의 `pi mcp list`에서 연결을 확인했다. 두 환경에서 위 직접 호출 설정과 `pi --no-session --no-builtin-tools --model local/qwen3:0.6b`를 사용해 Atlas 1건을 검색했다. 실행 기록에서 도구 호출, 성공 상태와 검색 근거, 최종 응답을 확인했다.
+- 지식 서버에서도 같은 로컬 모델을 목록에서 조회하고 직접 지정한 뒤 합성 JSON 연결 검사를 통과했다. 같은 0.6B 모델에 `knowledge.ask`로 Atlas의 목표를 물었을 때는 재생성 후에도 근거 검증을 통과하지 못해 답변을 보류했다. 검색과 연결 성공만으로 검증된 답변 품질을 보장할 수 없다. 검증된 답변이 필요하면 별도 검증 모델을 지정하거나 업무 자료로 평가한 모델을 사용한다.
 
 ### 독립 MCP 제품의 운영 검사
 
@@ -136,6 +223,10 @@ Node.js 24 이상에서 프로젝트 루트 기준으로 실행한다. 첫 번�
 ```powershell
 $env:PAIKP_DATA_DIR='.data/agent-verification'
 $env:PAIKP_AUTH_MODE='demo'
+$env:PAIKP_MODEL_ADAPTER='builtin'
+$env:PAIKP_VECTOR_INDEX_ADAPTER='builtin'
+$env:PAIKP_OFFLINE='true'
+$env:PAIKP_CODEX_ENABLED='false'
 npm.cmd run dev:api
 ```
 
@@ -149,6 +240,8 @@ npm.cmd run verify:agent -- "Atlas 주요 위험"
 ```
 
 `scripts/verify-agent.mjs`는 서버 내부 모듈을 import하지 않는 독립 HTTP 클라이언트다. 초기화·알림·ping·도구 발견·검색·원문 조회·질문·Context Pack을 확인한다. 결과가 없는 데이터셋에서는 `sourceReadable: false`가 나올 수 있으므로 `connection: passed`만으로 검색 품질을 판단하지 않는다. 감사 로그와 Context Pack이 생성된다.
+
+로컬 계정에서 발급한 토큰으로 검사하려면 `PAIKP_URL`에 서버 원점을 설정하고 검사 프로세스에만 `PAIKP_ACCESS_TOKEN`을 전달한다. Pi 설정의 `CRATOS_ACCESS_TOKEN`과 변수 이름이 다르다. Bash에서는 `PAIKP_ACCESS_TOKEN="$CRATOS_ACCESS_TOKEN" npm run verify:agent -- Atlas`처럼 실행한다. 검사기는 RPC별 30초 제한을 적용하며 `knowledge.ask`까지 호출한다. 유료 모델을 쓰거나 응답이 느린 서버에서는 먼저 웹의 **연결 테스트**와 **MCP 검색 체험**을 이용한다. 출력에는 자료 발췌가 포함될 수 있다.
 
 운영 OIDC 서버를 검사할 때에는 `PAIKP_URL`과 `PAIKP_ACCESS_TOKEN`을 환경변수로 주입한다. 토큰 값은 스크립트 출력에 포함하지 않는다. 서버에는 issuer·audience·JWKS를 설정하고, 토큰에 `tenant_id`, `sub`, `roles`, `collection_ids`, `project_ids`, `clearance` 등 실제 접근 범위를 제공해야 한다. demo 헤더는 운영 인증을 대체하지 않는다. `/.well-known/oauth-protected-resource/mcp`에서 OIDC 인증 서버를 발견할 수 있지만, 동적 클라이언트 등록과 토큰 발급 UI는 이 프로젝트가 제공하지 않는다. 토큰은 구성한 인증 서버에서 발급받는다. 로컬 계정용 원격 실행기 위임은 OIDC 위임과 별도 기능이며 현재 로컬 인증에서만 지원한다.
 
@@ -220,7 +313,7 @@ npm.cmd run verify:agent -- "Atlas 주요 위험"
 
 운영과 감사 화면의 **사실 검증 모델**에서 검증 모델을 답변용 모델과 별도로 지정할 수 있다. `GET /api/v1/fact-verifier/settings`로 현재 설정과 revision을 확인하고, 관리자 사용자 계정만 같은 경로에 PATCH할 수 있다. 본문은 `{revision, mode, model_id, reason}`이며 mode는 `follow_answer`, `model`, `disabled`다. `model`은 현재 테넌트에 등록된 활성 언어 모델 ID가 필요하며 다른 방식에서는 model_id를 생략하거나 null로 지정한다. 별도 모델의 비활성화·권한·외부 전송 정책·예산·연결 오류는 보류 처리한다. 답변 모델이 바뀌어도 지정한 검증 모델은 유지된다. `disabled`는 의미 검토만 끄므로, 출처 검사를 통과한 원문 일치 주장은 계속 자동 반영될 수 있고 재서술은 보류한다. 모든 설정 변경은 이유와 이전/이후 값이 감사 기록에 남으며, 검증 중 설정 revision이 바뀌면 이전 판단으로 게시할 수 없다. 원격 Agent는 이 설정을 변경할 수 없다.
 
-충돌이 발견되면 `verification.claims[].conflict_comparisons`에 현재 요청자가 읽을 수 있는 비교 자료를 반환한다. 서버는 충돌 자료의 당시 버전·내용 해시·원문 조각 해시·출처 검토 revision만 저장하고, 이력 조회 시 현재 권한으로 원문을 다시 읽는다. 비교 상태는 `current`, `superseded`, `deleted`, `changed`, `provenance_changed`, `unavailable`이다. 원문이 바뀐 경우 현재 텍스트를 당시 인용문처럼 표시하지 않는다. 접근할 수 없거나 원문을 보존하지 않은 자료는 식별자·제목·해시·개수 없이 `{state:"unavailable"}` 하나로 합친다. 주장당 최대 32개를 보존하며, 나머지가 있으면 자동 반영은 계속 보류된다. Agent Gateway의 **충돌 근거 비교**에서 제안과 양쪽 원문을 확인한 뒤 최신 근거로 재검증할 수 있다. 이전 이력에는 충돌 비교 자료가 없을 수 있다.
+충돌이 발견되면 `verification.claims[].conflict_comparisons`에 현재 요청자가 읽을 수 있는 비교 자료를 반환한다. 서버는 충돌 자료의 당시 버전·내용 해시·원문 조각 해시·출처 검토 revision만 저장하고, 이력 조회 시 현재 권한으로 원문을 다시 읽는다. 비교 상태는 `current`, `superseded`, `deleted`, `changed`, `provenance_changed`, `unavailable`이다. 원문이 바뀐 경우 현재 텍스트를 당시 인용문처럼 표시하지 않는다. 접근할 수 없거나 원문을 보존하지 않은 자료는 식별자·제목·해시·개수 없이 `{state:"unavailable"}` 하나로 합친다. 주장당 최대 32개를 보존하며, 나머지가 있으면 자동 반영은 계속 보류된다. MCP와 에이전트의 **충돌 근거 비교**에서 제안과 양쪽 원문을 확인한 뒤 최신 근거로 재검증할 수 있다. 이전 이력에는 충돌 비교 자료가 없을 수 있다.
 
 통합 **검토함 → 보류된 지식 변경**에서도 최초 보류 사유와 양쪽 근거, 최근 재검증 결과를 확인할 수 있다. 검토 담당자는 이유를 기록해 대기·검토 중·검토 종료로 정리할 수 있지만, 검토 종료는 원래 `held` 판정이나 지식 내용을 바꾸지 않는다. 검토 종료 후에도 원본 변경과 판단 이유를 보존한다.
 
@@ -265,7 +358,7 @@ npm.cmd run verify:agent -- "Atlas 주요 위험"
 
 `statement`는 `statement: {subject_id, predicate, object_text}`를 사용한다. 구조화된 제안은 요청당 주장 하나와 사실/관계 하나를 처리하고 `title`을 받지 않는다. 기존 항목 이름에 정확히 대응하며, 동명이인·여러 문장·조건이 섞여 대상을 확정할 수 없으면 보류한다. 주체와 서술어를 바꾸는 요청은 별도 사실로 제안해야 한다. 현재 다른 값이 있는 단일 값 규칙은 `STRUCTURED_FACT_CONFLICT`, 같은 사실을 다시 만드는 요청은 `STRUCTURED_FACT_EXISTS`로 보류한다. 근거 갱신으로 무효화된 기존 항목은 최신 revision과 새 근거를 제출해 갱신한다.
 
-기본 관계 문장 형식은 서버에 고정돼 있다. 새 속성/관계는 온톨로지에 등록하고, 사람이 Agent Gateway의 ‘문장 대응 규칙’에서 형식과 단일/복수 값 여부·검토 근거를 저장한다. REST 관리 경로는 `POST /api/v1/knowledge-grounding-rules`, `PATCH /api/v1/knowledge-grounding-rules/{id}`다. 필드는 `target_type`, `predicate`, `template`, `cardinality`(`one`/`many`), `reason`, 선택적 `package_id`다. 변경 시 조회한 `revision`을 요구하고 `enabled: false`로 중지할 수 있다. Agent 토큰은 규칙 등록·변경을 할 수 없다. 규칙 검토는 출처 신뢰 검토나 개별 변경의 사실 검증을 대신하지 않는다.
+기본 관계 문장 형식은 서버에 고정돼 있다. 새 속성/관계는 온톨로지에 등록하고, 사람이 MCP와 에이전트의 ‘문장 대응 규칙’에서 형식과 단일/복수 값 여부·검토 근거를 저장한다. REST 관리 경로는 `POST /api/v1/knowledge-grounding-rules`, `PATCH /api/v1/knowledge-grounding-rules/{id}`다. 필드는 `target_type`, `predicate`, `template`, `cardinality`(`one`/`many`), `reason`, 선택적 `package_id`다. 변경 시 조회한 `revision`을 요구하고 `enabled: false`로 중지할 수 있다. Agent 토큰은 규칙 등록·변경을 할 수 없다. 규칙 검토는 출처 신뢰 검토나 개별 변경의 사실 검증을 대신하지 않는다.
 
 반영 이력에 `verification.grounding`과 전후 스냅샷이 추가된다. 근거 버전·신뢰·유효기간, 항목의 이름/정의, 온톨로지 또는 문장 규칙이 바뀌면 현재 사실·그래프·검색 경로에서 제외한다. 관련 근거를 모두 읽을 수 있어야 변경 이력과 저장된 작업 결과를 조회할 수 있다. `as_of`가 있는 사실·관계는 지정된 시점에서만 조회하고 현재 사실로 확대하지 않는다. 복구 시 옛 근거가 무효하면 이전 내용을 폐기 상태로 보존한다.
 

@@ -2,7 +2,25 @@
 
 ## 설치와 시작
 
-Node.js 24.21.0에서 출시 검증을 수행했으며 Docker 이미지도 이 버전을 사용한다. `npm ci && npm run build && npm start`로 시작한다. 컨테이너 환경에서는 `.env.example`을 `.env`로 복사해 설정한 뒤 `docker compose up --build -d`를 사용한다. `PAIKP_AUTH_MODE`는 `local`, `oidc`, `demo`를 지원한다. `demo` 모드는 로컬 시연 전용이며 신뢰할 수 없는 네트워크에 노출하면 안 된다.
+[처음 설치](INSTALL.md) · [사용자 매뉴얼](USER_MANUAL.html) · [배포·원복 절차](../deploy/PRODUCTION_RUNBOOK.ko.md) · [점검 기록](VALIDATION.md)
+
+저장소 루트에서 Node.js 24.x로 `npm ci`, `npm run build`, `npm start` 순으로 실행한다. Docker 이미지는 Node.js 24.21.0을 사용한다. `.env.example`은 설정 항목의 예시다. 기본 인증 `demo`는 신뢰하는 환경의 시연 전용이다. 팀 서버는 아래 설정을 완료한 뒤 공개한다.
+
+## 운영 배포 전 확인
+
+| 확인할 사항 | 설정과 판정 기준 |
+|---|---|
+| 실행 위치 | Node.js 직접 운영 시 `NODE_ENV=production`을 지정한다. `PAIKP_DATA_DIR`와 테넌트 ID를 기존 설치와 대조한다. 컨테이너는 `/var/lib/paikp` 마운트를 확인한다. |
+| 인증과 가입 | `PAIKP_AUTH_MODE=local` 또는 `oidc`를 명시한다. 자체 회원 가입을 받지 않으면 `PAIKP_LOCAL_SIGNUP_ENABLED=false`를 사용한다. |
+| 브라우저 출처 | `PAIKP_PUBLIC_ORIGIN=https://knowledge.example.com`과 `PAIKP_MCP_ALLOWED_ORIGINS=https://knowledge.example.com`을 실제 HTTPS 주소로 맞춘다. 경로와 끝 슬래시는 제외한다. 여러 MCP 출처는 쉼표로 구분한다. |
+| 프록시 | `/mcp` POST에 Authorization과 MCP 헤더를 전달한다. 원래 요청의 Origin을 보존한다. HTTPS 전달 헤더와 리디렉션을 [배포 안내](../deploy/README.md) 순서로 확인한다. |
+| 키와 원본 보관 | `PAIKP_MASTER_KEY`와 `PAIKP_KEY_REGISTRY`를 비밀 저장소에서 주입한다. 기존 키 버전, DB, 원본, 모델 자격 증명의 복구 경로를 점검한다. |
+| 파일 검사 | 사설 ClamD 주소·포트와 서명 갱신을 확인한다. 검사 불가 시 업로드가 거절된다. 운영에서 검사를 생략하지 않는다. |
+| 모델 | `PAIKP_OFFLINE`과 어댑터, 조직별 고정 모델, 별도 사실 검증 모델까지 점검한다. Compose 기본값은 오프라인이다. 모델 원점 허용 목록과 브라우저 MCP 출처 목록은 독립적이다. |
+
+### 조직 인증 서버
+
+`PAIKP_AUTH_MODE=oidc`에서 발급자 `PAIKP_OIDC_ISSUER`, 대상 `PAIKP_OIDC_AUDIENCE`, 공개 키 주소 `PAIKP_OIDC_JWKS_URI`를 설정한다. 포털 로그인에는 `PAIKP_OIDC_CLIENT_ID`, `PAIKP_OIDC_REDIRECT_URI`, `PAIKP_OIDC_AUTHORIZATION_ENDPOINT`, `PAIKP_OIDC_TOKEN_ENDPOINT`를 추가한다. 비밀 클라이언트라면 `PAIKP_OIDC_CLIENT_SECRET`도 주입한다. 인증 서버에 `https://knowledge.example.com/auth/callback`과 같은 실제 콜백을 정확히 등록한다. 로그인 후 `GET /api/v1/me`에서 역할·자료 범위를 확인한다. MCP 클라이언트에는 조직 인증 서버가 발급한 유효한 접근 토큰을 사용한다.
 
 `start`, `dev:api`, HTTP 벤치마크는 `--no-maglev`로 실행한다. Windows 11 빌드 26200·Node 24.15.0에서 작업자 네이티브 종료 코드 `0xC0000409`가 재현되어 적용한 호환 설정이며, Windows 테스트 작업자에도 같은 설정을 사용한다. [Node.js 관련 오류 보고](https://github.com/nodejs/node/issues/62260)와 증상이 일치하지만 네이티브 덤프로 동일 원인을 확정한 것은 아니다. 수정된 Node 릴리스에서 반복 검증하기 전까지 유지한다. Windows에서 Node를 직접 실행하는 경우에도 이 인수를 지정한다. 다른 JIT 단계는 유지하며, 처리량은 해당 설정으로 측정한다.
 
@@ -13,15 +31,15 @@ Node.js 24.21.0에서 출시 검증을 수행했으며 Docker 이미지도 이 �
 처음 한 번만 관리자 계정을 표준 입력으로 생성한다. 아래 입력 도구는 비밀번호를 화면에 표시하지 않으며 비밀번호는 명령 인수나 환경변수에 넣지 않는다.
 
 ```bash
-python3 -c 'import getpass,json; print(json.dumps({"email":"admin@graph.cratos112.com","password":getpass.getpass("초기 관리자 비밀번호: ")}))' \
+python3 -c 'import getpass,json; print(json.dumps({"email":"admin@example.com","password":getpass.getpass("초기 관리자 비밀번호: ")}))' \
   | docker compose run --rm -T paikp npm run auth:bootstrap-admin
 ```
 
-관리자 로그인 이름은 `admin`이다. 초기 비밀번호는 첫 로그인에서 강제로 바꾸며, 새 비밀번호는 10~128자여야 한다. 로컬 실행은 파이프 끝을 `node dist-server/server/bootstrap-admin.js`로 지정한다. 비밀번호 변경·계정 승인·역할/Collection 설정은 웹의 `계정 설정`과 `사용자 관리` 메뉴에서 수행한다. 계정 잠금, 로그인 시도 제한, 세션 폐기와 관리자 변경 감사 기록은 로컬 DB에 보관한다.
+관리자 로그인 이름은 `admin`이다. 초기 비밀번호는 첫 로그인에서 강제로 바꾸며, 새 비밀번호는 10~128자여야 한다. Node.js 직접 설치는 [환경 파일을 지정한 초기화 명령](INSTALL.md#자체-계정)을 사용한다. 위 컨테이너 명령은 Compose로 환경변수가 주입된 경우에 사용한다. 비밀번호 변경·계정 승인·역할/Collection 설정은 웹의 `계정 설정`과 `사용자 관리` 메뉴에서 수행한다. 계정 잠금, 로그인 시도 제한, 세션 폐기와 관리자 변경 감사 기록은 로컬 DB에 보관한다.
 
 데이터는 `PAIKP_DATA_DIR` 하나에 모인다.
 
-`npm start`는 `.env`와 `.env.codex`가 있으면 로드한다. Node 진입점을 직접 실행할 때는 `node --no-maglev --env-file=.env dist-server/server/index.js`로 환경파일을 지정한다. Docker Compose의 환경변수 주입과 구분한다. 포털 OIDC 로그인·갱신·로그아웃과 HTTP 모델 어댑터 설정은 [연결과 관리 기능 안내](COMPLETION_2026-09-23.md)를 따른다.
+`npm start`는 `.env`와 `.env.codex`가 있으면 로드한다. Node 진입점을 직접 실행할 때는 `node --no-maglev --env-file=.env dist-server/server/index.js`로 환경파일을 지정한다. Docker Compose의 환경변수 주입과 구분한다. 인증은 [조직 인증 서버](#조직-인증-서버), 생성과 임베딩은 [모델 교체](#모델-교체와-색인-상태)를 따른다.
 
 `npm run check`, `npm test`, `npm run coverage`는 실행마다 별도 임시 DB를 사용한다. `PAIKP_TEST_DATA_DIR`를 지정하면 그 폴더를 시험용으로 재사용하므로 실사용 저장소를 지정하지 않는다. 평가기와 HTTP 벤치마크도 시험 저장소를 분리한다. `seed`는 실제 자료를 추가하므로 실행 대상의 `PAIKP_DATA_DIR`를 반드시 확인한다.
 
@@ -29,13 +47,39 @@ python3 -c 'import getpass,json; print(json.dumps({"email":"admin@graph.cratos11
 - `objects/`: Content hash 기반 불변 원본
 - `backups/<timestamp>/`: SQLite snapshot, Object 복사본과 SHA-256 manifest
 
+## MCP 연결과 토큰 관리
+
+자체 계정으로 로그인한 소유자는 **MCP 연결 → 내 연결**에서 자료 범위와 두 기한을 점검한다. 서버는 연결에 위임한 권한과 소유자의 현재 권한을 모두 검사한다. 시연 모드에서는 설정 미리보기와 웹 검색 체험을 사용한다.
+
+| 관리 대상 | 기본값 | 변경과 만료 |
+|---|---|---|
+| 접근 토큰 | 1시간 | 1일·7일·30일·90일·직접 지정(1~3650일)·무기한 선택 가능. 연결 종료일을 넘길 수 없다. |
+| 연결과 갱신 토큰 | 30일 | 기한이 끝나면 새 연결을 발급한다. 무기한 접근 토큰을 쓰려면 연결도 무기한이어야 한다. |
+| 권한과 기간 | 검색만 허용 | **이 설정으로 새 연결 준비**에서 다시 지정한다. 새 앱 설정을 검증한 뒤 이전 연결을 회수한다. |
+
+- **일상 확인** · 사용 앱과 담당자를 이름에 남기고 불필요한 컬렉션·프로젝트와 무기한 연결을 정기 점검한다. 자격 증명은 발급·교체 직후에만 확인할 수 있다. 무기한도 회수할 수 있다.
+- **수동 교체** · 앱의 자동 갱신을 중지한다. **토큰 교체**를 실행하고 두 값을 함께 교체한다. 기존 값은 즉시 폐기되며 권한과 연결 만료일은 유지된다. Pi는 `CRATOS_ACCESS_TOKEN`을 바꾸고 다시 시작한다.
+- **자동 갱신** · `POST /auth/agent/token`에 갱신 토큰을 한 번만 제출한다. 연결마다 갱신 작업을 직렬화한다. 사용한 갱신 토큰을 다시 보내면 전체 연결이 회수된다. 응답을 잃으면 웹에서 회수 후 재발급한다. [요청과 응답 필드](AGENT_INTEGRATION.md#연결-정보)를 참고한다.
+- **유출 또는 기기 분실** · **연결 회수**를 즉시 실행한다. 기존 토큰이 거절되는지 확인하고 접근 기록과 영향을 조사한다. 토큰을 로그·채팅·이슈에 첨부하지 않는다.
+
+| 증상 | 확인 순서 |
+|---|---|
+| 401 | 접근 토큰 여부, Bearer 형식, 만료·교체·회수, 앱 재시작 여부 |
+| 403 | 브라우저 출처, 소유자의 현재 역할, 위임 작업·자료 범위, 프록시 정책 |
+| 405 | 브라우저 주소창의 GET 대신 Streamable HTTP 클라이언트에서 `POST /mcp` 사용 |
+| 교체 시 409 | 다른 탭 또는 자동 갱신 여부 확인 후 최신 목록과 revision 조회 |
+| 연결 성공 후 검색 결과 없음 | 동일한 계정과 연결에서 수집 완료 여부·컬렉션·프로젝트·보안 등급·검색어 비교 |
+| Pi에서만 도구 누락 | [Pi 기본 MCP와 어댑터별 이름](AGENT_INTEGRATION.md#pi에서-로컬-모델로-검색하기), 설정 파일 우선순위, 도구 호출 지원 모델 확인 |
+
 ## Health와 진단
+
+공개 `GET /healthz`는 프로세스 응답을 확인한다. `GET /api/v1/health`도 일반 사용자에게는 요약만 제공한다. 관리자는 HTTP 200과 함께 `status`를 확인한다. `degraded`이면 감사 체인·파일 검사기·모델 설정·미완료 색인을 조사한다. `unknown`이면 설정된 모델에 연결 검사를 실행한다. 검사 후에도 상태는 실시간 공급자 점검 결과를 반영하지 않는다. `recovery.status`는 별도 복구 시험으로 관리한다.
 
 그래프 검색의 `plan.retrievalWarnings: ["GRAPH_RETRIEVAL_LIMIT"]`는 후보 수집 한도에 도달했다는 뜻이다. 조회 범위를 컬렉션·문서 등으로 좁힌다. 페이지 커서로 수집 한도 밖의 전체 그래프를 읽을 수 있는 것은 아니다. 문서·근거·개체·관계가 바뀌거나 관계 유효기간 경계를 지나면 이전 검색 커서는 무효가 되므로 새 검색을 시작한다. DB의 `graph_search_revisions`, `search_read_revisions`, `provider_vector_revisions`와 관련 트리거를 제외해 부분 복원하지 않는다. 최신 결과는 [출시 보완 기록](RELEASE_READINESS_PLAN_2026_10_16.md)에 남긴다.
 
 운영의 내장 검색은 독립 프로세스에서 실행한다. `PAIKP_SEARCH_WORKERS`는 0~8이며 운영 기본값은 CPU 수에 따라 정해진다. 0은 동기 검색이다. 대기와 실행 합계는 200개, 요청 제한 시간은 대기 시간을 포함해 15초다. 처리 중 자료·권한이 바뀌면 409/403으로 중단하고, 과부하는 429, 작업자 장애는 503으로 반환한다. 작업자 수를 올릴 때 전체 프로세스의 메모리와 디스크 부하를 함께 측정한다.
 
-`GET /api/v1/health`에서 노드 상태, 데이터 개수, DB 크기와 Audit hash-chain 검증 결과를 확인한다. 검색 응답의 `stages`는 다음 P95 예산을 가진다.
+관리자 권한의 `GET /api/v1/health`에서 노드 상태, 데이터 개수, DB 크기와 Audit hash-chain 검증 결과를 확인한다. 검색 응답의 `stages`는 다음 P95 예산을 가진다.
 
 | Stage | 예산 |
 |---|---:|
@@ -68,7 +112,22 @@ python3 -c 'import getpass,json; print(json.dumps({"email":"admin@graph.cratos11
 
 같은 서버의 일일 백업은 서버 전체 손실에 대한 복구 보장이 아니다. DB·원본과 별도로 환경파일의 암호화 키와 Codex 인증 자료를 보호해 보관해야 한다. 이번 복구 시험의 Windows 보관본은 `%LOCALAPPDATA%\PAIKP\recovery\release-20261016`에 있으며 현재 사용자와 SYSTEM만 접근한다. 환경파일과 Codex 인증은 현재 Windows 계정의 DPAPI로 암호화되므로 해당 사용자 프로필과 장비에 의존한다. 조직의 별도 키 보관소와 자동 외부 복제는 별도 인프라가 있어야 한다.
 
+## 업데이트와 원복
+
+1. 현재 소스 커밋 또는 이미지 ID, 데이터 마운트, 키 버전, 두 모델과 검증기 선택을 기록한다. 토큰 원문은 기록하지 않는다. `npm run backup:create` 결과와 외부 복사본을 확인한다.
+2. 쓰기와 작업 실행을 중지하고 동일 시점의 DB·객체·설정을 보존한다. SQLite가 실행 중일 때 DB 파일 하나만 복사하지 않는다. 격리된 복제본에서 새 버전으로 먼저 기동한다.
+3. Node.js는 새 릴리스 폴더에서 `npm ci`와 `npm run build`를 수행하고 기존 데이터 경로를 명시한다. Compose는 마운트와 이미지 태그, 주입된 설정을 점검하고 컨테이너를 재생성한다. 기존 볼륨을 삭제하지 않는다.
+4. 로그인·기존 자료 검색·원문 열기·업로드·권한 거부·MCP 읽기·모델 응답을 확인한다. 이전 토큰으로 연결을 검사하되 갱신 토큰을 재사용하지 않는다.
+5. 실패 시 쓰기를 중지하고 변경 이후 자료를 별도 보존한다. 이전 이미지와 그 시점의 DB·객체·키를 함께 복구한다. 복구 시점 이후에 회수한 연결이나 세션이 되살아날 수 있다. 외부 공개 전에 다시 회수하고 새 자격 증명을 배포한다. 환경별 명령은 [운영 원복 절차](../deploy/PRODUCTION_RUNBOOK.ko.md#6-이전-버전-복구)를 따른다.
+
 ## 모델 교체와 색인 상태
+
+**운영과 감사 → 모델 선택 설정**에서 구성 요소별로 서버 기본 설정, 내장 기능, 등록 모델을 선택한다. 지식 관리자(`knowledge-admin`)는 **로컬 모델 연결**도 사용할 수 있다.
+
+1. 작업 전 답변·임베딩·검증 모델의 현재 선택을 기록한다. `PAIKP_PROVIDER_ORIGINS`에 승인한 루프백 원점만 추가한다. 예시는 `http://127.0.0.1:11434`이다. `/v1`은 자동으로 붙는다.
+2. 재시작 후 **모델 목록 불러오기**로 `/v1/models` 응답을 확인한다. 리디렉션과 인증키 전달은 지원하지 않는다. 503이면 모델 로딩 상태와 컨테이너 내부에서 본 주소를 확인한다. [로컬 모델 API](AGENT_INTEGRATION.md#지식-서버의-로컬-모델-연결)를 참고한다.
+3. 용도에 맞는 ID와 변경 이유를 저장한다. 등록과 조직별 선택이 함께 저장된다. 409가 발생하면 최신 설정과 다른 관리자의 변경을 검토한다. 실패 시 기존 모델을 직접 재선택한다.
+4. **연결 검사** 후 실제 자료로 `knowledge.search`와 `knowledge.ask`를 구분해 확인한다. 근거 부족·검증 실패로 답변이 보류되면 원문과 사실 검증 모델부터 점검한다. CPU 추론에서는 서버의 `PAIKP_PROVIDER_TIMEOUT_MS`(기본 30000ms, 호출별)와 Pi의 `timeout`(초, 도구 요청 전체)을 구분한다. 프록시 제한도 확인한다.
 
 운영 화면의 **답변과 검색 모델**에서 답변 모델과 임베딩 모델을 각각 선택한다. 설정 저장 후 **연결 검사**를 실행하면 고객 문서 대신 합성 입력으로 응답 형식을 확인한다. 검사는 사용량을 소모할 수 있고, 검사 성공은 실제 질문의 정답률을 보장하지 않는다. `POST /api/v1/model-settings/{llm|embedding}/test`의 요청 본문은 현재 설정의 `{"revision": 숫자}`다. 관리자 사용자·동일 출처 요청만 허용한다.
 

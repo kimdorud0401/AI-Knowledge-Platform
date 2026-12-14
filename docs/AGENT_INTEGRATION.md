@@ -1,10 +1,14 @@
 # Agent 검색 연결 검토 및 사용법
 
+[설치와 첫 연결](INSTALL.md) · [앱 설정](#화면에서-외부-agent-연결하기) · [Pi와 로컬 모델](#pi에서-로컬-모델로-검색하기) · [서버 모델](#지식-서버의-로컬-모델-연결) · [토큰 회수](RUNBOOK.md#mcp-연결과-토큰-관리) · [검사 결과](VALIDATION.md)
+
+**MCP 연결**에서 앱을 연결하고, **도구와 근거**에서 사용 가능한 도구와 맥락을 확인한다. 원격 실행기를 쓰는 작업은 **작업 위임**에서 별도로 설정한다. 새 토큰을 발급해도 기존 앱 설정이나 Pi의 모델은 자동으로 변경되지 않는다.
+
 ## 결론
 
 PAIKP를 외부 Agent의 검색 도구 또는 근거 공급 서버로 사용할 수 있다. MCP의 `knowledge.search`는 검색 결과·발췌·근거 ID·원문 URI를 제공하고, `resources/read`로 원문을 조회할 수 있다. MCP를 지원하지 않는 Agent는 REST API를 도구 함수로 감싸서 사용하면 된다.
 
-2026-10-10 최종 배포의 운영 local 인증에 한정된 임시 Agent 연결에서 MCP Inspector CLI 2.10.1과 FastMCP CLI 4.1.0을 각각 실행했다. 공개 HTTPS 도구 조회·검색·원문 읽기, MCP/REST 페이지 교환, Context Pack 예산, 검색 Task 실행·중복 방지·결과 조회, 토큰 갱신·재사용 탐지·회수를 통과했다. 정기 관계 재검사를 넘기는 12초 대기 후에도 MCP/REST 커서 교환을 통과했다. 검증용 연결은 모두 회수했다. 특정 상용 Agent의 계정 등록, 실제 LLM 호출, 운영 OIDC 공급자 연결까지 수행한 것은 아니다. 포털의 Agent Registry에 항목을 등록하는 것만으로 외부 Agent나 모델에 자동 연결되지는 않는다.
+2026-10-10 배포 당시 운영 local 인증에 한정된 임시 Agent 연결에서 MCP Inspector CLI 2.10.1과 FastMCP CLI 4.1.0을 각각 실행했다. 공개 HTTPS 도구 조회·검색·원문 읽기, MCP/REST 페이지 교환, Context Pack 예산, 검색 Task 실행·중복 방지·결과 조회, 토큰 갱신·재사용 탐지·회수를 통과했다. 정기 관계 재검사를 넘기는 12초 대기 후에도 MCP/REST 커서 교환을 통과했다. 검증용 연결은 모두 회수했다. 특정 상용 Agent의 계정 등록, 실제 LLM 호출, 운영 OIDC 공급자 연결까지 수행한 것은 아니다. 포털의 Agent Registry에 항목을 등록하는 것만으로 외부 Agent나 모델에 자동 연결되지는 않는다.
 
 ## 화면에서 외부 Agent 연결하기
 
@@ -175,6 +179,7 @@ HTTP 임베딩 모델은 답변 모델과 독립적으로 교체한다. 새 모�
 
 관리자 사용자만 `PATCH /api/v1/model-settings/{kind}`로 변경할 수 있다. `kind`는 `llm` 또는 `embedding`이며 현재 `revision`, `mode`, `reason`(5~2,000자)을 보낸다. `mode: model`에는 같은 테넌트에 등록한 해당 종류의 `model_id`가 필요하다. HTTP 모델은 허용 원점·외부 전송 정책을, Codex는 기존 활성화 정책을 계속 적용한다. 저장 자체는 모델을 호출하지 않는다. 웹 로컬 인증에서는 같은 사이트의 Origin을 요구한다.
 
+- `local`은 지식 관리자가 루프백 모델을 등록하면서 선택하는 입력 방식이다. 저장 후에는 `model`과 내부 모델 ID로 조회한다.
 - `model`: 지정한 모델을 고정한다. 비활성화·자격 증명 회수·사용 불가 시 다른 모델로 자동 전환하지 않는다. 답변용 HTTP/Codex 연결은 지정 모델에 맞춰 선택하며 서버 전체 설정은 바꾸지 않는다.
 - `builtin`: 답변은 원문 문장 추출, 검색은 토큰 특징 기반의 내장 기능을 사용한다. `model_id`는 보내지 않거나 `null`로 지정한다.
 - `server`: 기존 서버 어댑터 및 활성 모델 선택 규칙(상태·최근 갱신 순)을 따른다. 처음 설치했거나 별도 선택을 저장하지 않은 경우의 기본값이다.
@@ -218,6 +223,10 @@ Node.js 24 이상에서 프로젝트 루트 기준으로 실행한다. 첫 번�
 ```powershell
 $env:PAIKP_DATA_DIR='.data/agent-verification'
 $env:PAIKP_AUTH_MODE='demo'
+$env:PAIKP_MODEL_ADAPTER='builtin'
+$env:PAIKP_VECTOR_INDEX_ADAPTER='builtin'
+$env:PAIKP_OFFLINE='true'
+$env:PAIKP_CODEX_ENABLED='false'
 npm.cmd run dev:api
 ```
 
@@ -231,6 +240,8 @@ npm.cmd run verify:agent -- "Atlas 주요 위험"
 ```
 
 `scripts/verify-agent.mjs`는 서버 내부 모듈을 import하지 않는 독립 HTTP 클라이언트다. 초기화·알림·ping·도구 발견·검색·원문 조회·질문·Context Pack을 확인한다. 결과가 없는 데이터셋에서는 `sourceReadable: false`가 나올 수 있으므로 `connection: passed`만으로 검색 품질을 판단하지 않는다. 감사 로그와 Context Pack이 생성된다.
+
+로컬 계정에서 발급한 토큰으로 검사하려면 `PAIKP_URL`에 서버 원점을 설정하고 검사 프로세스에만 `PAIKP_ACCESS_TOKEN`을 전달한다. Pi 설정의 `CRATOS_ACCESS_TOKEN`과 변수 이름이 다르다. Bash에서는 `PAIKP_ACCESS_TOKEN="$CRATOS_ACCESS_TOKEN" npm run verify:agent -- Atlas`처럼 실행한다. 검사기는 RPC별 30초 제한을 적용하며 `knowledge.ask`까지 호출한다. 유료 모델을 쓰거나 응답이 느린 서버에서는 먼저 웹의 **연결 테스트**와 **MCP 검색 체험**을 이용한다. 출력에는 자료 발췌가 포함될 수 있다.
 
 운영 OIDC 서버를 검사할 때에는 `PAIKP_URL`과 `PAIKP_ACCESS_TOKEN`을 환경변수로 주입한다. 토큰 값은 스크립트 출력에 포함하지 않는다. 서버에는 issuer·audience·JWKS를 설정하고, 토큰에 `tenant_id`, `sub`, `roles`, `collection_ids`, `project_ids`, `clearance` 등 실제 접근 범위를 제공해야 한다. demo 헤더는 운영 인증을 대체하지 않는다. `/.well-known/oauth-protected-resource/mcp`에서 OIDC 인증 서버를 발견할 수 있지만, 동적 클라이언트 등록과 토큰 발급 UI는 이 프로젝트가 제공하지 않는다. 토큰은 구성한 인증 서버에서 발급받는다. 로컬 계정용 원격 실행기 위임은 OIDC 위임과 별도 기능이며 현재 로컬 인증에서만 지원한다.
 

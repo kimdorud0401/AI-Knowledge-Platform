@@ -25,7 +25,7 @@
 
 ## 검증
 
-- 타입 검사와 전체 회귀 검사: **44개 파일, 220개 통과, 실패 0개, 성능 노이즈에 따른 보류 1개**. [원본 결과](../output/remediation-final-tests.json). 보류된 NFR-029는 부하 작업 종료 후 단독 재검하여 통과했다
+- 타입 검사와 전체 회귀 검사: **44개 파일, 220개 통과, 실패 0개, 성능 노이즈에 따른 보류 1개**. 원본 결과(당시 로컬 경로 `output/remediation-final-tests.json`). 보류된 NFR-029는 부하 작업 종료 후 단독 재검하여 통과했다
 - 커버리지 검사: 설정된 7개 서버 모듈의 Statements 91.32%, Branches 82.59%, Functions 96.41%, Lines 95.02%. 전체 저장소 커버리지 수치가 아니다. 이후 검색 인덱스 최적화는 전체 회귀 검사로 다시 확인했다.
 - 배포 빌드와 `docker compose config --quiet` 통과. 실제 이미지 기동·OIDC 연결·운영 백업 복원은 수행하지 않았다.
 - 회귀 사례: [결함 회귀 테스트](../src/server/audit-remediation.test.ts), [번들 테스트](../src/server/offline-bundle.test.ts), [중단 작업 복구 테스트](../src/server/recovery.test.ts), [계약 테스트](../src/server/contracts.test.ts), [평가 방어 테스트](../eval/evaluation.test.ts).
@@ -45,7 +45,7 @@ Node.js 24.15, Windows, 내장 어댑터, 새 임시 DB에서 실행했다. 합�
 | Event-loop P99 | 1,361 ms |
 | 최대 RSS 표본 | 225.8 MiB |
 
-[원본 결과](../output/http-benchmark-100k.json). 단일 프로세스의 동기 DB 처리로 동시 요청의 대기 시간이 포함된다. 이는 실제 고객 분포·100만 Fragment·외부 모델 서버의 용량 보증이 아니다.
+원본 결과(당시 로컬 경로 `output/http-benchmark-100k.json`). 단일 프로세스의 동기 DB 처리로 동시 요청의 대기 시간이 포함된다. 이는 실제 고객 분포·100만 Fragment·외부 모델 서버의 용량 보증이 아니다.
 
 ```powershell
 npm.cmd run build
@@ -55,7 +55,7 @@ node scripts/sync-openapi.mjs
 
 ## 남은 운영 조건
 
-1. **답변 품질 출시 기준은 미달이다.** 강화된 60건 평가에서 검색 Hit@20과 추출형 인용 검사는 통과했지만, 답변 가능한 51건 중 10건을 보류했다. 응답률 80.39%, 보류 precision 47.37%, 보류 recall 100%로 `passed=false`다. 이전 산식이 가리던 문제를 그대로 실패로 보고하며, 기준을 낮추지 않았다. [평가 결과와 실패 사례](../output/evaluation-remediation.json)
+1. **답변 품질 출시 기준은 미달이다.** 강화된 60건 평가에서 검색 Hit@20과 추출형 인용 검사는 통과했지만, 답변 가능한 51건 중 10건을 보류했다. 응답률 80.39%, 보류 precision 47.37%, 보류 recall 100%로 `passed=false`다. 이전 산식이 가리던 문제를 그대로 실패로 보고하며, 기준을 낮추지 않았다. 평가 결과와 실패 사례(당시 로컬 경로 `output/evaluation-remediation.json`)
 2. OCR 엔진과 일반 Workflow·Agent 실행기는 별도 연결이 필요하다. 미구현 기능의 허위 성공을 막았으며 이 기능들의 완성 구현을 주장하지 않는다. 연결 절차와 오류 처리는 [Runbook](RUNBOOK.md)에 정리했다.
 3. HTTP 벡터 어댑터는 최대 400개 후보의 재정렬이다. 전역 ANN 색인이나 100만 규모의 수용시험은 별도다. 외부 모델 변경 후에는 임베딩 배치를 다시 실행해야 한다.
 4. Context Pack 예산은 `JSON 문자열 길이 / 3.6` 추정치이며 모델별 tokenizer의 엄격한 Token 제한이 아니다. OpenAPI의 동적 응답은 확장 가능한 객체로 남아 있어 모든 업무 필드가 강한 타입으로 규정된 것은 아니다.

@@ -4,6 +4,10 @@
 
 ## 바로 실행
 
+[설치 매뉴얼](docs/INSTALL.md) · [브라우저용 통합 매뉴얼](docs/USER_MANUAL.html) · [운영·복구](docs/RUNBOOK.md) · [전체 문서](docs/README.md)
+
+Node.js 24.x와 npm을 준비한다. 처음에는 [시연용 환경 파일](docs/INSTALL.md#로컬-시연용-환경-파일)로 외부 모델 없이 검색을 확인할 수 있다. 아래 명령은 저장소 루트에서 실행한다. Linux와 macOS에서는 `npm.cmd` 대신 `npm`을 사용한다.
+
 ```powershell
 npm.cmd ci
 npm.cmd run check
@@ -13,7 +17,7 @@ npm.cmd start
 
 브라우저에서 `http://localhost:4310`을 연다. 최초 시작 시 한국어 정책·프로젝트·운영 문서가 들어 있는 시연 Dataset이 자동 생성된다. 프로젝트 기본 AI는 **Codex GPT-6 Luna / high**이며 서비스 실행 계정의 Codex 로그인이 필요하다. 설정과 검증은 [Codex 연결 안내](docs/CODEX_LUNA.md)를 참고한다. 명시적인 폐쇄망 설정은 외부 호출을 차단한다. 개발 기본 인증은 demo이며, 운영 인증은 자체 이메일 계정(`PAIKP_AUTH_MODE=local`) 또는 OIDC(`PAIKP_AUTH_MODE=oidc`)를 사용할 수 있다. 외부에 노출하는 운영 환경에서 demo 인증을 사용하지 않는다.
 
-로컬 `npm start`와 `npm run dev:api`는 `.env`와 `.env.codex`가 있으면 읽는다. 중복 설정은 `.env.codex`가 우선하며, 프로세스에 직접 주입한 환경변수가 파일보다 우선한다. PowerShell에서는 `$env:PAIKP_PORT='4310'`처럼 지정한다. 자체 이메일 계정의 가입·운영 및 관리자 초기화는 [운영 Runbook](docs/RUNBOOK.md#자체-이메일-계정)을 참고한다. 조직 인증 서버 연결은 [연결과 관리 기능 안내](docs/COMPLETION_2026-09-23.md)를 참고한다.
+로컬 `npm start`와 `npm run dev:api`는 `.env`와 `.env.codex`가 있으면 읽는다. 중복 설정은 `.env.codex`가 우선하며, 프로세스에 직접 주입한 환경변수가 파일보다 우선한다. PowerShell에서는 `$env:PAIKP_PORT='4310'`처럼 지정한다. 자체 이메일 계정의 가입·운영 및 관리자 초기화는 [운영 Runbook](docs/RUNBOOK.md#자체-이메일-계정)을 참고한다. 조직 인증 서버 연결은 [운영 배포 전 확인](docs/RUNBOOK.md#운영-배포-전-확인)을 참고한다.
 
 테스트는 실행마다 별도의 임시 데이터 폴더를 사용하며 앱의 `PAIKP_DATA_DIR`에 쓰지 않는다. 시험 결과 DB를 특정 위치에 보관하려면 전용 빈 폴더를 `PAIKP_TEST_DATA_DIR`로 지정한다. `coverage`는 별도 커버리지 검사다. `eval`도 매번 새 임시 시연 DB를 만들고 종료 시 제거한다. `seed`는 설정된 앱 데이터 폴더에 쓰므로 이 격리를 적용받지 않는다. HTTP 벤치마크는 자체 임시 폴더를 사용한다.
 
@@ -60,7 +64,18 @@ docs/         design baseline, development plan, runbook
 deploy/       offline deployment profile
 ```
 
-Agent 검색 연결은 서버 실행 후 `npm.cmd run verify:agent`로 확인한다. MCP 주소는 `http://127.0.0.1:4310/mcp`이며, 검색 본문·근거를 구조화 결과와 텍스트 양쪽으로 반환한다.
+### Pi와 로컬 모델 연결
+
+| 목적 | 설정 위치 | 확인 |
+|---|---|---|
+| 웹에서 권한 위임 | **MCP 연결** → 앱·자료·기한 선택 | 자체 계정에서 연결 발급 후 **연결 테스트**와 **MCP 검색 체험** |
+| Pi에서 직접 검색 | [Pi 설정](docs/AGENT_INTEGRATION.md#pi에서-로컬-모델로-검색하기) → `~/.pi/agent/mcp.json` | `pi mcp list`로 연결 확인 후 `knowledge.search` 호출 |
+| Pi가 사용할 모델 | `~/.pi/agent/models.json` → `/model` | 도구 호출이 가능한 설치 모델 선택 |
+| 조직의 답변과 임베딩 | [서버 모델 설정](docs/INSTALL.md#서버-모델-설정) → **운영과 감사** | 연결 검사 후 실제 근거와 색인 상태 확인 |
+
+MCP 주소는 기본 `http://127.0.0.1:4310/mcp`다. 접근 토큰과 연결 기간은 각각 기본 1시간과 30일이며 둘 다 무기한을 선택할 수 있다. 앱 설정 복사는 토큰을 자동으로 갱신하지 않는다. [토큰 교체와 회수](docs/RUNBOOK.md#mcp-연결과-토큰-관리) 절차를 따른다.
+
+`npm.cmd run verify:agent`는 검색·근거·답변·맥락까지 검사한다. 서버에서 선택한 모델을 호출할 수 있다. 인증이 필요한 경우 [검사 환경변수](docs/AGENT_INTEGRATION.md#로컬-기본-연결-검사)를 설정한다.
 
 API 계약은 `GET /api/v1/openapi.json`, MCP endpoint는 `POST /mcp`다. 운영 절차는 [docs/RUNBOOK.md](docs/RUNBOOK.md), Enterprise HA·DR·확장 배포 기준은 [deploy/enterprise-profile.md](deploy/enterprise-profile.md), 원본 개발계획은 [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md)를 참고한다.
 
@@ -76,7 +91,7 @@ Knowledge Package 1.1은 출처 검토 이력·AI 파생 계보·삭제 근거�
 
 ## 기본 자료 팩 일괄 관리
 
-기존 7개 기초 분야 180편과 시간·장소·수량, 생활 보안, 학습, 프로젝트 운영, 개인 금융, 건강정보, 생활 법령, 기초 과학 170편을 합쳐 **15개 참고 팩 350편**을 앱 시작 또는 `npm.cmd run knowledge:sync`로 순차 등록한다. 집필 원본과 출처·적용 범위는 [기본 참고 자료 안내](docs/wiki/REFERENCE_PACKS.md)에 정리했다. `npm.cmd run pack:references`로 자료를 재생성하며 `PAIKP_SEED_REFERENCE_WIKI=false`로 기본 등록을 끌 수 있다.
+**27개 참고 팩 685편**을 앱 시작 또는 `npm.cmd run knowledge:sync`로 순차 등록한다. 집필 원본과 출처·적용 범위는 [기본 참고 자료 안내](docs/wiki/REFERENCE_PACKS.md)에 정리했다. `npm.cmd run pack:references`로 자료를 재생성하며 `PAIKP_SEED_REFERENCE_WIKI=false`로 기본 등록을 끌 수 있다.
 
 지식 관리 → 기본 자료 업데이트 → 팩 원문 일괄 관리에서 새 원문 설치·미수정 원문 갱신·원문 삭제·명시적 복원을 미리보고 실행할 수 있다. 현재 접근 가능한 항목만 표시하고 사용자 수정·삭제·배포 보류는 기본적으로 유지한다. 수정한 자료도 삭제하려면 미리보기 전에 포함 여부를 선택한다. Wiki 본문은 보존하고 새 원문은 출처 미검토 상태로 저장한다.
 

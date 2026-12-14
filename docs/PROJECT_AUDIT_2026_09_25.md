@@ -17,7 +17,7 @@
 - P1: 권한 경계, 데이터 복구, 실행 결과의 신뢰성 또는 핵심 배포를 깨뜨리는 결함. 해당 기능을 운영하기 전에 수정해야 한다.
 - P2: 검색·계약·품질 판정의 정확성과 운영 규모 검증을 저해하는 결함.
 
-재현 스크립트: [`scripts/review-2026-09-25.mjs`](../scripts/review-2026-09-25.mjs). 결과: [`reproduction.json`](../output/review-2026-09-25/reproduction.json). 계약·파일 목록 점검: [`inventory.json`](../output/review-2026-09-25/inventory.json).
+재현 스크립트: [`scripts/review-2026-09-25.mjs`](../scripts/review-2026-09-25.mjs). 결과: `reproduction.json`(당시 로컬 경로 `output/review-2026-09-25/reproduction.json`). 계약·파일 목록 점검: `inventory.json`(당시 로컬 경로 `output/review-2026-09-25/inventory.json`).
 
 ## 주요 발견 사항
 

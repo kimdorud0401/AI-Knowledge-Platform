@@ -59,7 +59,7 @@
 
 **현재 구현과의 차이:** Wiki 저장 시 [내용 검사](../src/server/routes/knowledge-management.ts) 407행은 형식과 접근 가능한 근거 ID를 확인한다. [게시용 근거 검사](../src/server/knowledge-visibility.ts) 31행은 원문·근거의 존재와 상태를 확인한다. HTTP 답변기의 [인용 검사](../src/server/providers.ts) 158행도 인용구가 원문에 포함되는지 확인하는 방식이다. 이 결과만으로 변경된 주장이 사실에 부합한다고 판정할 수는 없다.
 
-격리 재현에서는 원문의 **‘점검 간격 7일’**에 **‘점검 간격 70일’**이라는 Wiki 초안을 연결해도 저장 API가 201을 반환했고, 게시에 사용하는 근거 가용성 검사도 통과했다. 저장 상태는 `draft`이며 실제 게시나 승인은 실행하지 않았다. 이는 초안 저장 자체의 결함 판정이 아니라 **현 검사를 자동 반영의 사실성 판정으로 재사용할 수 없다는 근거**다. [재현 결과](../output/review-2026-10-08/grounding-gap.json).
+격리 재현에서는 원문의 **‘점검 간격 7일’**에 **‘점검 간격 70일’**이라는 Wiki 초안을 연결해도 저장 API가 201을 반환했고, 게시에 사용하는 근거 가용성 검사도 통과했다. 저장 상태는 `draft`이며 실제 게시나 승인은 실행하지 않았다. 이는 초안 저장 자체의 결함 판정이 아니라 **현 검사를 자동 반영의 사실성 판정으로 재사용할 수 없다는 근거**다. 재현 결과(당시 로컬 경로 `output/review-2026-10-08/grounding-gap.json`).
 
 자동 반영을 위해 다음 판정 단계를 제안한다. 검증 결과는 시스템이 확보한 근거에 대한 판단이며 사실의 절대적 보증으로 표시하지 않는다.
 
@@ -112,7 +112,7 @@ P1은 사용자 변경 보존이나 Agent 실행 결과의 신뢰성을 깨뜨�
 
 일반 사용자 업로드 전체에서 발생한 것으로 확대 해석하지 않는다. 재현 대상은 기본 고대철학 팩이며, 세계 고전·세계사 초기화에도 유사한 덮어쓰기 경로가 있다.
 
-근거: [초기화](../src/server/seed.ts) 243행, [기본 Wiki 적재](../src/server/bundled-wiki-seed.ts) 40–75행, [Wiki 편집](../src/server/routes/knowledge-management.ts) 337–359행. [재현 결과](../output/review-2026-10-08/seed-lifecycle.json).
+근거: [초기화](../src/server/seed.ts) 243행, [기본 Wiki 적재](../src/server/bundled-wiki-seed.ts) 40–75행, [Wiki 편집](../src/server/routes/knowledge-management.ts) 337–359행. 재현 결과(당시 로컬 경로 `output/review-2026-10-08/seed-lifecycle.json`).
 
 개선: 최초 설치와 업데이트를 분리하고 사용자 편집·삭제 표시를 보존한다. 기본 자료 업데이트도 변경 비교·사실 검증을 거쳐 통과하면 자동 반영하며, 사용자 수정·삭제 의도와의 충돌이 남으면 보류한다. 완료 기준은 재시작만으로 편집·초안·삭제 상태가 바뀌지 않고, 검증된 업데이트의 적용 이력을 확인할 수 있는 것이다.
 
@@ -120,7 +120,7 @@ P1은 사용자 변경 보존이나 Agent 실행 결과의 신뢰성을 깨뜨�
 
 `document.compare_versions`의 공개 입력 스키마는 `left`, `right` 객체를 요구한다. 같은 문서의 실제 버전 1·2를 객체로 지정하면 구현이 객체를 문자열로 바꾸어 조회한다. 결과는 `left: null`, `right: null`인데도 `isError: false`이며 일반 검색 답변을 반환했다.
 
-근거: [MCP 구현](../src/server/mcp.ts) 702행 부근, [도구 카탈로그](../spec/v1.1/mcp_tool_catalog_84.json). [재현 결과](../output/review-2026-10-08/agent-contracts.json)의 `comparison`.
+근거: [MCP 구현](../src/server/mcp.ts) 702행 부근, [도구 카탈로그](../spec/v1.1/mcp_tool_catalog_84.json). 재현 결과(당시 로컬 경로 `output/review-2026-10-08/agent-contracts.json`)의 `comparison`.
 
 개선: 입력 객체의 문서 ID·버전을 해석하고 지정된 두 버전의 원문만 비교한다. 대상을 찾지 못하면 실패를 반환한다. 완료 기준은 알려진 버전 차이를 정확히 반환하고 존재하지 않는 버전을 성공으로 보고하지 않는 것이다.
 
@@ -130,7 +130,7 @@ P1은 사용자 변경 보존이나 Agent 실행 결과의 신뢰성을 깨뜨�
 
 추가로 압축 도구는 구현에서 `token_budget`을 읽지만 공개 스키마에 필드가 없어 1,600을 지정하면 `INVALID_ARGUMENT`가 발생한다. 생성 도구는 스키마상 32,000이 허용되지만 구현 상한은 16,000이어서 32,000 요청이 내부 오류로 반환됐다.
 
-근거: [MCP 압축 구현](../src/server/mcp.ts) 681–700행, [생성 시 예산 검증](../src/server/context-pack.ts) 58행 및 204–227행. [재현 결과](../output/review-2026-10-08/agent-contracts.json)의 `compaction`, `explicitCompactBudget`, `advertisedLargeBudget`.
+근거: [MCP 압축 구현](../src/server/mcp.ts) 681–700행, [생성 시 예산 검증](../src/server/context-pack.ts) 58행 및 204–227행. 재현 결과(당시 로컬 경로 `output/review-2026-10-08/agent-contracts.json`)의 `compaction`, `explicitCompactBudget`, `advertisedLargeBudget`.
 
 개선: 생성·압축에 같은 예산 검증과 크기 계산을 적용하고, 줄인 근거의 참조·메타데이터도 함께 갱신한다. 입력 스키마의 범위·기본값을 구현과 일치시킨다. 완료 기준은 성공한 모든 압축 응답이 동일 추정식의 예산 이내이며, 담을 수 없으면 명시적으로 거절하는 것이다.
 
@@ -140,7 +140,7 @@ P1은 사용자 변경 보존이나 Agent 실행 결과의 신뢰성을 깨뜨�
 
 이는 요청한 연구 범위가 지켜지지 않는 문제이며, 이번 재현에서 접근 권한 밖의 자료가 노출된 것은 아니다.
 
-근거: [MCP](../src/server/mcp.ts) 670–679행, [REST](../src/server/app.ts) 3044행 이후. [재현 결과](../output/review-2026-10-08/agent-contracts.json)의 `contextScope`.
+근거: [MCP](../src/server/mcp.ts) 670–679행, [REST](../src/server/app.ts) 3044행 이후. 재현 결과(당시 로컬 경로 `output/review-2026-10-08/agent-contracts.json`)의 `contextScope`.
 
 개선: 검색·질문·Context Pack·Wiki 초안에 공통 범위 계약을 사용한다. 지원하지 않는 범위는 조용히 무시하지 않고 거절한다. 완료 기준은 선택한 컬렉션과 온톨로지 밖의 근거가 결과에 섞이지 않는 것이다.
 
@@ -148,7 +148,7 @@ P1은 사용자 변경 보존이나 Agent 실행 결과의 신뢰성을 깨뜨�
 
 같은 `operations-guide.md`를 오전 9시 안내와 오후 2시 안내로 각각 업로드하자 다른 문서 ID 두 개가 생겼고 둘 다 버전 1이었다. 같은 이름만으로 자동 병합해야 한다는 뜻은 아니다. 사용자가 기존 문서를 선택해 교체할 수 있는 흐름이 필요하다.
 
-근거: [업로드 API](../src/server/app.ts) 2399–2412행, [문서 화면](../src/web/views/documents.tsx). [재현 결과](../output/review-2026-10-08/upload-flow.json).
+근거: [업로드 API](../src/server/app.ts) 2399–2412행, [문서 화면](../src/web/views/documents.tsx). 재현 결과(당시 로컬 경로 `output/review-2026-10-08/upload-flow.json`).
 
 개선: ‘새 문서 / 기존 문서 업데이트’를 선택하고 변경 차이·영향받는 Wiki·그래프를 확인한다. 완료 기준은 업데이트 시 문서 ID를 유지하고 버전을 올리며, 일반 검색과 Agent가 최신 근거를 기본으로 사용하는 것이다.
 
@@ -158,7 +158,7 @@ P1은 사용자 변경 보존이나 Agent 실행 결과의 신뢰성을 깨뜨�
 
 현재 평가기는 `answerQuestion`을 직접 호출한다. 프로젝트 기본값인 Codex 어댑터를 경유하는 실제 API 답변 품질을 검증한 수치가 아니다. 또한 회귀 테스트는 ‘품질 게이트 실패가 드러나는지’를 통과 조건으로 삼으므로 전체 테스트 통과가 품질 출시 승인과 같지 않다.
 
-근거: [평가기](../eval/run-evaluation.ts) 24·57·103행, [평가 회귀 검사](../eval/evaluation.test.ts) 12–17행, [기본 모델 설정](../src/shared/project-ai.ts). [이번 평가 결과](../output/review-2026-10-08/evaluation.json).
+근거: [평가기](../eval/run-evaluation.ts) 24·57·103행, [평가 회귀 검사](../eval/evaluation.test.ts) 12–17행, [기본 모델 설정](../src/shared/project-ai.ts). 이번 평가 결과(당시 로컬 경로 `output/review-2026-10-08/evaluation.json`).
 
 개선: 사용자가 실제 쓰는 학습·연구 질문을 추가하고 선택한 모델 어댑터를 통과하는 별도 평가를 둔다. 사실성·근거 정확성·불필요한 보류·범위 준수·지연을 평가하고, 모델별 결과를 분리한다.
 
@@ -203,7 +203,7 @@ P1은 사용자 변경 보존이나 Agent 실행 결과의 신뢰성을 깨뜨�
 | 독립 HTTP Agent 검사 | initialize·도구 조회·검색·원문 조회·질문·Context Pack 통과. `sourceReadable=true`, 답변 `supported` |
 | 후속 인터뷰의 자동 반영 전제 검사 | 원문 ‘7일’에 ‘70일’ 초안을 연결해도 저장·근거 가용성 검사를 통과함. 초안 저장까지만 실행했으며 자동 게시를 재현한 것은 아님 |
 
-최초 테스트 worker 오류는 재실행에서 나타나지 않아 원인을 특정하지 못했다. 수정됐다고 판단하지 않는다. [최초 로그](../output/review-2026-10-08/check.log), [재실행 상세](../output/review-2026-10-08/tests-rerun.json), [빌드 로그](../output/review-2026-10-08/build.log).
+최초 테스트 worker 오류는 재실행에서 나타나지 않아 원인을 특정하지 못했다. 수정됐다고 판단하지 않는다. 최초 로그(당시 로컬 경로 `output/review-2026-10-08/check.log`), 재실행 상세(당시 로컬 경로 `output/review-2026-10-08/tests-rerun.json`), 빌드 로그(당시 로컬 경로 `output/review-2026-10-08/build.log`).
 
 재현 스크립트는 모두 스스로 새 임시 DB를 만들고 내장 모델·오프라인 모드를 지정한다:
 
